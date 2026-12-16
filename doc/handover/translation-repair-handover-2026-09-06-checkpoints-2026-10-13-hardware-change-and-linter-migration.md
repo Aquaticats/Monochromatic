@@ -220,8 +220,7 @@ the branch worktree is `/var/home/user/worktrees/translation-repair`.
 4.  Lay the changed paths of `w148` onto the branch head in the branch worktree,
     and gate there with `CPUQuota=2800%`.
     This gate is also the first run of the whole suite on the branch worktree after the linter migration.
-5.  Write the ledger and mistake-prevention entries from
-    `/var/home/user/temp/agent/tr-fan/s159/ledger-notes.md` and
+5.  Write the ledger and mistake-prevention entries from `/var/home/user/temp/agent/tr-fan/s159/ledger-notes.md` and
     `/var/home/user/temp/agent/tr-fan/s159/ledger-notes-sixth-review.md`.
     The next free ids are B463 and M167.
     B463 goes in the file that holds B462,
@@ -229,24 +228,23 @@ the branch worktree is `/var/home/user/worktrees/translation-repair`.
     `audit-ledger-tense-check-and-consistency-pass.md`.
     That file was split on 2026-10-14 (UTC) by subject:
     B462 is now in
-    [`audit-ledger-consistency-pass-repeat-groups-and-the-carry.md`](../../package/translation-repair/doc/audit-ledger-consistency-pass-repeat-groups-and-the-carry.md),
+    [`audit-ledger-consistency-pass-repeat-groups-and-the-carry.md`](../../package-paused/translation-repair/doc/audit-ledger-consistency-pass-repeat-groups-and-the-carry.md),
     B463 to B477 in
-    [`audit-ledger-consistency-pass-span-and-marks-beside-it.md`](../../package/translation-repair/doc/audit-ledger-consistency-pass-span-and-marks-beside-it.md),
+    [`audit-ledger-consistency-pass-span-and-marks-beside-it.md`](../../package-paused/translation-repair/doc/audit-ledger-consistency-pass-span-and-marks-beside-it.md),
     B478 to B491 in
-    [`audit-ledger-consistency-pass-apostrophes-and-block-floors.md`](../../package/translation-repair/doc/audit-ledger-consistency-pass-apostrophes-and-block-floors.md),
+    [`audit-ledger-consistency-pass-apostrophes-and-block-floors.md`](../../package-paused/translation-repair/doc/audit-ledger-consistency-pass-apostrophes-and-block-floors.md),
     and B492 onward in
-    [`audit-ledger-consistency-pass-page-wide-proof-forms-floors-and-limits.md`](../../package/translation-repair/doc/audit-ledger-consistency-pass-page-wide-proof-forms-floors-and-limits.md).
+    [`audit-ledger-consistency-pass-page-wide-proof-forms-floors-and-limits.md`](../../package-paused/translation-repair/doc/audit-ledger-consistency-pass-page-wide-proof-forms-floors-and-limits.md).
     M167 goes in the file that holds M166,
     the last process mistake:
-    [`audit-ledger-process-agents-and-briefs.md`](../../package/translation-repair/doc/audit-ledger-process-agents-and-briefs.md).
+    [`audit-ledger-process-agents-and-briefs.md`](../../package-paused/translation-repair/doc/audit-ledger-process-agents-and-briefs.md).
 6.  Commit the tests,
     then the code,
     with path lists generated from the worktree status immediately before each commit.
 7.  Walk "Before a run launches" in `mistake-prevention.md`
     (the root `mise.toml` changed with the merges),
     then launch `TianqiChen66624` through the keyed task of
-    [the corpus pass runbook](../runbook/translation-repair-corpus-pass.md)
-    into a fresh runs directory.
+    [the corpus pass runbook](../runbook/translation-repair-corpus-pass.md) into a fresh runs directory.
 
 ### Open items
 
@@ -335,8 +333,7 @@ no agent.
       and the Unicode hyphens and the modifier letter apostrophe join as the ASCII ones do.
       New modules `consistency-single-marks.ts`
       (named `consistency-corner-brackets.ts` since 2026-10-13 on the uncommitted consistency tree;
-      it reaches the branch with that work)
-      and `consistency-word-joints.ts`;
+      it reaches the branch with that work) and `consistency-word-joints.ts`;
       `consistency-edge-marks.ts` rewritten;
       `consistency-fold.ts` and `text-fold-barrel.ts` changed.
       Build,

@@ -56,8 +56,7 @@ The raw Docker extension's presence in the OCI blob therefore does not establish
 
 ## Verification
 
-The immutable original index is
-`sha256:4f2c182b14f816dfe9ab08f531a8d49378b5f76767b8f56f7c9154f05d0ff3e7`
+The immutable original index is `sha256:4f2c182b14f816dfe9ab08f531a8d49378b5f76767b8f56f7c9154f05d0ff3e7`
 in owned project `27m5m3vjlv`.
 Registry consumers checked both runtime configurations and their hashes.
 Both configurations contain the same healthcheck program.

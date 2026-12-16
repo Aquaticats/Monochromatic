@@ -392,8 +392,7 @@ The corrected resource query used `/proc` and reported two CPUs and 4,018,836 Ki
 Both amd64 allocations reported 150 GB disk after a 100-GB request.
 That observation does not establish a general disk-rounding policy.
 
-Default Arm64 and an explicitly selected existing Depot Registry Arm64 image
-also passed command,
+Default Arm64 and an explicitly selected existing Depot Registry Arm64 image also passed command,
 stream,
 exit-code,
 and artifact checks.
@@ -486,8 +485,7 @@ No Code repository or mirror was created.
 Dedicated infrastructure,
 GPU compute,
 custom GitHub runner AMIs,
-and related enterprise capabilities
-are discovery results rather than available Developer baseline capacity.
+and related enterprise capabilities are discovery results rather than available Developer baseline capacity.
 Nothing in this inventory requires adopting every discovered product.
 
 ## Budget enforcement and trial transition limits
@@ -546,8 +544,7 @@ No subscription transition was performed.
 
 ## Evidence limits and remaining research decisions
 
-The public `depot/docs` main checkout was at commit
-`e40bfe1683ae561156d415513f2a648f89e82f12`,
+The public `depot/docs` main checkout was at commit `e40bfe1683ae561156d415513f2a648f89e82f12`,
 dated 2026-09-11.
 It contradicted deployed 2026-10-18 pages on reusable workflows,
 Sandbox public-beta/runtime availability,

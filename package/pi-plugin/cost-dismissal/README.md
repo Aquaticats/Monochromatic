@@ -5,16 +5,15 @@ Shadow-records cost dismissals found in pi sessions.
 ## Pi dependency trust
 
 PJV:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## What it does
 
 Folds every finished assistant message
 (thinking and visible text alike,
-since the detector measures overall dismissals)
-for sentences that carry algorithmic cost together with a dismissal,
+since the detector measures overall dismissals) for sentences that carry algorithmic cost together with a dismissal,
 and records them at `tool_call`,
 `tool_result`,
 and `turn_end`:
@@ -26,7 +25,8 @@ Everything runs on this machine.
 The record carries a block hash,
 a sentence index,
 a pattern id,
-and on the tool events the tool name and call id;
+and on `tool_call` the tool name and call id,
+and on `tool_result` the call id;
 never reasoning text.
 
 ## Where records land
@@ -34,8 +34,79 @@ never reasoning text.
 The shared log of the whole detector family:
 `~/.local/state/monochromatic/cost-dismissal/shadow.jsonl`,
 overridable with `MONOCHROMATIC_COST_DISMISSAL_LOG`
-and written beside the Claude Code `cccd` hook
-and the DeepSeek Harness `cost-dismissal` plugin.
+and written beside the Claude Code `cccd` hook of the same name.
+A third package,
+`package/dsh-plugin/cost-dismissal`,
+declares itself a writer of the same file,
+and no implementation of it is tracked.
+
+## What the writer appends
+
+A record only when at least one hit in it is new after its check against the shared log's tail.
+The record's own bytes are the only thing a hit adds:
+every other field describes an event a later record overrides,
+so an event whose every hit is already on record writes nothing.
+The rule is the owner's,
+answered on 2026-12-07
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The shadow log keeps only records with a new hit,
+under a size bound").
+
+## The size bound
+
+`src/shadow-log-trim.ts` holds the bound,
+the trim that keeps it,
+and the measurement both rest on;
+the Claude Code handler of the same log holds the same numbers in its own `shadow-log-trim.ts`,
+and each package's suite pins the two to each other.
+
+- `SHADOW_LOG_MAX_BYTES` is 1,450,440 bytes:
+  `MEASURED_HITS_ONLY_BYTES_PER_DAY` times `SHADOW_LOG_KEPT_DAYS + 1`.
+- `MEASURED_HITS_ONLY_BYTES_PER_DAY` is 96,696,
+  measured on 2026-12-07 by one pass over the set-aside log
+  `shadow.jsonl.set-aside-2026-12-02T22-00-because-its-whole-read-took-846-mib-per-hook`:
+  1,485,513 bytes of records that carry a hit,
+  written over 15.362746 days between 2026-11-17T18:15:57.487Z and 2026-12-03T02:58:18.752Z.
+- `SHADOW_LOG_KEPT_DAYS` is `DEFAULT_LOG_MAX_AGE_DAYS`,
+  the two weeks the shared logger keeps its own log trees for
+  (`package/logger/core/src/sink/file-retention-policy.ts`).
+
+A trim leaves 1,353,744 bytes in place,
+which is 14 days of hit records at the measured rate,
+and the day of headroom above it makes the log hold 14 to 15 days and be
+rewritten about once a day rather than on every append.
+It keeps whole records:
+the record its window cuts through goes entire,
+a line the writer never finished goes too,
+and the file is replaced by a rename of a whole temporary file.
+
+The writer now takes a lock as well,
+`src/shadow-log-lock.ts`,
+which makes and removes `<log>.lock` beside the log,
+the same directory the Claude Code handler's `log-lock.ts` takes.
+So an append of either writer and a trim of either one serialize with each other,
+and an append beside a trim loses nothing.
+Should that lock time out,
+so that an append or the other trim can still land beside this one,
+the trim asks the path what it holds immediately before its rename
+and stands down,
+leaving the log exactly as the other writer left it.
+
+## What the writer reads back
+
+Each process keeps one seen set,
+and seeds it once from the shared log's tail:
+the last 512 KiB.
+That window holds the 512 records the Claude Code `cccd` handler of the same log reads back,
+`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts` holds that handler,
+and `src/shadow-log-tail.ts` holds the bound and the measurement that set it.
+
+The window costs one thing:
+a hit recorded before it is forgotten,
+so an event that carries it again records it a second time.
+The trim is what puts a record past the window in the first place:
+it drops everything older than 14 to 15 days of hits,
+so an old transcript scanned again records its hits again.
 
 ## Installation
 
@@ -48,3 +119,20 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
   ]
 }
 ```
+
+## Validation
+
+Run package validation from the repository root:
+
+```sh
+mise run //package/pi-plugin/cost-dismissal:build
+mise run //package/pi-plugin/cost-dismissal:lint
+mise run //package/pi-plugin/cost-dismissal:test:unit
+mise run //package/pi-plugin/cost-dismissal:verify:extension
+```
+
+`verify:extension` loads the built file through `@monochromatic-dev/pi-shared-extension-verification`,
+which states the registrations the built factory makes:
+none while the extension is off,
+and the four events its `recordCostDismissals` export registers when the extension is on
+(`src/mise.verify-extension.ts`).

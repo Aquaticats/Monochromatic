@@ -1,5 +1,5 @@
 // Repository-owned policy configuration for the monochromatic-git-policy-cli wrapper. The file was named cli-git.config.jsonc before the program was renamed (doc/planning/git-policy-cli-program-rename.md); the program still reads that earlier name, with a notice, in a repository that has only it.
-// The native wrapper runs the four optional policies only when they are listed.
+// The native wrapper runs the optional policies only when they are listed.
 // Evidence and the differential check: doc/handover/cli-git-native-config.md
 {
   "policies": {
@@ -10,12 +10,18 @@
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
     // The incumbent ran this policy at its default severity (`error`) without the root configuration naming it,
     // because the repository policy plugin registered it. Native policies run only when listed, so it is listed.
+    // Refuses a new branch or worktree whose name is too short to say what it is for, judged by its structure and by no
+    // word list (issue #574). Tried on 2026-12-15 on every branch name of the two weeks before: none of 1,199 was refused.
+    // `--no-enforce-name-description` skips it for one command.
+    "name-description": "error",
     "mono/dependent-version-bump": "error",
     "mono/forbidden-root-context": "error",
     // Refuses a literal version in any `package.json` dependency section: only `catalog:`, `catalog:<name>` or exactly
     // `workspace:*` pass (peer dependencies: `*`, `catalog:` or `catalog:<name>`), and tracked `package.json5`,
-    // `package.yaml` and `package.yml` are refused by file name. The always-run workflow
-    // `.github/workflows/catalog-specifiers.yml` runs the same check over every tracked manifest.
+    // `package.yaml` and `package.yml` are refused by file name. The `catalog-specifiers` check of
+    // `.github/workflows/push-checks.yml` runs the same check over every tracked manifest, when a manifest, its settings
+    // file, the toolchain lock, its installer files or the workflow changed, and once a day. That check was the always-run
+    // `.github/workflows/catalog-specifiers.yml` until 2026-12-06, when the one push-checks workflow replaced it.
     // Contract and decisions: doc/handover/catalog-specifier-policy.md.
     "mono/catalog-specifiers": "error",
     // The scanner is linked into the native wrapper, so the incumbent's `executable` option has no counterpart.

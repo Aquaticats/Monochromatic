@@ -3,10 +3,8 @@
 //!  in a deterministic result order.
 //! Why:
 //!  `--concurrency` caps how many files are linted at once.
-//!  A panic while processing one file
-//! becomes that file's processing finding instead of ending the run,
-//!  and files that need the
-//! Cargo-backed semantic engine stay on the calling thread,
+//!  A panic while processing one file becomes that file's processing finding instead of ending the run,
+//!  and files that need the Cargo-backed semantic engine stay on the calling thread,
 //!  which owns it.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,8 +15,18 @@
 /// Import per-file processing,
 ///  its outcome and the plan model.
 use crate::{
-    run_failure::{file_start, panic_text, processing_failure},
-    run_file::{FileOutcome, SourceOutcome, Writer, process_file_with, process_source},
+    run_failure::{
+        file_start,
+        panic_text,
+        processing_failure,
+    },
+    run_file::{
+        FileOutcome,
+        SourceOutcome,
+        Writer,
+        process_file_with,
+        process_source,
+    },
     run_lfs::LfsRepos,
     run_plan::FilePlan,
     run_write::write_atomically,
@@ -30,9 +38,19 @@ use crate::{
 /// Import scoped threads,
 ///  which may borrow data owned by the spawning function.
 use std::{
-    panic::{AssertUnwindSafe, catch_unwind},
-    sync::atomic::{AtomicUsize, Ordering},
-    thread::{Builder, Scope, ScopedJoinHandle},
+    panic::{
+        AssertUnwindSafe,
+        catch_unwind,
+    },
+    sync::atomic::{
+        AtomicUsize,
+        Ordering,
+    },
+    thread::{
+        Builder,
+        Scope,
+        ScopedJoinHandle,
+    },
 };
 
 /// What:
@@ -42,14 +60,11 @@ use std::{
 /// Why:
 ///  Parsers recurse on nested input,
 ///  and a stack overflow cannot be caught.
-///  Spawned threads
-/// default to 2 MiB,
+///  Spawned threads default to 2 MiB,
 ///  and a main thread's stack is set by the platform:
-///  8 MiB is the common Linux
-/// default,
+///  8 MiB is the common Linux default,
 ///  while the MSVC linker reserves 1 MB unless told otherwise.
-///  This value is the Linux main
-/// thread's,
+///  This value is the Linux main thread's,
 ///  given to every lint thread explicitly so no platform default decides it.
 ///
 /// In TS you'd write (pseudocode):
@@ -76,8 +91,7 @@ pub fn lint_thread() -> Builder {
 ///  State every worker reads while claiming and processing files.
 /// Why:
 ///  Scoped threads borrow this for the duration of the run;
-///  nothing in it is mutated except
-/// the atomic claim counter.
+///  nothing in it is mutated except the atomic claim counter.
 /// `'run` is a lifetime:
 ///  the borrowed plans and repositories outlive all workers.
 ///
@@ -110,7 +124,10 @@ struct Shared<'run> {
 /// ```ts
 /// function panicked(plan: FilePlan, payload: unknown): FileOutcome;
 /// ```
-fn panicked(plan: &FilePlan, payload: &(dyn std::any::Any + Send)) -> FileOutcome {
+fn panicked(
+    plan: &FilePlan,
+    payload: &(dyn std::any::Any + Send),
+) -> FileOutcome {
     return FileOutcome {
         findings: vec![processing_failure(
             plan.display.as_str(),
@@ -188,8 +205,7 @@ pub fn contained(
 ///  converting a panic into a processing finding.
 /// Why:
 ///  Standard-input mode has no file to read or write but needs the same containment;
-///  on a
-/// panic the source is reported as unverified and is returned unchanged by the caller.
+///  on a panic the source is reported as unverified and is returned unchanged by the caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -258,8 +274,7 @@ fn work(shared: &Shared<'_>) -> Vec<(usize, FileOutcome)> {
 /// Why:
 ///  A worker that cannot be started,
 ///  or that dies outside per-file containment,
-///  leaves its
-/// files unclaimed or unreported;
+///  leaves its files unclaimed or unreported;
 ///  the caller turns every missing outcome into a processing finding.
 /// `'scope` is the lifetime of the thread scope and `'env` of the data the threads borrow.
 ///
@@ -313,7 +328,10 @@ fn spawn_and_join<'scope, 'env>(
 /// ```ts
 /// function runWorkers(shared: Shared, workers: number): [number, FileOutcome][];
 /// ```
-fn run_workers(shared: &Shared<'_>, workers: usize) -> Vec<(usize, FileOutcome)> {
+fn run_workers(
+    shared: &Shared<'_>,
+    workers: usize,
+) -> Vec<(usize, FileOutcome)> {
     // The scope API needs a callable; the closure only forwards to the named `spawn_and_join`.
     return std::thread::scope(
         #[cfg_attr(
@@ -337,8 +355,7 @@ fn run_workers(shared: &Shared<'_>, workers: usize) -> Vec<(usize, FileOutcome)>
 ///  Semantic-engine plans run on the calling thread after the workers finish,
 /// so the limit is never exceeded.
 ///  The executable calls this on its invocation thread,
-///  which has
-/// the same stack as a worker (`run_process`).
+///  which has the same stack as a worker (`run_process`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

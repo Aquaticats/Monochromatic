@@ -8,8 +8,7 @@ Nothing in the exit status,
 the stream,
 or `--format json` output tells a caller that no file was linted.
 
-Found while investigating
-[issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Found while investigating [issue #570](https://github.com/Aquaticats/Monochromatic/issues/570)
 (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md`),
 where a stale `config-oxlint` sidecar kept a bare import of an uninstalled package
 and every lint run failed this way while looking like an ordinary failing lint.
@@ -46,8 +45,7 @@ all exit 1 on stdout
 Consequence in this repository:
 the lint wrapper
 (`package/monorepo-task/core-exec/src/oxlint-wrapper.ts`,
- `finalizeResult`)
-keeps oxlint's exit code,
+`finalizeResult`) keeps oxlint's exit code,
 so a caller that greps the output for rule diagnostics sees none
 and can read the run as clean.
 
@@ -113,15 +111,14 @@ const success = await lint(
 if (!success) process.exitCode = 1;
 ```
 
-So even a richer `Termination` mapping would not reach npm users
-without widening this return type.
+So even a richer `Termination` mapping would not reach npm users without widening this return type.
 
 ### Config failures bypass the output formatter and go to stdout
 
 `CliRunner::run` takes a single writer,
 named `stdout`
 (`apps/oxlint/src/lint.rs:78`:
- `pub fn run(self, stdout: &mut dyn Write) -> CliRunResult`);
+`pub fn run(self, stdout: &mut dyn Write) -> CliRunResult`);
 the file never writes to stderr.
 The config-load branch prints a graphical report through that writer
 and returns before any formatter is consulted:
@@ -146,8 +143,7 @@ let (mut root_config, nested_configs, nested_ignore_patterns) = match config_res
         return CliRunResult::InvalidOptionConfig;
 ```
 
-The `Failed to load JS plugin:` line itself comes from
-`crates/oxc_linter/src/config/config_builder.rs:812-815`
+The `Failed to load JS plugin:` line itself comes from `crates/oxc_linter/src/config/config_builder.rs:812-815`
 (`ConfigBuilderError::PluginLoadFailed`).
 
 ### Upstream pins the current behaviour in a snapshot
@@ -159,16 +155,14 @@ That is a regression snapshot of current output,
 not a documented contract:
 the oxc website linter docs
 (`oxc-project/website` at `d72b239`,
- `src/docs/guide/usage/linter/`)
-mention exit codes only for `--deny-warnings`,
+`src/docs/guide/usage/linter/`) mention exit codes only for `--deny-warnings`,
 `--max-warnings`,
 and `--no-error-on-unmatched-pattern`.
 
 ### Comparison: ESLint documents a separate status
 
 ESLint's CLI reference
-(`eslint/eslint` `docs/src/use/command-line-interface.md:1037-1043`)
-reserves status `2` for this case:
+(`eslint/eslint` `docs/src/use/command-line-interface.md:1037-1043`) reserves status `2` for this case:
 
 ```md
 - `1`: Linting was successful and there is at least one linting error, ...
@@ -179,13 +173,13 @@ oxlint positions itself as an ESLint replacement,
 and a test comment in its own tree expects a status other than 1
 for one failure kind that currently exits 1
 (`apps/oxlint/src/lint.rs:2232`:
- `// When there are stale suppressions, exit code should be 2`).
+`// When there are stale suppressions, exit code should be 2`).
 
 ### Not checked
 
 oxlint's default format switches to `agent` when it detects an agent session
 (`apps/oxlint/src/command/lint.rs:370-381`,
- `default_output_format`),
+`default_output_format`),
 which is why an unflagged run inside Claude Code prints the one-line agent format.
 That changes finding output only;
 config failures are identical in every format.
@@ -297,9 +291,8 @@ which already consumes default-format text.
 ### Match the failure headers
 
 Treat stdout that starts with one of the headers under "Symptom" as "could not lint",
-and for `Failed to load JS plugin` with `ERR_MODULE_NOT_FOUND`
-print repository guidance (install,
- then rebuild the named package).
+and for `Failed to load JS plugin` with `ERR_MODULE_NOT_FOUND` print repository guidance (install,
+then rebuild the named package).
 
 Tradeoffs:
 the list of headers is taken from source and will drift;
@@ -328,8 +321,7 @@ not as the only classifier.
 
 ### Duplicate search
 
-`gh search issues --repo oxc-project/oxc` for
-`exit code`,
+`gh search issues --repo oxc-project/oxc` for `exit code`,
 `exit codes`,
 `exit code config`,
 `exit code 2 configuration`,
@@ -341,12 +333,12 @@ No issue or PR asks to separate configuration failures from lint findings.
 Neighbours,
 none a duplicate:
 [#20991](https://github.com/oxc-project/oxc/issues/20991) (`--pass-on-unpruned-suppressions`,
- exit-code policy for suppressions),
+exit-code policy for suppressions),
 [#25203](https://github.com/oxc-project/oxc/issues/25203) (standalone binary ignores `jsPlugins` and exits 0),
 [#22270](https://github.com/oxc-project/oxc/issues/22270) (exits without diagnostics after a parser nesting error),
 [#26343](https://github.com/oxc-project/oxc/issues/26343) (`--rules` prints nothing and exits 0),
 [#23686](https://github.com/oxc-project/oxc/issues/23686) (type-aware fails silently without tsgolint,
- closed).
+closed).
 
 ### Constraints
 
@@ -372,8 +364,7 @@ none a duplicate:
     No oxc doc promises status semantics either way.
 4.  Contributions welcome:
     yes with disclosure.
-    `CONTRIBUTING.md:12-21` and `AGENTS.md:7-15` in oxc-project/oxc
-    ask for AI-usage disclosure and human review,
+    `CONTRIBUTING.md:12-21` and `AGENTS.md:7-15` in oxc-project/oxc ask for AI-usage disclosure and human review,
     and close unreviewed AI content;
     no ban.
 5.  Likely to fix:
@@ -390,28 +381,27 @@ none a duplicate:
 
 Disposable clone of `oxc-project/oxc` at `oxlint_v1.85.0`
 (`288d8cc77984b0a3851c58c423ffe9e6edc79f2e`,
- push URL disabled).
+push URL disabled).
 Diff:
 [`oxlint-config-load-failure-exit-code.patch`](oxlint-config-load-failure-exit-code.patch).
 It also applies cleanly (`git apply --check`) to oxc `main` at `f51e67812ed15cea95c9bddfe614d889685f0703`.
 
 The change adds `CliRunResult::exit_code()`
 (`0` success;
- `1` linting ran and reported problems;
- `2` linting could not run),
+`1` linting ran and reported problems;
+`2` linting could not run),
 makes `Termination::report` use it,
 returns that number from the N-API `lint`,
 and sets `process.exitCode` from it in `cli.ts`.
 Upstream snapshots that record `# Exit code\n1` for config failures
-(for example `apps/oxlint/test/fixtures/import_error/output.snap.md`)
-would need regenerating;
+(for example `apps/oxlint/test/fixtures/import_error/output.snap.md`) would need regenerating;
 the prototype does not touch them.
 
 Build,
 secret-free and bounded
 (only the disposable clone mounted,
- 2 CPUs,
- 2 GiB):
+2 CPUs,
+2 GiB):
 
 ```sh
 podman run --rm --memory=2g --cpus=2 --volume "${PWD}:/work:Z" --workdir /work/oxc \
@@ -424,8 +414,7 @@ podman run --rm --memory=2g --cpus=2 --volume "${PWD}:/work:Z" --workdir /work/o
 Harness:
 a copy of the installed `oxlint` 1.85.0 npm package
 with `target/debug/liboxlint.so` placed at `dist/oxlint.linux-x64-gnu.node`
-(the first path `dist/bindings.js` tries)
-and the `cli.ts` change applied to the built `dist/cli.js` line 83,
+(the first path `dist/bindings.js` tries) and the `cli.ts` change applied to the built `dist/cli.js` line 83,
 run against the three harness directories in every format.
 
 - Pre-patch (installed 1.85.0):

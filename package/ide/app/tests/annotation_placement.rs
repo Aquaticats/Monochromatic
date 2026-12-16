@@ -1,8 +1,7 @@
 //! Inlay placement probe:
 //!  how far inline hint text would move source glyphs,
 //!  tab ends,
-//!  and vertical caret
-//! targets,
+//!  and vertical caret targets,
 //!  measured with the production shaper on the hints real servers returned for the inspection fixtures.
 //!
 //! Inline placement is simulated by splicing each label into the line at its position and shaping the result,
@@ -14,7 +13,10 @@
 ///  its tab stops,
 ///  and the production vertical movement.
 use ide_app::{
-    document::{Document, ReadingPosition},
+    document::{
+        Document,
+        ReadingPosition,
+    },
     shaped_text::TextShaper,
     tab_stop::TAB_SPACES,
     vertical_motion::vertical,
@@ -48,11 +50,9 @@ struct RecordedHint {
 /// What:
 ///  Splice the labels into `line` at their positions,
 ///  returning the widened text and,
-///  for every source
-///       character boundary of `line`,
+///  for every source character boundary of `line`,
 ///  its character index in the widened text.
-///  `Vec<usize>` is a growable list
-///       of indices (siblings:
+///  `Vec<usize>` is a growable list of indices (siblings:
 ///  fixed `[usize; N]`,
 ///  borrowed `&[usize]`).
 /// Why:
@@ -63,7 +63,10 @@ struct RecordedHint {
 /// ```ts
 /// function splice(line: string, hints: RecordedHint[]): [string, number[]];
 /// ```
-fn splice(line: &str, hints: &[RecordedHint]) -> (String, Vec<usize>) {
+fn splice(
+    line: &str,
+    hints: &[RecordedHint],
+) -> (String, Vec<usize>) {
     // What: `.chars().count()` counts Unicode scalar values, the unit of every source position here.
     // Why: The recorded `before` text ends exactly at the hint's position on the line.
     //
@@ -107,7 +110,11 @@ fn splice(line: &str, hints: &[RecordedHint]) -> (String, Vec<usize>) {
 
 /// Logical x of every source boundary of one line,
 ///  shaped alone with the production shaper.
-fn boundaries(shaper: &mut TextShaper, text: &str, map: &[usize]) -> Vec<f32> {
+fn boundaries(
+    shaper: &mut TextShaper,
+    text: &str,
+    map: &[usize],
+) -> Vec<f32> {
     let document = Document::new(text);
     let row = shaper.row(&document, 0, 1.0);
     let mut result = Vec::new();
@@ -119,8 +126,7 @@ fn boundaries(shaper: &mut TextShaper, text: &str, map: &[usize]) -> Vec<f32> {
 
 /// What:
 ///  Largest horizontal movement of any source boundary when the labels are spliced in,
-///  and the movement
-///       of the line end.
+///  and the movement of the line end.
 ///  The answer is a pair (tuple) of logical pixel distances.
 /// Why:
 ///  A late hint snapshot,
@@ -131,7 +137,10 @@ fn boundaries(shaper: &mut TextShaper, text: &str, map: &[usize]) -> Vec<f32> {
 /// ```ts
 /// function displacement(line: string, hints: RecordedHint[]): [number, number];
 /// ```
-fn displacement(line: &str, hints: &[RecordedHint]) -> (f32, f32) {
+fn displacement(
+    line: &str,
+    hints: &[RecordedHint],
+) -> (f32, f32) {
     let mut shaper = TextShaper::new();
     let mut identity = Vec::new();
     for index in 0..=line.chars().count() {

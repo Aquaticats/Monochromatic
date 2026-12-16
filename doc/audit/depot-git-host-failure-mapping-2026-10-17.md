@@ -68,8 +68,7 @@ The logger owner retains new-incident and replay ownership.
 
 ## Evidence and verification
 
-[Machine evidence](depot-git-host-failure-mapping-2026-10-17.evidence.json)
-retains the provider attempt,
+[Machine evidence](depot-git-host-failure-mapping-2026-10-17.evidence.json) retains the provider attempt,
 source identity,
 log digests,
 final parent failure blocks,

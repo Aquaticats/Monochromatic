@@ -1,5 +1,11 @@
 # Declarative configuration for the all-Rust monorepo manager
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Merged into "Declarative configuration" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17.
 This research read the configuration as forbidden from being Turing-complete;
 the user only removed the requirement,
@@ -31,8 +37,7 @@ or scope was created.
 - Decisions carried in,
    all stated by the user on 2026-09-16
    (Verified:
-  `doc/decision/monorepo-manager-all-rust.md` and
-   `doc/planning/monorepo-manager-from-scratch-design.md`,
+  `doc/decision/monorepo-manager-all-rust.md` and `doc/planning/monorepo-manager-from-scratch-design.md`,
   sections "Configuration" and "Hashing",
   read this session):
   - The tool is all Rust,
@@ -43,8 +48,7 @@ or scope was created.
      FE18 and FE19 may go to Meta Package Manager.
   - The configuration is declarative and not Turing-complete.
     The decision record lists this as decided,
-     and rejects
-     "Embedding a JavaScript,
+     and rejects "Embedding a JavaScript,
     Lua,
     Starlark,
     Rhai,
@@ -152,8 +156,7 @@ or scope was created.
   `DC/sizes/out/summary.txt`).
 - Static musl sizes in bytes,
    with the increase over the 385,656-byte baseline
-   (a `serde` derive and `println!` only)
-   (Verified,
+   (a `serde` derive and `println!` only) (Verified,
   probe;
   increases are Unverified arithmetic):
   - `serde_json` 1.0.151:
@@ -200,8 +203,7 @@ or scope was created.
     385,656 (+0).
 - Build failures:
   - `serde_dhall` with default features failed on `openssl-sys` 0.9.117:
-     "Could not find directory of OpenSSL installation"
-     with `$TARGET = x86_64-unknown-linux-musl`;
+     "Could not find directory of OpenSSL installation" with `$TARGET = x86_64-unknown-linux-musl`;
      its only default feature is `reqwest`
      (Verified,
     `DC/sizes/out/dhall.build.txt` and `https://crates.io/api/v1/crates/serde_dhall/0.13.0`).
@@ -230,8 +232,7 @@ or scope was created.
    `cmake`,
    `bindgen`,
    or C `-sys` crate
-   (`linux-raw-sys` is pure Rust)
-   (Verified,
+   (`linux-raw-sys` is pure Rust) (Verified,
   probe).
   So an aarch64 static build of every format crate except Starlark needs only the Rust target
    (Unverified:
@@ -253,8 +254,7 @@ or scope was created.
      `DC/tofu/good/entry.tf` identical;
      `DC/tofu/good/main.tf` **not** identical.
     The difference:
-     a `for` expression condition written over four lines joined by `&&`
-     came back on one line
+     a `for` expression condition written over four lines joined by `&&` came back on one line
      (`diff` output in "HCL",
      Verified).
   - `toml_edit`:
@@ -270,8 +270,7 @@ or scope was created.
 
 Run with the repository's `opentofu` 1.12.6 under Mise
 (`~/.local/share/mise/installs/opentofu/1.12.6/tofu`,
-`tofu version` printed "OpenTofu v1.12.6")
-in throwaway directories under `DC/tofu/`,
+`tofu version` printed "OpenTofu v1.12.6") in throwaway directories under `DC/tofu/`,
 with no providers downloaded:
 
 - `DC/tofu/good/main.tf` expressed four units of today's configuration with built-in functions only:
@@ -295,20 +294,16 @@ with no providers downloaded:
   `exports_ts_only = false`,
   `main_dts = true`,
   `exports_and_main = false`,
-  and so on)
-   (Verified,
+  and so on) (Verified,
   probe).
 - `tofu validate -json` on a malformed file returned diagnostics with byte ranges,
-   for example
-   summary "Invalid default value for variable",
+   for example summary "Invalid default value for variable",
    detail "This default value is not compatible with the variable's type constraint:
   a number is required.",
    and range `{"filename":"main.tf","start":{"line":3,"column":13,"byte":49},"end":{"line":3,"column":19,"byte":55}}`
-   and "Call to unknown function ... There is no function named \"uppercase\""
-   (Verified,
+   and "Call to unknown function ... There is no function named \"uppercase\"" (Verified,
   probe).
-- A failing `validation` block printed
-   "jobs must exceed 4."
+- A failing `validation` block printed "jobs must exceed 4."
   and "This was checked by the validation rule at main.tf:4,3-13."
    (Verified,
   probe).
@@ -317,8 +312,7 @@ with no providers downloaded:
   probe).
 - A `main.tf.json` file with a `"//"` comment property,
    `"${sort(var.names)}"`,
-   and `"${local.count + 1}"`
-   planned `n = 3` and a sorted list
+   and `"${local.count + 1}"` planned `n = 3` and a sorted list
    (Verified,
   probe).
 
@@ -341,10 +335,8 @@ probe outputs):
 
 - `starlark` 0.14.2 on stable glibc,
    `Dialect::Standard`,
-   evaluated `def fact(n): return 1 if n <= 1 else n * fact(n - 1)` and printed
-   "starlark recursion result:
-  120"
-   (Verified,
+   evaluated `def fact(n): return 1 if n <= 1 else n * fact(n - 1)` and printed "starlark recursion result:
+  120" (Verified,
   probe).
 - `pklr` 2.0.4,
    default features,
@@ -366,11 +358,9 @@ read in full this session,
 and the repository modules it imports:
 `@monochromatic-dev/file-enforcer-core/ts`
 (`FE/index.ts`,
-with `FE/cargo/*.ts` and `FE/jetbrains/lsp4ij*.ts` read)
-and `@monochromatic-dev/config-pnpr/ts`
+with `FE/cargo/*.ts` and `FE/jetbrains/lsp4ij*.ts` read) and `@monochromatic-dev/config-pnpr/ts`
 (`isTypeScriptSourcePath`,
-`package/config/pnpr/src/publish-plan.ts:156-193`)
-(Verified).
+`package/config/pnpr/src/publish-plan.ts:156-193`) (Verified).
 Its other imports are `node:crypto`,
 `node:fs/promises`,
 `node:path`,
@@ -490,8 +480,7 @@ file "license" {
 - Source:
    `FEC:2211-2246`,
    a 2,970-character template literal preamble
-   (the earlier research's AST probe)
-   followed by `AGENTS.md`.
+   (the earlier research's AST probe) followed by `AGENTS.md`.
 - Reads `AGENTS.md`;
    writes `CLAUDE.md` (tracked).
 - Placement:
@@ -502,8 +491,7 @@ file "license" {
   changes wording if the tool name appears in it,
    which touches the design's open byte-identity question;
    and where the preamble file lives
-   (for example `doc/agent/claude-code-preamble.md`)
-   is a placement choice,
+   (for example `doc/agent/claude-code-preamble.md`) is a placement choice,
    not a measured fact.
   Inline heredocs would also work in HCL,
   TOML,
@@ -543,8 +531,7 @@ file "claude_md" {
   `doc/decision/monorepo-manager-all-rust.md`,
   "Decision").
 - Forced and awkward:
-   OpenTofu's `fileset` "enumerates a set of regular file names"
-   (Verified:
+   OpenTofu's `fileset` "enumerates a set of regular file names" (Verified:
   `website/docs/language/functions/fileset.mdx:3`),
    so a directory glob needs a new function;
    the list-to-TOML-array text needs `join` over a `for` expression,
@@ -644,8 +631,7 @@ file "forbidden_strings_rules" {
    when the binary is absent it logs a warning and skips.
 - Runs `package/forbidden-strings/cli/target/release/forbidden-strings compile-rules`
    with `--rules ./.cache/forbidden-strings.rules.txt`,
-   which "Compiles one authoritative runtime rules file into derived user cache"
-   (Verified:
+   which "Compiles one authoritative runtime rules file into derived user cache" (Verified:
   `package/forbidden-strings/cli/src/cli.rs:127`),
    content-keyed
    (Verified:
@@ -707,8 +693,7 @@ absent "retired_forbidden_strings_local" {
   `rg --count-matches` over the three `src` directories),
    so a single all-occurrences replacement reproduces today's bytes.
 - Why the mirrors exist:
-   "Cli-git statically bundles generated source mirrors into its single import and executable artifact"
-   (Verified:
+   "Cli-git statically bundles generated source mirrors into its single import and executable artifact" (Verified:
   `package/git-policy/forbidden-strings/README.md:6`).
   That package was deleted on 2026-10-13,
    in `a2b56c548c`,
@@ -1159,12 +1144,10 @@ mirror "agent_skills" {
   Checks and `absent` errors run before writes;
    rule order comes from declared reads and writes
    (LI06 after LI05,
-  LI07 after LI06)
-   and explicit `depends_on`;
+  LI07 after LI06) and explicit `depends_on`;
    unrelated rules run in parallel.
 - Awkward:
-   FE01 says "with author control over sequencing and parallelism"
-   (Verified:
+   FE01 says "with author control over sequencing and parallelism" (Verified:
   `doc/audit/tech-monorepo-manager-vet-2026-09-16.md:97-101`);
    derived ordering replaces author control,
    which follows from the declarative decision but changes FE01's wording.
@@ -1355,18 +1338,15 @@ and the probes under `DC/tofu/`.
 
 - HCL "has both a _native syntax_,
   intended to be pleasant to read and write for humans,
-   and a JSON-based variant that is easier for machines to generate and parse"
-   (Verified:
+   and a JSON-based variant that is easier for machines to generate and parse" (Verified:
   `AG/hcl-2026-09-16/README.md:13-15`).
 - OpenTofu's JSON syntax "is useful when generating portions of a configuration programmatically"
-   and "Everything that can be expressed in native syntax can also be expressed in JSON syntax"
-   (Verified:
+   and "Everything that can be expressed in native syntax can also be expressed in JSON syntax" (Verified:
   `website/docs/language/syntax/json.mdx`,
   opening section).
 - Comments in JSON syntax use a property named `"//"`,
    "ignored by OpenTofu entirely" in block bodies,
-   while the docs "do not recommend hand-editing of JSON syntax configuration files"
-   (Verified:
+   while the docs "do not recommend hand-editing of JSON syntax configuration files" (Verified:
   `syntax/json.mdx:270-294`).
   The probe planned a `.tf.json` with `"//"` and `"${local.count + 1}"`
    (Verified,
@@ -1388,11 +1368,9 @@ and the probes under `DC/tofu/`.
 - HCL leaves the schema to the application:
    "The application defines which attribute names and nested block types are expected,
    and HCL parses the configuration file,
-   verifies that it conforms to the expected structure"
-   (Verified:
+   verifies that it conforms to the expected structure" (Verified:
   `AG/hcl-2026-09-16/README.md:25-29`).
-- Unknown arguments produce the diagnostic "Unsupported argument"
-   (Verified:
+- Unknown arguments produce the diagnostic "Unsupported argument" (Verified:
   `AG/hcl-2026-09-16/hclsyntax/structure.go:87`),
    and HCL suggests near names with a Levenshtein distance under 3
    (Verified:
@@ -1402,8 +1380,7 @@ and the probes under `DC/tofu/`.
 
 - "A _function_ is an operation that has been assigned a symbolic name.
    Functions are made available for use in expressions by the calling application,
-   by populating the _function table_"
-   (Verified:
+   by populating the _function table_" (Verified:
   `AG/hcl-2026-09-16/hclsyntax/spec.md:401-403`).
   The HCL language itself defines no functions.
 - OpenTofu documents 124 built-in functions
@@ -1418,29 +1395,25 @@ and the probes under `DC/tofu/`.
   - Providers,
      which are separate plugin binaries,
      may register functions under `provider::<provider_name>::<function_name>`,
-     and the notes for provider authors point to "the experimental Lua and Go providers"
-     (Verified:
+     and the notes for provider authors point to "the experimental Lua and Go providers" (Verified:
     `language/functions/index.mdx:36-71`).
   - OpenTofu 1.13 adds experimental Symbol Libraries in `*.sym.hcl` files with `function`,
      `typedef`,
      and `values` blocks,
-     "subject to *significant* changes even in patch releases"
-     (Verified:
+     "subject to *significant* changes even in patch releases" (Verified:
     `language/symbol-libraries/index.mdx`,
     and the v1.13.0-beta1 `CHANGELOG.md:32-34` via `gh api`).
   - Those functions reject recursion at call time:
      "Recursive call to %s detected,
     call stack:
-    %s"
-     (Verified:
+    %s" (Verified:
     `internal/configs/symlib/functions.go:255-259`).
     So OpenTofu keeps evaluation terminating even when it adds author-defined functions.
   - HCL ships an optional `userfunc` extension for applications that want `function` blocks
      (Verified:
     `AG/hcl-2026-09-16/ext/userfunc/README.md:1-16`).
 - `templatefile` may recurse,
-   with "a limited call depth (1024 by default)"
-   (Verified:
+   with "a limited call depth (1024 by default)" (Verified:
   `language/functions/templatefile.mdx:44-50`).
 
 #### Variables, locals, outputs
@@ -1469,11 +1442,9 @@ and the probes under `DC/tofu/`.
 - "A _module_ is a collection of one or many `.tf`,
   `.tf.json`,
   `.tofu`,
-  `.tofu.json` files kept together
-   in a directory",
+  `.tofu.json` files kept together in a directory",
    "nested directories are treated as completely separate modules",
-   and splitting blocks across files "has no effect on the module's behavior"
-   (Verified:
+   and splitting blocks across files "has no effect on the module's behavior" (Verified:
   `language/files/index.mdx:37-50`).
 - Child modules are included explicitly with module calls,
    from local directories or registries
@@ -1492,13 +1463,11 @@ and the probes under `DC/tofu/`.
    (Verified:
   `language/meta-arguments/for_each.mdx:31-54`).
 - HCL implements `dynamic` as an extension,
-   used "to dynamically generate blocks of other types by iterating over collection values"
-   (Verified:
+   used "to dynamically generate blocks of other types by iterating over collection values" (Verified:
   `AG/hcl-2026-09-16/ext/dynblock/README.md:1-12`).
 - OpenTofu's guidance:
    "Overuse of `dynamic` blocks can make configuration hard to read and maintain ...
-   Always write nested blocks out literally where possible"
-   (Verified:
+   Always write nested blocks out literally where possible" (Verified:
   `language/expressions/dynamic-blocks.mdx:142-146`).
 
 #### Type constraints, validation, checks
@@ -1566,8 +1535,7 @@ and the probes under `DC/tofu/`.
   `language/functions/index.mdx:36-71`).
 - The external data source is the documented escape hatch:
    "This mechanism is provided as an 'escape hatch' for exceptional situations
-   where a first-class Terraform provider is not more appropriate"
-   (Verified:
+   where a first-class Terraform provider is not more appropriate" (Verified:
   `hashicorp/terraform-provider-external` `docs/data-sources/external.md:13`,
   via `gh api`).
   The program receives a JSON object of strings and must print one
@@ -1625,8 +1593,7 @@ and the probes under `DC/tofu/`.
   `src/eval/mod.rs`,
   "Function calls in expressions").
   Issue #484 "Provide built-in functions" is open;
-   the maintainer wrote that these functions "are specific to Terraform"
-   and could live in an auxiliary crate
+   the maintainer wrote that these functions "are specific to Terraform" and could live in an auxiliary crate
    (Verified:
   `gh issue view 484`).
 - Errors lose source locations:
@@ -1638,8 +1605,7 @@ and the probes under `DC/tofu/`.
    (Verified:
   `AG/moon-2026-09-16/crates/config-loader/src/formats/hcl.rs:66-93`).
 - `hcl-edit` 0.9.7 "Parse[s] and modify HCL documents while preserving whitespace and comments"
-   but warns "**Expect breaking changes at any time**"
-   (Verified:
+   but warns "**Expect breaking changes at any time**" (Verified:
   `crates/hcl-edit/README.md:9-21`).
   It has no formatter module
    (Verified:
@@ -1676,8 +1642,7 @@ and the probes under `DC/tofu/`.
   `DC/meta/crates-meta.json`).
 - `SamuelMarks/hashicorp-configuration-language-rs`,
    created 2026-09-09 with 0 stars,
-   claims an HCL2 and `cty` reimplementation with "70+ Functions"
-   (Verified:
+   claims an HCL2 and `cty` reimplementation with "70+ Functions" (Verified:
   `gh api`);
    too new to evaluate.
 - Editors:
@@ -1717,8 +1682,7 @@ and the probes under `DC/tofu/`.
    (Verified:
   `docs/contribute/codebase.mdx:427-431`).
 - Buildfiles are "a declarative manifest describing a set of artifacts to build" rather than
-   "an imperative set of commands in a Turing-complete scripting language"
-   (Verified:
+   "an imperative set of commands in a Turing-complete scripting language" (Verified:
   `docs/basics/artifact-based-builds.mdx:15-20`).
 - Lesson:
    the restriction is enforced by the interpreter;
@@ -1736,8 +1700,7 @@ and the probes under `DC/tofu/`.
 
 ### Pants
 
-- "BUILD files are very hermetic in nature with no support for using `import` or other I/O operations"
-   (Verified:
+- "BUILD files are very hermetic in nature with no support for using `import` or other I/O operations" (Verified:
   `AG/pants-2026-09-16/docs/docs/using-pants/key-concepts/targets-and-build-files.mdx:50`).
 - Macros "cannot import other modules",
    and anything "more complex than a macro allows" becomes a new target type in a plugin
@@ -1755,8 +1718,7 @@ and the probes under `DC/tofu/`.
 
 - Tasks come from `package.json` scripts,
    `project.json` targets,
-   or plugins that "read the tool configuration and create tasks for you"
-   (Verified:
+   or plugins that "read the tool configuration and create tasks for you" (Verified:
   `AG/nx-2026-09-16/astro-docs/src/content/docs/concepts/mental-model.mdoc:26-37`).
 - Sync generators "ensure that your repository is maintained in a correct state",
    run in dry-run mode in CI where out-of-sync files fail the task
@@ -1772,8 +1734,7 @@ and the probes under `DC/tofu/`.
 - Package `turbo.json` files extend the root with `"extends": ["//"]`
    (Verified:
   `AG/turborepo-2026-09-16/apps/docs/content/docs/reference/package-configurations.mdx:20-41`).
-- `turbo.jsonc` adds comments "with IDE support"
-   (Verified:
+- `turbo.jsonc` adds comments "with IDE support" (Verified:
   `reference/configuration.mdx:18`).
 - `"dependsOn": ["^build"]` runs the task in dependencies first
    (Verified:
@@ -1809,8 +1770,7 @@ and the probes under `DC/tofu/`.
 - Pkl "must exist in the environment" as the `pkl` binary
    (Verified:
   `overview.mdx:100-104`).
-- Extensions are WASM plugins with "whitelisted access to the file system"
-   (Verified:
+- Extensions are WASM plugins with "whitelisted access to the file system" (Verified:
   `website/docs/guides/extensions.mdx:9-13`);
    code generation templates use Tera
    (Verified:
@@ -1831,8 +1791,7 @@ and the probes under `DC/tofu/`.
   `AG/mise-2026-09-16/docs/templates.md:2-7`,
   `:45`),
    including `exec(command) -> String`,
-   which "Runs a shell command and returns its output as a string"
-   (Verified:
+   which "Runs a shell command and returns its output as a string" (Verified:
   `docs/templates.md:302`).
 - Tasks declare `sources` and `outputs` for up-to-date checks
    (Verified:
@@ -1867,14 +1826,12 @@ and the probes under `DC/tofu/`.
 ### just
 
 - "`just` is a command runner,
-   not a build system"
-   (Verified:
+   not a build system" (Verified:
   `AG/just-2026-09-16/README.md:50`).
 - Backticks evaluate commands into values
    (Verified:
   `README.md:2434-2436`),
-   and user-defined functions are "currently unstable"
-   (Verified:
+   and user-defined functions are "currently unstable" (Verified:
   `README.md:2497-2510`).
 - Lesson:
    even a deliberately small language grew functions,
@@ -1913,8 +1870,7 @@ and the probes under `DC/tofu/`.
 ### pre-commit
 
 - Repository-local hooks use `repo: local` with an `entry` command,
-   useful when "The scripts are tightly coupled to the repository"
-   (Verified:
+   useful when "The scripts are tightly coupled to the repository" (Verified:
   `AG/pre-commit.com-2026-09-16/sections/advanced.md:268-300`).
 - Lesson:
    the configuration names programs;
@@ -1935,8 +1891,7 @@ and the probes under `DC/tofu/`.
   `docs/usage/self-hosted-configuration.md:35-63`).
 - `configMigration` rewrites configurations,
    with the warning "Renovate may downgrade JSON5 content to plain JSON ...
-   Renovate may also remove the JSON5 comments"
-   (Verified:
+   Renovate may also remove the JSON5 comments" (Verified:
   `configuration-options.md:879-903`).
 - Lesson:
    an automated configuration migration must use a comment-preserving editor.
@@ -1948,8 +1903,7 @@ and the probes under `DC/tofu/`.
    JavaScript,
    or TypeScript;
    "JSON is preferred as it is the fastest,
-   without the overhead of calling out to Node.js and TypeScript"
-   (Verified:
+   without the overhead of calling out to Node.js and TypeScript" (Verified:
   `AG/syncpack-2026-09-16/site/src/content/docs/config/syncpackrc.mdx`).
 - `versionGroups` are ordered,
    first match wins,
@@ -1965,8 +1919,7 @@ and the probes under `DC/tofu/`.
 
 - Jinja extensions,
    migrations,
-   and tasks "allow arbitrary code execution"
-   and are refused unless `--trust` or `--UNSAFE` is passed
+   and tasks "allow arbitrary code execution" and are refused unless `--trust` or `--UNSAFE` is passed
    (Verified:
   `AG/copier-2026-09-16/docs/configuring.md:1830-1845`).
 - Lesson:
@@ -1974,12 +1927,10 @@ and the probes under `DC/tofu/`.
 
 ### Cargo build scripts
 
-- Build scripts write to `OUT_DIR` and "should not modify any files outside of that directory"
-   (Verified:
+- Build scripts write to `OUT_DIR` and "should not modify any files outside of that directory" (Verified:
   `AG/cargo-2026-09-16/doc/book/src/reference/build-scripts.md:84-89`).
 - `cargo::rerun-if-changed=PATH` declares inputs,
-   compared by "mtime"
-   (Verified:
+   compared by "mtime" (Verified:
   `build-scripts.md:409-415`).
 - Lesson:
    manifests stay data;
@@ -2021,8 +1972,7 @@ and the probes under `DC/tofu/`.
 - Package-level configuration composes by `extends` (Turborepo,
   lefthook,
   dprint,
-  Renovate)
-   or by directory modules (OpenTofu).
+  Renovate) or by directory modules (OpenTofu).
 
 ## 3. Configuration formats
 
@@ -2120,10 +2070,8 @@ no aarch64 build).
    "TOML parse error at line 2,
   column 8 ... invalid type:
   string \"many\",
-  expected u32"
-   and "unclosed array table,
-  expected `]`"
-   (Verified,
+  expected u32" and "unclosed array table,
+  expected `]`" (Verified,
   probe).
   Unknown keys pass silently without `deny_unknown_fields`
    (Verified,
@@ -2175,16 +2123,13 @@ no aarch64 build).
 - Libraries:
    `kdl` 6.7.1 (4 releases,
   517 stars),
-   which "preserves formatting when editing"
-   and supports KDL v2 and v1
+   which "preserves formatting when editing" and supports KDL v2 and v1
    (Verified:
   `AG/kdl-rs-2026-09-16/README.md:1-20`);
    typed decoding through `knus` 3.4.0
    (1 release,
   22 open issues;
-  the maintainer "may not have much time to fix issues")
-   or `facet-kdl` 0.42.0 (302 recent downloads)
-   (Verified:
+  the maintainer "may not have much time to fix issues") or `facet-kdl` 0.42.0 (302 recent downloads) (Verified:
   `gh api repos/TheLostLambda/knus/readme`,
   crates.io metadata).
   Zellij uses `kdl` 4.5 with the `span` feature
@@ -2236,8 +2181,7 @@ no aarch64 build).
    "invalid type:
   string \"many\",
   expected u32 at line 3 column 16";
-   a comment fails with "key must be a string at line 3 column 3"
-   (Verified,
+   a comment fails with "key must be a string at line 3 column 3" (Verified,
   probe).
 - Schema and editors:
    JSON Schema everywhere.
@@ -2300,12 +2244,10 @@ no aarch64 build).
    (Verified,
   metadata).
 - Diagnostics:
-   "expected number at line 3 column 9"
-   (Verified,
+   "expected number at line 3 column 9" (Verified,
   probe).
 - Write-back:
-   Renovate warns its migration "may also remove the JSON5 comments"
-   (Verified:
+   Renovate warns its migration "may also remove the JSON5 comments" (Verified:
   "Renovate presets").
 - Size:
    +110,592 bytes.
@@ -2325,8 +2267,7 @@ no aarch64 build).
    (Verified,
   metadata).
 - Diagnostics:
-   `serde-saphyr` printed snippets such as
-   "error:
+   `serde-saphyr` printed snippets such as "error:
   line 2 column 7:
   invalid u32 ... 2 | jobs:
   many ... ^ invalid u32",
@@ -2340,8 +2281,7 @@ no aarch64 build).
    via `gh api search/code`).
 - Comments and write-back:
    `yaml-edit` kept comments when changing a value,
-   but `Document::from_str` refused a leading comment with
-   "Input contains stream-level comments outside the document.
+   but `Document::from_str` refused a leading comment with "Input contains stream-level comments outside the document.
   Use YamlFile::from_str() to preserve them."
    (Verified,
   probe);
@@ -2365,8 +2305,7 @@ no aarch64 build).
   4,016 stars).
 - Diagnostics:
    "3:14:
-  Expected integer"
-   (Verified,
+  Expected integer" (Verified,
   probe).
 - Schema,
   editors,
@@ -2439,8 +2378,7 @@ Precedent".
   release assets).
 - Turing status:
    schemas recurse;
-   the language tour computes Fibonacci "using the recursive schema config"
-   (Verified:
+   the language tour computes Fibonacci "using the recursive schema config" (Verified:
   `kcl-lang/kcl-lang.io` `docs/reference/lang/tour.md:2313-2327`,
   via `gh api`).
 - Result:
@@ -2459,8 +2397,7 @@ Precedent".
 - Turing status:
    "Dhall is not Turing-complete.
    Evaluation always terminates,
-  no exceptions"
-   (Verified:
+  no exceptions" (Verified:
   `dhall-lang/dhall-lang` README lines 12,
   143,
   via `gh api`).
@@ -2512,8 +2449,7 @@ Precedent".
 - Turing status:
    "CEL evaluates in linear time,
   is mutation free,
-  and not Turing-complete"
-   (Verified:
+  and not Turing-complete" (Verified:
   `google/cel-spec` README line 17,
   via `gh api`).
 - Diagnostics:
@@ -2537,8 +2473,7 @@ Precedent".
 - Turing status:
    "policy evaluation should be known to _terminate_ ...
    `while` loops,
-  or recursive references ... are therefore not allowed in Rego"
-   (Verified:
+  or recursive references ... are therefore not allowed in Rego" (Verified:
   `open-policy-agent/opa` `docs/docs/errors/rego-recursion-error/rule-name-is-recursive.md:8-12`,
    via `gh api`).
 - Size:
@@ -2566,8 +2501,7 @@ Precedent".
     schematic's `Cargo.toml` via `gh api`).
   - Pkl permits recursion:
      "Like methods,
-    anonymous functions can be recursive"
-     (Verified:
+    anonymous functions can be recursive" (Verified:
     `apple/pkl` `docs/modules/language-reference/pages/index.adoc:4470`,
     via `gh api`),
      which conflicts with the not-Turing-complete decision.
@@ -2585,14 +2519,12 @@ Precedent".
   earlier research found no Rust implementation;
   not re-searched).
 - Nickel:
-   "Starlark forbids recursion and side-effects which are allowed in Nickel"
-   (Verified:
+   "Starlark forbids recursion and side-effects which are allowed in Nickel" (Verified:
   `nickel-lang/nickel` `RATIONALE.md:299`,
   via `gh api`),
    plus the 19,498,430-byte static library measured earlier.
 - Jsonnet:
-   "All listed languages but Jsonnet forbid general recursion"
-   (Verified:
+   "All listed languages but Jsonnet forbid general recursion" (Verified:
   `RATIONALE.md:155`),
    and no stable `jrsonnet-evaluator` release since 0.4.2 in 2021
    (Verified,
@@ -2670,8 +2602,7 @@ Precedent".
 - `handlebars` 6.4.4:
    partials recurse over data
    (Verified,
-  probe `"a(b(c))"`)
-   and reject an unconditional self-include with `CannotIncludeSelf`
+  probe `"a(b(c))"`) and reject an unconditional self-include with `CannotIncludeSelf`
    (Verified,
   probe);
    helpers are host Rust functions.
@@ -2684,8 +2615,7 @@ Precedent".
   `for`,
   `with`,
   and `include`;
-   "Self-referential templates and include cycles are allowed but the maximum include depth is restricted"
-   (Verified:
+   "Self-referential templates and include cycles are allowed but the maximum include depth is restricted" (Verified:
   `AG/upon-2026-09-16/SYNTAX.md:277-279`).
   No macros or author functions
    (Verified:
@@ -2722,8 +2652,7 @@ Precedent".
    LI12 moves into a TypeScript task that keeps its template literal,
    and LI04 retires.
 - If an expression-capable format is chosen,
-   its own template directives cover list-to-text needs
-   such as LI04's interim form.
+   its own template directives cover list-to-text needs such as LI04's interim form.
 - If a data-only format later needs list rendering,
    `upon` with includes disabled is the smallest measured engine without author-defined recursion.
 - Jinja-family engines (`minijinja`,
@@ -2735,8 +2664,7 @@ Precedent".
 
 - Precedents:
   - `rust-linter-core` collects `rust-linter.toml` files "from `start` upward,
-    outermost first"
-     (Verified:
+    outermost first" (Verified:
     `package/rust-module/rust-linter-core/src/config/load.rs:197`).
   - Mise marks the root with `monorepo_root = true` and lists `config_roots`
      (Verified:
@@ -2753,8 +2681,7 @@ Precedent".
    a second `workspace` below the root is an error naming both paths.
   The walk stops at the filesystem root and never at a `.git` boundary,
    because `doc/planning/mise-removal-coverage.md` records that
-   "A package-workspace boundary and a Git-checkout boundary are not interchangeable"
-   (Verified:
+   "A package-workspace boundary and a Git-checkout boundary are not interchangeable" (Verified:
   `mise-removal-coverage.md`,
   "Repository-root discovery").
 - Environment variable names follow the tool's final name,
@@ -2773,8 +2700,7 @@ Precedent".
      (Verified:
     `AG/task-2026-09-16/website/src/latest/docs/reference/schema.md:25`).
   - moon generates JSON Schemas into `.moon/cache/schemas` and deprecated its hosted URLs
-     "as they do not support dynamic settings"
-     (Verified:
+     "as they do not support dynamic settings" (Verified:
     `overview.mdx:90-95`).
   - Renovate's `configMigration` rewrites configurations and can drop JSON5 comments
      ("Precedent").
@@ -2887,8 +2813,7 @@ Precedent".
    `task_template` blocks at the root select projects by native manifest kind and file presence,
    after moon's `inheritedBy`
    (Verified:
-  `AG/moon-2026-09-16/website/docs/config/tasks.mdx:128-137`)
-   and Nx inference from tool configuration ("Precedent");
+  `AG/moon-2026-09-16/website/docs/config/tasks.mdx:128-137`) and Nx inference from tool configuration ("Precedent");
    a project file may override a templated task by name.
 
 ```hcl
@@ -2912,8 +2837,7 @@ proposed).
    pnpm workspace dependencies,
    Cargo path dependencies,
    and Gradle projects,
-   "with extra rules for relationships between ecosystems"
-   (Verified:
+   "with extra rules for relationships between ecosystems" (Verified:
   design,
   "Decisions on 2026-09-16").
 - Measured inputs:
@@ -3198,8 +3122,7 @@ None found.
    after Turborepo's `$TURBO_DEFAULT$` microsyntax
    ("Precedent").
 - Computations with no data form become dedicated built-ins:
-   `license_texts` (LI10)
-   and a `profile_by_dir` table interpreted by the Cargo plugin (LI11).
+   `license_texts` (LI10) and a `profile_by_dir` table interpreted by the Cargo plugin (LI11).
 - LI04's interim list needs a bespoke part such as `{ list = "workspace_bin_dirs" }`,
    or the TypeScript file-enforcer keeps generating `mise.toml` until Mise leaves CI.
 - Implementation:
@@ -3526,8 +3449,7 @@ None found.
 B's files,
 plus fields ending in `_expr` evaluated by `cel` with host-provided variables
 (`manifest.dir`,
-`project.kind`)
-and host functions;
+`project.kind`) and host functions;
 reads stay in built-ins.
 
 ```toml
@@ -3545,8 +3467,7 @@ value_expr = "profiles[profile_by_dir[manifest.dir]]"
 
 #### Pros
 
-- Expressions that are "not Turing-complete" and evaluate "in linear time"
-   (Verified:
+- Expressions that are "not Turing-complete" and evaluate "in linear time" (Verified:
   CEL specification).
 - Keeps every TOML tooling advantage for the data around the expressions.
 - Span diagnostics for CEL syntax errors
@@ -3672,8 +3593,7 @@ imports for composition.
 
 - Total by design:
    "Evaluation always terminates,
-  no exceptions"
-   (Verified).
+  no exceptions" (Verified).
 - Functions,
    types,
    and imports without a recursion escape.
@@ -3761,8 +3681,7 @@ A > B > F > E > D > C > I > J > G > H.
    (LI10,
   LI11,
   LI14,
-  the LI04 interim)
-   in one general language,
+  the LI04 interim) in one general language,
    which follows the user's OpenTofu precedent and the repository's OpenTofu incumbent;
    B needs a placeholder syntax per built-in or a dedicated built-in per computation,
    a language gap that closes only by adding expressions.
@@ -3770,8 +3689,7 @@ A > B > F > E > D > C > I > J > G > H.
    (evaluator,
   function table,
   formatter,
-  language server)
-   and an `hcl-edit` defect,
+  language server) and an `hcl-edit` defect,
    which the user's acceptance of "writing much more code" covers;
    B's library and editor maturity does not outweigh that.
 - B over F:
@@ -3879,8 +3797,7 @@ Questions whose answers change the design:
     expressions without author functions,
     checks,
     directory modules,
-    and an escape hatch to programs)
-    regardless of syntax?
+    and an escape hatch to programs) regardless of syntax?
     - HCL syntax,
       or both:
        A stays first.
@@ -3988,15 +3905,13 @@ Recorded,
 never culling:
 
 - `hcl-edit` README:
-   "The documentation as well as usage examples are scarce"
-   (Verified:
+   "The documentation as well as usage examples are scarce" (Verified:
   `crates/hcl-edit/README.md:15`).
 - `starlark` evaluates recursion,
    while Bazel's Starlark documentation says "Recursion is not allowed";
    the starlark-rust documentation searched in this session does not mention recursion
    (Verified:
-  `rg --ignore-case recurs` over `AG/starlark-rust-2026-09-16/docs` and `starlark/src/eval`
-   found no policy text).
+  `rg --ignore-case recurs` over `AG/starlark-rust-2026-09-16/docs` and `starlark/src/eval` found no policy text).
 - `tera` 2 documentation has no statement on component recursion
    (Verified:
   `rg --ignore-case recurs` over `AG/tera-2026-09-16/docs/content` returned nothing),
@@ -4016,11 +3931,9 @@ never culling:
    (Verified:
   `overview.mdx:10-19`,
   `hcl.rs:16-93`).
-- `tofu-ls` README marks the server "[WIP]"
-   (Verified).
+- `tofu-ls` README marks the server "[WIP]" (Verified).
 - OpenTofu Symbol Libraries:
-   "the documentation is still a work in-progress"
-   (Verified:
+   "the documentation is still a work in-progress" (Verified:
   `language/symbol-libraries/index.mdx:18`).
 - Renovate documents that its migration may remove JSON5 comments
    (Verified).

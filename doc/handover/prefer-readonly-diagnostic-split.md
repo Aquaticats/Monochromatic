@@ -38,8 +38,7 @@ The user selected the full split rather than the minimal sound-readonly reportin
 The final shared Oxlint configuration must contain all three rule entries.
 Only `prefer-readonly-parameter-types` remains enabled at `error` initially.
 The projected-readonly-capability correctness rule and unresolved-effect audit rule must be set
-to `off` because the full workspace is
-not ready for them.
+to `off` because the full workspace is not ready for them.
 
 Each disabled configuration entry must have a comment linking to one newly opened GitHub tracking issue.
 That issue must state that both rules move directly from `off` to `error` when readiness criteria are met.
@@ -104,8 +103,7 @@ Further policy decisions:
   verified intrinsic or effect modeling,
   and accurate effect contracts;
 - `no-readonly-parameter-mutations` reports only proved reachable mutations through readonly parameters;
-- projected readonly types retaining unresolved callable capabilities belong to
-  `no-opaque-parameter-effects`,
+- projected readonly types retaining unresolved callable capabilities belong to `no-opaque-parameter-effects`,
   even when the callable body does not invoke them.
 
 This evidence routing replaces the old type-level classification grouping.
@@ -133,21 +131,17 @@ On one matched dependency tree,
 the package lint moved from 118 to 66 `prefer-readonly-parameter-types` errors.
 The guard removed 52 sound-readonly reports.
 
-The direct control pair in
-`package/test-fixture/oxlint-no-restricted-syntax/src/readonly-result-provenance-invalid.ts`
+The direct control pair in `package/test-fixture/oxlint-no-restricted-syntax/src/readonly-result-provenance-invalid.ts`
 proved propagation remained intact:
 `handsReadonlyNamesOnward` became silent while `handsMutableNamesOnward` retained the propagated unresolved
 `JSON.stringify` effect.
 
 The prototype built,
-and
-`mise run //package/oxlint-plugin/prefer-readonly-parameter-type:lint:types`
-passed.
+and `mise run //package/oxlint-plugin/prefer-readonly-parameter-type:lint:types` passed.
 The full unit suite was not run because current assertions require the old already-readonly report.
 Implementation must update those expectations and retain the mutable-caller propagation control.
 
-The accepted audit at
-`doc/audit/tech-prefer-readonly-native-effect-analysis-vet-2026-07-22.md`
+The accepted audit at `doc/audit/tech-prefer-readonly-native-effect-analysis-vet-2026-07-22.md`
 requires unresolved effects to be derived,
 contained by a verified isolation boundary,
 or reported as opaque.
@@ -215,8 +209,7 @@ Coverage landed in `253fa5841` and follow-up fixes:
 - one fixture has exactly one finding owned by each public rule;
 - a projected unresolved capability does not appear under the mutation rule;
 - direct evidence-cache counters prove one computation plus three hits across four distinct contexts;
-- the existing readonly-to-mutable propagation pair asserts ownership by
-  `no-opaque-parameter-effects`.
+- the existing readonly-to-mutable propagation pair asserts ownership by `no-opaque-parameter-effects`.
 
 Verification completed before the shared configuration edit:
 
@@ -229,8 +222,7 @@ Verification completed before the shared configuration edit:
   A detached baseline at `49d832467` also reported zero errors and 1,206 warnings,
   all from the separately introduced workspace `one-var` policy.
 
-The deferred-enforcement tracker is
-[issue #423](https://github.com/Aquaticat/Monochromatic/issues/423).
+The deferred-enforcement tracker is [issue #423](https://github.com/Aquaticat/Monochromatic/issues/423).
 It requires direct promotion from `off` to `error`,
 allows reviewed fingerprinted acceptance with stale-entry detection,
 and defers no-disable policy until that mechanism is chosen.

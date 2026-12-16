@@ -58,8 +58,7 @@ Four independent models all landing below the null by a similar margin is sugges
 but no single one of them is individually established as worse.
 
 WHAT IT WOULD TAKE.
-For a producer at 17.9 percent to clear the null by three standard deviations
-needs about 284 disinterested ballots,
+For a producer at 17.9 percent to clear the null by three standard deviations needs about 284 disinterested ballots,
 against the 84 it has.
 At the observed 7.6 ballots per producer per round that is about 37 rounds.
 
@@ -76,8 +75,7 @@ A forty-round pass is therefore running rather than three seats being filled fro
 
 `RUN_ROSTER` is `ROSTER_MODEL_IDS`,
 all TEN,
-so the wide roles already fan out
-across both providers:
+so the wide roles already fan out across both providers:
 critics,
 panel,
 judges,
@@ -111,8 +109,7 @@ The standing measures who WRITES well,
 and a checker does not write;
 Checker width was settled separately,
 across 231 rounds.
-Nothing here argues Nemotron should leave the checker roster
-merely because it writes below the null.
+Nothing here argues Nemotron should leave the checker roster merely because it writes below the null.
 
 ## Two models lose voices and eight do not
 
@@ -158,8 +155,7 @@ it is not answering.
 One stream in the same log carries the bare Hyper spelling `gpt-oss-120b`
 where every other call to that model carries the Synthetic spelling `hf:openai/gpt-oss-120b`.
 The two providers name the shared models differently,
-so the wire label is direct evidence of the routing decision
-rather than an inference from it.
+so the wire label is direct evidence of the routing decision rather than an inference from it.
 
 ## The budget layer was reading its meters 3.4 times too often
 
@@ -215,8 +211,7 @@ each rate over the rounds that model produced a candidate in:
 
 READ THE CANDIDATE COLUMN BEFORE THE RATE COLUMN.
 Two models did not answer every round,
-and a rate computed over the rounds a model survived
-credits it for the rounds it skipped.
+and a rate computed over the rounds a model survived credits it for the rounds it skipped.
 Charging each model zero for every round it missed:
 
     hf:Qwen/Qwen3.8-27B      22.3%   z  4.27   clears Bonferroni 2.81
@@ -284,8 +279,7 @@ THE WRITER SEATS NOW CROSS PROVIDERS,
 which none of them did before.
 The argument runs BOTH WAYS and only one direction was written down at first.
 Every previous writer seat was Synthetic-served,
-so a Synthetic outage emptied the editor and refiner stages entirely
-however well the router covered the wide roles.
+so a Synthetic outage emptied the editor and refiner stages entirely however well the router covered the wide roles.
 Charm Hyper serves `gemma-4-26b-a4b-it`.
 
 THE SYMMETRIC COST IS REAL AND WAS OBSERVED THE SAME DAY.
@@ -297,8 +291,7 @@ and the five models it refused were exactly the five Hyper-only ones:
 `deepseek-v4-pro-0813` and `deepseek-v4-flash-0731`.
 The five Synthetic-served models kept streaming and both meter endpoints kept reading.
 
-So the seat that protects the editor stage from a Synthetic outage
-also exposes it to a Hyper one,
+So the seat that protects the editor stage from a Synthetic outage also exposes it to a Hyper one,
 which it was not exposed to before.
 Under either outage the stage keeps two of three seats and clears quorum,
 which is the property that matters and is why the swap still stands;
@@ -306,8 +299,7 @@ what changed is WHICH outage costs the seat,
 not whether one can.
 Before the swap,
 all three writer seats fell together on a single Synthetic outage,
-so the stage went from three-of-three exposure on one provider
-to two-of-three on each.
+so the stage went from three-of-three exposure on one provider to two-of-three on each.
 That is the trade,
 stated in full.
 
@@ -318,8 +310,7 @@ so five going dark costs ballots rather than the stage.
 ### Neither provider can be restored on demand, and that settles the seat
 
 Stated by the owner on 2026-08-24,
-correcting an assumption made when the
-outage was found:
+correcting an assumption made when the outage was found:
 
 >   I cannot reset charm hyper on demand.
 >   I can only reset synthetic,
@@ -359,8 +350,7 @@ The count of editors each arrangement keeps when a provider goes dry does not re
 it rests on how many editors survive each provider going dry,
 and those counts are unchanged.
 The correction bears only on the quality-times-availability counter-argument,
-where a Hyper outage now ends whenever the owner is willing to pay
-rather than whenever the provider decides.
+where a Hyper outage now ends whenever the owner is willing to pay rather than whenever the provider decides.
 That raises Hyper's effective duty cycle,
 which argues FOR the seat the section was already arguing for.
 
@@ -370,8 +360,7 @@ Synthetic recovers on its own schedule and resets only sometimes,
 while Hyper recovers on purchase.
 
 That is the fact the seating should be judged against,
-and it argues FOR the
-swap more strongly than the quality table did.
+and it argues FOR the swap more strongly than the quality table did.
 Count what each arrangement does when a provider goes dry:
 
     three Synthetic seats  Synthetic dry -> 0 editors, the stage is empty
@@ -384,8 +373,7 @@ The old arrangement had one outage that emptied the stage outright.
 The new one has none.
 An empty stage is a different kind of failure from a thin one:
 a thin stage still produces a candidate to judge,
-and the old shape's whole exposure sat on the provider the owner
-can restore only sometimes.
+and the old shape's whole exposure sat on the provider the owner can restore only sometimes.
 
 THE COUNTER-ARGUMENT,
 weighed and rejected.
@@ -453,10 +441,8 @@ for three reasons,
 and the third is decisive:
 
 -   ONE TRANSITION IS NOT A DUTY CYCLE.
-    There is a single wet-to-dry edge in the
-    whole record.
-    A rate over one event is the mistake this document already
-    caught once today,
+    There is a single wet-to-dry edge in the whole record.
+    A rate over one event is the mistake this document already caught once today,
     in `qwen3.8-max`'s standing.
 
 -   THE DRY INTERVAL IS RIGHT-CENSORED.
@@ -464,15 +450,11 @@ and the third is decisive:
     so 2h48m is a floor and the fraction could move either way once it lifts.
 
 -   THE DRYNESS IS PROBABLY SELF-INFLICTED.
-    A 40-round calibration ran 11:22 to
-    14:32 UTC and spent 937 streams,
+    A 40-round calibration ran 11:22 to 14:32 UTC and spent 937 streams,
     and a corpus pass ran to 14:58 UTC.
-    Hyper was dry by
-    15:04 UTC.
-    So this measures how fast heavy verification exhausts a budget and how
-    long it takes to refill,
-    which is a fact about the day's usage rather than
-    about the provider.
+    Hyper was dry by 15:04 UTC.
+    So this measures how fast heavy verification exhausts a budget and how long it takes to refill,
+    which is a fact about the day's usage rather than about the provider.
     Production traffic has a different shape entirely.
 
 WHAT WOULD SETTLE IT is the same measurement over days rather than one afternoon,

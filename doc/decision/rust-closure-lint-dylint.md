@@ -54,6 +54,14 @@ and stage 2a carries them out:
   and `mise.lock` records the tools and the new component list.
   Changing the component list changes the locked options of the `rust` entry,
   so refreshing the lock also moved the floating nightly from `nightly-2026-10-17` to `nightly-2026-10-18`.
+  Note 2026-12-15T17:48:19-05:00:
+  `mise.no-env.toml` is gone since the Rust file-enforcer cutover of 2026-10-31 (`7bbe5719d5`),
+  the root `mise.toml` is hand-written,
+  and `mise.lock` was deleted on 2026-10-26 (`4cb480344f`).
+  The `rustc-dev` component and the `cargo-dylint` and `dylint-link` tools are declared in
+  `chromapm.plan.jsonc` and resolved in `chromapm.lock.json`;
+  the Dylint library's `rust-toolchain.toml` is generated from the lock's `rust` row
+  by `mise run chromapm:rust-toolchain-file`.
 - Exempt `**/tests/ui/**` from `rust/no-anonymous-functions` in `monochromatic-lint.config.jsonc`,
   because the lint's fixtures contain closures on purpose
   (the exemption was removed together with the rule,
@@ -86,8 +94,7 @@ the package README says so.
 3. After review:
    the IDE integration,
    the five known reports,
-   and the fate of the syntax-only
-   `rust/no-anonymous-functions` rule in `monochromatic-lint`.
+   and the fate of the syntax-only `rust/no-anonymous-functions` rule in `monochromatic-lint`.
 
 ## Removal of `rust/no-anonymous-functions`
 
@@ -189,11 +196,9 @@ and the IDE keeps error severity because it has no findings.
   `Some(closure)`,
   struct fields,
   `Option<F>`,
-  a callee that is
-  a value of fn-trait type);
+  a callee that is a value of fn-trait type);
   the spike counted none in the final IDE,
-  and 8 `Arc::new(closure)` plus 37
-  `Box::new(closure)` elsewhere in the repository.
+  and 8 `Arc::new(closure)` plus 37 `Box::new(closure)` elsewhere in the repository.
 - Only code that compiles is linted:
   features,
   `cfg`,
@@ -227,8 +232,7 @@ the 0.2.0 release rejects the configuration with status 2.
 ## Amendment of 2026-11-07T22:19:43-05:00: a skip is a warning
 
 The answer of 2026-10-19 that a package whose prerequisites are missing "is skipped,
-and the linter says so"
-left the form of the saying open,
+and the linter says so" left the form of the saying open,
 and the first implementation said it with a line on standard error and exit status 0.
 On 2026-11-07 a cold cargo cache skipped five packages and hid their findings behind a green run.
 Asked what a skip should do in the repository's own lint,

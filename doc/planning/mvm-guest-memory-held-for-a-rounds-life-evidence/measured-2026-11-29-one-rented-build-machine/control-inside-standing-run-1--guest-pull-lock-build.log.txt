@@ -1,0 +1,1 @@
+pulled /mnt/shared/lock-build.log -> <round folder>/logs/control-inside-standing-run-1/lock-build.log from VM yz-c1

@@ -33,22 +33,20 @@ rather than only ban one spelling.
 A workspace scan on 2026-07-23 found 36 textual `while (true)` matches in TypeScript.
 Manual context classification removed three documentation examples,
 leaving 33 executable statements.
-Oxlint's ignore patterns in `package/config/oxlint/src/config-base.ts:58-86`
-exclude paused,
- deprecated,
- test-fixture,
- and generated trees,
+Oxlint's ignore patterns in `package/config/oxlint/src/config-base.ts:58-86` exclude paused,
+deprecated,
+test-fixture,
+and generated trees,
 leaving 25 lint-scoped statements.
 Two are deliberate nontermination or exhaustion fixtures in `package/runtime-error/bun/src/`.
 The other 23 are parser scans,
- ancestor walks,
- storage retries,
- pagination,
- polling,
- and stream reads.
+ancestor walks,
+storage retries,
+pagination,
+polling,
+and stream reads.
 
-One lint-scoped `for (;;)` already exists at
-`package/ssg/aquati.cat/src/lib/content.ts:110`.
+One lint-scoped `for (;;)` already exists at `package/ssg/aquati.cat/src/lib/content.ts:110`.
 A `while (true)` migration that merely changes spelling to `for (;;)` therefore does not establish
 an explicit-continuation policy.
 
@@ -57,15 +55,12 @@ an explicit-continuation policy.
 Source was inspected at Oxc tag `apps_v1.74.0`,
 commit `2d4e8d20644e0e7446f0a381894b45ea339a0625`,
 with origin `https://github.com/oxc-project/oxc.git`.
-The exact release source remains available in the
-[pinned Oxc release source tree][oxc-release-source].
-The [generated Oxlint rule documentation][oxlint-rule-doc]
-publishes the same option contract.
+The exact release source remains available in the [pinned Oxc release source tree][oxc-release-source].
+The [generated Oxlint rule documentation][oxlint-rule-doc] publishes the same option contract.
 
 ### The loop option defaults to the while-true exception
 
-`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:29-34`
-defines `AllExceptWhileTrue` as the default:
+`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:29-34` defines `AllExceptWhileTrue` as the default:
 
 ```rust
 // crates/oxc_linter/src/rules/eslint/no_constant_condition.rs
@@ -80,21 +75,18 @@ enum CheckLoops {
 ```
 
 The rule is not disabled.
-Its declaration at
-`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:91-139`
+Its declaration at `crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:91-139`
 places it in the `correctness` category.
 The repository's category configuration therefore activates the rule with the default option.
 
 ### While true returns before constant-expression analysis
 
 `NoConstantCondition::run` dispatches `while`,
- `do...while`,
- and `for` statements to `check_loop` at
-`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:142-181`.
+`do...while`,
+and `for` statements to `check_loop` at `crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:142-181`.
 
 `check_loop` then returns early for a literal `true` in a `while` statement when the default is active.
-The deciding branch is at
-`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:194-201`:
+The deciding branch is at `crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:194-201`:
 
 ```rust
 // crates/oxc_linter/src/rules/eslint/no_constant_condition.rs
@@ -128,8 +120,7 @@ ctx.diagnostic(no_constant_condition_diagnostic(test.span()));
 
 ### For-ever loops have no test node
 
-The `ForStatement` arm at
-`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:165-170`
+The `ForStatement` arm at `crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:165-170`
 returns when the AST carries no `test` expression:
 
 ```rust
@@ -206,8 +197,7 @@ The command returned this lint-scoped catalog:
    one occurrence.
 - `package/runtime-error/bun/src/infinite-loop.ts`:
    one occurrence.
-Within
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/`:
+Within `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/`:
 
 - `lockfile-package-eligibility.ts`:
    one occurrence.
@@ -232,11 +222,9 @@ Within
 - `package/logger/core/src/sink/session-storage-store.ts`:
    one occurrence.
 
-`package/file-enforcer/core/src/io/staleness-manifest-lock.ts` was removed on 2026-10-31 in
-`e7b5130459` (feat(*):
+`package/file-enforcer/core/src/io/staleness-manifest-lock.ts` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names
-its own generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 Every catalog entry is executable syntax,
@@ -390,9 +378,9 @@ It can represent the two runtime-error fixtures whose purpose is intentional non
 Tradeoff:
 this is a policy convention rather than enforcement by `no-constant-condition`.
 Using it for parser,
- retry,
- polling,
- or ancestor-walk migrations would preserve the hidden-continuation problem.
+retry,
+polling,
+or ancestor-walk migrations would preserve the hidden-continuation problem.
 An airtight ban on every unconditional loop header needs an additional project rule for conditionless `for` statements.
 
 ## What does not work
@@ -408,8 +396,7 @@ The default probe reproduces this.
 
 The option checks condition expressions.
 A conditionless `for (;;)` has no expression and returns before analysis.
-The all-option probe and upstream test at
-`crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:395`
+The all-option probe and upstream test at `crates/oxc_linter/src/rules/eslint/no_constant_condition.rs:395`
 confirm the gap.
 
 ### Replacing every while true with for-ever
@@ -430,12 +417,10 @@ A custom rule is justified only if the policy also covers the built-in rule's `f
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers Oxlint loop-condition behavior.
-Searches across open and closed Oxc issues and merged pull requests used
-`no-constant-condition`,
- `while true`,
- and `checkLoops` terms.
-They found the implementation PR
-[oxc-project/oxc#10949][oxc-pr-10949],
+Searches across open and closed Oxc issues and merged pull requests used `no-constant-condition`,
+`while true`,
+and `checkLoops` terms.
+They found the implementation PR [oxc-project/oxc#10949][oxc-pr-10949],
 but no unresolved bug matching this behavior.
 
 ### Constraint 1: Is it really upstream's fault?
@@ -456,18 +441,17 @@ not a correction to observed behavior.
 
 Yes.
 The rule documentation exposes `all`,
- `allExceptWhileTrue`,
- and `none`,
+`allExceptWhileTrue`,
+and `none`,
 and PR #10949 specifically implemented loop configuration.
 
 ### Constraint 4: Would the repository welcome our contribution?
 
 Oxc's `CONTRIBUTING.md` welcomes contributions and permits AI assistance when disclosed,
 reviewed,
- tested,
- and understood.
-Oxc's [PR Rules and Policies][oxc-contribution-rules]
-request an issue or discussion before architectural changes.
+tested,
+and understood.
+Oxc's [PR Rules and Policies][oxc-contribution-rules] request an issue or discussion before architectural changes.
 No policy forbids a well-tested report,
 but there is no defect to report here.
 
@@ -477,8 +461,8 @@ No evidence supports changing the current contract.
 The default and the conditionless-for behavior are locked by tests imported from ESLint.
 Recent rule history through the 1.74.0 release contains configuration-schema,
 generator-yield,
- diagnostic-text,
- and visitor changes,
+diagnostic-text,
+and visitor changes,
 but no move away from those loop semantics.
 
 ### Constraint 6: Have we prototyped a minimal upstream fix?
@@ -493,8 +477,8 @@ The consumer-side `checkLoops: all` configuration already implements the desired
 Nothing to add upstream.
 There is no new-issue or additive-comment draft because the behavior is documented,
 configurable,
- source-verified,
- and covered by upstream tests.
+source-verified,
+and covered by upstream tests.
 Filing would request a policy change rather than report a defect.
 
 [oxc-contribution-rules]: https://oxc.rs/docs/contribute/rules.html#pr-rules

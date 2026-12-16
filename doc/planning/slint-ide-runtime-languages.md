@@ -3,8 +3,7 @@
 ## Status
 
 Implemented on branch `feat/ide-runtime-languages` on 2026-10-05,
-for the queue item "Provision measured Helix runtime language coverage" in
-[the handover](../handover/slint-ide-0x.md).
+for the queue item "Provision measured Helix runtime language coverage" in [the handover](../handover/slint-ide-0x.md).
 The build-only runtime now ships 27 grammars instead of the initial five.
 Language-server startup and subprocess project-write confinement are separate queue items,
 not part of this work.
@@ -31,8 +30,7 @@ Sources of truth after this change:
 
 The confirmed contract is:
 coverage is the languages `tokei` finds as repository source or configuration,
-intersected with what Helix supports at the pinned revision
-`ba40e547426b0f9896c8bdc699a4ab11f2b37dbc`.
+intersected with what Helix supports at the pinned revision `ba40e547426b0f9896c8bdc699a4ab11f2b37dbc`.
 Documentation code fences do not add languages,
 and a language Helix lacks gets no custom integration.
 

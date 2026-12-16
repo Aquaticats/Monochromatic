@@ -1,0 +1,11 @@
+# This host's load average and available memory, as this round read them.
+# No reading was taken inside either container build's own window, so a build is set beside the nearest reading.
+# The machine holds 32 processors and 61.7 GiB of memory.
+
+2026-11-29T20:50:03-05:00  before the round's first create      load 86.22 111.30 109.24   nproc --all 32
+2026-11-29T21:06:02-05:00  the round's first arm begins         load 50.29 48.96 64.05     MemTotal 64667832 kB  MemAvailable 18674908 kB
+2026-11-29T21:10:51-05:00  the control's first build starts      load 120.58 71.01 68.17
+2026-11-29T21:26:48-05:00  during the control's first build      load 257.98 146.81 104.10
+2026-11-29T22:32:08-05:00  the control's second arm begins       load 72.50 100.22 104.45   MemAvailable 21 GiB (free --giga)
+2026-11-30T05:36:00Z      the first container build starts     no reading taken
+2026-11-30T07:36:00Z      the second container build starts    no reading taken

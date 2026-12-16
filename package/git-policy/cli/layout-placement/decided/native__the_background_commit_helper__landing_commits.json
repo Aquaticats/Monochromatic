@@ -1,0 +1,8 @@
+{
+  "native/the_background_commit_helper/landing_commits/owed_index_record_report.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "owed_index_record_report",
+    "why": "It reports the stale owed index records that `the_record_of_an_owed_index_update` leaves after a checkout moves, so it stands in `landing_commits` beside that record."
+  }
+}

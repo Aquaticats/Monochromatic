@@ -11,8 +11,7 @@ Successful ingestion did not prove that candidate identities matched report iden
 The later actual-binary-classname control found timing data.
 That positive control rules out treating the original per-test miss as a general history outage.
 The [original physical evidence](../audit/depot-physical-test-shards-2026-10-18.evidence.json)
-and [identity controls](../audit/depot-job-policy-history-2026-10-18.evidence.json)
-retain those separate observations.
+and [identity controls](../audit/depot-job-policy-history-2026-10-18.evidence.json) retain those separate observations.
 
 ## Root cause
 
@@ -31,8 +30,7 @@ testcase
 ```
 
 The skipped-case path also uses the binary ID at `junit.rs:262`.
-The inspected configuration in `nextest-runner/src/config/elements/junit.rs:155`
-exposes `path`,
+The inspected configuration in `nextest-runner/src/config/elements/junit.rs:155` exposes `path`,
 `report_name`,
 `store_success_output`,
 `store_failure_output`,
@@ -46,8 +44,7 @@ The source fixes the classname independently of those settings:
 testcase.set_classname(test_instance.binary_id.as_str());
 ```
 
-Current main `6c2ab7e669761d9ef063bf00b2440c0fb5cca1ac`
-has byte-identical deciding reporter,
+Current main `6c2ab7e669761d9ef063bf00b2440c0fb5cca1ac` has byte-identical deciding reporter,
 configuration and JUnit documentation files.
 The current latest release is still `0.9.148`.
 
@@ -64,23 +61,22 @@ site/src/docs/machine-readable/junit.md:77
 You can post-process the JUnit file in such cases.
 ```
 
-The linked `circleci-junit-fix` precedent was inspected at
-`24f9b6e46476b243f0e6f3c7422286c9347991a4`.
+The linked `circleci-junit-fix` precedent was inspected at `24f9b6e46476b243f0e6f3c7422286c9347991a4`.
 It repairs failure-message/output handling;
 it does not implement this classname mapping.
 
 ## Verification
 
 The [adapter evidence](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json)
-and [source archive](../audit/depot-tests-identity-adapter-2026-10-18.sources.json.gz)
-retain exact source,
+and source archive (`../audit/depot-tests-identity-adapter-2026-10-18.sources.json.gz`) retain exact source,
 raw and derived reports,
 original ZIPs,
 API rows,
 and control outcomes.
-The producer executable's SHA256 is
-`53470cfc9b5cbcd96780db2d348700d76af962467503791f1f8a8824d8967e5c`.
+The producer executable's SHA256 is `53470cfc9b5cbcd96780db2d348700d76af962467503791f1f8a8824d8967e5c`.
 It reports the matching Nextest version and commit.
+`depot-tests-identity-adapter-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The passing catalog consists of the original 34-case XML,
 both original 17-case XML reports,

@@ -6,7 +6,6 @@
 
 import { randomUUID, } from 'node:crypto';
 import {
-  link,
   readdir,
   rename,
   unlink,
@@ -15,7 +14,6 @@ import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
   FEED_PREVIEW_CHARACTERS,
-  MILLISECONDS_PER_SECOND,
   POLL_MILLISECONDS,
   STOP_FILE_NAME,
 } from './driver-constants.ts';
@@ -28,69 +26,23 @@ import {
   answerModelError,
   type RetryWaiting,
 } from './answer-a-model-error.ts';
+import {
+  CLAIM_NAME_START,
+  dropEarlierClaimsOf,
+  dropKeptNamesThatHoldNothing,
+  keepFailure,
+  returnToInbox,
+} from './an-inbox-message-pi-did-not-take.ts';
+import { foundPiRefusedTheMoment, } from './a-busy-answer-of-pi.ts';
 import { preview, } from './previews-of-pi-messages.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
+import {
+  askAboutItsWorkOrReportAFailure,
+  type WorkWaitedFor,
+} from './kept-while-work-runs.ts';
 import type { WatchRequest, } from './watch-request.ts';
-
-/**
- The code the operating system gave a failure, when it gave one.
-
- @param error - what was caught
-
- @returns the code, or nothing when the failure carries none
- */
-function codeOf(error: unknown,): string {
-  if (((typeof error) !== 'object') || (error === null)
-    || (!('code' in error))) {
-    return '';
-  }
-  return ((typeof error.code) === 'string') ? error.code : '';
-}
-
-/**
- Publishes a kept failure under one name, without ever replacing a file already there: a link fails when its name is taken, so
- the caller tries the next number.
-
- @param claim - where the message now is
-
- @param target - the name this attempt would keep it under
-
- @returns what this attempt achieved, so the caller knows whether to try another name
- */
-async function publishFailure({
-  claim,
-  target,
-}: {
-  readonly claim: string;
-  readonly target: string
-},): Promise<'published' | 'name-taken' | 'kept-by-rename'> {
-  try {
-    await link(
-      claim,
-      target,
-    );
-    await unlink(claim,);
-    return 'published';
-  }
-  catch (error) {
-    /**
-     What the operating system said about this name.
-     */
-    const code = codeOf(error,);
-    if (code === 'EEXIST') {
-      return 'name-taken';
-    }
-    if ((code === 'EPERM') || (code === 'EACCES')) {
-      // A folder cannot be linked, and holding one of Pi's messages is not at stake in it.
-      await rename(
-        claim,
-        target,
-      );
-      return 'kept-by-rename';
-    }
-    throw error;
-  }
-}
+import { whatASettledRunEndsWith, } from './what-a-settled-run-ends-with.ts';
+import { mayEndIdle, } from './when-a-run-may-end.ts';
 
 /**
  Claims one inbox entry by renaming it, so that a producer publishing a newer message under the same name cannot be deleted or
@@ -115,7 +67,7 @@ async function claimMessage({
    */
   const claimed = join(
     watch.inbox,
-    `.claimed-${randomUUID()}`,
+    `${CLAIM_NAME_START}${randomUUID()}`,
   );
   await rename(
     join(
@@ -124,58 +76,19 @@ async function claimMessage({
     ),
     claimed,
   );
+  // An earlier busy round of this same message left a claim of its own behind, which this one replaces: a Pi that answers busy on
+  // every look adds no entry to the folder per look.
+  await dropEarlierClaimsOf({
+    inbox: watch.inbox,
+    claim: claimed,
+  },);
   return claimed;
 }
 
 /**
- Keeps a message that did not reach Pi, so it stays readable and is never sent again. Publication never replaces an earlier
- kept failure: a link fails when its name is taken, so the next number is tried instead.
-
- @param watch - watch request
-
- @param name - message's name
-
- @param claim - where the message now is
- */
-async function keepFailure({
-  watch,
-  name,
-  claim,
-}: {
-  readonly watch: WatchRequest;
-  readonly name: string;
-  readonly claim: string
-},): Promise<void> {
-  /**
-   The most numbered names to try before giving up: there are always fewer kept failures than names in the inbox.
-   */
-  const attempts = (await readdir(watch.inbox,)).length + 2;
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    /**
-     The name this attempt would keep the failure under.
-     */
-    const target = join(
-      watch.inbox,
-      (attempt === 1) ? `.failed-${name}` : `.failed-${name}.${String(attempt,)}`,
-    );
-    /**
-     What this attempt achieved.
-     */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one name after another until one is free, and a kept failure must never replace another; see doc/lint/sequential-awaits.md
-    const outcome = await publishFailure({
-      claim,
-      target,
-    },);
-    if ((outcome === 'published') || (outcome === 'kept-by-rename')) {
-      return;
-    }
-  }
-  throw new Error(`every name for a kept failure of ${name} is taken`,);
-}
-
-/**
- Delivers one claimed inbox message. The claim goes once Pi has it; a refused or unanswered one is kept under a dot name, which
- the watch skips, so it is neither lost nor sent again.
+ Delivers one claimed inbox message. The claim goes once Pi has it; an answer that refuses the moment sends the message back to the
+ inbox for a later look, and a refusal or an unanswered wait keeps it under a dot name, which the watch skips, so it is neither
+ lost nor sent again.
 
  @param watch - watch request
 
@@ -197,18 +110,24 @@ async function deliverMessage({
    */
   const text = await readOrdinaryFile(claim,);
   /**
-   How the message reaches Pi: a steer while it works, a new prompt while it rests.
+   How the driver's own read of the feed expected the message to be taken: a steer while Pi works, a new prompt while it rests.
    */
   const sentAs = watch.record
     .isRunning() ? 'steer' : 'prompt';
   /**
    Pi's answer, waited for within the run's own deadline.
+
+   The message is a prompt that names steering whichever state that read gave. Pi queues it into a turn that is running and takes it
+   as a new turn while its agent rests, so a turn Pi starts between the read and this send takes it too (`prompt()` in
+   `dist/core/agent-session.js` of `@earendil-works/pi-coding-agent` reads the field only while its agent run is active). A steer
+   command sent instead would wait in a queue that a Pi which settled meanwhile never drains.
    */
   const answer = await watch.connection
     .send({
       command: {
-        type: sentAs,
+        type: 'prompt',
         message: text,
+        streamingBehavior: 'steer',
       },
       deadline: watch.deadline,
     },);
@@ -224,9 +143,18 @@ async function deliverMessage({
         },);
     }
   }
+  else if (foundPiRefusedTheMoment({ answer, },)) {
+    // Pi said it could not take the prompt yet, never that the message was unacceptable, so the message is not kept aside as one
+    // Pi refused: it goes back to the inbox and the next look sends it again.
+    await returnToInbox({
+      watch,
+      name,
+      claim,
+    },);
+  }
   else {
     await keepFailure({
-      watch,
+      inbox: watch.inbox,
       name,
       claim,
     },);
@@ -318,7 +246,7 @@ async function deliverOrSetAside({
         },);
       try {
         await keepFailure({
-          watch,
+          inbox: watch.inbox,
           name,
           claim,
         },);
@@ -380,55 +308,19 @@ async function progressAgainstLimits(
 /**
  Lists the messages ready to read. A name starting with a dot is still being written, is being delivered, or was refused.
 
+ A kept name holding nothing, which a keep on a file system without hard links leaves when its pass was ended before the message was
+ written into it, is removed here first, so a folder's next look reads no record of a message that was never written.
+
  @param inbox - inbox folder
 
  @returns message file names, in order
  */
 async function readyMessages(inbox: string,): Promise<readonly string[]> {
+  await dropKeptNamesThatHoldNothing({ inbox, },);
   return (await readdir(inbox,)).filter(function isReady(name,) {
     return !name.startsWith('.',);
   },)
     .toSorted();
-}
-
-/**
- Tells whether Pi has rested for long enough that the run is over.
-
- @param watch - watch request
-
- @returns whether the idle wait has passed
- */
-function idleLongEnough(watch: WatchRequest,): boolean {
-  return (!watch.record
-    .isRunning())
-    && (watch.record
-      .settledCount()
-      >= 1)
-    && (watch.record
-      .silentMilliseconds()
-      > (watch.options
-        .idleSeconds
-        * MILLISECONDS_PER_SECOND));
-}
-
-/**
- Tells whether the run may end as one that came back with nothing to report: Pi has rested long enough, and no failure it settled
- on is still unanswered.
-
- A failure stays until a reply succeeds, so a prompt Pi only handled leaves the run ending on that failure rather than making it
- look like a run that finished its task with nothing to say.
-
- @param watch - watch request
-
- @returns whether the run ends here
- */
-function mayEndIdle(watch: WatchRequest,): boolean {
-  /**
-   The failure the run settled on, when nothing after it recovered.
-   */
-  const failure = watch.record
-    .unrecoveredModelError();
-  return (!failure.failed) && idleLongEnough(watch,);
 }
 
 /**
@@ -447,14 +339,26 @@ function mayEndIdle(watch: WatchRequest,): boolean {
  */
 export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> {
   /**
+   The record whose settles determine when an empty inbox can permit an idle end.
+   */
+  const { record, } = watch;
+  /**
    Where the watch stands with the model error it last answered, so one error is answered by one attempt.
    */
   const retry: RetryWaiting = {};
+  /**
+   The work this run left running, once the driver has seen it and is waiting for it to end; nothing until then.
+   */
+  const waited: WorkWaitedFor = {};
   /* oxlint-disable eslint/no-await-in-loop -- a look at the limits, then one message and Pi's answer before the next look; two
      deliveries at once would reorder the inbox. See doc/lint/sequential-awaits.md. */
   for (;;) {
     // The wait is what keeps the driver up between looks: it is the only handle a run has while Pi says nothing.
     await wait(POLL_MILLISECONDS,);
+    // A call held open past what the finished calls say one takes is named in the run's own folder, so a session or a person meets
+    // it without having started a watch for the run. Nothing on this path ends, signals or steers anything.
+    const overdue = watch.overdueCalls;
+    await overdue?.look();
     /**
      Where the run stands against its limits.
      */
@@ -463,6 +367,16 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       wallDeadline: watch.deadline,
     },);
     if (progress !== 'still-running') {
+      // A run the wall clock ended while it waited for work it left running did not end with nothing to do, and its summary
+      // must not read as one that did.
+      if ((progress === 'wall-clock') && (waited.work !== undefined)) {
+        watch.record
+          .note({
+            kind: 'problem',
+            problem: `the run ended on its wall clock while it waited for the work it left running: ${waited.work
+              .join(', ',)}`,
+          },);
+      }
       return progress;
     }
     /**
@@ -476,6 +390,10 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
       return afterModelError;
     }
     /**
+     Settles the inbox scan can account for. A settle during the scan needs a new look for messages published before it.
+     */
+    const settledBeforeInbox = record.settledCount();
+    /**
      The next message to deliver, if any. An inbox message waits out a retry that is about to go, so a prompt meant for a resting
      Pi cannot start a run the retry prompt then lands in the middle of.
      */
@@ -486,9 +404,69 @@ export async function watchUntilEnded(watch: WatchRequest,): Promise<EndReason> 
         name: nextMessage,
       },);
     }
+    // A look that finds the reads of the run's work failing asks them again whatever rest the run has had: the span they may fail
+    // for is counted by the clock, and a wait for the idle silence, which the failure's own feed line resets, would stretch that
+    // span by the run's `--idle-seconds`. A read that answers again leaves the next look to decide on the rest the run has had.
+    //
+    // An attempt the run owes after a model error still goes first: a message of its own while that attempt waits would deliver
+    // two prompts out of the order the run chose, and the attempt's delay is already counted in the span, which the clock keeps.
+    else if ((retry.owed === undefined) && (waited.unreadableSince !== undefined)) {
+      /**
+       What asking about the work answered, once the failed reads answer again or the span they may fail for runs out.
+       */
+      const asked = await askAboutItsWorkOrReportAFailure({
+        watch,
+        waited,
+      },);
+      // Pi would not take the message that sends the agent back to work the reads could now name, so the run cannot go on and
+      // must not read as one that finished.
+      if (asked === 'refused') {
+        return 'prompt-rejected';
+      }
+      // The work the run may still have could not be read for the span, so nothing says it ended: the run is a failed one, with
+      // the work the driver knew of and the last failure named in the summary, and its worktree is kept.
+      if (asked === 'unreadable') {
+        return 'driver-failed';
+      }
+    }
     // A run waiting out a delay before another attempt is not idle: it is about to answer the error it settled on.
-    else if ((retry.owed === undefined) && mayEndIdle(watch,)) {
-      return 'idle';
+    else if ((retry.owed === undefined)
+      && (mayEndIdle({
+        watch,
+        ...(waited.wokenAtSettle === undefined ? {} : { wokenAtSettle: waited.wokenAtSettle, }),
+      },))) {
+      if (record.settledCount() !== settledBeforeInbox) {
+        continue;
+      }
+      /**
+       What the run left running, asked before it may end as a run that finished its turn: an agent that ended its turn while a
+       build compiled is waiting for that build, so the run is kept, and sent back to it once it is over. A read of that work that
+       fails keeps the run for now, because nothing says that work ended.
+       */
+      const asked = await askAboutItsWorkOrReportAFailure({
+        watch,
+        waited,
+      },);
+      if (asked === 'refused') {
+        // Pi would not take the message that sends the agent back to work it left, so the run cannot go on and must not read as
+        // one that finished.
+        return 'prompt-rejected';
+      }
+      if (asked !== 'nothing') {
+        continue;
+      }
+      /**
+       What the run ends with, or that its agent was sent back to a call it wrote out as text and the run goes on: an agent that
+       ended its turn having said nothing, or having only written a call as text twice, is no run that came back.
+       */
+      const ending = await whatASettledRunEndsWith({
+        watch,
+        waited,
+      },);
+      if (ending === 'go-on') {
+        continue;
+      }
+      return ending;
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */

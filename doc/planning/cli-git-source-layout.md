@@ -144,13 +144,11 @@ Where they live:
 and did you miss how we can't really use cargo workspace?":
 each crate is its own package `package/git-policy/<name>` (crate `monochromatic-git-policy-<name>`),
 its own Cargo workspace root (`doc/decision/rust-dependency-catalog.md`:
-"Every Rust crate is its own Cargo workspace
-root";
+"Every Rust crate is its own Cargo workspace root";
 `.out-of-scope/cargo-workspace.md`:
 profiles belong to each package),
 depending on the others by path with an exact version pin,
-as `package/file-enforcer/cli` depends on
-`../core-rust` with `version = "=0.1.1"`.
+as `package/file-enforcer/cli` depends on `../core-rust` with `version = "=0.1.1"`.
 The `uses/` links:
 "A:
 Cargo.toml between crates,
@@ -158,8 +156,7 @@ uses/ inside (Recommended)":
 between crates a crate's `Cargo.toml` dependencies are its list (cargo refuses loops between crates);
 folders inside a crate keep `uses/` links and the check.
 Every crate the installed program depends on is published to crates.io,
-because the program installs through
-cargo-binstall from crates.io (`toolchain.lock.json`:
+because the program installs through cargo-binstall from crates.io (`toolchain.lock.json`:
 `cargo:monochromatic-git-policy-cli@latest`).
 Superseded 2026-11-05 (`doc/planning/crates-io-footprint.md`,
 section "Research results (2026-11-05)"):
@@ -169,7 +166,54 @@ move to the `archive` route (install from the GitHub release)
 and stop publishing to crates.io after their one release each,
 so the split crates need no crates.io names and are `publish = false`;
 the one release of the wrapper must happen before it depends on an unpublished crate.
-Where libraries go is the owner's open question in `doc/handover/questions-for-the-owner.md`.
+Where libraries go the owner answered on 2026-11-07T11:05:21-05:00:
+"Four libraries (Recommended)",
+recorded in `doc/planning/cli-git-source-layout-target-tree.md`.
+
+From lines 47668 to 47669 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+- #6261 native-layer move:
+  "Defer until branches merge (Recommended)".
+
+The owner chose the moment on 2026-11-25 at about 22:05 -05:00,
+asked whether to split to cut build memory
+(one build of the wrapper peaked around 6.6 GiB,
+and half its test code left out measured 4.7 GiB,
+0.70 times,
+`package/git-policy/cli/doc/development-profile-measurements.md`,
+"Memory per build,
+measured 2026-11-25"):
+"Window after live rounds (Recommended)".
+So no new round starts in `package/git-policy/cli`;
+when the rounds open at that moment have merged,
+the crate is formatted by the root `rustfmt.toml` in one commit,
+then the split's rounds run on that tree,
+and the ZFS route's rounds resume on the new layout.
+
+The two rounds the window waits for:
+plan step 17's forced kernel calls
+(`feat/git-policy-cli-zfs-step-17-forced-arm-act-proven-in-a-guest`) and plan step 22's guest half
+(`docs/git-policy-cli-zfs-step-22-guest-half-measurements`).
+Between them and the format the layout rules' two lists are regenerated against `main`
+and merged,
+because they were measured against an earlier `main` and no line of them may tolerate a finding
+that is gone
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
+"When the rules land").
+Waiting for this window:
+debt ledger items 3 (the directory-chain descriptor tests),
+7,
+12,
+15 and 19,
+and issues 6483 to 6487,
+the threaded-only test failures
+(`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`).
+
+Every other crate is formatted by the root `rustfmt.toml`,
+which the owner set on 2026-11-25;
+`package/git-policy/cli` is the one it waits for.
 
 ## What the code looks like now
 
@@ -236,8 +280,7 @@ a function) to another file,
 and `(removed)` marks a reference that a named code change takes away.
 
 The scanner now also blanks character literals (`'"'` hid code up to the next quote,
-missing five references)
-and leaves out test-only modules:
+missing five references) and leaves out test-only modules:
 `*_tests.rs` files and every module whose `mod` line carries a `cfg` attribute naming `test`,
 including ones declared inside a production file through `#[path]` (`index_reset_support`).
 Test helpers live with the tests they serve and are not part of the shipped order.
@@ -379,8 +422,7 @@ plus five changes to how code is called.
   `ENGINE_FAILURE_EXIT_CODE`.
 - Configuration warning rendering (`render_configuration_warning`,
   `render_engine_failure`,
-  `EngineFailureCode`)
-  to the settings group;
+  `EngineFailureCode`) to the settings group;
   `Limits` and `parse_size` to `config_discarded`.
 - `FailureCode` and `storage_failure` to the index-lock files;
   `ShippedChecks` to `policy_pass`.
@@ -390,13 +432,18 @@ the compiler checks that when the item really moves.
 
 ### Changes to how code is called
 
-- The push of an integrated merge (`stacked_merge_push`) plans a whole new invocation through `entry::plan_invocation`,
-  and the clean finish of a merge (`merge_second_pass_finish`) runs a nested command through `entry::run_process`.
-  Both are the top level called from below,
-  and both are recursion inside one process.
-  Proposed:
-  they return "run this command next" to the top level,
-  which runs it in its loop.
+- The push of an integrated merge (`stacked_merge_push`) planned a whole new invocation through `entry::plan_invocation`,
+  and the clean finish of a merge (`merge_second_pass_finish`) ran a nested command through `entry::run_process`.
+  Both were the top level called from below,
+  and both were recursion inside one process.
+  Built on 2026-11-29
+  (`doc/planning/cli-git-crate-split-round-5-run-this-next.md`):
+  the gated merge push answers a `NextCommand` from `foundation::a_command_to_run_next`,
+  the finish answers `FinishAnswer`,
+  the stacking step carries `StackingState` by value,
+  and the top level's loop in `invocation/entry.rs` runs every command a step hands up,
+  with a stack for a handed-up command that itself stops and hands one up.
+  `entry::run_nested_process` is deleted.
   This follows the owner's ban on the wrapper invoking itself;
   open to veto.
 - The one runner of real Git (`transaction_git`) tells the service which step it is in
@@ -415,8 +462,7 @@ the compiler checks that when the item really moves.
 - Commands that only finish (`subvolume_command`,
   `doctor`,
   `worktree_convert_command`,
-  `stacked_merge_push`)
-  build the top-level `Action`.
+  `stacked_merge_push`) build the top-level `Action`.
   Proposed:
   they return a small "finished with this code and output" value from a low file;
   only the top level builds `Action`.
@@ -702,8 +748,32 @@ so the line goes into its source.
 Other tools that follow links (the repository linter's walker,
 editors' indexers) are checked when the links are built.
 
+Measured again on 2026-11-25 in the wrapper itself:
+a link set that holds mutual uses makes the walk itself unaffordable.
+`cargo package --list` answered in 1.9 s over 3038 paths with the 109 links the crate had,
+and gave no answer after 120 s with 421 added ones,
+warning about filesystem loops nested more than twenty folders deep.
+A fixture of eight folders isolates the cause:
+each folder linking the other seven gave no answer in 60 s,
+where the same eight folders in a chain answered in 0.13 s.
+So a crate that still has folder loops records its missing links instead of writing them,
+and writes them folder by folder as the loops go;
+the wrapper's two allow lists say which links are owed,
+as `package/git-policy/cli/README.md` says under "Who depends on whom".
+Two readers of that list are affected:
+the crate's control `source_guard::packaged_uses_links_tests`,
+which reads `cargo package --list`,
+and a release's `cargo publish --dry-run`.
+
 ## Oversized files
 
+Note 2026-11-26:
+the count below is the measurement of 2026-11-04.
+`package/git-policy/cli/doc/debt-ledger-2026-11-25.md` item 15 counts the same rule again on 2026-11-25:
+24 files over 300 non-comment lines and 30 more at 290 to 300,
+and that ledger item is the list a split round is briefed from
+(section "Next" of `cli-git-source-layout-target-tree.md`,
+its second item).
 The 37 files over the `rust/max-lines` limit overlap with the file loops
 (`transaction_git`,
 `service_land`,

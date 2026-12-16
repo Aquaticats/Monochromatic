@@ -7,7 +7,7 @@
 ## Status
 
 Accepted direction,
- 2026-07-05.
+2026-07-05.
 Implementation is gated by the spike criteria in `doc/planning/file-manager.md`.
 Product decisions (pane model,
 scope,

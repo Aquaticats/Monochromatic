@@ -28,8 +28,7 @@ EsmParseResult::Error => {}
 return self.parse_mdx_esm(ix, ix + final_end);
 ```
 
-`crates/satteri-pulldown-cmark/src/mdx.rs:1840-1851`
-constructs an ESM item from that source interval:
+`crates/satteri-pulldown-cmark/src/mdx.rs:1840-1851` constructs an ESM item from that source interval:
 
 ```rust
 // crates/satteri-pulldown-cmark/src/mdx.rs:1840-1851, selected statements
@@ -84,8 +83,7 @@ mdx_errors.push((
 
 ## Verification
 
-The reproducible controls are in
-`package/linter/monochromatic-lint/src/markdown_source_tests.rs`:
+The reproducible controls are in `package/linter/monochromatic-lint/src/markdown_source_tests.rs`:
 
 - `esm_node_acceptance_does_not_claim_javascript_validity`
   confirms an ESM node is constructed for the malformed JavaScript,

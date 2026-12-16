@@ -147,8 +147,7 @@ What a session starting today needs,
 and nothing else.
 Capped at two thousand lines.
 When it reaches that cap,
-its oldest sections move verbatim into
-`doc/handover/translation-repair-history.md`,
+its oldest sections move verbatim into `doc/handover/translation-repair-history.md`,
 which has no cap.
 
 WHY THE SPLIT.
@@ -160,8 +159,7 @@ this keeps the working set.
 
 THERE IS NO RELEASE DEADLINE.
 The owner withdrew the one that used to sit here,
-on the grounds that being aware of it
-made the work worse:
+on the grounds that being aware of it made the work worse:
 it bought lower quality and,
 more than once,
 took longer anyway.
@@ -253,8 +251,7 @@ Raised because a sweep found corpus text committed to a PUBLIC repository,
 and the working rule carried across sessions said it should never be there.
 `doc/audit/corpus-text-reached-a-public-repository.md` has the measurements.
 The short version:
-fifteen documents under `doc/` carry 185 lines of Chinese
-source text,
+fifteen documents under `doc/` carry 185 lines of Chinese source text,
 plus English memorial sentences that a script-keyed scan cannot see,
 on `origin/translation-repair-rebased`,
 none of it on `origin/main`,
@@ -262,8 +259,7 @@ publicly readable since 2026-08-20.
 
 THE OWNER DECIDED NOTHING IS REMOVED.
 Exposing corpus text is sometimes fine,
-because the owner is friends with the
-people who run the site the corpus comes from.
+because the owner is friends with the people who run the site the corpus comes from.
 So no file changes,
 no history is rewritten,
 nothing is force-pushed,
@@ -276,11 +272,9 @@ which is why it is written here.
 
 ### The rule going forward
 
-The instruction attached to that decision was to take extra care not to expose
-more in commits later.
+The instruction attached to that decision was to take extra care not to expose more in commits later.
 Permission is not indifference,
-and it is not retroactive cover for adding more
-without thinking.
+and it is not retroactive cover for adding more without thinking.
 
 -   Corpus text enters a commit only when it carries evidence nothing else can carry,
     and only as much of it as the evidence needs.
@@ -308,8 +302,7 @@ without thinking.
 
 ### Why this is not an `AGENTS.md` rule
 
-Proposed there and declined by the owner as too narrow to be worth a repo-wide
-shortcode:
+Proposed there and declined by the owner as too narrow to be worth a repo-wide shortcode:
 it is a rule about one corpus,
 in one package,
 under one relationship.
@@ -336,8 +329,7 @@ The owner set the plan after `#456` was measured:
 
 -   THE DENY-LIST IS BUILT AND NOT INSTALLED.
     `doc/decision/corpus-deny-list-for-forbidden-strings.md` has the design and the evidence.
-    Installing 10206 literal rules today would cost about two minutes of rule compilation
-    on every single commit,
+    Installing 10206 literal rules today would cost about two minutes of rule compilation on every single commit,
     because the scanner recompiles the runtime rules file per scan.
     `#456` is the fix.
     The deny-list waits for it rather than taxing every commit,

@@ -105,7 +105,7 @@ await describe({
       },
     },),
     it({
-      name: 'appends multiline text with newline characters',
+      name: 'appends backslash-n text literally',
       fn: async () => {
         const fixtures = setup();
         const { cliPath, testFile, } = fixtures;

@@ -2,11 +2,9 @@
 
 ## Symptom and incident boundaries
 
-The offline first-run evidence verifier received a successful native
-`click` command,
+The offline first-run evidence verifier received a successful native `click` command,
 but the image dialog stayed closed.
-The failed frame was the cover/declined/light/100% preview after changing
-from inner-panel images.
+The failed frame was the cover/declined/light/100% preview after changing from inner-panel images.
 The browser reported no JavaScript or console error;
 the active element remained the body.
 A screenshot showed only the target button's lower portion at the viewport top.
@@ -20,8 +18,7 @@ trusted target clicks: 0
 
 This is separate from Android capture,
 source access or notification design.
-It is also separate from the diagnostic attempt that returned the entire
-body's `outerHTML`,
+It is also separate from the diagnostic attempt that returned the entire body's `outerHTML`,
 including embedded images,
 and exceeded the verifier's output buffer.
 Node 24.20.0 emitted `spawnSync /opt/agent-browser/bin/agent-browser-linux-x64 ENOBUFS`.
@@ -29,16 +26,14 @@ That diagnostic was replaced with bounded tag/ID/geometry fields.
 
 ## Deciding source
 
-The read-only `vercel-labs/agent-browser` tag `v0.38.1` was inspected at
-`aff6125c023b810ea3f2e5deec5379e9a4270bdc`.
+The read-only `vercel-labs/agent-browser` tag `v0.38.1` was inspected at `aff6125c023b810ea3f2e5deec5379e9a4270bdc`.
 Installed-binary/source byte equivalence was not established.
 The installed CLI reported 0.38.1 and reproduced the input failure.
 
 `cli/src/native/interaction.rs:44` calls `resolve_element_center`,
 then dispatches trusted pointer input at its returned coordinates.
 For root CSS selectors,
-`cli/src/native/element.rs:938` to `955` considers any rectangle overlap
-sufficient to skip scrolling,
+`cli/src/native/element.rs:938` to `955` considers any rectangle overlap sufficient to skip scrolling,
 then chooses the whole rectangle's center:
 
 ```js
@@ -71,8 +66,7 @@ but its center was y−80.
 The CLI returned success with zero target callbacks.
 The visual viewport offset was zero,
 so issue 1971's nonzero-offset explanation does not explain this control.
-The source shape and measured control establish this root-selector input
-failure,
+The source shape and measured control establish this root-selector input failure,
 not the cause of every superficially similar missed click.
 
 ## Verification
@@ -119,8 +113,7 @@ agent-browser --session partial-target eval 'JSON.stringify({clicks, trusted})'
 agent-browser --session partial-target close
 ```
 
-The complete first-run evidence verifier also passed after explicit
-center scrolling before preview clicks:
+The complete first-run evidence verifier also passed after explicit center scrolling before preview clicks:
 34 distinct images decoded/opened,
 four responsive/theme contexts,
 optional observations and representative modal/zoom/pan/focus controls.
@@ -128,11 +121,9 @@ The page HTML and native images were not changed by this workaround.
 
 ## Verified consumer workaround
 
-Use explicit center scrolling before a selector click and verify the
-resulting application state,
+Use explicit center scrolling before a selector click and verify the resulting application state,
 not merely the CLI exit status.
-The source's `scroll_into_view` at
-`cli/src/native/interaction.rs:835` unconditionally centers the target.
+The source's `scroll_into_view` at `cli/src/native/interaction.rs:835` unconditionally centers the target.
 
 This keeps trusted native input but may change page scroll position.
 It does not fix visual-viewport offsets,
@@ -147,14 +138,12 @@ unpredictable clone was created for the patch.
 Its origin and exact tag revision were checked;
 push was disabled.
 The read-only inspection clone was not edited.
-The [prototype patch](agent-browser-partial-target-center.patch) changes
-only the root CSS-selector point calculation:
+The [prototype patch](agent-browser-partial-target-center.patch) changes only the root CSS-selector point calculation:
 use the center of the visible rectangle intersection and return no point
 for an empty intersection.
 The existing scroll and blocker machinery stays in place.
 
-The least-trusting harness extracted the JavaScript emitted by that
-source function before and after the patch,
+The least-trusting harness extracted the JavaScript emitted by that source function before and after the patch,
 executed it in Chromium,
 then used trusted native mouse events at the returned point.
 Ten cases covered a full target,
@@ -176,10 +165,8 @@ The prototype is not installed as the local workaround.
 ## What did not work
 
 - Treating `✓ Done` as target activation failed the minimal control.
-- Assuming any rectangle overlap made its whole center visible was
-  disproved by y−180 through y20 geometry.
-- Issue 1971 describes mobile visual-viewport offset and already has a
-  separately tested patch;
+- Assuming any rectangle overlap made its whole center visible was disproved by y−180 through y20 geometry.
+- Issue 1971 describes mobile visual-viewport offset and already has a separately tested patch;
   the zero-offset desktop control excludes that hypothesis here.
 - Increasing the body-HTML diagnostic buffer was unnecessary;
   bounded fields avoid dumping all embedded image data.
@@ -189,23 +176,19 @@ The prototype is not installed as the local workaround.
 The `.out-of-scope/` census had no agent-browser exemption.
 The related issue 1971 and all its comments were read;
 it was open with no comments at inspection.
-`partially visible click` issue search and
-`partial click viewport center` PR search returned no matches.
+`partially visible click` issue search and `partial click viewport center` PR search returned no matches.
 Those exact empty queries do not establish universal tracker absence;
 issue 1971 supplies the comparable case.
 
 - Fault:
-  current installed input reports success without activating a partly
-  visible target in the zero-offset control.
+  current installed input reports success without activating a partly visible target in the zero-offset control.
 - Ability:
-  the root selector's generated point calculation is separable from
-  trusted input dispatch;
+  the root selector's generated point calculation is separable from trusted input dispatch;
   no architectural impossibility was found.
 - Supported input:
   selectors and partly scrolled pages are existing supported surfaces.
 - Contribution policy:
-  upstream `AGENTS.md` explicitly addresses AI coding agents and requires
-  source,
+  upstream `AGENTS.md` explicitly addresses AI coding agents and requires source,
   command,
   schema and skill documentation updates when applicable.
   No submission has been made.
@@ -214,8 +197,7 @@ issue 1971 supplies the comparable case.
   issue 1971 is related evidence,
   not an upstream decision about this zero-offset case.
 - Prototype:
-  the source-compatible emitted-program patch and nontrivial controls
-  passed,
+  the source-compatible emitted-program patch and nontrivial controls passed,
   with the binary/full-suite limitations stated explicitly.
 
 No issue,

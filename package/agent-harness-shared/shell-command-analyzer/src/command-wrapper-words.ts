@@ -63,6 +63,22 @@ type WrappedCommand = {
    whose search path this command text does not carry.
    */
   readonly reachesAnotherHost: boolean;
+  /**
+   Names of the wrapper layers stripped, outermost first.
+   */
+  readonly wrapperNames: readonly string[];
+  /**
+   Indexes in the input words of each stripped wrapper's own program word, paired with {@link wrapperNames}.
+   */
+  readonly wrapperWordIndexes: readonly number[];
+  /**
+   Command lines this program runs from among its own arguments,
+   as `find -exec` does, kept apart from wrapper payloads.
+
+   The program supplies the paths such a command operates on,
+   so a caller reads those lines knowing no path is spelled for it.
+   */
+  readonly argumentCommandLines: readonly string[];
 };
 
 //endregion Types
@@ -95,6 +111,8 @@ function unwrapWrappers({ words, }: { readonly words: readonly string[]; },): Wr
     usesDefaultSearchPath: false,
     unsetVariables: [],
     reachesAnotherHost: false,
+    wrapperNames: [],
+    wrapperWordIndexes: [],
   };
 
   /**
@@ -105,6 +123,10 @@ function unwrapWrappers({ words, }: { readonly words: readonly string[]; },): Wr
      Command words of the outermost layer still to strip.
      */
     let remaining = words;
+    /**
+     Index in the input words where {@link remaining} begins.
+     */
+    let remainingIndex = 0;
     for (;;) {
       /**
        Words after dropping shell assignment prefixes, and those prefixes.
@@ -134,11 +156,25 @@ function unwrapWrappers({ words, }: { readonly words: readonly string[]; },): Wr
       if (wrapper.launchesOnAnotherHost === true)
         scan.reachesAnotherHost = true;
 
+      /**
+       Index in the input words of the wrapper's own program word.
+       */
+      const wrapperWordIndex = remainingIndex + (remaining.length
+        - withoutAssignments.words
+          .length);
+      scan.wrapperNames
+        .push(lastPathSegment(first,),);
+      scan.wrapperWordIndexes
+        ?.push(wrapperWordIndex,);
+
       remaining = wrappedCommandWords({
         words: withoutAssignments.words,
         wrapper,
         scan,
       },);
+      remainingIndex = wrapperWordIndex + (withoutAssignments.words
+        .length
+        - remaining.length);
     }
   })();
 
@@ -158,6 +194,9 @@ function unwrapWrappers({ words, }: { readonly words: readonly string[]; },): Wr
     usesDefaultSearchPath: scan.usesDefaultSearchPath,
     unsetVariables: scan.unsetVariables,
     reachesAnotherHost: scan.reachesAnotherHost,
+    wrapperNames: scan.wrapperNames,
+    wrapperWordIndexes: scan.wrapperWordIndexes ?? [],
+    argumentCommandLines: nestedLines,
   };
 }
 

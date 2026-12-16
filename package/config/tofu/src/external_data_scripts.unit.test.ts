@@ -13,6 +13,7 @@
 
 import {
   copyFile,
+  mkdir,
   mkdtempDisposable,
   readFile,
   symlink,
@@ -41,6 +42,19 @@ const SOURCE_DIRECTORY = import.meta.dirname;
  */
 const PACKAGE_NODE_MODULES = join(
   SOURCE_DIRECTORY,
+  '..',
+  'node_modules',
+);
+
+/**
+ Repository root's `node_modules`, which holds what the package's own leaves out:
+ pnpm's `dedupeDirectDeps` links a dependency in the package only when the root does not have the same one.
+ */
+const ROOT_NODE_MODULES = join(
+  SOURCE_DIRECTORY,
+  '..',
+  '..',
+  '..',
   '..',
   'node_modules',
 );
@@ -194,9 +208,25 @@ async function stageScript(scriptFileName: string,): Promise<StagedScript & Asyn
     scratchRoot(),
     'tofu-external-data-',
   ),);
-  await writeFile(
+  /**
+   Directory the script runs in, one level down so that its imports find the package's links and then the root's.
+   */
+  const scriptDirectory = join(
+    staged.path,
+    'script',
+  );
+  await mkdir(scriptDirectory,);
+  await symlink(
+    ROOT_NODE_MODULES,
     join(
       staged.path,
+      'node_modules',
+    ),
+    'dir',
+  );
+  await writeFile(
+    join(
+      scriptDirectory,
       'package.json',
     ),
     JSON.stringify({ type: 'module', },),
@@ -204,7 +234,7 @@ async function stageScript(scriptFileName: string,): Promise<StagedScript & Asyn
   await symlink(
     PACKAGE_NODE_MODULES,
     join(
-      staged.path,
+      scriptDirectory,
       'node_modules',
     ),
     'dir',
@@ -215,27 +245,27 @@ async function stageScript(scriptFileName: string,): Promise<StagedScript & Asyn
       scriptFileName,
     ),
     join(
-      staged.path,
+      scriptDirectory,
       scriptFileName,
     ),
   );
 
   return {
-    directory: staged.path,
+    directory: scriptDirectory,
     run: async function run(options = {},): Promise<ScriptRun> {
       /**
        Node arguments before the script path; the fetch stub module runs first.
        */
       const nodeArguments = options.importUrl === undefined
         ? [join(
-          staged.path,
+          scriptDirectory,
           scriptFileName,
         ),]
         : [
           '--import',
           options.importUrl,
           join(
-            staged.path,
+            scriptDirectory,
             scriptFileName,
           ),
         ];
@@ -248,10 +278,10 @@ async function stageScript(scriptFileName: string,): Promise<StagedScript & Asyn
           process.execPath,
           nodeArguments,
           {
-            cwd: staged.path,
-            stdin: { string: options.stdin ?? '{}', },
+            cwd: scriptDirectory,
+            input: options.stdin ?? '{}',
             env: { MONOCHROMATIC_LOG_DIRECTORY: join(
-              staged.path,
+              scriptDirectory,
               'log-destination',
             ), },
           },

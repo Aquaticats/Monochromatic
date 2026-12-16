@@ -81,8 +81,7 @@ Sections separate what the record shows from my own analysis.
   risk-attested authors plus role-split first-defect challengers;
   one admitted page,
   floor unmet,
-  page rejected with an actor-attribution defect
-  despite an actor-attribution attestation and clean nonself challenges.
+  page rejected with an actor-attribution defect despite an actor-attribution attestation and clean nonself challenges.
 
 ## The strongest cross-candidate signal: the defects repeat
 
@@ -216,8 +215,7 @@ Candidate L's per-path contract
 (name from alias members,
 ordered alias grammar,
 protected Latin identity,
-location and description as reviewed prose)
-is a ready-made design for closing 269.
+location and description as reviewed prose) is a ready-made design for closing 269.
 
 ### Process finding: the cross-candidate spent-prompt doctrine amplified flukes
 
@@ -259,8 +257,7 @@ eight per review):
   16 `unusable`;
 - every one of the 71 rejecting seats carried located findings (paragraph plus problem),
   so the legacy review's rejections are already located,
-  which corrects the verdict-form framing in the section
-  "Verifier verdict form decides everything":
+  which corrects the verdict-form framing in the section "Verifier verdict form decides everything":
   the legacy form is located single-seat decisive rejection,
   not unlocated rejection;
 - the churn engine is the aggregation rule:
@@ -269,8 +266,7 @@ eight per review):
   and with seats individually accepting 76 percent of the time only 5 of 46 reviews accepted.
 
 Replaying a two-seat located-agreement floor
-(a rejection blocks only when at least two rejecting seats share a finding paragraph)
-over the 40 blocking reviews:
+(a rejection blocks only when at least two rejecting seats share a finding paragraph) over the 40 blocking reviews:
 
 - 22 were blocked by exactly one rejecting seat and become non-blocking;
 - 18 had two or more rejecting seats,

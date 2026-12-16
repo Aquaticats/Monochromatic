@@ -5,8 +5,7 @@
 //! Errors get a wavy line,
 //!  warnings a dashed line,
 //!  information a dotted line,
-//!  and hint-severity problems
-//! sparse dots.
+//!  and hint-severity problems sparse dots.
 //!  The GPU code view and the minimap draw them as stroked paths (`tile_scene/underline.rs`)
 //!  below the common baseline,
 //!  from the measures here.

@@ -1,0 +1,4 @@
+$ mise run //package/mvm/cli:run -- --backend ovh push yr-b1 <round folder>/logs/outside-standing-run1/subject.tar.gz /home/ubuntu/subject.tar.gz
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh push yr-b1 <round folder>/logs/outside-standing-run1/subject.tar.gz /home/ubuntu/subject.tar.gz
+pushed <round folder>/logs/outside-standing-run1/subject.tar.gz -> /home/ubuntu/subject.tar.gz in VM yr-b1
+--- exit 0

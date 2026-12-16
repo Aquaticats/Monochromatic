@@ -15,8 +15,7 @@
 Close out the question "how hard is it to actually check indentation in our oxlint plugin"
 (issue [#577](https://github.com/Aquaticats/Monochromatic/issues/577)),
 ship the rule,
-and leave the
-follow-up queue in a state a fresh session can resume.
+and leave the follow-up queue in a state a fresh session can resume.
 
 ## What changed
 
@@ -28,10 +27,8 @@ The full record (model,
 measurements,
 retracted hypotheses,
 workarounds,
-upstream decision) is
-`doc/troubleshooting/oxlint-typescript-indent-rule.md`.
-The chain renderer was unified with the indent model in the same effort to stop a measured `--fix`
-oscillation;
+upstream decision) is `doc/troubleshooting/oxlint-typescript-indent-rule.md`.
+The chain renderer was unified with the indent model in the same effort to stop a measured `--fix` oscillation;
 that history is in "Queue" and the troubleshooting doc's "Root cause".
 Both corpus sweeps are recorded there,
 and the results-only comment landed on issue #577 as `issuecomment-6339427646`.
@@ -40,11 +37,9 @@ The separate `stylistic/comma-dangle` type-literal corruption found during the s
 recorded in `doc/troubleshooting/oxlint-stylistic-comma-dangle-type-literal-fix.md`.
 The queue's remaining items then landed:
 `package/config/oxlint/src/rule/style.ts` enables `stylistic/indentation` at `warn` (`a0de3e051f`),
-and one normalization sweep (`68415aeb53`) rewrote 21,441 leading-whitespace lines
-in 1,845 git-clean files,
+and one normalization sweep (`68415aeb53`) rewrote 21,441 leading-whitespace lines in 1,845 git-clean files,
 whitespace only.
-The sweep's rules-only config pitfall is recorded in
-`doc/troubleshooting/oxlint-config-default-categories.md`.
+The sweep's rules-only config pitfall is recorded in `doc/troubleshooting/oxlint-config-default-categories.md`.
 
 The format catch-up then landed as `3da31bdc3a`
 (190 files,
@@ -63,12 +58,10 @@ the 20 restorations as `20a3a73271` and `0c2f35836d`,
 the glued-async regression as `b7b416ae2f`,
 the `.d.*` transpile panic dodge as `97e7252959`,
 and `Closes #1794` on `60d4795f95`.
-The record is
-`doc/troubleshooting/oxlint-no-arrow-function-unparseable-autofix.md`.
+The record is `doc/troubleshooting/oxlint-no-arrow-function-unparseable-autofix.md`.
 
 The leftover semantic-bridge teardown crash
-(uncaught `Error: EBADF` at shutdown after the native channel died)
-is fixed in `72773af2f5`.
+(uncaught `Error: EBADF` at shutdown after the native channel died) is fixed in `72773af2f5`.
 `openSemanticFile` now classifies terminal channel failures at the adapter boundary,
 retires the bridge once,
 and teardown closes failure-safe with tagged warnings only (CXL).
@@ -76,8 +69,7 @@ The lifecycle state moved to
 `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/semantic-bridge-lifecycle.ts`.
 A subagent's visitor-catch wiring collided with that module split and stood down;
 adapter-wrapper retirement (PP4) superseded it.
-The record is
-`doc/troubleshooting/oxlint-typescript-semantic-bridge-epipe-teardown.md`.
+The record is `doc/troubleshooting/oxlint-typescript-semantic-bridge-epipe-teardown.md`.
 
 The 2026-10-22 GAP proposals from these sessions were all adopted
 through the question tool and landed in `AGENTS.md` (`70cc839d92`),
@@ -90,41 +82,33 @@ with the commit-message numbers corrected as commit comment `206152288`.
 ## Findings
 
 Implementation size landed at 3,395 insertions and 165 deletions across 16 files (commits in "Commits"),
-inside the 2,000 to 3,400 LoC estimate and about 3 times under the user's 10,000 LoC close-as-not-planned
-threshold,
+inside the 2,000 to 3,400 LoC estimate and about 3 times under the user's 10,000 LoC close-as-not-planned threshold,
 so issue #577 stayed open and was implemented on the user's go-ahead.
 
 The four-route model (template exemption,
 ancestor plus two with body-owner remap,
-closer at the bracket
-base with brace remaps,
-suffix keyword at the owner line) matches 99.04% of the repository's 1,052,606 code
-lines (7,091 `.ts` files,
+closer at the bracket base with brace remaps,
+suffix keyword at the owner line) matches 99.04% of the repository's 1,052,606 code lines (7,091 `.ts` files,
 probe `full4.json`,
 2026-10-22).
 A first `--fix` sweep with the rule alone rewrites 20,722 leading-whitespace runs in 1,792 files,
-touches
-nothing but leading whitespace,
+touches nothing but leading whitespace,
 reaches the fixed point in one pass,
 and leaves zero diagnostics.
 A second sweep with every fixture rule enabled reaches a fixed point at pass 12
 (an eight-pass cap reads `stable=false` only because a few files need three cascade layers),
 with zero `stylistic/indentation` or `stylistic(chain-per-line)` diagnostics in parseable files.
 Of the changed lines,
-9,921 are direct model disagreements and 10,801 are cascade followers of a moved
-anchor line.
+9,921 are direct model disagreements and 10,801 are cascade followers of a moved anchor line.
 
 The landed normalization sweep (`68415aeb53`,
 2026-10-22) ran over 7,333 candidates
 (the corpus had grown from 7,091),
-changed 1,845 files and 21,441 leading-whitespace lines with zero content-line
-edits and zero line-count changes
+changed 1,845 files and 21,441 leading-whitespace lines with zero content-line edits and zero line-count changes
 (verified per file against `HEAD`),
 and converged in one fix pass.
-It ran the indentation rule alone with
-`categories: { "correctness": "off" }`,
-so the default-category fixes that a rules-only config would also apply
-stayed out of the commit
+It ran the indentation rule alone with `categories: { "correctness": "off" }`,
+so the default-category fixes that a rules-only config would also apply stayed out of the commit
 (see `doc/troubleshooting/oxlint-config-default-categories.md`).
 
 ## Assumptions and limits
@@ -133,20 +117,17 @@ stayed out of the commit
   "I don't care about huge sweeping changes").
 - Corpus continuation styles that write binary operands,
   union bars,
-  and hanging function-expression
-  bodies flat are treated as drift to normalize,
+  and hanging function-expression bodies flat are treated as drift to normalize,
   not as conventions to preserve.
 - `package/config/oxlint/src/rule/style.ts` enables `stylistic/indentation` at `warn` (`a0de3e051f`)
   and the one normalization sweep is committed (`68415aeb53`).
-  The sweep snapshot `git status --porcelain` immediately before running and
-  skipped the three concurrently dirty paths
+  The sweep snapshot `git status --porcelain` immediately before running and skipped the three concurrently dirty paths
   (`mise.toml`,
   `package/config/pnpr/config.yaml`,
   `scratchpad/`),
   so concurrent sessions' uncommitted work stayed untouched.
   Remaining limit:
-  files that drifted under other already-enabled rules are queued for a
-  format catch-up under "Queue",
+  files that drifted under other already-enabled rules are queued for a format catch-up under "Queue",
   not normalized here.
 - Scratch assets under `~/temp/agent/indent-probe-2026-10-22/` (`probe4.mjs`,
   `probe4b.mjs`,
@@ -164,21 +145,17 @@ stayed out of the commit
   `comma-repro/`,
   `pass-probe/`,
   `gfp-mutation-1.patch`,
-  `gfp-mutation-2.patch`) are
-  disposable;
+  `gfp-mutation-2.patch`) are disposable;
   the troubleshooting docs carry everything needed to rebuild them.
 - Measurement lesson:
   a lint-based corpus run is only as current as the built `dist` bundle it loads
-  (a stale bundle once reported a false `stylistic(indentation)` versus `stylistic(chain-per-line)`
-  oscillation;
-  see "Measurement correction" in
-  `doc/troubleshooting/oxlint-typescript-indent-rule.md`).
+  (a stale bundle once reported a false `stylistic(indentation)` versus `stylistic(chain-per-line)` oscillation;
+  see "Measurement correction" in `doc/troubleshooting/oxlint-typescript-indent-rule.md`).
   Rebuild with `mise run //package/oxlint-plugin/stylistic:test:unit` before measuring.
 - Test-helper lesson for future engine tests:
   an `offsetOf`-style `after` parameter must mean "strictly
   after",
-  or chained marker lookups re-find the previous marker and stub trees collapse (this cost one
-  false engine failure;
+  or chained marker lookups re-find the previous marker and stub trees collapse (this cost one false engine failure;
   see `package/oxlint-plugin/stylistic/src/utility/indent-expectation.unit.test.ts`).
 - Assume the tree is never quiet:
   sweep only git-clean paths from a pre-run `git status --short` snapshot,
@@ -196,11 +173,9 @@ stayed out of the commit
     before any enablement or whole-set `--fix` sweep as required.
     The trigger,
     root cause,
-    and landed fix live in
-    `doc/troubleshooting/oxlint-stylistic-comma-dangle-type-literal-fix.md`.
+    and landed fix live in `doc/troubleshooting/oxlint-stylistic-comma-dangle-type-literal-fix.md`.
 1.  Done:
-    `stylistic/indentation` is enabled at `warn` in
-    `package/config/oxlint/src/rule/style.ts` (`a0de3e051f`),
+    `stylistic/indentation` is enabled at `warn` in `package/config/oxlint/src/rule/style.ts` (`a0de3e051f`),
     and the normalization sweep is committed separately (`68415aeb53`):
     21,441 leading-whitespace lines in 1,845 of 7,333 git-clean candidates,
     whitespace only,
@@ -216,8 +191,7 @@ stayed out of the commit
     snapshot `git status --short` before the run,
     sweep only git-clean paths from that snapshot,
     and never gate the sweep on a quiet tree.
-    Its parse fallout is recorded in
-    `doc/troubleshooting/oxlint-no-arrow-function-unparseable-autofix.md`.
+    Its parse fallout is recorded in `doc/troubleshooting/oxlint-no-arrow-function-unparseable-autofix.md`.
 1.  Root `lint:parse` alias:
     add a root-mise alias for `//package/monorepo-task/core-exec:lint:parse`
     once the concurrent root `mise.toml` work lands
@@ -225,10 +199,8 @@ stayed out of the commit
 1.  `doc/*.mjs` files have no format owner:
     `mise run format:oxlint` does not reach them
     and no doc-family formatter claims them.
-    Superseded by the user decision (2026-10-22)
-    that no `.mjs` files should exist under `doc/` at all;
-    the conversion or deletion is tracked as
-    [#1795](https://github.com/Aquaticats/Monochromatic/issues/1795),
+    Superseded by the user decision (2026-10-22) that no `.mjs` files should exist under `doc/` at all;
+    the conversion or deletion is tracked as [#1795](https://github.com/Aquaticats/Monochromatic/issues/1795),
     so the format-owner question dissolves with the files.
 
 ## Commits
@@ -243,8 +215,7 @@ stayed out of the commit
 - `test(*): add indentation fixtures and engine exports` (`2b4b5cefd1`)
 - `fix(oxlint-plugin-stylistic): anchor unanchored root lines at column zero` (`1e6f2c0db3`)
 - `fix(*): nest chain continuations on their anchor lines` (`310a3fa94c`,
-  chain-per-line unification with
-  the indent model,
+  chain-per-line unification with the indent model,
   mixed-fixture convergence tests)
 - `docs(troubleshooting): update the indent rule record to the shipped implementation` (`5edda3c34d`)
 - `docs(handover): record the shipped indent rule and remaining queue` (`b3cad61ec6`)

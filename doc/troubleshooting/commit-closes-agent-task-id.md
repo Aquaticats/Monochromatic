@@ -1,7 +1,7 @@
 # Commit messages that close the wrong issue
 
 Ten commits on `translation-repair-rebased` carry a `Closes #N` trailer where `N` is an agent task-list ID,
-not a `Aquaticat/Monochromatic` issue number.
+not a `Aquaticats/Monochromatic` issue number.
 The two numbering spaces overlap in the range these commits used,
 so every one of those trailers names a real repository issue about unrelated work.
 
@@ -46,8 +46,7 @@ and the repository issue that trailer actually names.
 
 One commit on the branch gets it right:
 `b3e3b01c5` carries `Closes #426`,
-and repository issue 426 is
-`Artifact draws silently mix pipeline generations: every reader ignores the recorded tip`,
+and repository issue 426 is `Artifact draws silently mix pipeline generations: every reader ignores the recorded tip`,
 which is the work that commit does.
 
 ## What was done about it
@@ -67,7 +66,9 @@ so this document is the record.
 
 ## How to not repeat it
 
-`AGENTS.md` rule `TID` states the invariant:
+`AGENTS.md` rule `SK1` states that `Closes #N` in the commit body auto-closes on auto-push.
+The rule that follows from it stands in this record only,
+because no `AGENTS.md` rule states it:
 a `#N` in a commit message is a repository issue,
 and an agent task-list ID never goes into one.
 The measurement that produced this list is reproducible:

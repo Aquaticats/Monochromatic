@@ -29,8 +29,7 @@ so `dist/` still held a deliberately broken build while the source on disk had a
 and the shell running the loop has the pattern in its own command line,
 because the pattern is literally part of the command it was invoked with.
 
-So the loop's own `/bin/bash -c ... until ! pgrep --full 'translation-repair:test:unit' ...` process
-is itself a match.
+So the loop's own `/bin/bash -c ... until ! pgrep --full 'translation-repair:test:unit' ...` process is itself a match.
 `pgrep` finds it,
 the loop concludes the job is still running,
 and it waits for itself forever.
@@ -109,8 +108,7 @@ which is covered above.
 It is that BUILDING PROCESS AUTOMATION IS A CUE TO READ THIS INDEX FIRST.
 The traps that cost the most here are the silent ones,
 and a silent trap cannot remind you it exists.
-Two of the four incidents this file now records
-were written down before they were repeated.
+Two of the four incidents this file now records were written down before they were repeated.
 
 A second trap was hit the same afternoon
 that presents identically from the outside,

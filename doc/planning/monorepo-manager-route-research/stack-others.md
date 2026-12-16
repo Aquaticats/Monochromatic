@@ -1,5 +1,11 @@
 # Daemon stack deep dive: languages beyond TypeScript, Rust, Kotlin, Go, and Zig
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Outcome on 2026-09-16:
 the user judged Python,
 OCaml,
@@ -9,8 +15,7 @@ This file is kept as evidence.
 Date:
 2026-09-16.
 Scope:
-read-only design research for the daemon in
-`doc/planning/monorepo-manager-from-scratch-design.md`.
+read-only design research for the daemon in `doc/planning/monorepo-manager-from-scratch-design.md`.
 Nothing under the repository was modified;
 nothing was installed;
 no cgroup was created.
@@ -23,8 +28,7 @@ no cgroup was created.
 - **unverified**:
    recall or inference;
    the reason is stated.
-- `SCRATCH` means
-   `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad`.
+- `SCRATCH` means `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad`.
   Saved documentation HTML is in `SCRATCH/others/docs/`,
    extracted text in `SCRATCH/others/text/`,
    probe scripts in `SCRATCH/others/`.
@@ -51,8 +55,7 @@ no cgroup was created.
   Any confusion or contradiction found while reading is recorded as a trigger with its URL.
 - Library maintenance metadata came from `gh api repos/<owner>/<repo>` (plus `releases/latest`,
   `tags`,
-  `commits`) on
-   2026-09-16
+  `commits`) on 2026-09-16
    (`SCRATCH/others/ghmeta-*.tsv`,
   verified).
 
@@ -84,8 +87,7 @@ and some apply to the options other agents cover.
   This is what makes the call usable from garbage-collected runtimes.
 - Documentation:
    the glibc manual mentions `pidfd_spawn` once in passing (`manual/process.texi:141`,
-  verified)
-   and documents neither function;
+  verified) and documents neither function;
    `https://man7.org/linux/man-pages/man3/pidfd_spawn.3.html` returns 404 (measured);
    `man --where posix_spawnattr_setcgroup_np pidfd_spawn` finds no entry (measured).
   The kernel side is documented:
@@ -119,8 +121,7 @@ and some apply to the options other agents cover.
 
 ### X2: self-exec trampoline uses only documented APIs
 
-- The daemon spawns its own executable as
-   `<daemon> __enter-cgroup <cgroup dir> -- <argv>`.
+- The daemon spawns its own executable as `<daemon> __enter-cgroup <cgroup dir> -- <argv>`.
   The trampoline writes its pid to `<cgroup dir>/cgroup.procs`,
    then `execve`s the task command.
 - No task code runs before placement,
@@ -188,8 +189,7 @@ and some apply to the options other agents cover.
 ### X6: cgroup and btrfs kernel interfaces
 
 - `cgroup.events` carries `populated` and `frozen`;
-   "a value change in this file generates a file modified event"
-   (<https://docs.kernel.org/admin-guide/cgroup-v2.html>,
+   "a value change in this file generates a file modified event" (<https://docs.kernel.org/admin-guide/cgroup-v2.html>,
   sections "cgroup.events" and "[Un]populated Notification",
 verified).
   Every option can wait for freeze completion and task-tree exit through its inotify path.
@@ -223,8 +223,7 @@ verified).
    Dune,
    an OCaml build system,
    already implements a Linux inotify watcher with queue-overflow handling (`src/dune_scheduler/inotify.ml:136`,
-  `:150`)
-   and an RPC server over Unix-domain sockets (`src/rpc/csexp_rpc.ml:27`),
+  `:150`) and an RPC server over Unix-domain sockets (`src/rpc/csexp_rpc.ml:27`),
    and Eio 1.5 (2026-08-19) provides pidfd-based process management and Unix-socket listening (verified).
 - **Python 3.14 (CPython,
   standard library first).**
@@ -292,8 +291,7 @@ verified).
 - **Crystal.**
   "A Crystal program by default executes a single fiber at a time,
   thus concurrent only,
-  while parallelism is opt-in"
-   (<https://crystal-lang.org/reference/1.21/guides/concurrency.html>,
+  while parallelism is opt-in" (<https://crystal-lang.org/reference/1.21/guides/concurrency.html>,
   verified),
    so content hashing would stall the watcher and RPC fibers unless opt-in parallelism is adopted,
    and its `Process` API has `exec` but no pre-exec hook (API page,
@@ -367,15 +365,13 @@ verified).
   - `argv`,
      `envp`,
      the 336-byte attribute block (`spawn.h:29-39`),
-     and the 80-byte file-actions block (`spawn.h:44-50`)
-     live in `NativeMemory` buffers,
+     and the 80-byte file-actions block (`spawn.h:44-50`) live in `NativeMemory` buffers,
      because the `CLONE_VM` child reads them while other managed threads keep running.
 - Reaping interaction,
    verified in source:
    .NET reaps only children started by `Process`
    ("By default we only reap managed processes started using the 'Process' class.
-  This allows other code
-to start processes without .NET reaping them",
+  This allows other code to start processes without .NET reaping them",
    `pal_signal.c:376-377`),
    except when the process is pid 1 or `SIGCHLD` was originally ignored,
    where it calls `waitpid(-1)` (`pal_signal.c:384`;
@@ -409,8 +405,7 @@ to start processes without .NET reaping them",
   verified).
   Its API page says nothing about Linux behavior
    (<https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemwatcher?view=net-10.0>,
-  no "Linux"
-or "inotify" text,
+  no "Linux" or "inotify" text,
   verified).
 - Design:
    P/Invoke `inotify_init1`,
@@ -425,8 +420,7 @@ or "inotify" text,
 
 - `Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified)` bound to a `UnixDomainSocketEndPoint`
    (<https://learn.microsoft.com/en-us/dotnet/api/system.net.sockets.unixdomainsocketendpoint?view=net-10.0>,
-  loaded)
-   inside a directory created with `Directory.CreateDirectory(path, UnixFileMode)`
+  loaded) inside a directory created with `Directory.CreateDirectory(path, UnixFileMode)`
    (`src/libraries/System.Private.CoreLib/src/System/IO/Directory.cs:53`,
   verified).
 - Peer uid check:
@@ -617,8 +611,7 @@ Triggers:
       in containers the runtime's `waitpid(-1)` steals task exit statuses.
 7.  **Whole new toolchain and lint stack**,
       including native build prerequisites on every build machine.
-8.  **JSON without reflection or code generation**
-      means hand-mapping every RPC message through a DOM.
+8.  **JSON without reflection or code generation** means hand-mapping every RPC message through a DOM.
 
 ## Option P2: OCaml 5 with Eio
 
@@ -637,8 +630,7 @@ Triggers:
 - Eio states the constraint in its own interface:
    "we cannot run any OCaml code in the forked child process ...
    Therefore,
-  the fork call and all child actions need to be written in C"
-   (`lib_eio/unix/fork_action.mli:4-13`,
+  the fork call and all child actions need to be written in C" (`lib_eio/unix/fork_action.mli:4-13`,
   verified).
   The available actions are `execve`,
    `chdir`,
@@ -706,8 +698,7 @@ Triggers:
    (<https://ocaml.org/p/eio/latest/doc/eio/Eio/Net/index.html>,
   loaded).
 - Line framing with `Eio.Buf_read.of_flow ~max_size`,
-   which "will raise an exception if the buffer would need to grow above max_size"
-   (Eio README on ocaml.org,
+   which "will raise an exception if the buffer would need to grow above max_size" (Eio README on ocaml.org,
   verified).
 - JSON through `yojson` 3.0.0 (`Yojson.Safe`);
    JSON-RPC envelopes hand-written.
@@ -792,16 +783,14 @@ Triggers:
 
 - **`inotify-eio` describes itself as the wrong library.**
   <https://ocaml.org/p/inotify-eio/latest/doc/inotify-eio/Eio_inotify/index.html>:
-   "An Lwt wrapper for Inotify module"
-   (source `lib/eio_inotify.mli:1`,
+   "An Lwt wrapper for Inotify module" (source `lib/eio_inotify.mli:1`,
   verified).
 - **`ctypes-foreign` documents parameters a function does not have.**
   <https://ocaml.org/p/ctypes-foreign/latest/doc/ctypes-foreign/Foreign/index.html>:
    `funptr` "raises Dl.DL_error if name is not found in ?from and ?stub is false",
    but its signature has neither `?from` nor `?stub`;
    `foreign`'s `?check_errno` warns that "a function that succeeds is allowed to change errno.
-  So use this option
-   with caution",
+  So use this option with caution",
    leaving reliable `errno` retrieval unexplained.
 - **Probable trigger for a TypeScript-only reader.**
   `Eio.Process.spawn` is typed `sw:Switch.t -> [> 'tag mgr_ty ] Std.r -> ... -> 'tag ty Std.r`,
@@ -898,8 +887,7 @@ Triggers:
 
 - `subprocess.Popen(preexec_fn=...)` is rejected:
    "The preexec_fn parameter is NOT SAFE to use in the presence of threads in your application.
-  The child process could
-   deadlock before exec is called."
+  The child process could deadlock before exec is called."
    (<https://docs.python.org/3/library/subprocess.html>,
   verified;
    `Modules/_posixsubprocess.c:1001`),
@@ -945,8 +933,7 @@ Triggers:
 ### R3: RPC
 
 - `asyncio.start_unix_server(handler, path, limit=...)`;
-   the default `limit` "is set to 64 KiB"
-   (<https://docs.python.org/3/library/asyncio-stream.html>,
+   the default `limit` "is set to 64 KiB" (<https://docs.python.org/3/library/asyncio-stream.html>,
   verified),
    so larger JSON-RPC lines fail unless the limit is raised.
 - `json.loads`/`json.dumps`;
@@ -962,8 +949,7 @@ Triggers:
 
 - `fcntl.ioctl(dst_fd, fcntl.FICLONE, src_fd)`:
    "On Linux >= 4.5,
-  the fcntl module exposes the FICLONE and FICLONERANGE constants"
-   (added in 3.12,
+  the fcntl module exposes the FICLONE and FICLONERANGE constants" (added in 3.12,
    <https://docs.python.org/3/library/fcntl.html>,
   verified;
    `Modules/fcntlmodule.c:675-681`).

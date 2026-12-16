@@ -363,13 +363,17 @@ async function runSessions(
 /**
  Runs the suite once: preconditions, scratch space, sessions, report.
  
+ The scratch directory is removed only after the report is written; any thrown error after it is created leaves it for
+ inspection.
+ 
  @param config - paths of the run and the optional check filter
  
  @returns every outcome and the counts; failed checks are reported in the result, not thrown
  
- @throws CheckFailureError when a precondition fails or a session cannot start
+ @throws CheckFailureError when a precondition fails, the library or the private sink cannot be set up, or a selected
+ session has no runner
  
- @throws SafetyStopError when the app plays anywhere but the private sink; the scratch directory is kept for inspection
+ @throws SafetyStopError when the app plays anywhere but the private sink
  
  @example
  ```ts

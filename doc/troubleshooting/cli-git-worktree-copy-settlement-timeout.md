@@ -99,8 +99,7 @@ The paths this record names under `package/git-policy/cli/src/` were removed on 
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries them now.
 
 No invocation-specific Git directory was resolved.
@@ -121,8 +120,7 @@ The observer therefore could not distinguish:
 await using settlementLock = await acquireWorktreeCopyLock(initialObservation.commonDir,);
 ```
 
-A plain main-worktree `status` therefore created
-`.git/cli-git-worktree-copy/v1`,
+A plain main-worktree `status` therefore created `.git/cli-git-worktree-copy/v1`,
 acquired `settlement.lock`,
 and became vulnerable to another invocation retaining that lock through the bounded acquisition loop.
 
@@ -222,13 +220,11 @@ Verified on 2026-07-22 with:
 - linked-source fixture commit `0ca54c3512879e16d8237ed26dd57fa41ff3dac6`;
 - shared identity refactor commit `3e14beaba75a0d99e01a19cfe53bccce4dd9a3cc`;
 - explicit work-tree identity fix commit `4b7d8422f9845d85563d0f7a146d928dfc4b8816`;
-- fixed bundle SHA-256
-  `f8e5a946e49b6926051e9b60ea06fbd777a4ff3210706b1faadce6af38f4a940`.
+- fixed bundle SHA-256 `f8e5a946e49b6926051e9b60ea06fbd777a4ff3210706b1faadce6af38f4a940`.
 
 ### Regression harness
 
-The built-wrapper test
-`package/git-policy/cli/src/worktree-copy.unit.test.ts` creates a disposable main worktree,
+The built-wrapper test `package/git-policy/cli/src/worktree-copy.unit.test.ts` creates a disposable main worktree,
 runs wrapped `status`,
 creates a linked worktree through wrapped `worktree add`,
 and asserts all of these outcomes:
@@ -315,31 +311,24 @@ Use it only for deliberate inspection.
 ## What does not work
 
 - **Explaining only the lock owner.
-  **
-  A live owner explains the timeout mechanism but does not justify main-worktree applicability.
+  ** A live owner explains the timeout mechanism but does not justify main-worktree applicability.
 - **Retrying until contention ends.
-  **
-  Retry can succeed while leaving the wrong lifecycle boundary intact.
+  ** Retry can succeed while leaving the wrong lifecycle boundary intact.
 - **Increasing the outer command timeout.
-  **
-  It does not change cli-git's internal acquisition constants or applicability.
+  ** It does not change cli-git's internal acquisition constants or applicability.
 - **Deleting `settlement.lock`.
-  **
-  Manual deletion races the live owner and can convert contention into an ownership failure.
+  ** Manual deletion races the live owner and can convert contention into an ownership failure.
 - **Keeping copy tests rooted only in main repositories.
-  **
-  Those fixtures encoded the bug as expected behavior.
+  ** Those fixtures encoded the bug as expected behavior.
   Copy scenarios now use linked sources,
   while a separate regression test covers main-worktree bypass.
 
 ## Linked-source guard-worktree creation on 2026-09-11
 
 This incident is separate from the main-worktree applicability bug.
-The attempted creation was launched from linked worktree
-`/var/home/user/worktrees/translation-repair`,
+The attempted creation was launched from linked worktree `/var/home/user/worktrees/translation-repair`,
 not the main worktree.
-Its invocation-specific Git directory was
-`/var/home/user/Monochromatic/.git/worktrees/translation-repair`,
+Its invocation-specific Git directory was `/var/home/user/Monochromatic/.git/worktrees/translation-repair`,
 while its common directory was `/var/home/user/Monochromatic/.git`.
 Copy applicability was therefore expected.
 
@@ -353,24 +342,20 @@ The owner record identified that same PID and its process birth identity.
 At one observation the process had run for 8 minutes 24 seconds
 and reported RSS 1845524 KiB.
 
-The private stage was
-`~/temp/agent/.cli-git-worktree-copy-aW97uD`.
+The private stage was `~/temp/agent/.cli-git-worktree-copy-aW97uD`.
 Its measured apparent payload size was 33859161062 bytes.
 That is not a claim of physical disk consumption:
-`package/git-policy/cli/src/worktree-copy/snapshot.ts:47`
-requests copy-on-write with fallback:
+`package/git-policy/cli/src/worktree-copy/snapshot.ts:47` requests copy-on-write with fallback:
 
 ```ts
 // package/git-policy/cli/src/worktree-copy/snapshot.ts
 const COPY_MODE = constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE;
 ```
 
-The deciding lifecycle remains
-`package/git-policy/cli/src/worktree-copy/lifecycle.ts:269`:
+The deciding lifecycle remains `package/git-policy/cli/src/worktree-copy/lifecycle.ts:269`:
 the exclusive lease covers real Git and the subsequent ignored-state synchronization.
 Thus successful checkout output does not mean the wrapper has finished or released settlement.
-The linked wrapper bundle used here had SHA-256
-`be37f0e5de9cc0622b023846e96fbc66ab5df81c64728c0b78f68351c447f2d2`.
+The linked wrapper bundle used here had SHA-256 `be37f0e5de9cc0622b023846e96fbc66ab5df81c64728c0b78f68351c447f2d2`.
 
 ### Recovery performed
 
@@ -455,31 +440,25 @@ No external upstream filing applies.
 Cli-git and the fixed source are owned by this repository.
 `.out-of-scope/` contains no matching exemption,
 and searches across open and closed issues and pull requests in
-`Aquaticat/Monochromatic` found no duplicate for the timeout or worktree-copy settlement terms.
+`Aquaticats/Monochromatic` found no duplicate for the timeout or worktree-copy settlement terms.
 
 The six constraints resolve as follows:
 
 1.  **Is it really upstream's fault?
-    **
-    No external upstream exists.
+    ** No external upstream exists.
     The defect was this repository's applicability boundary.
 2.  **Can upstream fix it?
-    **
-    The owned implementation was fixed by comparing canonical invocation-specific Git and common directories.
+    ** The owned implementation was fixed by comparing canonical invocation-specific Git and common directories.
 3.  **Are they supporting this use case?
-    **
-    Yes.
+    ** Yes.
     Cli-git already classifies main and linked worktrees for other safeguards.
 4.  **Would the repo welcome our contribution?
-    **
-    This is the owning repository,
+    ** This is the owning repository,
     with no external contribution or AI-assistance policy boundary involved.
 5.  **Will they likely fix it?
-    **
-    The fix and regression test are committed locally.
+    ** The fix and regression test are committed locally.
 6.  **Have we prototyped a minimal compatible fix?
-    **
-    Yes.
+    ** Yes.
     The built artifact fails before the gate,
     passes after it,
     and retains linked-source and bare-source coverage.

@@ -19,8 +19,7 @@ and its linked compressed raw archive.
   `ip --help` printed valid usage and returned `255`.
   The adapter required status `0` and stopped before application tests.
 - `8gts453b5g`:
-  `mount` returned `32` with
-  `mount: /sys/fs/cgroup: none already mounted or mount point busy.`
+  `mount` returned `32` with `mount: /sys/fs/cgroup: none already mounted or mount point busy.`
   No privileged tests ran.
   Independently,
   root-created receipt permissions caused artifact upload `EACCES`.
@@ -29,8 +28,7 @@ and its linked compressed raw archive.
   Five passed and six failed during teardown with messages such as
   `keeper PID 103 command does not match owned process`.
 - `4hddgrkrk2`:
-  `/usr/bin/tini --help` returned `1` with
-  `/usr/bin/tini: invalid option -- '-'`.
+  `/usr/bin/tini --help` returned `1` with `/usr/bin/tini: invalid option -- '-'`.
   No privileged tests ran.
 - `506m7r84kk`:
   corrected prerequisites and a real namespace init passed all 11 privileged cases.
@@ -133,8 +131,7 @@ while (1) {
 
 Application source is `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 The successful executable harness is research commit `d569ca3b16f3e7ef66519fd86939728df7cebcfc`.
-Its prepared image digest is
-`sha256:1c2b469a9d7fae8bc364e6392f771c28565647a04c40847f345bc140dfce4e88`.
+Its prepared image digest is `sha256:1c2b469a9d7fae8bc364e6392f771c28565647a04c40847f345bc140dfce4e88`.
 Observed tools include iproute2 `6.1.0`,
 libbpf `1.3.0`,
 Tini `0.19.0-1` and Linux `6.12.109+`.
@@ -202,8 +199,7 @@ it restores ordinary orphan reaping rather than weakening product identity check
 Root receipt permissions allow artifact collection in the disposable job;
 they are not permissions for real user data.
 
-The mount patch uses `mount --bind` followed by `mount --options remount,bind,rw`
-inside the private namespace.
+The mount patch uses `mount --bind` followed by `mount --options remount,bind,rw` inside the private namespace.
 It depends on an accessible existing cgroup2 mount and a verified writable `cgroup.procs` fixture.
 It does not prove a fresh cgroup2 mount is supported.
 Successful cleanup recorded an empty owned-cgroup inventory and status `0`
@@ -222,8 +218,7 @@ The earlier mount and artifact failures remain separate incidents.
 
 The `.out-of-scope/` inventory has no matching iproute2,
 util-linux or Tini exemption.
-Read-only tracker searches included iproute2 help/exit queries and
-`repo:krallin/tini "help option"`.
+Read-only tracker searches included iproute2 help/exit queries and `repo:krallin/tini "help option"`.
 The latter returned no matches;
 an empty search does not establish an upstream support policy.
 

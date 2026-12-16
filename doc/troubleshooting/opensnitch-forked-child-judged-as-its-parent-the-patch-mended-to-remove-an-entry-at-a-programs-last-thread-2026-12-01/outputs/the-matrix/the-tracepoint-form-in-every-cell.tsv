@@ -1,0 +1,15 @@
+ref	cell	ARCH	KERNEL_ARCH	CC	exit	warnings	errors	procs_bytes	procs_sha256
+v1.8.0	x86_64	x86		clang -I/root/threadtable/fake-version-header	0	2	0	307992	ef4cedea8d781d4897d0272fcaa63a04fed819bb71ac44ccddbe85902153565b
+v1.8.0	i386	x86	i686	clang --target=i686-linux-gnu -I/root/threadtable/fake-version-header	2	56	19	0	none
+v1.8.0	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf -I/root/threadtable/fake-version-header	0	2	0	233320	6892b845e8c9a26792dd6a7d1e0d7bddd7a1c95274113259bab8eda3cc0e3421
+v1.8.0	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu -I/root/threadtable/fake-version-header	0	2	0	270632	2e0125ab83a651f37054ed9d3686cc59f905c6955eb0ea9150e975c473e559ca
+v1.8.0	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu -I/root/threadtable/fake-version-header	2	49	6	0	none
+v1.8.0	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu -I/root/threadtable/fake-version-header	0	2	0	261240	abcb660ef0b5c5682b597fe26c394fb220506b43304f2fbe3191f55407a38b92
+v1.8.0	s390x	s390	s390x	clang --target=s390x-linux-gnu -I/root/threadtable/fake-version-header	0	2	0	271552	1d61dcaf50fc46d6cacf3f2eb000176bc0d00bcf4c4da57705f725cf48053885
+master	x86_64	x86		clang -I/root/threadtable/fake-version-header	0	2	0	307976	fb80a78e9676894c79d5b47b7fb3baa55eb1ad7ac5569532afc138acfb7eccf1
+master	i386	x86	i686	clang --target=i686-linux-gnu -I/root/threadtable/fake-version-header	2	56	19	0	none
+master	armv7l	arm	armv7l	clang --target=arm-linux-gnueabihf -I/root/threadtable/fake-version-header	0	2	0	231944	6ee2c075038286b25a8ac713a28d532a99d793e0f5179ab02d11f4bfcde8eadd
+master	aarch64	arm64	aarch64	clang --target=aarch64-linux-gnu -I/root/threadtable/fake-version-header	0	2	0	251440	3a2c314dd83931575743020fa44a0c9cf72280865c24ef566e050b3192d27fd6
+master	loongarch64	loongarch	loongarch64	clang --target=loongarch64-linux-gnu -I/root/threadtable/fake-version-header	2	49	6	0	none
+master	riscv64	riscv	riscv64	clang --target=riscv64-linux-gnu -I/root/threadtable/fake-version-header	0	2	0	261224	32063645f7d4b7fcf376426fbc25ac70fe8a1c1f23310733f487b298fe1f9429
+master	s390x	s390	s390x	clang --target=s390x-linux-gnu -I/root/threadtable/fake-version-header	0	2	0	271536	1ded4d6150e4badcce67c0c9a46c61dff5891eff1274c576ab04016674f75e3a

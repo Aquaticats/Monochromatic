@@ -3,7 +3,7 @@
  
  Derived from [`matcher`](https://github.com/sindresorhus/matcher) by Sindre
  Sorhus (MIT); see `LICENSES/MIT.txt` and this package's README for the full
- attribution. Folding semantics match upstream `matcher` 6.1.0: fold to
+ attribution. Folding semantics match upstream `matcher` 7.0.0: fold to
  uppercase exactly as a case-insensitive regular expression does, keeping
  characters whose uppercasing changes length or turns non-ASCII into ASCII so
  lookalike characters never match ASCII patterns.
@@ -236,8 +236,14 @@ function foldSlowPath(value: string,): string {
  
  @example
  ```ts
- foldCase('Unicorn', false); // => 'UNICORN'
- foldCase('Unicorn', true); // => 'Unicorn'
+ foldCase({
+   value: 'Unicorn',
+   caseSensitive: false,
+ }); // => 'UNICORN'
+ foldCase({
+   value: 'Unicorn',
+   caseSensitive: true,
+ }); // => 'Unicorn'
  ```
  */
 export function foldCase(

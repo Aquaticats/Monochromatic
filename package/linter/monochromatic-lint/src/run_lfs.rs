@@ -2,8 +2,7 @@
 //!  Per-run sharing of LFS repository facts across files and worker threads.
 //! Why:
 //!  Every Markdown file under one `.lfsconfig` uses the same endpoint,
-//!  tracked patterns and
-//! resolved image targets;
+//!  tracked patterns and resolved image targets;
 //!  discovering them once per repository keeps a large run from re-reading
 //! the same configuration and re-hashing the same images.
 //!
@@ -17,7 +16,11 @@
 use crate::{
     markdown_lfs_config::LfsConfigError,
     markdown_lfs_context::{
-        LfsImageContext, LfsImageRepo, discover_lfs_image_repo, find_lfs_repo_root, is_excluded,
+        LfsImageContext,
+        LfsImageRepo,
+        discover_lfs_image_repo,
+        find_lfs_repo_root,
+        is_excluded,
         prepare_lfs_image_context,
     },
     markdown_rule_settings::LfsSetting,
@@ -28,8 +31,15 @@ use crate::{
 ///  usable across threads unlike `Rc`) and a lock.
 use std::{
     collections::BTreeMap,
-    path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard},
+    path::{
+        Path,
+        PathBuf,
+    },
+    sync::{
+        Arc,
+        Mutex,
+        MutexGuard,
+    },
 };
 
 /// What:
@@ -49,8 +59,7 @@ type Discovered = Result<Option<Arc<LfsImageRepo>>, LfsConfigError>;
 ///  Discovered repositories by root directory.
 /// Why:
 ///  `Mutex` gives worker threads one shared map;
-///  the lock is held only while a root is looked
-/// up or discovered,
+///  the lock is held only while a root is looked up or discovered,
 ///  never while images are read.
 ///
 /// In TS you'd write (pseudocode):
@@ -84,14 +93,16 @@ impl LfsRepos {
     ///  discovering it on first use.
     /// Why:
     ///  Discovery reads `.lfsconfig` and `.gitattributes`;
-    ///  doing it under the lock means two
-    /// workers never discover the same root twice.
+    ///  doing it under the lock means two workers never discover the same root twice.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// private repositoryAt(root: Path): Discovered
     /// ```
-    fn repository_at(&self, root: &Path) -> Discovered {
+    fn repository_at(
+        &self,
+        root: &Path,
+    ) -> Discovered {
         let mut by_root: MutexGuard<'_, BTreeMap<PathBuf, Discovered>> = self
             .by_root
             .lock()
@@ -114,10 +125,8 @@ impl LfsRepos {
     /// Why:
     ///  The rule is inert without a `.lfsconfig` ancestor,
     ///  without a declared endpoint,
-    ///  or when
-    /// the file matches the rule's `exclude` patterns.
-    ///  Exclusion is decided before the endpoint is
-    /// read.
+    ///  or when the file matches the rule's `exclude` patterns.
+    ///  Exclusion is decided before the endpoint is read.
     ///  `file_path` is absolute and lexically normal.
     ///
     /// In TS you'd write (pseudocode):
@@ -142,7 +151,8 @@ impl LfsRepos {
         let Some(repo): Option<Arc<LfsImageRepo>> = self.repository_at(&root)? else {
             return Ok(None);
         };
-        let context: LfsImageContext = prepare_lfs_image_context(&repo, file_path, document)?;
+        let context: LfsImageContext =
+            prepare_lfs_image_context(&repo, file_path, document, setting.max_image_bytes)?;
         return Ok(Some(context));
     }
 }

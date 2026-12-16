@@ -31,17 +31,14 @@ with no reading of the numbers able to separate the two.
 WHY IT MATTERS MOST FOR THIS LANE SPECIFICALLY.
 The naturalness lane rewrites for fluency.
 The commonest fluent rewrite of a paragraph
-that repeats what the paragraph next door already said
-is to drop the repetition.
+that repeats what the paragraph next door already said is to drop the repetition.
 Judged alone that is a deletion.
 Judged with the neighbour visible it is the redundancy it was.
-So the lane whose characteristic edit needs the neighbour most
-was the one that never had it.
+So the lane whose characteristic edit needs the neighbour most was the one that never had it.
 
 ### What was threaded, and the one judgement call in it
 
-The chain is `repair-translation.ts:541` to `refineSettledSlices`
-to `runRefinePhase` to `settleRefinedSlice`.
+The chain is `repair-translation.ts:541` to `refineSettledSlices` to `runRefinePhase` to `settleRefinedSlice`.
 The phase already receives `slices`,
 so it computes the window itself with `neighbouringSource` and `neighbouringIncumbent`,
 the same helpers the accuracy driver uses,
@@ -52,8 +49,7 @@ THE JUDGEMENT CALL WAS WHICH INDEX TO ADDRESS BY.
 `neighbouringSource` throws on a position the entry does not have,
 and the phase loop already tolerates an outcome with no prepared slice behind it:
 `sourceText` and `incumbentText` both fall back rather than fail.
-A window that threw where those fall back
-would turn a tolerated shape into a crash.
+A window that threw where those fall back would turn a tolerated shape into a crash.
 So the window is computed only when `prepared` is present,
 which means the lookup found an element,
 which means the index is an integer inside the array
@@ -77,8 +73,7 @@ Two files of one feature therefore disagree about whether the identity is a posi
 
 Production is safe today,
 measured rather than assumed:
-`document-preparation.ts:272` and `seed-detection.ts:118`
-both pass a running counter as `baseIndex`,
+`document-preparation.ts:272` and `seed-detection.ts:118` both pass a running counter as `baseIndex`,
 and `slice-pair.ts:288` re-indexes the one path that used to leak a section index.
 `corpus-run/probe-relabel-case.ts:197` passes the PAIR index instead,
 which is the shape `seed-detection.ts:106` records as having been silently wrong before.
@@ -109,8 +104,7 @@ the next resume rebuys refinement for every cached entry.
 
 Written first and proven able to fail,
 per GFP.
-`refine-window-threading.unit.test.ts` run against the pre-fix build
-failed with `expected '' to include 'ZQPREVSRC'`,
+`refine-window-threading.unit.test.ts` run against the pre-fix build failed with `expected '' to include 'ZQPREVSRC'`,
 an empty window half,
 which is the defect itself;
 its lone-slice control passed in the same run,

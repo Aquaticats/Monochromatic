@@ -2,24 +2,21 @@
 
 ## Symptom
 
-Incremental vmsync sync from the KVM overlay to the vhdx failed on ordinary
-change patterns with:
+Incremental vmsync sync from the KVM overlay to the vhdx failed on ordinary change patterns with:
 
 ```text
 dd: invalid number: '0.0625'
 ```
 
 The same arithmetic silently over-read wherever the division came out whole:
-`count = ceil(length / 1 MiB)` copied up to a full MiB past the reported region
-end,
+`count = ceil(length / 1 MiB)` copied up to a full MiB past the reported region end,
 and `conv=notrunc` then wrote bytes the block map never marked as changed.
 
 ## Root cause
 
 `qemu-img map` reports regions at qcow2 cluster boundaries,
 and the default cluster size is 64 KiB.
-`patchBlocks` passed `bs=1048576` and computed `skip` and `seek` as
-`region.start / 1048576`,
+`patchBlocks` passed `bs=1048576` and computed `skip` and `seek` as `region.start / 1048576`,
 so a region starting at 65536 asked dd to skip `0.0625` blocks.
 GNU dd validates its numeric operands before opening either file,
 so nothing is written and the transfer aborts.
@@ -59,16 +56,13 @@ bs=512 skip=128 seek=128 count=1024
 ```
 
 Both are correct for any region the 512-byte alignment check accepts.
-The byte-offset form is the one `ddTransferArgs` in
-`package/vmsync/cli/src/nbd.ts` builds,
-because it keeps dd's 1 MiB read and write size instead of issuing one syscall
-pair per sector.
+The byte-offset form is the one `ddTransferArgs` in `package/vmsync/cli/src/nbd.ts` builds,
+because it keeps dd's 1 MiB read and write size instead of issuing one syscall pair per sector.
 `status=none`,
 which the argument list already passed,
 is itself a GNU extension,
 so `iflag=skip_bytes`,
-`count_bytes` and `oflag=seek_bytes` add no portability constraint the module
-did not already have.
+`count_bytes` and `oflag=seek_bytes` add no portability constraint the module did not already have.
 
 ## Limits
 
@@ -84,8 +78,7 @@ did not already have.
 
 ## Where the coverage lives
 
-`package/vmsync/cli/src/nbd.unit.test.ts` asserts the exact argument list for a
-64 KiB-aligned region,
+`package/vmsync/cli/src/nbd.unit.test.ts` asserts the exact argument list for a 64 KiB-aligned region,
 that every numeric operand is an integer,
 that `count` equals the region length when it misses a block boundary,
 and that both alignment rejections throw.

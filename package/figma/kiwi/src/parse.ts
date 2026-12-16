@@ -3,7 +3,7 @@
  
  @example
  ```ts
- await parseFigmaFile(new Uint8Array());
+ const file = await parseFigmaFile('input.fig');
  ```
  */
 
@@ -45,7 +45,7 @@ const IMAGE_ENTRY_PREFIX = 'images/';
  
  @example
  ```ts
- await parseFigmaFile(new Uint8Array());
+ const file = await parseFigmaFile('input.fig');
  ```
  */
 export async function parseFigmaFile(filePathOrBuffer: string | Uint8Array,): Promise<FigmaFile> {

@@ -18,12 +18,10 @@
 //!  `try_take_diagnostics`,
 //!  `try_take_hints`,
 //!  `try_take_reply`).
-//!  Every result
-//! carries the file generation,
+//!  Every result carries the file generation,
 //!  content revision,
 //!  and server process it answers;
-//!  the handle
-//! drops results that no longer describe the displayed text.
+//!  the handle drops results that no longer describe the displayed text.
 
 /// Errors name the operation that failed.
 use anyhow::Result;
@@ -146,28 +144,21 @@ pub const HELIX_LOG_DIRECTIVE: &str = "helix_lsp=warn";
 
 /// What:
 ///  Make the project root the process working directory.
-///  `Result<()>` is success without
-///       a value,
+///  `Result<()>` is success without a value,
 ///  or an error.
 /// Why:
 ///  Helix derives every language server's root from the process working directory,
-///  reads
-///      it once,
+///  reads it once,
 ///  and keeps it.
 ///  Call this exactly once,
 ///  at application startup,
-///  before any
-///      thread is started and before the first Helix call (which includes creating the syntax
+///  before any thread is started and before the first Helix call (which includes creating the syntax
 ///      engine and this module's worker).
 ///  It changes process-wide state,
-///  so library tests must
-///      never call it;
-///  tests that start servers run in a child process whose working directory
-///      was set when it was spawned.
+///  so library tests must never call it;
+///  tests that start servers run in a child process whose working directory was set when it was spawned.
 ///  The worker itself never changes the working directory:
-///  it
-///      checks what Helix will compute and refuses to start a server whose root would be
-///      outside the project.
+///  it checks what Helix will compute and refuses to start a server whose root would be outside the project.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

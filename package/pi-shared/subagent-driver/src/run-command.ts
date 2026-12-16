@@ -5,7 +5,11 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import {
+  execFile,
+  spawn,
+} from 'node:child_process';
+import { once, } from 'node:events';
 import { promisify, } from 'node:util';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 
@@ -21,9 +25,9 @@ const BYTES_PER_MEBIBYTE = 1_048_576;
 const COMMAND_OUTPUT_MEBIBYTES = 8;
 
 /**
- The largest output a command may print.
+ The largest output a command may print, which the runner that shows a command's lines as they come keeps to as well.
  */
-const COMMAND_OUTPUT_BYTES: number = COMMAND_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE;
+export const COMMAND_OUTPUT_BYTES: number = COMMAND_OUTPUT_MEBIBYTES * BYTES_PER_MEBIBYTE;
 
 /**
  Seconds a question of the machine may take. `systemctl show` and `ps -e` each answered in tens of milliseconds on this machine
@@ -71,6 +75,16 @@ export type CommandOutput = {
    Why it never ran to an exit, when it never did.
    */
   readonly problem?: string;
+
+  /**
+   Whether the bound this module was given is what ended the command.
+   */
+  readonly killedByItsOwnBound?: boolean;
+
+  /**
+   The signal that ended the command, when a signal ended it rather than an exit.
+   */
+  readonly signal?: string;
 };
 
 /**
@@ -79,6 +93,21 @@ export type CommandOutput = {
 export type RunCommand = (request: {
   readonly command: string;
   readonly words: readonly string[];
+
+  /**
+   The folder the command runs in, which is this process's own when it names none.
+   */
+  readonly folder?: string;
+
+  /**
+   Variables to add to the environment the command inherits, for a program that would ask a question without them.
+   */
+  readonly environment?: Readonly<Record<string, string>>;
+
+  /**
+   How long the command may take, when the caller wants a bound other than the one this module ships.
+   */
+  readonly timeoutMilliseconds?: number;
 }) => Promise<CommandOutput>;
 
 /**
@@ -141,6 +170,26 @@ function statusFieldOf(value: unknown,): number {
 }
 
 /**
+ Reads whether the bound this module set is what ended the command, which Node reports as `killed` and a killed command says
+ nothing else about.
+
+ @param caught - the failure the command threw
+
+ @returns whether the bound ended it
+
+ @example
+ ```ts
+ const killedByTheBound = killedByItsOwnBoundIn({ caught, },);
+ ```
+ */
+function killedByItsOwnBoundIn({ caught, }: { readonly caught: object },): boolean {
+  return fieldOf({
+    caught,
+    key: 'killed',
+  },) === true;
+}
+
+/**
  Reads what a failed command reported.
 
  @param caught - what the failed command threw
@@ -172,6 +221,13 @@ function failureOf(caught: unknown,): CommandOutput {
     caught: failure,
     key: 'code',
   },),);
+  /**
+   The signal that ended the command, empty when it exited rather than being signalled.
+   */
+  const signal = textFieldOf(fieldOf({
+    caught: failure,
+    key: 'signal',
+  },),);
   return {
     status,
     stdout: textFieldOf(fieldOf({
@@ -186,6 +242,10 @@ function failureOf(caught: unknown,): CommandOutput {
       caught: failure,
       key: 'message',
     },),), } : {}),
+    // A command that a signal ended is a command with no status, whether the signal was this module's own bound or somebody
+    // else's, and the two are told apart by `killed` alone: Node sets it when the bound is what it signalled.
+    ...((signal === '') ? {} : { signal, }),
+    ...(killedByItsOwnBoundIn({ caught: failure, },) ? { killedByItsOwnBound: true, } : {}),
   };
 }
 
@@ -198,6 +258,10 @@ function failureOf(caught: unknown,): CommandOutput {
 
  @param timeoutMilliseconds - how long it may take before it is killed
 
+ @param folder - the folder it runs in, which is this process's own when it names none
+
+ @param environment - variables to add to the environment it inherits
+
  @returns what it printed and how it ended
 
  @example
@@ -209,10 +273,14 @@ export async function runCommandWithChildProcess({
   command,
   words,
   timeoutMilliseconds = COMMAND_TIMEOUT_MILLISECONDS,
+  folder,
+  environment,
 }: {
   readonly command: string;
   readonly words: readonly string[];
   readonly timeoutMilliseconds?: number;
+  readonly folder?: string;
+  readonly environment?: Readonly<Record<string, string>>;
 },): Promise<CommandOutput> {
   try {
     /**
@@ -226,6 +294,11 @@ export async function runCommandWithChildProcess({
         maxBuffer: COMMAND_OUTPUT_BYTES,
         timeout: timeoutMilliseconds,
         killSignal: 'SIGKILL',
+        ...(folder === undefined ? {} : { cwd: folder, }),
+        ...(environment === undefined ? {} : { env: {
+          ...process.env,
+          ...environment,
+        }, }),
       },
     );
     return {
@@ -238,5 +311,85 @@ export async function runCommandWithChildProcess({
     // A command that exits non-zero, or that ran past its own bound and was killed, rejects here, and its own output is what
     // the caller reads.
     return failureOf(caught,);
+  }
+}
+
+/**
+ What a command that showed its own output ended with.
+ */
+export type ShownCommandEnding = {
+  /**
+   The status it exited with, or nothing when a signal ended it.
+   */
+  readonly status?: number;
+
+  /**
+   Why it could not be started, when it could not be.
+   */
+  readonly startProblem?: string;
+};
+
+/**
+ Runs one command with the caller's own streams, so what it prints reaches the terminal as it prints it, and answers with how it
+ ended.
+
+ This is the shape a launcher needs: a run's progress must show while it runs, and its status is what the caller answers with.
+
+ @param command - the program, found on `PATH`
+
+ @param words - its arguments, each kept whole
+
+ @param folder - the folder it runs in, which is this process's own when it names none
+
+ @param environment - the environment it gets, which is this process's own when it names none
+
+ @returns how it ended, which never throws for a failure of the command itself
+
+ @example
+ ```ts
+ const ended = await runCommandShowingItsOutput({ command: 'systemd-run', words: ['--user', '--wait', '--unit=pi-a', 'true',], },);
+ ```
+ */
+export async function runCommandShowingItsOutput({
+  command,
+  words,
+  folder,
+  environment,
+}: {
+  readonly command: string;
+  readonly words: readonly string[];
+  readonly folder?: string;
+  readonly environment?: NodeJS.ProcessEnv;
+},): Promise<ShownCommandEnding> {
+  /**
+   The command's process.
+   */
+  const child = spawn(
+    command,
+    [...words,],
+    {
+      stdio: 'inherit',
+      ...(folder === undefined ? {} : { cwd: folder, }),
+      ...(environment === undefined ? {} : { env: environment, }),
+    },
+  );
+  try {
+    /**
+     What the process reported when it closed, which is its status or the signal that ended it.
+     */
+    const closed: readonly unknown[] = await once(
+      child,
+      'close',
+    );
+    /**
+     The status the process exited with, or nothing when a signal ended it.
+     */
+    const [status,] = closed;
+    return ((typeof status) === 'number') ? { status, } : {};
+  }
+  catch (error) {
+    // `once` rejects when the process could not be started at all, and that is the one failure a caller reports rather than reads
+    // as an exit.
+    return { startProblem: String(error,) };
   }
 }

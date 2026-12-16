@@ -1,32 +1,55 @@
 //! The language poll and the annotation renderer working together through real window events:
 //! hints and diagnostics from the server are painted by the poll that stored them,
-//!  the language popup
-//! covers neither its line nor that line's virtual rows,
-//!  and resting or Ctrl+clicking on a virtual row
-//! asks the server nothing.
+//!  the language popup covers neither its line nor that line's virtual rows,
+//!  and resting or Ctrl+clicking on a virtual row asks the server nothing.
 
 /// Fixtures,
 ///  the scripted server,
 ///  and real key and pointer events.
 use super::test_support::{
-    TEXT_TOP, above, address, caret, caret_x, control_click, definitions, hover, idle, location,
-    move_to, point, popup, project, reader, ready, rows,
+    TEXT_TOP,
+    above,
+    address,
+    caret,
+    caret_x,
+    control_click,
+    definitions,
+    hover,
+    idle,
+    location,
+    move_to,
+    point,
+    popup,
+    project,
+    reader,
+    ready,
+    rows,
 };
 /// Bounded waiting that advances native timers until a state the test checks holds.
 use crate::native::waiting_tests::Waiting;
 /// The stamp of the displayed text and the production repaint.
-use crate::native::{annotate::displayed, render};
+use crate::native::{
+    annotate::displayed,
+    render,
+};
 /// One hint record and its snapshot,
 ///  exactly as the Language module builds them.
 use ide_app::language::{
-    hints::{HintKind, HintsSnapshot, InlayHint},
+    hints::{
+        HintKind,
+        HintsSnapshot,
+        InlayHint,
+    },
     identity::ServerIdentity,
 };
 /// Snapshots arrive behind shared pointers;
 ///  a scroll has a moment.
 use std::{
     sync::Arc,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Two lines.
@@ -48,8 +71,7 @@ const TEXT: &str = "alpha beta\ngamma delta\n";
 /// The pushed warning comes from a server that starts answering only three seconds after it was started.
 /// The source refresh repaints once,
 ///  when the file's first highlighting answer arrives.
-///  A server that
-/// answers after that leaves the language poll as the only thing that can paint its hints and warning.
+///  A server that answers after that leaves the language poll as the only thing that can paint its hints and warning.
 const LATE: &[(&str, &str)] = &[("PUSH", "1"), ("INIT_DELAY_MS", "3000")];
 
 /// Forty lines of two words each,
@@ -66,8 +88,7 @@ fn tall() -> String {
 ///  pointer,
 ///  scroll,
 ///  reload,
-///  or highlighting
-/// answer after them:
+///  or highlighting answer after them:
 ///  the poll that stores a snapshot also repaints the source.
 #[test]
 fn server_hints_and_diagnostics_are_painted_by_the_poll_that_stored_them() {
@@ -131,8 +152,7 @@ fn server_hints_and_diagnostics_are_painted_by_the_poll_that_stored_them() {
 }
 
 /// A popup placed above its line ends above that line's virtual rows too:
-///  the hints and messages of the
-/// line the popup is about stay readable beside it.
+///  the hints and messages of the line the popup is about stay readable beside it.
 #[test]
 fn hover_popup_above_a_line_does_not_cover_its_virtual_rows() {
     let fixture = project(&[("main.scripted", &tall())]);
@@ -205,8 +225,7 @@ fn hover_popup_above_a_line_does_not_cover_its_virtual_rows() {
 
 /// A hint or message row is over no source character:
 ///  a pointer resting on it asks for no hover,
-///  and
-/// Ctrl+click on it asks for no definition,
+///  and Ctrl+click on it asks for no definition,
 ///  while the code row beneath it answers both.
 #[test]
 fn resting_and_control_click_on_virtual_rows_ask_nothing() {

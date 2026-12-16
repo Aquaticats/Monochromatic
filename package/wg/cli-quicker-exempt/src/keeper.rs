@@ -3,9 +3,14 @@
 /// Creates unpinned links retained by holder process.
 use crate::bpf::attach_marker_unpinned;
 /// Validates and terminates only exact holder process identities.
-use crate::keeper_process::{keeper_is_live, process_start_time, stop_process};
+use crate::keeper_process::{
+    keeper_is_live,
+    process_start_time,
+    stop_process,
+};
 /// Transition state and commit-marker persistence.
 use crate::keeper_state::{
+    KeeperProcess,
     active_state,
     commit_marker_exists,
     read_state,
@@ -14,20 +19,34 @@ use crate::keeper_state::{
     replacing_state,
     write_commit_marker,
     write_state,
-    KeeperProcess,
 };
 /// Canonical or stable lexical cgroup identity.
 use crate::pin::cgroup_identity_path;
 /// Buffered handshake input and output.
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{
+    self,
+    BufRead,
+    BufReader,
+    Read,
+    Write,
+};
 /// Raw descriptor access for cgroup file.
 use std::os::fd::AsRawFd;
 /// Child setup hook for detached session.
 use std::os::unix::process::CommandExt;
 /// Cgroup filesystem paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Holder process and pipe handles during replacement handshake.
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{
+    Child,
+    ChildStdin,
+    ChildStdout,
+    Command,
+    Stdio,
+};
 
 /// Exact readiness line sent after all four unpinned links exist.
 const READY: &str = "READY";
@@ -51,17 +70,25 @@ struct Candidate {
     process: KeeperProcess,
 }
 
-/// Reads one newline-delimited child handshake message.
-fn read_message(output: &mut BufReader<ChildStdout>) -> io::Result<String> {
-    let mut line = String::new();
-    let count = output.read_line(&mut line)?;
-    if count == 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::UnexpectedEof,
-            "keeper closed handshake channel",
-        ));
-    }
-    return Ok(line.trim_end().to_owned());
+/// How long the holder may take to report readiness or to commit.
+/// The wait is bounded because `watch-start` and the pin path hold the lifecycle lock while they wait:
+/// a holder that never says one of them would keep every other lifecycle command out for good.
+const HANDSHAKE_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Reads one newline-delimited child handshake message,
+/// but not for longer than the handshake limit.
+fn read_message_within(
+    output: &mut BufReader<ChildStdout>,
+    what: &str,
+) -> io::Result<String> {
+    return crate::line_ready::read_message_within(output, HANDSHAKE_LIMIT, what);
+}
+
+/// Waits for the candidate to end,
+/// and ends it when it does not,
+/// because the holder waits on a commit that a dead parent never sends.
+fn wait_within(child: &mut Child) -> io::Result<std::process::ExitStatus> {
+    return crate::line_ready::wait_within(child, HANDSHAKE_LIMIT);
 }
 
 /// Starts a new session in the forked child so the holder is isolated from the invoking terminal.
@@ -74,7 +101,10 @@ fn start_new_session() -> io::Result<()> {
 }
 
 /// Starts candidate in a detached session and waits until all links exist.
-fn spawn_candidate(mark: u32, cgroup_dir: &Path) -> io::Result<Candidate> {
+fn spawn_candidate(
+    mark: u32,
+    cgroup_dir: &Path,
+) -> io::Result<Candidate> {
     let executable = std::env::current_exe()?;
     let mut command = Command::new(executable);
     command
@@ -96,25 +126,28 @@ fn spawn_candidate(mark: u32, cgroup_dir: &Path) -> io::Result<Candidate> {
         return Err(io::Error::other("keeper stdout pipe absent"));
     };
     let mut output = BufReader::new(stdout);
-    let ready_result = read_message(&mut output);
+    let ready_result = read_message_within(&mut output, "readiness");
     let ready = match ready_result {
         Ok(message) => message,
         Err(error) => {
             drop(input);
-            let status = child.wait()?;
+            let status = wait_within(&mut child)?;
             let mut stderr = String::new();
             if let Some(mut stream) = child.stderr.take() {
                 stream.read_to_string(&mut stderr)?;
             }
             return Err(io::Error::new(
                 error.kind(),
-                format!("keeper failed before readiness ({status}): {}", stderr.trim()),
+                format!(
+                    "keeper failed before readiness ({status}): {}",
+                    stderr.trim()
+                ),
             ));
         }
     };
     if ready != READY {
         drop(input);
-        let status = child.wait()?;
+        let status = wait_within(&mut child)?;
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             format!("unexpected keeper readiness message ({status}): {ready}"),
@@ -183,7 +216,10 @@ fn recover(cgroup_dir: &Path) -> io::Result<Option<KeeperProcess>> {
 }
 
 /// Replaces holder only after new links and durable transition state exist.
-pub fn replace_keeper(mark: u32, cgroup_dir: &Path) -> io::Result<()> {
+pub fn replace_keeper(
+    mark: u32,
+    cgroup_dir: &Path,
+) -> io::Result<()> {
     let canonical = cgroup_identity_path(cgroup_dir)?;
     let active = recover(&canonical)?;
     let mut candidate = spawn_candidate(mark, &canonical)?;
@@ -191,12 +227,12 @@ pub fn replace_keeper(mark: u32, cgroup_dir: &Path) -> io::Result<()> {
     let transition = replacing_state(active, candidate.process);
     if let Err(error) = write_state(&canonical, &transition) {
         drop(candidate.input);
-        let _wait_result = candidate.child.wait();
+        let _wait_result = wait_within(&mut candidate.child);
         return Err(error);
     }
     writeln!(candidate.input, "{COMMIT}")?;
     candidate.input.flush()?;
-    let acknowledgement = read_message(&mut candidate.output)?;
+    let acknowledgement = read_message_within(&mut candidate.output, "its commit")?;
     if acknowledgement != COMMITTED {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -225,13 +261,18 @@ pub fn detach_keeper(cgroup_dir: &Path) -> io::Result<()> {
 /// Child entry loads all links,
 ///  waits for durable parent transition,
 ///  then holds descriptors.
-pub fn run_holder(mark: u32, cgroup_dir: &Path) -> io::Result<()> {
+pub fn run_holder(
+    mark: u32,
+    cgroup_dir: &Path,
+) -> io::Result<()> {
     let identity: PathBuf = cgroup_identity_path(cgroup_dir)?;
     let cgroup = std::fs::File::open(&identity)?;
     let _links = attach_marker_unpinned(cgroup.as_raw_fd(), mark)?;
     #[cfg(debug_assertions)]
     if std::env::var_os(FAIL_AFTER_ATTACH_ENV).is_some() {
-        return Err(io::Error::other("injected holder failure after complete attach"));
+        return Err(io::Error::other(
+            "injected holder failure after complete attach",
+        ));
     }
     println!("{READY}");
     io::stdout().flush()?;

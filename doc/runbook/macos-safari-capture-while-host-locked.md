@@ -104,8 +104,7 @@ Writing `/etc/kcpassword` directly works
 cycled,
 after zero-padding the password to a multiple of 12 bytes;
 mode 600,
-owner `root:wheel`)
-plus `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser user`.
+owner `root:wheel`) plus `sudo defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser user`.
 Verified 2026-10-18 by `sudo shutdown -r now`:
 the guest came back logged in at the console,
 unlocked.
@@ -149,8 +148,7 @@ use `nohup ... </dev/null &`;
 a bare `cmd &` inside `ssh host '...'` dies when the SSH command returns,
 and the next request fails with curl exit 7 (connection refused).
 
-Never run `/Applications/Safari.app/Contents/MacOS/Safari` directly (for example with `--version`)
-to read the version:
+Never run `/Applications/Safari.app/Contents/MacOS/Safari` directly (for example with `--version`) to read the version:
 it starts a Safari process that never exits and blocks every later `POST /session`.
 Read the version with `defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString`.
 If a session times out,

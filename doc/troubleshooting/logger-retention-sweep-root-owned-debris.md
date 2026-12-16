@@ -68,8 +68,7 @@ inside the window of the package-directory move commits.
 ### Step 2: the sweep stamp becomes unrewritable and the sweep self-disables
 
 `sweepLogDirectory`
-(`package/logger/core/src/sink/file-retention-sweep.ts`)
-rewrites `.logger-retention-sweep` before pruning.
+(`package/logger/core/src/sink/file-retention-sweep.ts`) rewrites `.logger-retention-sweep` before pruning.
 A root-owned stamp makes that write fail for the user,
 the catch reports `log retention could not stamp ... EACCES`,
 and the function returns before any deletion.
@@ -105,8 +104,7 @@ mise run //package/wg/cli-quicker:lint:oxlint
 Before repair the output contains `logger internal error: log retention could not stamp ...`;
 after repair it does not.
 Scope:
-the `find` probe above reports zero root-owned entries in any other package's
-`node_modules/.monochromatic`,
+the `find` probe above reports zero root-owned entries in any other package's `node_modules/.monochromatic`,
 so this debris set was confined to `package/wg/cli-quicker`.
 
 ### Patterns that fail
@@ -152,8 +150,7 @@ so this debris set was confined to `package/wg/cli-quicker`.
 Two first-party changes would remove the recurrence:
 
 1.  Privileged runs should write logs to a root-owned destination
-    (the sink already has a per-user fallback path)
-    instead of the user's `node_modules/.monochromatic`.
+    (the sink already has a per-user fallback path) instead of the user's `node_modules/.monochromatic`.
 2.  The sweep should treat a foreign-owned stamp or entry as absent
     and keep pruning what it can delete,
     instead of disabling itself for the whole directory.
@@ -183,6 +180,4 @@ Walking the six constraints anyway:
     Not applicable.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Not attempted;
-    the two candidate changes in
-    [Durable fix not landed](#durable-fix-not-landed)
-    are recorded for the owning package.
+    the two candidate changes in [Durable fix not landed](#durable-fix-not-landed) are recorded for the owning package.

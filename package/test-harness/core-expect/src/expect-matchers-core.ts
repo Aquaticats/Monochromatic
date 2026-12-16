@@ -339,7 +339,7 @@ export function buildCoreMatchers(
 
     toStrictEqual:
       /**
-       Compares deep strict equality through Chai.
+       Compares deep equality through Chai; alias of `toEqual`.
        
        @param expected - Expected value inspected by Chai.
        

@@ -11,7 +11,10 @@
 /// The digest the build script recorded for every file.
 use crate::content_digest::fnv1a;
 /// Damage and absence are errors with a message and a remedy.
-use anyhow::{Result, bail};
+use anyhow::{
+    Result,
+    bail,
+};
 /// Compares two paths during the halving search of the embedded table.
 use std::cmp::Ordering;
 
@@ -21,8 +24,7 @@ use std::cmp::Ordering;
 ///       (sibling:
 ///  `String`,
 ///  owned text);
-///  `&'static [u8]` is a borrowed view of bytes stored inside
-///       the executable (siblings `Vec<u8>`,
+///  `&'static [u8]` is a borrowed view of bytes stored inside the executable (siblings `Vec<u8>`,
 ///  `[u8; N]`);
 ///  `u64` holds the digest.
 /// Why:
@@ -51,8 +53,7 @@ pub struct EmbeddedFile {
 ///  `&'static [EmbeddedFile]` is a borrowed list stored in the executable.
 /// Why:
 ///  One value names the whole language runtime of this build,
-///  and its key names the cache
-///      directory,
+///  and its key names the cache directory,
 ///  so two builds with different files never share unpacked parsers.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,8 +72,7 @@ pub struct EmbeddedRuntime {
 
 /// What:
 ///  Name the running executable for messages;
-///  `std::env::current_exe()` returns
-///       `Result<PathBuf>`,
+///  `std::env::current_exe()` returns `Result<PathBuf>`,
 ///  and a fixed name is the fallback when the lookup failed.
 /// Why:
 ///  A damaged or incomplete executable is fixed by replacing that file,
@@ -100,10 +100,9 @@ pub fn executable_name() -> String {
 impl EmbeddedRuntime {
     /// What:
     ///  Find a file by path.
-    ///  `binary_search_by` halves the sorted list each step and returns
-    ///       `Ok(index)` when found or `Err(insertion point)` when not;
-    ///  `.ok()` keeps only the index
-    ///       as `Option<usize>`.
+    ///  A halving loop compares `files[middle].path.cmp(path)` each step,
+    ///       narrowing the range to the half that can hold the path,
+    ///  and returns the matching entry or `None`.
     ///  `Option<&'static EmbeddedFile>` is the file or nothing.
     /// Why:
     ///  Query lookups happen for every language prepared;
@@ -113,7 +112,10 @@ impl EmbeddedRuntime {
     /// ```ts
     /// find(path: string): EmbeddedFile | undefined { return this.files.find(file => file.path === path); }
     /// ```
-    pub fn find(&self, path: &str) -> Option<&'static EmbeddedFile> {
+    pub fn find(
+        &self,
+        path: &str,
+    ) -> Option<&'static EmbeddedFile> {
         // What: `let files: &'static [EmbeddedFile] = self.files;` copies the borrowed list out of `self`.
         // Why: Indexing the copy yields references that live for the whole program, not only as long
         //      as this call's borrow of `self`.
@@ -151,15 +153,17 @@ impl EmbeddedRuntime {
     ///  or the checked bytes (`Ok(Some(bytes))`).
     /// Why:
     ///  Bytes that no longer match their build-time digest come from a damaged executable;
-    ///  loading
-    ///      a damaged parser library could crash the process,
+    ///  loading a damaged parser library could crash the process,
     ///  so the damage is reported instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// verified(path: string): Uint8Array | undefined // throws when the bytes are damaged
     /// ```
-    pub fn verified(&self, path: &str) -> Result<Option<&'static [u8]>> {
+    pub fn verified(
+        &self,
+        path: &str,
+    ) -> Result<Option<&'static [u8]>> {
         // What: `let Some(file) = ... else { ... }` unpacks the found file or runs the `else` block,
         //       which must leave the function.
         // Why: A file the table does not hold is not an error here; callers decide whether it must exist.
@@ -203,14 +207,16 @@ impl EmbeddedRuntime {
     ///  and fail when it is absent.
     /// Why:
     ///  The manifest and every grammar it lists are required;
-    ///  their absence means the executable
-    ///      was built from an incomplete runtime or was cut short.
+    ///  their absence means the executable was built from an incomplete runtime or was cut short.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// required(path: string): Uint8Array // throws when absent or damaged
     /// ```
-    pub fn required(&self, path: &str) -> Result<&'static [u8]> {
+    pub fn required(
+        &self,
+        path: &str,
+    ) -> Result<&'static [u8]> {
         // The trailing `?` hands a damage error to the caller unchanged.
         let Some(bytes) = self.verified(path)? else {
             tracing::error!(path, "embedded language file is missing");

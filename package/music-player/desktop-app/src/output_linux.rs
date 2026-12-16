@@ -1,6 +1,5 @@
 //! Linux output with an ALSA fallback (built only with the `alsa-fallback` cargo feature,
-//! which the Alpine build
-//! turns on).
+//! which the Alpine build turns on).
 //!  It tries the PipeWire backend first and,
 //! when no PipeWire daemon answers,
 //!  opens the default ALSA device through cpal.
@@ -8,8 +7,7 @@
 //!
 //! Mental model for a TypeScript reader:
 //!  this file is a small dispatcher.
-//!  `Output` is a tagged union of the two real backends (the sibling files `output_pipewire.rs` and
-//!  `output_cpal.rs`),
+//!  `Output` is a tagged union of the two real backends (the sibling files `output_pipewire.rs` and `output_cpal.rs`),
 //!  and every method forwards to whichever variant `Output::new` managed to create.
 //!  The choice is made once,
 //!  at startup,
@@ -72,7 +70,10 @@ use std::thread::Thread;
 /// ```ts
 /// import type { DeviceTrait, HostTrait } from "cpal";
 /// ```
-use cpal::traits::{DeviceTrait, HostTrait};
+use cpal::traits::{
+    DeviceTrait,
+    HostTrait,
+};
 
 /// What:
 ///      `use ringbuf::HeapProd;` imports the WRITE end of the lock-free ring buffer that carries samples to the
@@ -130,14 +131,11 @@ pub const FILL_FRAMES_FLOOR: usize = pipewire_backend::FILL_FRAMES_FLOOR;
 /// What:
 ///     `const _: () = assert!(...);` is a compile-time check.
 /// `const _` is a constant with no name,
-/// `()` is
-///           the empty value type,
-/// and `assert!` is a macro that fails the BUILD (not the run) when the condition is
-///           false.
+/// `()` is the empty value type,
+/// and `assert!` is a macro that fails the BUILD (not the run) when the condition is false.
 /// Why:
 ///      The controller reads one floor for whichever backend is active.
-/// If the two backends ever disagree the
-///           build must stop instead of letting the drain timing drift on one of them.
+/// If the two backends ever disagree the build must stop instead of letting the drain timing drift on one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -149,8 +147,7 @@ const _: () = assert!(pipewire_backend::FILL_FRAMES_FLOOR == alsa_backend::FILL_
 ///      `fn open_alsa(worker: Thread) -> Result<alsa_backend::Output, PlayerError>` opens the cpal backend only after
 ///           proving that the default ALSA device can be opened.
 ///  `cpal::default_host().default_output_device()` always answers `Some` on ALSA,
-/// even on a machine with no sound
-///           card,
+/// even on a machine with no sound card,
 /// because it only names the device called "default" and never opens it.
 ///  `default_output_config()` opens the device to read its capabilities,
 /// so it fails when there is no card.
@@ -158,8 +155,7 @@ const _: () = assert!(pipewire_backend::FILL_FRAMES_FLOOR == alsa_backend::FILL_
 ///       Without the probe the fallback would claim success on a machine with no sound at all,
 ///  and the window would never learn that nothing can be heard;
 ///  with it,
-/// startup fails here and the engine sends the
-///  "no sound output" message instead.
+/// startup fails here and the engine sends the "no sound output" message instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,9 +198,9 @@ fn open_alsa(worker: Thread) -> Result<alsa_backend::Output, PlayerError> {
     // ```ts
     // try { device.defaultOutputConfig(); } catch (e) { throw new PlayerError(`the default ALSA device cannot be opened: ${e}`); }
     // ```
-    let _config = device
-        .default_output_config()
-        .map_err(|e| return PlayerError::Audio(format!("the default ALSA device cannot be opened: {e:?}")))?;
+    let _config = device.default_output_config().map_err(|e| {
+        return PlayerError::Audio(format!("the default ALSA device cannot be opened: {e:?}"));
+    })?;
     // What:     `return alsa_backend::Output::new(worker)` builds the real backend and returns its `Result` as is.
     // Why:      The probe passed, so create the output the controller will use.
     //
@@ -225,8 +221,7 @@ fn open_alsa(worker: Thread) -> Result<alsa_backend::Output, PlayerError> {
 /// a borrowed view that could not outlive this call).
 /// Why:
 ///       A pure function can be unit tested without a sound server;
-///  the message names both backends so the log
-///  explains why the player is silent.
+///  the message names both backends so the log explains why the player is silent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -234,7 +229,10 @@ fn open_alsa(worker: Thread) -> Result<alsa_backend::Output, PlayerError> {
 ///   return `PipeWire: ${pipewireError}; ALSA: ${alsaError}`;
 /// }
 /// ```
-pub(crate) fn both_failed_message(pipewire_error: &PlayerError, alsa_error: &PlayerError) -> String {
+pub(crate) fn both_failed_message(
+    pipewire_error: &PlayerError,
+    alsa_error: &PlayerError,
+) -> String {
     // What:     `format!(...)` builds an owned `String` from a template, like a TS template literal. The `{name}`
     //           holes print each error's human-readable `Display` text. This line is the tail expression, so it is
     //           the return value.
@@ -282,8 +280,7 @@ impl Output {
     /// What:
     ///      `pub fn new(worker: Thread) -> Result<Output, PlayerError>` starts the first backend that works.
     ///  `Result<Output, PlayerError>` is Rust's "success value or error value" type (TS has no equivalent;
-    ///  it
-    ///  would throw).
+    ///  it would throw).
     /// Why:
     ///       PipeWire is preferred because it mixes with the other applications of a desktop;
     ///  ALSA is the fallback
@@ -375,7 +372,10 @@ impl Output {
                     // throw new PlayerError(`PipeWire: ${pipewireError}; ALSA: ${alsaError}`);
                     // ```
                     Err(alsa_error) => {
-                        return Err(PlayerError::Audio(both_failed_message(&pipewire_error, &alsa_error)));
+                        return Err(PlayerError::Audio(both_failed_message(
+                            &pipewire_error,
+                            &alsa_error,
+                        )));
                     }
                 }
             }
@@ -425,7 +425,10 @@ impl Output {
     /// ```ts
     /// setPlaying(on: boolean): void { this.inner.setPlaying(on); }
     /// ```
-    pub fn set_playing(&self, on: bool) {
+    pub fn set_playing(
+        &self,
+        on: bool,
+    ) {
         match self {
             Output::PipeWire(output) => output.set_playing(on),
             Output::Alsa(output) => output.set_playing(on),
@@ -441,7 +444,10 @@ impl Output {
     /// ```ts
     /// setDraining(on: boolean): void { this.inner.setDraining(on); }
     /// ```
-    pub fn set_draining(&self, on: bool) {
+    pub fn set_draining(
+        &self,
+        on: bool,
+    ) {
         match self {
             Output::PipeWire(output) => output.set_draining(on),
             Output::Alsa(output) => output.set_draining(on),

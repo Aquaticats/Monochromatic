@@ -78,8 +78,7 @@ and dependency checks.
 These successes do not establish end-to-end native usability.
 
 The unchanged native workspace replay sent 617 questions across four planned requests.
-Its third request contained 4538472 serialized bytes and returned HTTP 400
-with `context_length_exceeded`.
+Its third request contained 4538472 serialized bytes and returned HTTP 400 with `context_length_exceeded`.
 The response did not report the token count or effective serving limit.
 The native wire includes all governing-source content and the original provider request,
 then repeats selected source text inside question instructions.
@@ -110,13 +109,11 @@ replace the composition that turns retained evidence into decisions.
 
 ### Blocker: source retention determines assessment scope
 
-`native/contract/integration/policy-source/policy-input-collector.mjs:48`
-combines retained runs,
+`native/contract/integration/policy-source/policy-input-collector.mjs:48` combines retained runs,
 resource receipts,
 prompt transformations,
 messages,
-and tool declarations
-into one `governingSources` collection.
+and tool declarations into one `governingSources` collection.
 `native/contract/integration/action-policy/wire.mjs:124` serializes every additional source,
 and line 136 also includes the original provider request.
 `wire-clause.mjs:52` repeats selected text in individual questions.
@@ -148,8 +145,7 @@ The following built-artifact fixture witnesses the mismatch:
 - An incumbent-confirmation requirement goes from ask to approve after fixture Allow.
 - An established prohibition remains denied and opens no dialog.
 - An applicable,
-  unsatisfied prerequisite with an unsupported channel
-  goes from unresolved to approve after fixture Allow.
+  unsatisfied prerequisite with an unsupported channel goes from unresolved to approve after fixture Allow.
 
 The third case records one dialog and one verdict entry despite having no approval-satisfiable requirement.
 The reproducer uses the built policy resolver and built original-group approval binder,
@@ -196,8 +192,7 @@ The deciding diagnostic is `ResultProgramProfileError`:
 and the tool displays `Complete group preparation or assessment failed`.
 Network was blocked and all child functions were inert.
 The final consumers exited successfully without bare shutdown errors.
-`mise run verify-bypass-review` in `${HOME}/temp/agent/pi-tool-call-scope-20261014`
-runs the retained probes;
+`mise run verify-bypass-review` in `${HOME}/temp/agent/pi-tool-call-scope-20261014` runs the retained probes;
 their fixtures are in `${HOME}/temp/agent/auto-mode-bypass-review/`.
 
 Separate guarded semantic-profile admission from explicit bypass execution.
@@ -211,8 +206,7 @@ retaining useful ownership mechanisms does not mean preserving their current com
 `native/contract/collector/run-prompt-custody-v3/loaded-pool.mjs:79`
 copies the constructed-origin array on each append.
 `lifecycle.mjs:78` traverses published runs in the same root.
-`native/contract/integration/policy-source/run-history.mjs:28`
-collects prior prompt sources for the source collection.
+`native/contract/integration/policy-source/run-history.mjs:28` collects prior prompt sources for the source collection.
 These source paths establish repeated traversal and cumulative array-copy work.
 This review has not measured long-session heap or latency growth.
 
@@ -224,8 +218,7 @@ do not reintroduce arbitrary byte ceilings or delete evidence merely to fit a re
 
 ### Warning: relevance caching is dormant and has an unproven dependency contract
 
-The installed designation in `native/contract/integration/native-host/bootstrap.ts`
-does not configure relevance.
+The installed designation in `native/contract/integration/native-host/bootstrap.ts` does not configure relevance.
 `native/contract/lifecycle/rule-relevance-cache/selection.mjs:16`
 returns the original selection when relevance is absent.
 Even configured refresh returns all candidate rule IDs and `exclusionsAdmitted: false`.
@@ -249,8 +242,7 @@ cache design cannot silently narrow that settled requirement.
 
 The accepted native semantic scope contains two inspected program profiles.
 Ordinary direct tool calls do not acquire those profiles merely because they name the same child tool.
-`native/contract/integration/native-batch/tools.mjs:212`
-attaches program inspection only to owned program definitions.
+`native/contract/integration/native-batch/tools.mjs:212` attaches program inspection only to owned program definitions.
 `src/semantic-admission-scope.ts:99` rejects missing inspection,
 and the installed bootstrap does not supply an implementation-effect owner for ordinary direct tools.
 This is a source-derived support limitation,
@@ -427,8 +419,7 @@ without rewriting their whole host integration.
 - Complete initial and follow-up turns,
   resume,
   reload,
-  and cancellation
-  without source-history amplification in model input.
+  and cancellation without source-history amplification in model input.
 - Verify unsatisfied unrelated prerequisites remain unsatisfied after generic Allow,
   while a valid fresh-confirmation requirement and prohibition controls retain their distinct outcomes.
 - Verify approval remains tied to the exact prepared group and becomes invalid when its required dependencies change.

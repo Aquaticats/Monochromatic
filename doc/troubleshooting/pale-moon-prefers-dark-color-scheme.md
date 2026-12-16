@@ -24,7 +24,7 @@ user_pref("browser.display.prefers_color_scheme", 2);
 ## Root cause
 
 This is intentional product behavior,
- not a failure to detect the desktop theme.
+not a failure to detect the desktop theme.
 Pale Moon defaults the preference to light and gives the user explicit control.
 
 UXP commit `659c690d5b34cc3e46c5ba8a6e00f134d8d20c35`,
@@ -41,8 +41,7 @@ pref("browser.display.prefers_color_scheme", 1);
 
 Pale Moon commit `0d869b85feca1409f5aadb55e6eaabb08db134ad`,
 tagged `34.3.1_Release`,
-binds the Colors dialog's dark radio button to value `2` at
-`palemoon/components/preferences/colors.xul:102-112`:
+binds the Colors dialog's dark radio button to value `2` at `palemoon/components/preferences/colors.xul:102-112`:
 
 ```xml
 <radiogroup id="prefersColorSchemeSelection"
@@ -55,8 +54,7 @@ binds the Colors dialog's dark radio button to value `2` at
          accesskey="&prefersColorSchemeDark.accesskey;"/>
 ```
 
-The media-query evaluator reads that preference at
-`layout/style/nsMediaFeatures.cpp:577-588` in the same UXP commit:
+The media-query evaluator reads that preference at `layout/style/nsMediaFeatures.cpp:577-588` in the same UXP commit:
 
 ```cpp
 static nsresult
@@ -85,8 +83,7 @@ Verified with installed Pale Moon 34.3.1,
 build ID `20260622224538`.
 The release source was checked at Pale Moon tag `34.3.1_Release`
 (commit `0d869b85feca1409f5aadb55e6eaabb08db134ad`),
-whose `platform` submodule points to UXP commit
-`659c690d5b34cc3e46c5ba8a6e00f134d8d20c35`.
+whose `platform` submodule points to UXP commit `659c690d5b34cc3e46c5ba8a6e00f134d8d20c35`.
 
 A disposable profile contained:
 
@@ -185,8 +182,7 @@ so later GUI changes do not remain effective after the next restart.
 ### Upstream filing decision
 
 The repository's `.out-of-scope/` directory contains no Pale Moon exemption.
-Searches of Pale Moon and UXP issues and pull requests for
-`prefers-color-scheme`,
+Searches of Pale Moon and UXP issues and pull requests for `prefers-color-scheme`,
 `prefers_color_scheme`,
 and `Use dark colors` found no matching defect.
 The [existing forum thread][forum-explanation] already documents the intended control and exact GUI path.

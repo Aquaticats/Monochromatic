@@ -1,12 +1,10 @@
 # @monochromatic-dev/shell-argument-core
 
 Neutral helpers for safe command-line arguments,
-shared by tools that build shell text or validate values before
-those values reach a command line.
+shared by tools that build shell text or validate values before those values reach a command line.
 
 The package is private and has no build output:
-consumers import the TypeScript sources through the `./ts/*`
-subpath,
+consumers import the TypeScript sources through the `./ts/*` subpath,
 for example `@monochromatic-dev/shell-argument-core/ts/shell-quote.ts`.
 
 ## Why this location and shape

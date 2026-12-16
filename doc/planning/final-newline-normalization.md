@@ -83,9 +83,19 @@ The violations split by ownership:
   Missing final newlines can be part of parser behavior under test.
 - 123 copies of `GPL-3.0-or-later.txt`.
   `file-enforcer.config.ts` copies package-local license texts verbatim from the canonical root source.
+  Note 2026-12-15T18:20:52-05:00:
+  `file-enforcer.config.ts` was deleted on 2026-10-31 in `e7b5130459`;
+  the live config is `file-enforcer.config.jsonc`,
+  whose `package-licenses` rule performs that copy
+  when `mise run sync:files` (alias `file-enforcer`,
+  running `file-enforcer write`) runs.
 - 18 tracked outputs under `package/claude-code-plugin/*/dist/final/node/`.
   Tsdown 0.22.4 emits these JavaScript and declaration files without a final LF;
   the implementation amendment reclassified them as intentional compact-output exemptions.
+  Note 2026-12-15T18:20:52-05:00:
+  this 18-output count is historical;
+  on 2026-07-12 commit `d6a858fb79` moved those tracked plugin outputs to `bundle/node/`,
+  `dist/` is ignored in `.gitignore` and Git tracks nothing under `dist/final/node/` today.
 - 10 ordinary source or configuration files.
 
 The sole empty file is `test/file.txt`.
@@ -172,6 +182,13 @@ and every file beneath that producer boundary keeps producer-native bytes.
 The current 18 tracked outputs all omit the final LF,
 so the exemption saves 18 bytes in the measured baseline.
 
+Note 2026-12-15T18:20:52-05:00:
+the 18-output count above is historical;
+`d6a858fb79` (2026-07-12) moved the tracked plugin outputs to `bundle/node/`,
+and Git tracks no output under `dist/final/node/` today.
+The current policy excludes both `**/dist/final/node/**` and `**/bundle/node/**`
+(`is_final_newline_excluded` in `policy_final_newline.rs`).
+
 ## Historical hook behavior
 
 ### Pre-commit
@@ -245,6 +262,12 @@ then run the repository file-enforcer task.
 `file-enforcer.config.ts` will propagate the canonical bytes to package-local `LICENSES/` directories.
 The package copies are not edited as independent sources.
 
+Note 2026-12-15T18:20:52-05:00:
+`file-enforcer.config.ts` was deleted on 2026-10-31 in `e7b5130459`;
+`file-enforcer.config.jsonc` now owns this through its `package-licenses` rule,
+run with `mise run sync:files` (alias `file-enforcer`,
+running `file-enforcer write`).
+
 `LGPL-3.0-or-later.txt` and `CC-BY-SA-4.0.txt` already have compliant endings;
 they need no content change.
 
@@ -262,6 +285,13 @@ No tsdown post-build normalizer is installed.
 The shared Node config remains byte-transparent,
 and rebuilding the eight affected plugin packages restores all 18 tracked files to zero final LF bytes.
 A real commit containing those 18 files verified that the pre-commit hook omitted the newline step for them.
+
+Note 2026-12-15T18:20:52-05:00:
+those tracked plugin files now live under `bundle/node/`
+(`d6a858fb79`,
+2026-07-12),
+where the tree tracks 20 files,
+and the policy excludes both `**/dist/final/node/**` and `**/bundle/node/**`.
 
 Rejected normalization techniques remain useful evidence:
 
@@ -370,17 +400,17 @@ and explicit `--allow-empty`.
 index snapshots.
 Neither fixture claims a reproduction of the original doubled or relocated LF incident.
 Both fixture trees left the tree with the TypeScript wrapper on 2026-10-13,
- in `642b6d72cb`,
- and no fixture in the native wrapper verifies those cases,
- so this paragraph records the verification as it stood then.
+in `642b6d72cb`,
+and no fixture in the native wrapper verifies those cases,
+so this paragraph records the verification as it stood then.
 
 The issue-specific verification passed with `mise run //package/git-policy/cli:build:js:node`,
 `mise run //package/git-policy/cli:lint:types`,
 `mise run //package/git-policy/cli:test:unit`,
 and `mise run //package/git-policy/cli:test:built:trust`.
 The first and the last of those tasks were removed with the TypeScript wrapper on 2026-10-13,
- in `642b6d72cb`,
- so the commands below no longer run in this tree.
+in `642b6d72cb`,
+so the commands below no longer run in this tree.
 The rebuilt `node_modules/.bin/git` also left a disposable foreign repository clean after a corrected pathspec commit;
 for a normalization-only selection it reported no commit and cleaned the selected index and worktree.
 A file-scoped Oxlint pass over the changed production TypeScript files reported zero warnings and errors.
@@ -390,8 +420,8 @@ The file-scoped task's positive control reported the existing `test-import(requi
 `package/git-policy/cli/src/native/policy/policy_final_newline_tests.rs` is the policy's test today).
 Package-wide Oxlint remains red on that rule in unchanged unit tests and an unrelated
 `unicorn(consistent-function-scoping)` warning in `package/git-policy/cli/src/trust/account-root.ts`
- (deleted 2026-10-13,
- in `642b6d72cb`).
+(deleted 2026-10-13,
+in `642b6d72cb`).
 Those diagnostics do not meet the historical whole-package zero-lint criterion;
 they are not evidence that issue #520's changed production files pass package-wide lint.
 

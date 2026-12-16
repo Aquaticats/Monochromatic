@@ -1,0 +1,149 @@
+NAME: git-policy-cli-the-companion-deadline-is-measured-beside-a-build-and-the-fallback-says-which-route
+KIND: fix
+ISSUES: 6661
+TITLE: The account companion's deadline is sized from answer times measured beside a real build, and a missed deadline says which route the slot took.
+ CPU: 400
+MEMORY: 24G
+QUOTE: package/git-policy/cli/src/native/account_companion/companion_deadline.rs :: The bound is the slowest measured run plus the margin below.
+QUOTE: doc/planning/cli-git-zfs-account-companion-cost.md :: The identical-binary control is the second copy of each arm in the same round,
+QUOTE: AGENTS.md :: Shipped resource limits (unit caps, timeouts, size bounds) cite a workload measurement or owner decision beside the value
+QUOTE: package/git-policy/cli/src/native/account_companion/companion_lines.rs :: pub const THE_FALLBACK_ROUTE: &str = "the reflink or ordinary Git route";
+REPORT: the answer times as a ratio with its range and the control arm beside it, what the bound is now and why, the line and the arm line that say which route the slot took, each control red and then green, and what you did not verify
+BODY:
+## What this is
+
+On a host whose checkout is a ZFS clone, `package/git-policy/cli`, the Git wrapper run as plain `git`,
+runs a small helper before a managed `git worktree add` writes anything:
+the account companion, which proves the account can make the user namespace the managed attach needs.
+Its parent bounds it with a deadline
+(`src/native/account_companion/companion_deadline.rs:46`, `COMPANION_DEADLINE` = 100 ms,
+with a margin at `:58` of 97 ms over the slowest measured run).
+A missed deadline fails closed, and the add then takes the reflink or ordinary Git route
+(`doc/planning/cli-git-zfs-start-probe-design.md`, "Q5: whether a missed deadline fails closed").
+
+The issue, seen on 2026-11-28 by the round that measured plan step 22's two guest gaps, says:
+
+> Of its eleven runs of the step 22 arm in one guest, the tenth built for 67 minutes and then failed in
+> the existing add arm, before either new arm ran: the account companion answered past its
+> 100-millisecond deadline, and the add took the ordinary Git route instead of the clone route. The
+> host's load average was above 80 that night and the guest shared it. The eleventh run, unchanged,
+> passed.
+
+And what it asks for:
+
+> the companion's answer times measured in a guest while the crate builds beside it, stated as a ratio
+> to the same probe on an idle guest with its range; the source of the 100 ms value named beside it, or
+> the value sized from that measurement; and what a person sees when the deadline is missed, since
+> today the add silently becomes an ordinary worktree, which is a different result from the one asked
+> for. The arm that failed should then say which of the two it met.
+
+Three of those are on `main` already, and this brief does not redo them:
+
+- The value's source is named beside it:
+  `companion_deadline.rs:31` to `:57` records the measurement of 2026-11-24,
+  its median, its slowest sample and its ratio to a real add,
+  in the sentence
+  "The bound is the slowest measured run plus the margin below.",
+  and points at `doc/planning/cli-git-zfs-account-companion-cost.md`
+  (whose own measurement harness is
+  `src/native/account_companion/companion_cost_measurement_tests.rs`, an ignored test that times the
+  companion and a real add as a ratio, interleaved, with the second copy of each arm as the
+  identical-binary control).
+- The measurement was taken on a quiet host, and the ratio it reports does not cover a host that is
+  building: the rule is
+  "Shipped resource limits (unit caps, timeouts, size bounds) cite a workload measurement or owner
+  decision beside the value"
+  (`AGENTS.md`'s `LQM`), and the issue's own reading is that the deadline is what failed under the
+  build.
+- A line a person reads when the deadline is missed exists:
+  `src/native/account_companion/companion_lines.rs:227` prints
+  "managed add refused: the account companion did not answer within its deadline (N ms); this slot
+  takes the reflink or ordinary Git route."
+  Its route word is one word for two outcomes
+  (`companion_lines.rs:38`:
+  `pub const THE_FALLBACK_ROUTE: &str = "the reflink or ordinary Git route";`),
+  so the line, and the arm's assertion on it, do not say which of the two the slot took.
+  That is the part of the issue's third ask that stands.
+
+What stands and is your task:
+the answer times under a real build's load, as a ratio to a control arm taken on the same machine in
+the same round, with the range between rounds,
+and what the deadline and the line are after that measurement.
+
+## Your task
+
+One thing: what the deadline is, measured, and what a person reads when it is missed.
+
+1.  Take the measurement with the harness the package already has, and do not write a second one:
+   `src/native/account_companion/companion_cost_measurement_tests.rs`, whose run line is in its top doc
+   and in `doc/planning/cli-git-zfs-account-companion-cost.md`.
+   Its arms are the companion's own run exactly as the add's preflight makes it and a real
+   `git worktree add` through the same release build, interleaved over rounds, with each arm's second
+   copy as the identical-binary control
+   (the record's words: "The identical-binary control is the second copy of each arm in the same round,").
+2.  The arms are two, and both are yours to state:
+   one arm with a real build of this package (`mise run //package/git-policy/cli:native:build`, or the
+   release build the harness needs) running beside the measurement on the same machine,
+   and one control arm with no build of yours started,
+   interleaved in the same round on the same binary.
+   Report a ratio and its range, never an absolute time on its own,
+   and say whether the difference between the two arms is larger than the difference between the two
+   copies of one arm
+   (`AGENTS.md`'s `QNB` and `TVC`; the record above already takes that shape).
+3.  The issue asks for the arm in a guest, because the failing run shared a host's load with a build.
+   Take one arm in a machine of the round's own through `mvm`, and start that machine's build inside
+   the guest, so no work of yours loads this host to make the point.
+   Where the guest cannot carry a build of this package in the time the round has, say so in the
+   report, name what you tried, and do not substitute synthetic load for the build.
+   A machine rented from a provider is not this brief's: every machine here is one `mvm` makes on this
+   host.
+4.  From the measurement, answer three things in the code and in the record:
+   whether 100 ms with its 97 ms margin still stands under a build, with the figure beside it;
+   or the value the measurement sizes, written down with the same kind of sentence the present one has;
+   and what a person reads when it is missed.
+   The line says which of the two routes the slot took (the reflink route, or the ordinary Git route),
+   because the issue asks for it and because a person cannot act on a line that names both.
+   Where the route is decided after the companion's answer, say so and put the choice to the owner in
+   your report rather than printing a route the code has not chosen yet.
+5.  Add your measurement to `doc/planning/cli-git-zfs-account-companion-cost.md` as a part of its own,
+   headed by what it covers and the clock's time, with the arm that was built, the guest's facts where
+   a guest ran it, the ratios, the ranges and the control's own spread.
+   Keep the part of 2026-11-24 as it stands and say how yours relates to it.
+
+## What the build must meet
+
+- Every control you change or add is shown red first (`AGENTS.md`'s `GFP`):
+  the line that names one route goes red against the line that names both,
+  and a changed deadline goes red against the value as it stands where a control can reach it
+  (the test-only deadline switch is `src/native/account_companion/companion_deadline.rs:63`,
+  `CLI_GIT_TEST_ONLY_ACCOUNT_COMPANION_DEADLINE_MS`, which a release never reads).
+- A person sees, after your change, the line that says what the slot did:
+  quote it whole in the report, for the deadline case and for the ordinary route if the route is known
+  then.
+  No command's exit status, no record and no `SPEC.md` sentence changes unless the route's word does,
+  and then `SPEC.md` and `README.md` say the same as the code.
+- Run once after your last change:
+  `mise run //package/git-policy/cli:native:check`,
+  `mise run //package/git-policy/cli:native:clippy`,
+  `mise run //package/git-policy/cli:native:clippy:test-only-switches` where a control's line is
+  behind that feature,
+  the module `account_companion::` threaded with the guide's flags,
+  and the whole `source_guard` module, because you change Rust under `src/native`.
+- How this package's code and tests are written:
+  `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and
+  `.agents/skills/dum-dum-non-ts/SKILL.md`;
+  read both whole before your first change.
+  The guide's sections "Every wait has a deadline" and "Tests hold as threads of one process" are this
+  task's own subject, and its rule for a control's own bound sizes the arms' patience.
+- No ZFS: the companion runs on this host without a pool, and the harness above needs none.
+  Nothing of yours mounts, opens `/dev/zfs`, changes a dataset or a snapshot, or runs a removal.
+
+## What the report must say
+
+The two arms' answer times as a ratio with the range, and the control's own spread beside them;
+the guest arm, and what ran in it;
+what the bound is now and the sentence beside it;
+which route the line names and what decided it;
+each control red and then green, quoted;
+the module's and the `source_guard` module's `test result` lines;
+what you did not verify, and why.

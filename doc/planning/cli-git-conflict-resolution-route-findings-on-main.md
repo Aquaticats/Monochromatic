@@ -34,10 +34,8 @@ which is what the owner's pause leaves in scope.
 
 Purpose:
 the audits of the merge and repair route
-(`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`)
-and of the copy route
-(`doc/planning/cli-git-copy-route-findings-on-main.md`)
-judged recovery,
+(`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`) and of the copy route
+(`doc/planning/cli-git-copy-route-findings-on-main.md`) judged recovery,
 locks,
 records and kills,
 and neither judged the text an automatic resolution produces.
@@ -124,8 +122,7 @@ quoted with their lines:
 - `SPEC.md:7506`:
   "The `doc/handover/*.md merge=union` line of `.gitattributes` therefore applies in them."
 
-Finding 1 is the measured consequence of an item the planning document already
-lists as needing the owner's decision
+Finding 1 is the measured consequence of an item the planning document already lists as needing the owner's decision
 (`doc/planning/cli-git-merge-auto-resolution.md`,
 2026-11-03T03:39:36-05:00 entry,
 "Needs the owner's decision" item 3):
@@ -156,11 +153,9 @@ not the consequence measured here.
 1.  Git stops with an unmerged index.
     For a command a person types,
     `watch_before` and `resolve_after`
-    (`merge_second_pass_worktree.rs:239`)
-    keep only the paths that were not unmerged before the command,
+    (`merge_second_pass_worktree.rs:239`) keep only the paths that were not unmerged before the command,
     so a file being resolved by hand is never replaced.
-2.  `second_pass` (`merge_second_pass.rs:301`) keeps a path only when all three stages exist
-    with one plain-file mode,
+2.  `second_pass` (`merge_second_pass.rs:301`) keeps a path only when all three stages exist with one plain-file mode,
     no stage holds a NUL in its first 8000 bytes,
     no stage is over 8 MiB,
     and the `merge` attribute is `unspecified`,
@@ -194,8 +189,7 @@ not the consequence measured here.
 6.  A merge computed from objects
     (the isolated merge,
     the reconcile merge,
-    the replay)
-    takes the tree from `git merge-tree --write-tree -z`
+    the replay) takes the tree from `git merge-tree --write-tree -z`
     and rewrites it with the merged blobs
     (`merge_second_pass_tree.rs:193`).
 
@@ -206,13 +200,11 @@ not the consequence measured here.
 Reproduced (`attributes-added-by-theirs-isolated`).
 Read from the code:
 `merge_isolation_apply.rs:134` names the first side's tip
-(`attribute_tree_variables(head, &probe)`)
-as the attribute tree of a merge that reads no worktree,
+(`attribute_tree_variables(head, &probe)`) as the attribute tree of a merge that reads no worktree,
 unless the person's own `--attr-source`,
 `GIT_ATTR_SOURCE` or a resolving `attr.tree` already names one
 (`merge_second_pass_tree.rs:141`),
-and `merge_second_pass.rs:233` asks `git check-attr` for the `merge` attribute of each candidate
-under that tree.
+and `merge_second_pass.rs:233` asks `git check-attr` for the `merge` attribute of each candidate under that tree.
 
 Input,
 three commits:
@@ -249,8 +241,7 @@ the file arrives with the side being merged.
 
 Two comparisons bound what this shows:
 
-- The same input with the line in the base commit (`attributes-in-base-isolated`)
-  is refused instead:
+- The same input with the line in the base commit (`attributes-in-base-isolated`) is refused instead:
   exit `2`,
   core finding `merge-isolation/merge-conflict`,
   "merging it into the current branch conflicts in data.lock",
@@ -258,8 +249,7 @@ Two comparisons bound what this shows:
   So the code that honours the setting works;
   what reaches it is the first side's tree.
 - Real Git never produces that content for the pair:
-  in a clean checkout (`attributes-added-by-theirs`)
-  it stops with exit `1`,
+  in a clean checkout (`attributes-added-by-theirs`) it stops with exit `1`,
   `data.lock` keeps Git's conflict markers,
   and `.gitattributes` is staged as a new file.
   This shows Git does not word-combine the file;
@@ -269,8 +259,7 @@ Two comparisons bound what this shows:
 
 What it risks:
 a file whose `merge` setting says a driver,
-`-merge` or `merge=binary` owns its content
-is word-merged and committed,
+`-merge` or `merge=binary` owns its content is word-merged and committed,
 which is the class of file people exclude precisely because a hybrid is not valid
 (a lockfile a tool must rewrite,
 a certificate or bundle,
@@ -279,8 +268,7 @@ anything a machine regenerates).
 `SPEC.md:7506` says the `.gitattributes` line "therefore applies in them",
 which holds only when the first side's tree already has it.
 The same source feeds the auto-push reconcile merge
-(`auto_push_reconcile_merge_commit.rs:115`)
-and the commit replay
+(`auto_push_reconcile_merge_commit.rs:115`) and the commit replay
 (`service_replay.rs:347`),
 so the published and replayed merges have the same hole.
 
@@ -290,8 +278,7 @@ ask `check-attr` against the tree the merge will produce
 which Git 2.56.0 accepts with `--stdin -z`;
 measured on the pair above:
 `--source=HEAD^{tree}` answers `unspecified` for `data.lock`
-and `--source=topic^{tree}` answers `binary`)
-rather than the first side's tip,
+and `--source=topic^{tree}` answers `binary`) rather than the first side's tip,
 and treat a `.gitattributes` that is itself conflicted in that tree as unknown,
 which keeps the file's conflict instead of merging it.
 
@@ -302,8 +289,7 @@ Read from the code:
 `line_span` (`word_merge.rs:362`) computes the part's line numbers in the base,
 ours and theirs texts,
 `part_text` (`merge_second_pass.rs:463`) prints them,
-and `install` (`merge_second_pass_worktree.rs:201`)
-then replaces the three index stages with the merged entry.
+and `install` (`merge_second_pass_worktree.rs:201`) then replaces the three index stages with the merged entry.
 
 The line a person gets:
 
@@ -399,15 +385,12 @@ The repository did change:
 the merge no longer has a conflict,
 and the resolved file is staged.
 Because the finish was planned,
-the closing line that would have said
-"staged as resolved by the second merge pass"
-was suppressed,
+the closing line that would have said "staged as resolved by the second merge pass" was suppressed,
 so nothing in the output says the merge's files are now resolved.
 
 What it risks:
 the person is told the command changed nothing while it left a resolved file staged,
-and the same command on that machine (`git commit`)
-ends with the same sentence,
+and the same command on that machine (`git commit`) ends with the same sentence,
 so the way out is not in the output either
 (verified:
 the wrapped `git commit --no-edit` in this arm exits `1` with exactly that text).
@@ -461,8 +444,7 @@ Two inputs settle it:
   both arms also leave `data.lock` alone.
 
 What the draft got right is the direction finding 1 takes:
-which `.gitattributes` a merge reads is the open item quoted in
-"Decisions this route answers to",
+which `.gitattributes` a merge reads is the open item quoted in "Decisions this route answers to",
 and the worktree arm reads the copy Git left in the worktree,
 markers included,
 which is the source Git itself uses for a worktree merge.
@@ -557,8 +539,7 @@ the wrapper's arm matches real Git's arm or leaves Git's conflict exactly as Git
 - A rename on one side and an edit on the other (`rename-and-edit`):
   Git merges it cleanly,
   so the pass is not involved.
-- `--no-commit` (`no-commit-resolved`)
-  and `--squash` (`squash-resolved`):
+- `--no-commit` (`no-commit-resolved`) and `--squash` (`squash-resolved`):
   after the pass resolved the file,
   the wrapper prints Git's own sentence,
   exits `0`,
@@ -593,8 +574,7 @@ the wrapper's arm matches real Git's arm or leaves Git's conflict exactly as Git
   The staged state,
   the exit statuses and every message were observed.
 - Whether the accepted class of "text neither side wrote" is acceptable for structured files.
-  `one-line-json-object` resolves `{"alpha": 1, "beta": 2}`
-  with ours changing `alpha` and theirs changing `beta`
+  `one-line-json-object` resolves `{"alpha": 1, "beta": 2}` with ours changing `alpha` and theirs changing `beta`
   into `{"alpha": 3, "beta": 4}`,
   and `call-arguments` resolves two argument edits in one call into one call with both.
   The owner accepted the second shape
@@ -641,8 +621,7 @@ and failed again with the fix removed.
   every part line ends with the three blobs it came from
   (`from base blob <oid>, ours blob <oid>, theirs blob <oid>`),
   one sentence names `git cat-file blob <oid>`,
-  and the journal entry carries the same three object names in
-  `CLI_GIT_WORD_MERGE_BLOBS`.
+  and the journal entry carries the same three object names in `CLI_GIT_WORD_MERGE_BLOBS`.
   The line spans stay as the coordinates of the part inside those blobs.
   Controls:
   `a_part_line_names_each_input_as_a_blob_that_survives_the_resolution`,
@@ -653,8 +632,7 @@ and failed again with the fix removed.
 - Finding 3,
   `ed47cef2af`:
   the line that names the files staged as resolved is printed whether or not a finish follows,
-  and a finish that ends with a non-zero status is followed by one line naming the state
-  the person will find,
+  and a finish that ends with a non-zero status is followed by one line naming the state the person will find,
   with the command that ends that operation.
   Controls:
   `a_finish_that_cannot_reach_the_commit_service_names_what_changed`,
@@ -670,19 +648,16 @@ Still open after this work:
 - The commit path still ends a failure it reports with "Nothing in the repository changed.",
   which is true of that commit and false of the merge that staged the files before it.
   The wrapper's own line after it is now the last word and the true one;
-  suppressing the commit's sentence would mean passing the state of the index into
-  the landing messages,
+  suppressing the commit's sentence would mean passing the state of the index into the landing messages,
   which no finding required.
-- Which `.gitattributes` `git merge-tree` itself should read
-  stays the owner's item,
+- Which `.gitattributes` `git merge-tree` itself should read stays the owner's item,
   unchanged by this work.
 
 ## The cross-vendor review of that branch, and what it found
 
 The review of `fix/git-policy-cli-conflict-resolution-attributes-and-part-list`
 (model `openai/gpt-6.1-sol`,
-2026-11-09)
-judged the branch and reported seven findings,
+2026-11-09) judged the branch and reported seven findings,
 each reproduced here before it was fixed,
 and each with a control that failed first and failed again with the fix removed.
 The page above stands as the record of the audited revision.
@@ -752,8 +727,7 @@ and both fail when `merge_attribute_source` is forced to `Invocation`.
 
 The second review of the same branch
 (model `openai/gpt-6.1-sol`,
-2026-11-09)
-reported five findings at `[P1]` and three at `[P2]`.
+2026-11-09) reported five findings at `[P1]` and three at `[P2]`.
 Each was reproduced against the branch as it stood;
 the owner ordered work on the four that were not the window,
 and instructed that the window be recorded rather than closed.

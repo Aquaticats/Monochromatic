@@ -14,16 +14,14 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Every responsibility the incumbent TypeScript Git policy wrapper carries,
 who consumes it,
 whether the Rust rewrite keeps it,
 and its proposed owner and proof in the native implementation.
-This is the first step of the accepted sequence in
-[`cli-git-rust-implementation.md`](cli-git-rust-implementation.md)
+This is the first step of the accepted sequence in [`cli-git-rust-implementation.md`](cli-git-rust-implementation.md)
 ("Implementation sequence and verification").
 It is an inventory:
 it changes no accepted decision and proposes no design beyond owner module names.
@@ -33,11 +31,17 @@ it changes no accepted decision and proposes no design beyond owner module names
 The TypeScript wrapper this ledger inventories,
 and the four authoring packages
 (`package/git-policy/{api,forbidden-strings,markdown-lint,repository}`),
-are deleted from the working tree by the
-retirement commits.
-The last commit that contains them is `f4fc1fa213ece65672e4314983a75266837892f9`.
-Every `src/...ts:NN` and `SPEC.md:NN` citation in this ledger resolves in that commit
-(`git show f4fc1fa213ece65672e4314983a75266837892f9:package/git-policy/cli/src/<path>`),
+are deleted from the working tree by the retirement commits.
+The last commit that contains both the wrapper and the four packages is
+`3584fdbc679339aad5dfbe15063db9ac0ac8eb1d` (issue #3189).
+The wrapper's TypeScript source alone lasts one commit longer,
+into `a2b56c548c2f414709bfc8d80e61718abbc037cc`,
+and `642b6d72cb954bc8ea284dc1d0175f4d897d0fdd` deletes it.
+Every `src/...ts:NN` and `SPEC.md:NN` citation in this ledger resolves in `f4fc1fa213ece65672e4314983a75266837892f9`,
+the revision the citations are pinned to:
+`git show f4fc1fa213ece65672e4314983a75266837892f9:package/git-policy/cli/src/<path>`.
+It is not the last commit holding that text,
+but it holds all of it,
 including the `SPEC.md` sections that the retirement rewrites.
 
 ## Source and conventions
@@ -377,8 +381,7 @@ counted with `rg --multiline --count-matches` over the `Status` and `Native stat
 
 - Behavior:
   `printPostCommandOutput` (`src/post-command-output.ts:38-103`) prints one line to stdout
-  after a successful version request (`88-94`)
-  and one human note after `git status`
+  after a successful version request (`88-94`) and one human note after `git status`
   unless the output is machine-readable or the caller set `advice.statusHints` (`72-87`,
   `95-102`).
 - Spec:
@@ -437,15 +440,13 @@ counted with `rg --multiline --count-matches` over the `Status` and `Native stat
   `src/policy-engine/direct-fix.ts`;
   `src/rule/commit-index-check.ts`;
   `src/rule/commit-sequencer-check.ts`;
-  `src/maintenance/hk-config-cleanup-command.ts`)
-  and `package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.ts`.
+  `src/maintenance/hk-config-cleanup-command.ts`) and `package/pi-plugin/auto-mode/src/git-worktree-read-allowlist.ts`.
 - Status:
   retained.
   The implementation plan lines 84 to 91 port resolution,
   wrapper-self exclusion,
   and platform lookup into Rust,
-  and state that the TypeScript resolver used by other consumers
-  needs native-wrapper recognition at cutover.
+  and state that the TypeScript resolver used by other consumers needs native-wrapper recognition at cutover.
   The incumbent classifies every native executable as real Git,
   so an unchanged TypeScript resolver would select a native wrapper.
 - Rust owner:
@@ -792,8 +793,7 @@ Every entry in this section is retired by the implementation plan lines 71 to 75
 bundling,
 stored-code evaluation,
 consent,
-and trust-registry management")
-and by the rewrite scope lines 115 and 121 to 124
+and trust-registry management") and by the rewrite scope lines 115 and 121 to 124
 (the user wants the executable-config trust subsystem removed
 and no replacement trust registry or global policy layer).
 Retained modules still import helpers from `src/trust/`:
@@ -1139,8 +1139,7 @@ and lines 295 to 297
 
 - Behavior:
   `package/git-policy/cli/package.json:30-32` declares `^24.11.0 || ^26.0.0`;
-  `src/runtime-contract.host-evidence.ts` imports the built artifact and runs representative commands
-  at each floor.
+  `src/runtime-contract.host-evidence.ts` imports the built artifact and runs representative commands at each floor.
 - Spec:
   `README.md:6-19`.
 - Consumers:
@@ -1151,8 +1150,7 @@ and lines 295 to 297
   the mise task `verify:supported-runtime` (`package/git-policy/cli/mise.toml:84-86`).
 - Status:
   retired with the Node executable.
-  The rewrite scope lines 104 to 106 state that eliminating an external Node installation
-  is not a hard requirement,
+  The rewrite scope lines 104 to 106 state that eliminating an external Node installation is not a hard requirement,
   and the implementation plan lines 425 to 426 remove Node from the launch path.
 - Rust owner:
   none.
@@ -1940,8 +1938,7 @@ and lines 295 to 297
 ### add-explicit
 
 - Behavior:
-  `checkAddExplicit` (`src/policy-engine/add-explicit-check.ts:77-137`) rejects `git add`
-  with the bulk tokens `.`,
+  `checkAddExplicit` (`src/policy-engine/add-explicit-check.ts:77-137`) rejects `git add` with the bulk tokens `.`,
   `*`,
   `-A`,
   or `-u` (`src/parser/add.ts:23-41`),
@@ -2366,8 +2363,7 @@ and auto-push as not started.
   the ref storage format,
   and the reflog nonce;
   `captureInvocationBase` (`381-421`) reads the preparation base afterward.
-  Conclusion detection and ref helpers are in
-  `src/policy-engine/commit-transaction-capture-refs.ts:86-246`.
+  Conclusion detection and ref helpers are in `src/policy-engine/commit-transaction-capture-refs.ts:86-246`.
   A caller-set `GIT_INDEX_FILE`,
   `GIT_DIR`,
   `GIT_WORK_TREE`,
@@ -2674,8 +2670,7 @@ and auto-push as not started.
   migrates objects,
   computes the post-index,
   writes `landing-<n>.json`,
-  and advances the target with
-  `git update-ref -m <reflog message> <target> <new> <old>`
+  and advances the target with `git update-ref -m <reflog message> <target> <new> <old>`
   (`src/policy-engine/commit-landing-support.ts:192-229`).
   The reflog message is `commit (cli-git <nonce>): <subject>` (`125-190`).
   It then writes `ref-updated.json`,
@@ -2687,8 +2682,7 @@ and auto-push as not started.
   `landWithReplay` (`src/policy-engine/commit-landing-loop.ts:107-255`) loops on lost races.
   Every landing-lock acquisition first recovers dead landings
   (`src/policy-engine/commit-landing-lock.ts:105-248`).
-  Core findings `head-moved` and `branch-switched` come from
-  `src/policy-engine/commit-landing-findings.ts:111-149`.
+  Core findings `head-moved` and `branch-switched` come from `src/policy-engine/commit-landing-findings.ts:111-149`.
 - Spec:
   `SPEC.md:2590-2675`,
   `3002-3012`.
@@ -3997,8 +3991,7 @@ Trust-only platform code (`src/trust/registry-io.ts`,
   `78-123`),
   with Program Files and `LOCALAPPDATA` install roots
   (`package/git-executable/core/src/platform-paths.ts:27`,
-  `51-92`)
-  and backslash shim markers (`package/git-executable/core/src/self-shim.ts:149-154`).
+  `51-92`) and backslash shim markers (`package/git-executable/core/src/self-shim.ts:149-154`).
   Birth identity and start time come from a PowerShell `Get-Process` call
   (`src/policy-engine/commit-transaction-process-identity.ts:146-157`;
   `src/index-lock/process-start-time.ts:363-364`);
@@ -4256,8 +4249,7 @@ by route.
   `test:e2e:*`,
   and the native tasks at lines 1 to 19).
 - file-enforcer:
-  the optional-policy mirrors (`file-enforcer.config.ts:2260-2322`)
-  and the generated scanner rules file (`2258`).
+  the optional-policy mirrors (`file-enforcer.config.ts:2260-2322`) and the generated scanner rules file (`2258`).
 - CI workflows:
   `cli-git-trust.yml`,
   `cli-git-performance.yml`,
@@ -4485,8 +4477,7 @@ not fixed.
   `parseIdentityMetadata` splits on LF (`src/git-worktree-identity.ts:248-254`),
   so by reading a Git directory path that contains LF is misparsed.
 - Duplicate constants:
-  `ref-updated.json` and `index-installed` are declared in both
-  `src/policy-engine/commit-transaction-journal.ts:19-23`
+  `ref-updated.json` and `index-installed` are declared in both `src/policy-engine/commit-transaction-journal.ts:19-23`
   and `src/policy-engine/commit-transaction-journal-states.ts:40-45`;
   `journal.json` in both `src/policy-engine/commit-transaction-recovery-journaled.ts:60`
   and `src/policy-engine/commit-transaction-recovery-landing.ts:81`.

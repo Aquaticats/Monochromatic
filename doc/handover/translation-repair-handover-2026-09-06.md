@@ -7,8 +7,7 @@
 > `package/module/test` is now `package/test-harness/core`.
 
 Part of the [current translation repair handover](translation-repair.md).
-The previous snapshot is
-[`translation-repair-handover-2026-09-04.md`](translation-repair-handover-2026-09-04.md).
+The previous snapshot is [`translation-repair-handover-2026-09-04.md`](translation-repair-handover-2026-09-04.md).
 
 The owner returned with Synthetic refilled to a third and Hyper wet,
 OpenRouter still uncharged,
@@ -319,8 +318,7 @@ its "Next" list is still the queue the merge went ahead of.
 - After a shutdown the branch's handover commit `e75f4f48d5` met a `main` that had moved again,
   so `main` pinned at `b1df6cfa0e` was merged in as `ddcd9992eb`
   (changes exactly the 7 paths `main` changed,
-  each identical to `main`'s version)
-  and pushed to `main` and `translation-repair-rebased`.
+  each identical to `main`'s version) and pushed to `main` and `translation-repair-rebased`.
   A busy `main` can move between two reads of `origin/main`:
   pin the commit once and use it for the merge-tree check,
   the path list and the merge.
@@ -381,8 +379,7 @@ its "Next" list is still the queue the merge went ahead of.
   The checks before it ran at `11f7fbfa01`:
   gate g116 covers the family code
   (the later merges of `main` changed only auto-mode and Depot files);
-  the plan over the eight entries into a throwaway runs directory read
-  `PLAN ok ... client=constructed pending=8`,
+  the plan over the eight entries into a throwaway runs directory read `PLAN ok ... client=constructed pending=8`,
   pipeline `sha256-tree-v1:a92725968adf…`;
   no family source holds a control byte
   (the search found a scratch file written with one);
@@ -428,8 +425,7 @@ its "Next" list is still the queue the merge went ahead of.
   `lint-types` and `test-unit` steps of every family package,
   then the source scans.
   It started at 01:55 UTC on 2026-10-20 in the unit `tr-gate-g119`.
-  Its `summary.txt` in `~/temp/agent/tr-fan/s245/split/gate-g119`
-  reads `suite totals: 2561 pass, 0 fail`,
+  Its `summary.txt` in `~/temp/agent/tr-fan/s245/split/gate-g119` reads `suite totals: 2561 pass, 0 fail`,
   every step at exit 0,
   and was written at 02:08 UTC.
   The gate before it,
@@ -440,8 +436,7 @@ its "Next" list is still the queue the merge went ahead of.
 - As this worktree's `origin/main` reads,
   `0c64519b57`
   (2026-10-20 at 02:09 UTC,
-  a merge of `main` at `71d0882f02` into the branch)
-  holds `a169580740`,
+  a merge of `main` at `71d0882f02` into the branch) holds `a169580740`,
   so the round is on `main` and on `translation-repair-rebased`.
   The branch worktree moved to `0c64519b57` by fast-forward,
   and its install moved `rolldown` from 1.2.13 to 1.2.14.
@@ -455,16 +450,14 @@ its "Next" list is still the queue the merge went ahead of.
   `Finished in` also ends the build step before `START`,
   so a waiter on it returns at once.
 - The two corrective commit comments are posted:
-  205736551 on `7071a8eb5b` (M283)
-  and 205736554 on `28f4b8fc75` (M284).
+  205736551 on `7071a8eb5b` (M283) and 205736554 on `28f4b8fc75` (M284).
   The glossary comment now tells the original's own comments,
   which the judges still weigh,
   from the notes between translators that B698 keeps from them.
 - The seat-window census (B701) is integrated and closed.
   It found nine members across `stage`,
   `corpus-pass`,
-  `probe` and `translate-stage`
-  by running every family suite under the rotation shifted by 0 to 9 seats:
+  `probe` and `translate-stage` by running every family suite under the rotation shifted by 0 to 9 seats:
   five test-only pins (`38b8c172b8`) and four seams that now take `fanOut` (`1305066161`).
   Both were written on `20a379f77a` and picked off `c3f3ea5532`;
   the automatic merge kept two copies of `fanOut` in `pass-contest.ts` and in the contest case without a conflict,
@@ -556,12 +549,10 @@ its "Next" list is still the queue the merge went ahead of.
   Hyper went from 150 to 111 on it and will not be recharged,
   so the balance is kept for the runs that count.
 - The naturalness sheet (B704),
-  the footnote reorder (B705)
-  and the CRLF note carry (B706) are fixed on `091dbacf36`,
+  the footnote reorder (B705) and the CRLF note carry (B706) are fixed on `091dbacf36`,
   gated as g125
   (2565 `[PASS]` lines,
-  no `[FAIL]` line)
-  and landed in `eaa250287d`;
+  no `[FAIL]` line) and landed in `eaa250287d`;
   none changes a shipped pinned page,
   so the branch worktree stays at `a5dc23c5bb`
   ([the readiness signal](../planning/translation-repair-readiness-signal.md)).
@@ -700,8 +691,7 @@ its "Next" list is still the queue the merge went ahead of.
       w248 landed as `d8cf1933f4` and w249 as `624c5ff583`;
       the energy recalibration (ledger P19),
       the account-wide day with its alias rows
-      and the anchor retry (ledger P17)
-      landed together as `31ce5369e1` after gate g136
+      and the anchor retry (ledger P17) landed together as `31ce5369e1` after gate g136
       (2680 pass,
       0 fail).
       `zheermao20` runs on that build from 02:15 UTC on 2026-10-21;
@@ -880,8 +870,7 @@ the setting that brought XingZ60 under the seven-hour ceiling.
 The exit waiter is a scratch node script
 (`wait-<run>.mjs`:
 `process.kill(pid, 0)` every 15 s,
-then the log's last TALLY and METERS lines once)
-run as a background Bash task;
+then the log's last TALLY and METERS lines once) run as a background Bash task;
 the owner dropped the cron fallback on 2026-09-17 ("You don't need a cron job"),
 and the session still starts with `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`.
 

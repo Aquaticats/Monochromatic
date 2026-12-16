@@ -19,8 +19,8 @@ They convert host data into `RateLimitSnapshot` values and pass host style callb
 ## Pi dependency trust
 
 PJI:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Usage

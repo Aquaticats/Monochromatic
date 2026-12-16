@@ -69,8 +69,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
 
 - **block-body-newline**:
    require every non-empty brace-delimited body to put its
-  first token or comment on a line after `{` and its closing `}` on a line after
-  the final token or comment.
+  first token or comment on a line after `{` and its closing `}` on a line after the final token or comment.
   Covers `BlockStatement` bodies from functions,
    arrow functions,
    methods,
@@ -79,34 +78,27 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    `try`,
    `catch`,
    and `finally`;
-   also covers
-  `SwitchStatement`,
+   also covers `SwitchStatement`,
    `StaticBlock`,
    `ClassBody`,
    and `TSModuleBlock`.
   Auto-fixable;
-   the fixer only replaces whitespace after `{` and before `}` with
-  newlines plus existing indentation,
-   so comments at the start or end of a block
-  remain in place.
+   the fixer only replaces whitespace after `{` and before `}` with newlines plus existing indentation,
+   so comments at the start or end of a block remain in place.
   Empty blocks with no tokens or comments between braces are allowed inline,
-   so
-  `function noop(): void {}` is valid.
+   so `function noop(): void {}` is valid.
   Comment-only blocks are non-empty and must be split,
-   for example
-  `function f(): void { /* note */ }` becomes a three-line block.
+   for example `function f(): void { /* note */ }` becomes a three-line block.
   The rule does not enforce Allman,
    Stroustrup,
    one-true-brace-style,
-   or spacing
-  between `}` and `else`,
+   or spacing between `}` and `else`,
    `catch`,
    or `finally`.
 - **one-var-declaration-per-line**:
    each declarator in a `var`/`let`/`const`/`using` declaration on its own line.
   Operates in `'always'` mode:
-   every multi-declarator declaration is flagged
-  regardless of whether declarators have initializers.
+   every multi-declarator declaration is flagged regardless of whether declarators have initializers.
   Auto-fixable;
    fix is suppressed if a comment lives between declarators (preserves the comment).
 - **max-statements-per-line**:
@@ -114,8 +106,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
   Single-child container parents (`if`/`while`/`for`/`labeled`/`export-default`/`export-named`)
   exempt their inner statement,
    so `if (a) foo();` is allowed;
-   the alternate branch of `if`/`else`
-  is not exempt,
+   the alternate branch of `if`/`else` is not exempt,
    so `if (a) foo(); else bar();` flags `bar()`.
   Auto-fixable;
    fix is suppressed if a comment lives between statements (preserves the comment).
@@ -124,8 +115,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
   Mirrors `@stylistic/semi` in its default `"always"` mode only.
   The rule has no options:
    configure it as `"stylistic/semi": "error"`,
-   not as
-  `["error", "always"]`.
+   not as `["error", "always"]`.
   Auto-fixable;
    the fixer inserts `;` after the node's last syntax token.
 
@@ -136,8 +126,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
   Mirrors `@stylistic/comma-dangle` in plain `"always"` mode only.
   The rule has no options:
    configure it as `"stylistic/comma-dangle": "error"`,
-   not as
-  `["error", "always"]`.
+   not as `["error", "always"]`.
   Auto-fixable;
    the fixer inserts `,` after the last syntax token before the list's closing delimiter.
   It covers arrays,
@@ -157,8 +146,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
   Use-site type arguments are not covered:
    `new Set<string>()` and `fn<A, B>()` do not receive
   trailing commas because oxlint exposes them as `TSTypeParameterInstantiation`,
-   not as
-  `TSTypeParameterDeclaration`.
+   not as `TSTypeParameterDeclaration`.
 
 ### Expression structure
 
@@ -185,28 +173,21 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    laying out the operator and member axes independently.
   The message is `Put each operator, member, or method step in this chain on its own line.`
   Firing once on the outermost chain root,
-   the rule computes break offsets on decoupled
-  axes:
+   the rule computes break offsets on decoupled axes:
    a member or call chain breaks on its own member-step count,
-   and an operator chain
-  breaks on its own operator count,
+   and an operator chain breaks on its own operator count,
    so neither axis inflates the other.
   A break point is a member-name step (`.name`,
-   `?.name`) or a binary or logical
-  operator's right operand (the operator renders leading,
+   `?.name`) or a binary or logical operator's right operand (the operator renders leading,
    for example `+ c`);
   call steps (`(args)`) and computed steps (`[expr]`,
-   `?.[expr]`) are attached and ride on
-  the line before them.
-  A member or call chain keeps the leaf and the first member step on the head line and
-  breaks every later step.
+   `?.[expr]`) are attached and ride on the line before them.
+  A member or call chain keeps the leaf and the first member step on the head line and breaks every later step.
   An operator chain keeps the source-first operator on the head line and breaks the rest;
   but when any operand's own member chain breaks,
-   every operator also moves to its own
-  line.
+   every operator also moves to its own line.
   The two axes do not interact,
-   so a single operator whose operand is a one-step member
-  access stays on one line:
+   so a single operator whose operand is a one-step member access stays on one line:
    `a.b === c` and `task.dueDate ?? '?'` do not break.
   A multi-step member operand does break,
    carrying its operator onto a line of its own:
@@ -231,55 +212,42 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    call chains (`f().g()`),
   TypeScript type arguments (`a.b<T>().c`),
    right-associative `**`,
-   and chains threaded
-  through `!`,
+   and chains threaded through `!`,
    `as`,
    and `satisfies` (`a.b!.c.d` splits).
   Grouping parentheses isolate inner chains (`(a + b) + c` keeps `(a + b)` opaque);
   the rule trusts `no-mixed-operators` to have parenthesized mixed precedence,
-   so it
-  flattens an unparenthesized operator run as one chain regardless of operator text.
+   so it flattens an unparenthesized operator run as one chain regardless of operator text.
   The autofix inserts newlines only at break offsets and slices everything else verbatim,
   so operand text survives,
    it leaves no trailing whitespace,
-   and it converges to a fixed
-  point.
+   and it converges to a fixed point.
   It never collapses whitespace at non-break points:
    a legacy split that the decoupled
   rule no longer breaks (no break offsets) is left verbatim and goes unreported rather
   than being rejoined onto one line.
-  The fix is suppressed (the rule reports without a fix) only when a comment sits in the
-  collapsible head,
+  The fix is suppressed (the rule reports without a fix) only when a comment sits in the collapsible head,
    before the first break offset;
   a comment at or after the first break rides verbatim on its continuation slice,
-   so the
-  fix still applies (for example a comment buried in a trailing call's arguments).
+   so the fix still applies (for example a comment buried in a trailing call's arguments).
   Tagged templates (`` tag`x` ``) and `new` expressions are opaque leaves,
-   not chain
-  participants.
+   not chain participants.
   When `no-mixed-operators` and `chain-per-line` both apply to one region,
-   several
-  `oxlint --fix` passes are needed (an upstream single-pass limitation):
-   the chain
-  breaks,
+   several `oxlint --fix` passes are needed (an upstream single-pass limitation):
+   the chain breaks,
    the wrap adds parentheses,
    then the now-nested inner chain re-indents,
-   so a
-  caller should run `--fix` until the file stops changing;
-  `no-mixed-operators` also parenthesizes same-precedence mixed-operator runs such as
-  `a + b - c`,
-   so in the combined config that case becomes `(a + b) - c` rather than a
-  flattened chain.
+   so a caller should run `--fix` until the file stops changing;
+  `no-mixed-operators` also parenthesizes same-precedence mixed-operator runs such as `a + b - c`,
+   so in the combined config that case becomes `(a + b) - c` rather than a flattened chain.
 - **invocation-depth-per-line**:
    allow at most two nested invocation heads on one source line.
   The message is `No more than two nested invocations may start on one line; split the operand onto its own line.`
   A counted invocation is a `CallExpression` (including optional calls),
    `NewExpression`,
-   or
-  `ImportExpression`.
+   or `ImportExpression`.
   The rule walks each operand spine,
-   the chain of single-argument invocations threaded through
-  transparent wrappers,
+   the chain of single-argument invocations threaded through transparent wrappers,
    and counts how many invocation heads begin on each source line;
   a line carrying three or more heads fails.
   Transparent wrappers the spine passes through:
@@ -290,28 +258,23 @@ All per-line rules are auto-fixable via `oxlint --fix`.
   `yield`/`yield*`,
    a single spread argument,
    optional-chaining (`?.`),
-   and the TypeScript
-  `as`,
+   and the TypeScript `as`,
    `satisfies`,
    `!`,
    type-assertion,
    and instantiation expressions.
   Grouping parentheses are not a wrapper node (oxlint strips them),
-   so `a((b(c())))` counts as
-  depth three.
+   so `a((b(c())))` counts as depth three.
   The rule is threshold-only:
-   an already-split layout passes when every line stays within the
-  limit,
+   an already-split layout passes when every line stays within the limit,
    so `a(b(` then `c(),` then `))` is allowed.
   Multi-argument calls belong to `argument-per-line` and callee chains to `chain-per-line`,
-   so this
-  rule descends only the single operand and leaves those axes alone;
+   so this rule descends only the single operand and leaves those axes alone;
   a dynamic import with options (`import(x, opts)`) stops the source spine,
    and a tagged template
   or object literal breaks the parent spine while child spines inside it are still checked.
   The autofix splits the highest invocation on each violating line:
-   the operand moves to its own
-  line indented two spaces,
+   the operand moves to its own line indented two spaces,
    a trailing comma is added (before any trailing line or block comment),
   and the closing bracket returns to the head-line indent.
   Grouping parentheses around the operand and template-literal quasis are preserved verbatim.
@@ -334,33 +297,30 @@ export default defineConfig({
 ```
 
 The package default export resolves to the prebuilt,
- self-contained
-`dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/stylistic:build` first).
-TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for
-development.
+self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/stylistic:build` first).
+TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Design decisions
 
 **Union/intersection types excluded**:
- a `union-per-line` rule was prototyped but dropped.
+a `union-per-line` rule was prototyped but dropped.
 Inline type assertions like `Span & Record<string, unknown>` and `T | null | undefined`
 generated too much noise to be worth enforcing.
 
 **Blank-line rules excluded**:
- `lines-between-*`,
- `lines-around-*`,
- and `padding-line-between-*`
-rules are intentionally out of scope.
+`lines-between-*`,
+`lines-around-*`,
+and `padding-line-between-*` rules are intentionally out of scope.
 Vertical whitespace stays with dprint plus local judgment;
 this plugin enforces item boundaries and expression structure only.
 
 **Minimum 2 items for per-line rules**:
- single-item constructs are never flagged by per-line rules.
+single-item constructs are never flagged by per-line rules.
 An array with one element or a function with one parameter stays on one line.
 `comma-dangle` is separate and still requires a trailing comma for a supported single-item list.
 
 **Shared per-line implementation**:
- per-line rules delegate to `checkItemsPerLine` in the utility layer.
+per-line rules delegate to `checkItemsPerLine` in the utility layer.
 Each per-line visitor only extracts the relevant container and items from the AST,
 keeping those rule files minimal.
 

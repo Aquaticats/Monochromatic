@@ -1,7 +1,6 @@
 # Rolldown import-attributes upstream status
 
-This note assesses the public status of
-[`rolldown/rolldown#2758`](https://github.com/rolldown/rolldown/issues/2758)
+This note assesses the public status of [`rolldown/rolldown#2758`](https://github.com/rolldown/rolldown/issues/2758)
 as of 2026-09-09.
 It answers whether another project blocks the issue,
 why the requested behavior remains incomplete,
@@ -97,7 +96,7 @@ The search does not exclude an unadvertised branch or a pull request using unrel
 ## Work that has happened
 
 The issue page understates implementation work because the merged pull requests did not close
- or consistently reference `#2758`.
+or consistently reference `#2758`.
 
 - [`#5794`](https://github.com/rolldown/rolldown/pull/5794),
   merged 2025-08-19,
@@ -200,8 +199,7 @@ but does not allocate capacity to this issue.
 
 A USD 200 donation would support Rolldown,
 but the inspected official surfaces provide no delivery commitment for `#2758`.
-The official GitHub Sponsors recipient is the
-[`@rolldown` organization](https://github.com/sponsors/rolldown).
+The official GitHub Sponsors recipient is the [`@rolldown` organization](https://github.com/sponsors/rolldown).
 Its stated USD 1,000 monthly goal funds hardware upgrades,
 CI,
 and testing devices.
@@ -231,16 +229,14 @@ Therefore:
 
 ## Effect on this repository
 
-[`Aquaticat/Monochromatic#137`](https://github.com/Aquaticat/Monochromatic/issues/137)
-is intentionally a tracker.
+[`Aquaticat/Monochromatic#137`](https://github.com/Aquaticat/Monochromatic/issues/137) is intentionally a tracker.
 Its acceptance criteria wait for an upstream release,
 and its stated scope excludes forking Rolldown.
-The repository already contains
-`@monochromatic-dev/rolldown-plugin-import-attributes`
+The repository already contains `@monochromatic-dev/rolldown-plugin-import-attributes`
 as the workaround.
 Consequently,
 the limited local activity is expected:
 there is no authorized local upstream implementation to perform,
 and cleanup cannot occur until a released Rolldown version is verified
- to cover this repository's `type: 'text'` behavior.
+to cover this repository's `type: 'text'` behavior.
 The original dynamic JSON example working is not enough to remove the plugin.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Shared limits for Codex shell commands
+
+[Slice]
+# The owner selected these defaults on 2026-12-13T09:20:41-05:00.
+# See doc/decision/codex-shell-worker-limits.md and the package README for how to change it.
+MemoryMax=24G
+MemorySwapMax=0
+CPUQuota=2400%
+TasksMax=4096

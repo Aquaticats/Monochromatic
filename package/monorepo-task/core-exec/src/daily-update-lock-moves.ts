@@ -9,6 +9,11 @@
 import type { LockMove, } from './daily-update-package-check-types.ts';
 
 /**
+ Repository-relative path of the lock that records the versions of every TypeScript package's dependencies.
+ */
+export const PNPM_LOCK_FILE = 'pnpm-lock.yaml';
+
+/**
  A `Cargo.lock` name line starts with this and ends with a closing quote.
  */
 const CARGO_NAME_START = 'name = "';
@@ -431,7 +436,7 @@ export function pnpmImporterMoves({
 }
 
 /**
- Reads the locked version of every tool in a `toolchain.lock.json`.
+ Reads the locked version of every tool in a `chromapm.lock.json`.
 
  @param text - lock text
 
@@ -486,7 +491,7 @@ export function toolchainVersionsOf(text: string,): readonly NamedVersion[] {
 }
 
 /**
- Lists the tools whose locked versions differ between two texts of a `toolchain.lock.json`.
+ Lists the tools whose locked versions differ between two texts of a `chromapm.lock.json`.
  A side that is empty or unreadable lists nothing, because a missing file says nothing about what moved.
 
  @param before - lock text before

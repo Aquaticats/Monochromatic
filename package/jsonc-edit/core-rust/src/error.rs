@@ -6,11 +6,9 @@
 //!  and a wrong-shape address or target.
 //! Why:
 //!       Each failure answers a different caller question (where is the malformed byte,
-//!  which
-//!           literal is not a JSON number,
+//!  which literal is not a JSON number,
 //!  which address does not exist,
-//!  which target has the wrong
-//!           shape),
+//!  which target has the wrong shape),
 //!  so collapsing them into one string would force callers to parse messages.
 //!
 //! In TS you'd write (pseudocode):
@@ -34,8 +32,7 @@ use crate::path::JsoncPathSegment;
 ///      A JSONC source rejection with the byte offset where scanning stopped.
 /// Why:
 ///       Editors point at a position in the original document,
-///  and a UTF-8 byte offset is the
-///           only position this crate can report without re-scanning for UTF-16 units.
+///  and a UTF-8 byte offset is the only position this crate can report without re-scanning for UTF-16 units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,8 +51,7 @@ pub struct JsoncParseError {
 ///      Make `JsoncParseError` printable as a message.
 /// Why:
 ///       Callers log and format failures directly,
-///  and `message (at offset N)` is the shape the
-///           maintained TypeScript package prints,
+///  and `message (at offset N)` is the shape the maintained TypeScript package prints,
 ///  so shared fixtures can compare text.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,14 +63,16 @@ impl std::fmt::Display for JsoncParseError {
     ///      Render the failure the way the maintained TypeScript package renders it.
     /// Why:
     ///       Shared fixtures compare messages across both implementations,
-    ///  so the shape is part
-    ///           of the supported behavior.
+    ///  so the shape is part of the supported behavior.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// toString(): string { return `${this.message} (at offset ${this.offset})`; }
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return write!(formatter, "{} (at offset {})", self.message, self.offset);
     }
 }
@@ -83,8 +81,7 @@ impl std::fmt::Display for JsoncParseError {
 ///      Register `JsoncParseError` as a standard-library error type.
 /// Why:
 ///       The marker implementation lets `?`,
-///  `Box<dyn Error>` and error chains carry this
-///           failure without a custom wrapper.
+///  `Box<dyn Error>` and error chains carry this failure without a custom wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -96,8 +93,7 @@ impl std::error::Error for JsoncParseError {}
 ///      Why one number token cannot become an exact mathematical identity.
 /// Why:
 ///       A JSON number literal has several independent grammar parts,
-///  and a caller fixing a
-///           document needs to know which part failed rather than receiving one generic message.
+///  and a caller fixing a document needs to know which part failed rather than receiving one generic message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,8 +123,7 @@ pub enum JsoncNumberError {
 ///      Make `JsoncNumberError` printable as a message.
 /// Why:
 ///       Callers log and format failures directly,
-///  and `the offending grammar part` is the shape the
-///           maintained TypeScript package prints,
+///  and `the offending grammar part` is the shape the maintained TypeScript package prints,
 ///  so shared fixtures can compare text.
 ///
 /// In TS you'd write (pseudocode):
@@ -140,14 +135,16 @@ impl std::fmt::Display for JsoncNumberError {
     ///      Name the offending grammar part in plain operational terms.
     /// Why:
     ///       The message is user-facing diagnostics,
-    ///  so it describes the input rather than the
-    ///           code that rejected it.
+    ///  so it describes the input rather than the code that rejected it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// toString(): string { return this.kind; }
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         // What:     A `Record`-style lookup would need owned strings, so this match maps each
         //           variant to its static text.
         // Why:      Every variant must have a message; a catch-all arm would hide a new one.
@@ -173,8 +170,7 @@ impl std::fmt::Display for JsoncNumberError {
 ///      Register `JsoncNumberError` as a standard-library error type.
 /// Why:
 ///       The marker implementation lets `?`,
-///  `Box<dyn Error>` and error chains carry this
-///           failure without a custom wrapper.
+///  `Box<dyn Error>` and error chains carry this failure without a custom wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,8 +182,7 @@ impl std::error::Error for JsoncNumberError {}
 ///      A document address that does not name an existing key or element.
 /// Why:
 ///       Reading and deleting must distinguish "absent" from "wrong shape",
-///  so an absent
-///           address is its own failure type.
+///  so an absent address is its own failure type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,8 +198,7 @@ pub struct JsoncPathNotFoundError {
 ///      Make `JsoncPathNotFoundError` printable as a message.
 /// Why:
 ///       Callers log and format failures directly,
-///  and `no JSONC node at path ...` is the shape the
-///           maintained TypeScript package prints,
+///  and `no JSONC node at path ...` is the shape the maintained TypeScript package prints,
 ///  so shared fixtures can compare text.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,14 +210,16 @@ impl std::fmt::Display for JsoncPathNotFoundError {
     ///      Render the missing address with debug formatting for its segments.
     /// Why:
     ///       A mixed key and index address is ambiguous in plain text,
-    ///  and this message is for
-    ///           diagnostics rather than document output.
+    ///  and this message is for diagnostics rather than document output.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// toString(): string { return `no JSONC node at path ${JSON.stringify(this.path)}`; }
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return write!(formatter, "no JSONC node at path {:?}", self.path);
     }
 }
@@ -232,8 +228,7 @@ impl std::fmt::Display for JsoncPathNotFoundError {
 ///      Register `JsoncPathNotFoundError` as a standard-library error type.
 /// Why:
 ///       The marker implementation lets `?`,
-///  `Box<dyn Error>` and error chains carry this
-///           failure without a custom wrapper.
+///  `Box<dyn Error>` and error chains carry this failure without a custom wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,8 +241,7 @@ impl std::error::Error for JsoncPathNotFoundError {}
 /// Why:
 ///       Indexing an object with a number,
 ///  or a key with a string,
-///  is a caller mistake that must
-///           not be reinterpreted as an absent address.
+///  is a caller mistake that must not be reinterpreted as an absent address.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,8 +257,7 @@ pub struct JsoncTypeError {
 ///      Make `JsoncTypeError` printable as a message.
 /// Why:
 ///       Callers log and format failures directly,
-///  and `the mismatch message` is the shape the
-///           maintained TypeScript package prints,
+///  and `the mismatch message` is the shape the maintained TypeScript package prints,
 ///  so shared fixtures can compare text.
 ///
 /// In TS you'd write (pseudocode):
@@ -281,7 +274,10 @@ impl std::fmt::Display for JsoncTypeError {
     /// ```ts
     /// toString(): string { return this.message; }
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(&self.message);
     }
 }
@@ -290,8 +286,7 @@ impl std::fmt::Display for JsoncTypeError {
 ///      Register `JsoncTypeError` as a standard-library error type.
 /// Why:
 ///       The marker implementation lets `?`,
-///  `Box<dyn Error>` and error chains carry this
-///           failure without a custom wrapper.
+///  `Box<dyn Error>` and error chains carry this failure without a custom wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -304,8 +299,7 @@ impl std::error::Error for JsoncTypeError {}
 ///  read or comment operation can return.
 /// Why:
 ///       A caller addressing a document can hit a missing address or a wrong-shaped target,
-///  and
-///           both are ordinary outcomes rather than panics,
+///  and both are ordinary outcomes rather than panics,
 ///  so one enum keeps signatures short.
 ///
 /// In TS you'd write (pseudocode):
@@ -384,10 +378,17 @@ impl std::fmt::Display for JsoncEditError {
     /// ```ts
     /// toString(): string { return String(this.error); }
     /// ```
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return match self {
-            JsoncEditError::PathNotFound { error } => write!(formatter, "{error}"),
-            JsoncEditError::Type { error } => write!(formatter, "{error}"),
+            JsoncEditError::PathNotFound {
+                error,
+            } => write!(formatter, "{error}"),
+            JsoncEditError::Type {
+                error,
+            } => write!(formatter, "{error}"),
         };
     }
 }

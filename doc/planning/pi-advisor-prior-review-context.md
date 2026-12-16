@@ -38,6 +38,12 @@ This is a related review sequence,
 not evidence that every prior review is unrelated.
 It does not prove that the second review required the original tool result.
 
+Note 2026-12-15T18:55:06-05:00:
+The line numbers cited for `doc/handover/pi-advisor-413-grilling.md` come from an earlier revision of that handover
+and no longer point at the reviews after later line-wrapping edits.
+The reviews stand under the heading `Independent review`;
+the second is the paragraph beginning `A second independent review checked the user's correction.`
+
 `doc/planning/pi-advisor-recovery-policy.md:140` records rejection of task-scoped evidence selection:
 
 > Its possible relevance and input savings do not outweigh the risk of omitting a requirement,
@@ -51,6 +57,12 @@ The unaccepted answer-substitution proposal also ranks full context ahead of sel
 `doc/handover/pi-advisor-answer-substitution.md:854`.
 It is supporting design analysis,
 not an accepted decision about #407.
+
+Note 2026-12-15T18:55:06-05:00:
+The line number cited for `doc/handover/pi-advisor-answer-substitution.md`
+comes from an earlier revision of that handover
+and no longer points at the ranking after later line-wrapping edits.
+The ranking `full context > dual context > blind review` stands under the heading `Reviewer context ranking`.
 
 ### The current switch removes original reviews but keeps their possible restatements
 
@@ -103,15 +115,13 @@ approximately `0.56%` of that input.
 This is not a new measurement of current sessions or of the compacted branch.
 
 The same incident records `363290` characters when using compaction-aware entries.
-Current preparation already calls `buildContextEntries()` in
-`package/pi-plugin/advisor/src/run-preparation.ts:77`.
+Current preparation already calls `buildContextEntries()` in `package/pi-plugin/advisor/src/run-preparation.ts:77`.
 The default-history proposal is therefore a separate review-policy question,
 not an established remedy for the diagnosed context duplication.
 
 ## Verification
 
-A disposable Node `v26.8.2` probe imported the current source
-`package/pi-plugin/advisor/src/context.ts`
+A disposable Node `v26.8.2` probe imported the current source `package/pi-plugin/advisor/src/context.ts`
 and called `buildAdvisorContext` on synthetic entries,
 without truncation,
 provider calls,
@@ -131,8 +141,7 @@ Observed results:
 
 This verifies the filter's information boundary,
 not the effect of that filtering on model judgment.
-The existing custom-message test is in
-`package/pi-plugin/advisor/src/context.unit.test.ts`.
+The existing custom-message test is in `package/pi-plugin/advisor/src/context.unit.test.ts`.
 No model-quality experiment was performed.
 
 ## Alternatives and ranking

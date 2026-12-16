@@ -16,16 +16,14 @@
 
 /// What:
 /// `const MAX_CRATE_NAME_LENGTH: usize = 64;` is a named constant.
-/// `usize` is the unsigned integer wide enough
-/// to index memory (siblings:
+/// `usize` is the unsigned integer wide enough to index memory (siblings:
 /// `u32`,
 /// `u64`,
 /// `i32`).
 /// Why:
 /// crates.io rejects longer names;
 /// `usize` and not `u32` because it is compared with `str::len()`,
-/// which
-/// returns `usize`.
+/// which returns `usize`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,8 +38,7 @@ const MAX_VERSION_PARTS: usize = 3;
 
 /// What:
 /// `fn is_name_character(character: char) -> bool` declares a private function.
-/// `char` is one Unicode
-/// scalar value (sibling:
+/// `char` is one Unicode scalar value (sibling:
 /// `u8` is one raw byte).
 /// Why:
 /// Crate names allow ASCII letters,
@@ -61,8 +58,7 @@ fn is_name_character(character: char) -> bool {
 
 /// What:
 /// `pub fn is_crate_name(name: &str) -> bool` declares a public function.
-/// `&str` is a borrowed read-only
-/// view of text (sibling:
+/// `&str` is a borrowed read-only view of text (sibling:
 /// `String` owns its text).
 /// Why:
 /// Used by the catalog parser and the manifest reader to refuse names that Cargo or crates.io would not
@@ -120,8 +116,7 @@ fn is_label(label: &str) -> bool {
 }
 
 /// What:
-/// `fn is_numeric_component(part: &str) -> bool` declares a private function checking one dot-separated
-/// number.
+/// `fn is_numeric_component(part: &str) -> bool` declares a private function checking one dot-separated number.
 /// Why:
 /// Semver numeric identifiers are digit runs without a leading zero (except `0` itself).
 ///
@@ -190,8 +185,7 @@ pub fn is_version(version: &str) -> bool {
 }
 
 /// What:
-/// `pub fn is_floor_requirement(requirement: &str) -> bool` accepts exactly one `>=` comparator on a valid
-/// version,
+/// `pub fn is_floor_requirement(requirement: &str) -> bool` accepts exactly one `>=` comparator on a valid version,
 /// such as `>=1.0.104`.
 /// Why:
 /// The default catalog holds only floors,
@@ -211,8 +205,7 @@ pub fn is_floor_requirement(requirement: &str) -> bool {
 /// What:
 /// `pub fn is_bounded_requirement(requirement: &str) -> bool` accepts a bare caret,
 /// `^`,
-/// `~` or `=`
-/// comparator on a valid version (`0.58`,
+/// `~` or `=` comparator on a valid version (`0.58`,
 /// `^0.58`,
 /// `~0.58.1`,
 /// `=0.58.0`).
@@ -236,12 +229,10 @@ pub fn is_bounded_requirement(requirement: &str) -> bool {
 /// What:
 /// `pub fn floor_version(requirement: &str) -> Option<&str>` returns the version text of a `>=` floor.
 /// `Option<&str>` is "borrowed text or nothing" (TS `string | undefined`);
-/// the result borrows from the
-/// input,
+/// the result borrows from the input,
 /// so no copy is made.
 /// Why:
-/// Callers that need the bare version of a default-catalog entry get `None` for anything that is not a
-/// floor,
+/// Callers that need the bare version of a default-catalog entry get `None` for anything that is not a floor,
 /// instead of a thrown error.
 ///
 /// In TS you'd write (pseudocode):

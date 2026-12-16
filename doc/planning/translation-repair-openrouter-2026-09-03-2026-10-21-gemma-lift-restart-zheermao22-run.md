@@ -41,8 +41,7 @@ The reader read the log,
 the run directory
 (the artifact `zheermao101.json`,
 961 stored reply-only prompt payloads
-and the shipped `fixed/people/zheermao101/page.en.md`)
-and the source of the entry in the one-among-us data tree.
+and the shipped `fixed/people/zheermao101/page.en.md`) and the source of the entry in the one-among-us data tree.
 The three photos were read as images.
 No file in any git checkout was edited,
 no pass,
@@ -166,8 +165,7 @@ What lengthened the lanes:
   120 s for ordinary rounds,
   180 s for writer rounds (`WRITER GRACE built in`,
   log line 197).
-  The log's 23 `abandoned ... ms after quorum` lines are
-  `inception/mercury-2.5` 11,
+  The log's 23 `abandoned ... ms after quorum` lines are `inception/mercury-2.5` 11,
   `hf:Qwen/Qwen3.8-27B` 10,
   `hf:moonshotai/Kimi-K3` 1 and `hf:zai-org/GLM-5.3-Flash` 1,
   against 6 in `zheermao21`,
@@ -256,8 +254,7 @@ each by a counting script (the `zheermao21` figure in brackets is from its read)
   `SyntaxError` or `unusable pairing`:
   27 lines,
   of which 23 are `[info]` lines (`reaskElsewhereNudged` lines that carry the word;
-  38 such lines in all)
-  and 4 are `[warn]` (`zheermao21` counted 16 without that split).
+  38 such lines in all) and 4 are `[warn]` (`zheermao21` counted 16 without that split).
 - `threw`:
   21 lines,
   of which 9 are `JUDGE SEATS` lines carrying `threw-withheld=none` and 12 are the `SEAT` and other lines;
@@ -339,8 +336,7 @@ Stop.
 
 Energy and the meter:
 
-- A script that reconciles the meter against the log found
-  190 settled calls,
+- A script that reconciles the meter against the log found 190 settled calls,
   40.9099 Wh measured,
   and 190 `SPEND provider=neuralwatt` lines (`rg --count`).
   Estimated for the same calls:
@@ -466,10 +462,8 @@ Reading them:
   Its `abandoned 1` is the letter's recovery round (21:21:58 UTC).
 - `JUDGE SEATS` prints 11 lines (49 in `zheermao21`).
   The first (21:05:46 UTC) reads `bedrock=wet hyper=wet unserved=none`.
-  From 21:06:56 UTC (the picture phase) it reads `bedrock=dry` and
-  `unserved=google.gemma-4-e2b,google.gemma-4-31b`.
-  From 22:18:33 UTC (after Synthetic went dry) it adds
-  `withheld=hf:Qwen/Qwen3.8-27B,hf:moonshotai/Kimi-K3`,
+  From 21:06:56 UTC (the picture phase) it reads `bedrock=dry` and `unserved=google.gemma-4-e2b,google.gemma-4-31b`.
+  From 22:18:33 UTC (after Synthetic went dry) it adds `withheld=hf:Qwen/Qwen3.8-27B,hf:moonshotai/Kimi-K3`,
   the two classed alike this time
   (`zheermao21` classed Kimi `withheld=` and Qwen `unserved=`;
   Finding 10 of the causes document explains that difference).
@@ -744,8 +738,7 @@ read with `git show` and `git grep`.
   2026-10-21 ("only for NeuralWatt") applied to pictures.
   Ledger B719
   (`audit-ledger-neuralwatt-replies-cut-at-the-default-effort-and-the-energy-estimate.md:71` to `98`)
-  records that the model’s documented
-  `default_effort` is `max` and `supported_efforts` are `max`,
+  records that the model’s documented `default_effort` is `max` and `supported_efforts` are `max`,
   `high` and `low`.
   The cap is `model-cards.ts:84` (18,316,
   a pooled 99th percentile).

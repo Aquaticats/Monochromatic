@@ -27,8 +27,7 @@ No user browser profile or configuration was changed during diagnosis.
 Source was cloned read-only for investigation with `gh repo clone vercel-labs/agent-browser`,
 then checked out at the installed release tag `v0.36.0`,
 commit `eb05921bad874cd2a1b4fa5d1149f1ed26576cae`.
-The local reference clone is
-`~/temp/agent/agent-browser-quality-explorer-2026-09-06`.
+The local reference clone is `~/temp/agent/agent-browser-quality-explorer-2026-09-06`.
 Source links in this document point to that immutable commit.
 
 ### A configured browser argument causes another launch configuration request
@@ -129,9 +128,8 @@ the launch fingerprint and target identifier changed together.
 ## Verification
 
 Tested binary:
- `agent-browser 0.36.0`.
-The release source identity is `v0.36.0` at
-`eb05921bad874cd2a1b4fa5d1149f1ed26576cae`.
+`agent-browser 0.36.0`.
+The release source identity is `v0.36.0` at `eb05921bad874cd2a1b4fa5d1149f1ed26576cae`.
 Commands require access to the host daemon socket;
 the restricted command sandbox reported the socket directory as read-only.
 The probes therefore ran through an approved host command invocation.
@@ -189,15 +187,13 @@ Pinning was not required for the successful unpinned control.
 
 ## Later bounded observation with agent-browser 0.38.1
 
-The design-only Fold Search review encountered an equivalent **symptom**
-with installed `agent-browser 0.38.1`:
+The design-only Fold Search review encountered an equivalent **symptom** with installed `agent-browser 0.38.1`:
 opening the local review with `--allow-file-access` reported its title,
 then follow-up commands without that launch flag read an empty snapshot
 and `about:blank`.
 The page-ready wait consequently timed out after 25000ms.
 
-Reopening that same review in the same isolated session without the
-file-access flag,
+Reopening that same review in the same isolated session without the file-access flag,
 using `--pin-tab`,
 returned the expected page URL,
 named controls and a passing initial axe check.
@@ -205,8 +201,7 @@ Subsequent verification kept launch options consistent.
 Pinning is protection against implicit target fallback,
 not proof it caused or fixed the launch reset.
 The current release's source path was not re-traced during this UI review;
-the version-0.36.0 root-cause trace must not be relabeled as a proven
-version-0.38.1 cause.
+the version-0.36.0 root-cause trace must not be relabeled as a proven version-0.38.1 cause.
 No user browser configuration or production application code was changed.
 
 ## Verified workarounds

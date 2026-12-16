@@ -41,7 +41,7 @@ export function queryAllBackendsSync({
   ...BackendResult<SyncStorageBackend>[],
 ] {
   /**
-   Per-backend query results assembled in priority-respecting order.
+   Per-backend query results assembled in backend order, each carrying its priority.
    */
   const results = backends.map(function queryBackend(backend,) {
     /**

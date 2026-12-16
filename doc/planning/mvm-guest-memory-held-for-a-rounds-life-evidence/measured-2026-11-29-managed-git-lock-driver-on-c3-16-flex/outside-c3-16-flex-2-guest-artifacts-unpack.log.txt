@@ -1,0 +1,4 @@
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15 18367424 bytes -rwxr-xr-x
+66556196ad45099f486f876eb7146949263ea53a6df9b1de65707c7450f4836e  target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a90072b93da2bf15/out/native_binary-a90072b93da2bf15
+target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli 32770344 bytes -rwxr-xr-x
+fe1a6fd2f4076c18bd676cf29c8067d12b3e129e30632eaf58436ea5020bfd6d  target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli

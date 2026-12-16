@@ -27,25 +27,34 @@ use std::path::Path;
 
 /// Imports the color scheme environment variable,
 /// its follow-system value and the override parser.
-use music_player::color_scheme::{COLOR_SCHEME_ENV, FOLLOW_SYSTEM, scheme_override};
+use music_player::color_scheme::{
+    COLOR_SCHEME_ENV,
+    FOLLOW_SYSTEM,
+    scheme_override,
+};
 
 /// Imports the analysis indicator's handle,
 /// the identity that names the app to the desktop and the configuration that starts it.
-use music_player::analysis_notification::{AnalysisNotifier, Identity, NotifierConfig};
+use music_player::analysis_notification::{
+    AnalysisNotifier,
+    Identity,
+    NotifierConfig,
+};
 
 /// Imports the pause gate that the indicator's Pause button drives.
 use music_player::sweep_gate::SweepGate;
 
 /// Imports the unplayable-file notifier and the configuration that starts it.
-use music_player::unplayable_notification::{UnplayableConfig, UnplayableNotifier};
+use music_player::unplayable_notification::{
+    UnplayableConfig,
+    UnplayableNotifier,
+};
 
 /// What:
 ///      `fn xdg_user_dir_music() -> Option<PathBuf>`.
 ///  Last-resort lookup:
-///  shell
-///           out to the `xdg-user-dir MUSIC` command and use its printed path.
-///  The
-///           return is `Option<PathBuf>`:
+///  shell out to the `xdg-user-dir MUSIC` command and use its printed path.
+///  The return is `Option<PathBuf>`:
 ///  `Some(path)` on success,
 ///  `None` otherwise
 ///           (Rust has no `null`;
@@ -53,24 +62,18 @@ use music_player::unplayable_notification::{UnplayableConfig, UnplayableNotifier
 /// Why:
 ///       Some setups (and some `directories` parsing gaps) leave the music dir
 ///           discoverable only through the official `xdg-user-dir` tool;
-///  this is the
-///           fallback when the env var and the user-dirs file both come up empty.
+///  this is the fallback when the env var and the user-dirs file both come up empty.
 /// What:
-///      `#[cfg(unix)]` compiles this Unix version of the helper only on Unix
-///           targets (Linux/macOS/BSD);
-///  the `#[cfg(not(unix))]` stub just below
-///           replaces it on Windows.
-///  `unix` is a built-in cfg covering the whole
-///           Unix family;
+///      `#[cfg(unix)]` compiles this Unix version of the helper only on Unix targets (Linux/macOS/BSD);
+///  the `#[cfg(not(unix))]` stub just below replaces it on Windows.
+///  `unix` is a built-in cfg covering the whole Unix family;
 ///  siblings:
 ///  `windows`,
 ///  `target_os = "linux"`.
 /// Why:
-///       `xdg-user-dir` is a freedesktop CLI tool that exists only on Unix
-///           desktops;
+///       `xdg-user-dir` is a freedesktop CLI tool that exists only on Unix desktops;
 ///  on Windows the spawn would always fail,
-///  so gate it out and
-///           let the stub return `None` instead of wasting a process spawn.
+///  so gate it out and let the stub return `None` instead of wasting a process spawn.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,9 +162,10 @@ pub(crate) fn xdg_user_dir_music() -> Option<PathBuf> {
     // if (home !== undefined && home === trimmed) return null;
     // ```
     if let Some(home) = std::env::var_os("HOME")
-        && Path::new(&home) == Path::new(trimmed) {
-            return None;
-        }
+        && Path::new(&home) == Path::new(trimmed)
+    {
+        return None;
+    }
     // What:     `Some(PathBuf::from(trimmed))`. `PathBuf::from(trimmed)` allocates an
     //           owned path from the borrowed `&str`; `Some(...)` wraps it as the
     //           present case of `Option`. Tail expression -> return value.
@@ -171,25 +175,20 @@ pub(crate) fn xdg_user_dir_music() -> Option<PathBuf> {
     // ```ts
     // return trimmed;
     // ```
-    return Some(PathBuf::from(trimmed))
+    return Some(PathBuf::from(trimmed));
 }
 
 /// What:
 ///      `#[cfg(not(unix))] fn xdg_user_dir_music() -> Option<PathBuf>`.
-///  The
-///           non-Unix stub (Windows):
+///  The non-Unix stub (Windows):
 ///  same signature as the Unix version above,
 ///           compiled only when NOT a Unix target.
-///  `not(unix)` inverts the `unix`
-///           cfg predicate.
+///  `not(unix)` inverts the `unix` cfg predicate.
 /// Why:
 ///       Windows has no `xdg-user-dir` tool,
-///  and `music_dir()` already resolves
-///           the Windows Music known-folder via the `directories` crate one step
-///           earlier,
+///  and `music_dir()` already resolves the Windows Music known-folder via the `directories` crate one step earlier,
 ///  so this fallback has nothing to do;
-///  keep the call site
-///           platform-agnostic by returning `None`.
+///  keep the call site platform-agnostic by returning `None`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -237,7 +236,9 @@ fn user_dirs_music() -> Option<PathBuf> {
 /// ```
 fn home_music_candidate() -> Option<PathBuf> {
     let dirs = directories::BaseDirs::new()?;
-    return Some(music_player::default_library::home_music_folder(dirs.home_dir()));
+    return Some(music_player::default_library::home_music_folder(
+        dirs.home_dir(),
+    ));
 }
 
 /// What:
@@ -257,23 +258,18 @@ fn set_sweep_paused(paused: bool) {
 ///      `fn music_dir() -> Option<PathBuf>`.
 ///  Find the user's music directory:
 ///           the `XDG_MUSIC_DIR` environment variable first,
-///  then the XDG user-dirs
-///           file via the `directories` crate,
-///  then the `xdg-user-dir MUSIC`
-///           command,
+///  then the XDG user-dirs file via the `directories` crate,
+///  then the `xdg-user-dir MUSIC` command,
 ///  then `Music` inside the home folder (D95:
 /// a library is always open).
 ///  Returns `None` unless one yields an existing directory.
 /// Why:
 ///       The containerized `run` task bind-mounts the host music folder and
 ///           exports `XDG_MUSIC_DIR` as its in-container path;
-///  a native run has no
-///           such env,
-///  so we fall back to the user-dirs file and finally the
-///           `xdg-user-dir` tool.
+///  a native run has no such env,
+///  so we fall back to the user-dirs file and finally the `xdg-user-dir` tool.
 ///  The `directories` crate reads only the file,
-///  never
-///           the env var,
+///  never the env var,
 ///  so the env lookup must be explicit here.
 ///
 /// In TS you'd write (pseudocode):
@@ -296,7 +292,10 @@ pub(crate) fn music_dir() -> Option<PathBuf> {
     let from_tool = std::iter::once_with(xdg_user_dir_music);
     let from_home = std::iter::once_with(home_music_candidate);
     return music_player::default_library::first_existing_dir(
-        from_environment.chain(from_user_dirs).chain(from_tool).chain(from_home),
+        from_environment
+            .chain(from_user_dirs)
+            .chain(from_tool)
+            .chain(from_home),
     );
 }
 
@@ -336,26 +335,23 @@ pub(crate) fn color_scheme_from_env() -> i32 {
 /// Why:
 /// its Pause and Resume go to the sweep gate,
 /// which parks the sweep workers before their next claim;
-/// the callback
-/// only flips the gate,
+/// the callback only flips the gate,
 /// so it returns at once.
 /// The name and icon are those of the shipped desktop file,
-/// so a run
-/// without the installed file still gets a named header.
+/// so a run without the installed file still gets a named header.
 pub(crate) fn start_analysis_notifier() -> AnalysisNotifier {
     return AnalysisNotifier::spawn(NotifierConfig::session(
         app_identity(),
         true,
         Box::new(set_sweep_paused),
-    ))
+    ));
 }
 
 /// What:
 /// `app_identity` names the app to the desktop for every system notification it posts.
 /// Why:
 /// the analysis indicator (D107) and the "cannot be played" notification (D122) show the same name,
-/// icon and
-/// desktop entry,
+/// icon and desktop entry,
 /// so they are built from one value.
 pub(crate) fn app_identity() -> Identity {
     return Identity {
@@ -370,8 +366,7 @@ pub(crate) fn app_identity() -> Identity {
 /// Why:
 /// the engine thread hands it the paths;
 /// it posts them on its own thread,
-/// so neither the engine nor the window
-/// waits on the bus.
+/// so neither the engine nor the window waits on the bus.
 /// The window itself shows only the row mark.
 pub(crate) fn start_unplayable_notifier() -> UnplayableNotifier {
     return UnplayableNotifier::spawn(UnplayableConfig::session(app_identity()));

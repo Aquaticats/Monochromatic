@@ -1,0 +1,8 @@
+total 1956
+  80 Cargo.lock
+  24 Cargo.toml
+ 520 README.md
+1320 SPEC.md
+   4 clippy.toml
+   4 src
+   4 targetcat: /mnt/shared/executables.txt: No such file or directory

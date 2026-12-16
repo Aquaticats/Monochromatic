@@ -42,7 +42,10 @@ pub fn parse_selector(selector: &str) -> ParsedSelector {
     let at: usize = match selector.find('@') {
         Some(position) => position,
         None => {
-            return ParsedSelector { pattern: selector.trim().to_string(), versions: Vec::new() };
+            return ParsedSelector {
+                pattern: selector.trim().to_string(),
+                versions: Vec::new(),
+            };
         }
     };
     let mut versions: Vec<String> = Vec::new();
@@ -52,7 +55,10 @@ pub fn parse_selector(selector: &str) -> ParsedSelector {
             versions.push(trimmed.to_string());
         }
     }
-    return ParsedSelector { pattern: selector[..at].trim().to_string(), versions };
+    return ParsedSelector {
+        pattern: selector[..at].trim().to_string(),
+        versions,
+    };
 }
 
 /// What:
@@ -66,7 +72,10 @@ pub fn parse_selector(selector: &str) -> ParsedSelector {
 /// ```ts
 /// export function matchesPattern({ pattern, name }): boolean
 /// ```
-pub fn matches_pattern(pattern: &str, name: &str) -> bool {
+pub fn matches_pattern(
+    pattern: &str,
+    name: &str,
+) -> bool {
     let pieces: Vec<&str> = pattern.split('*').collect();
     if pieces.len() == 1 {
         return pattern == name;
@@ -91,11 +100,16 @@ pub fn matches_pattern(pattern: &str, name: &str) -> bool {
 }
 
 /// Whether any selector covers this exact name and version.
-pub fn is_excluded(selectors: &[String], name: &str, version: &str) -> bool {
+pub fn is_excluded(
+    selectors: &[String],
+    name: &str,
+    version: &str,
+) -> bool {
     for selector in selectors {
         let parsed: ParsedSelector = parse_selector(selector);
         if matches_pattern(&parsed.pattern, name)
-            && (parsed.versions.is_empty() || crate::adapt::contains_text(&parsed.versions, version))
+            && (parsed.versions.is_empty()
+                || crate::adapt::contains_text(&parsed.versions, version))
         {
             return true;
         }
@@ -108,8 +122,7 @@ pub fn is_excluded(selectors: &[String], name: &str, version: &str) -> bool {
 /// `name@version` needs:
 /// wildcard selectors stay,
 /// a bare name stays while any version of it is locked,
-/// and a versioned
-/// selector keeps only the versions still locked.
+/// and a versioned selector keeps only the versions still locked.
 /// Why:
 /// `minimumReleaseAgeExcludePrune` and `trustPolicyExcludePrune` keep the lists from collecting stale entries.
 ///
@@ -117,7 +130,10 @@ pub fn is_excluded(selectors: &[String], name: &str, version: &str) -> bool {
 /// ```ts
 /// export function pruneSelectors({ selectors, locked }): string[]
 /// ```
-pub fn prune_selectors(selectors: &[String], locked: &BTreeSet<String>) -> Vec<String> {
+pub fn prune_selectors(
+    selectors: &[String],
+    locked: &BTreeSet<String>,
+) -> Vec<String> {
     let mut kept: Vec<String> = Vec::new();
     for selector in selectors {
         let parsed: ParsedSelector = parse_selector(selector);
@@ -151,3 +167,21 @@ pub fn prune_selectors(selectors: &[String], locked: &BTreeSet<String>) -> Vec<S
     }
     return kept;
 }
+
+/// What:
+/// `#[cfg(test)] mod selectors_tests;` declares the tests in `src/selectors_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the selector syntax,"
+/// so the behavior of `selectors` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // selectors_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "selectors_tests.rs"]
+mod selectors_tests;

@@ -14,14 +14,15 @@ use ide_app::json_value;
 /// ```ts
 /// type Value = unknown;
 /// ```
-use serde_json::{Value, json};
+use serde_json::{
+    Value,
+    json,
+};
 /// What:
 ///  `HashMap` is a key-value table;
 ///  `File` an open file;
-///  `BufRead` and `Write` are
-///       the reading and writing interfaces;
-///  `Mutex` guards a value so one thread uses it at a
-///       time;
+///  `BufRead` and `Write` are the reading and writing interfaces;
+///  `Mutex` guards a value so one thread uses it at a time;
 ///  `mpsc` channels pass owned messages between threads;
 ///  `Duration` is a time span;
 ///       `SystemTime` and `UNIX_EPOCH` read the wall clock.
@@ -35,14 +36,28 @@ use serde_json::{Value, json};
 /// ```
 use std::{
     collections::HashMap,
-    fs::{File, OpenOptions},
-    io::{self, BufRead, Write},
+    fs::{
+        File,
+        OpenOptions,
+    },
+    io::{
+        self,
+        BufRead,
+        Write,
+    },
     path::Path,
     sync::{
         Mutex,
-        mpsc::{Sender, channel},
+        mpsc::{
+            Sender,
+            channel,
+        },
     },
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{
+        Duration,
+        SystemTime,
+        UNIX_EPOCH,
+    },
 };
 
 /// What:
@@ -75,8 +90,7 @@ pub struct Wire {
 impl Wire {
     /// What:
     ///  Open the report file for appending when a path is given.
-    ///  `Option<&Path>` is "a
-    ///       borrowed path,
+    ///  `Option<&Path>` is "a borrowed path,
     ///  or nothing";
     ///  `io::Result<Self>` is success with a value or an I/O error.
     /// Why:
@@ -107,8 +121,7 @@ impl Wire {
     ///       `mut message` lets this function add the version field.
     /// Why:
     ///  The protocol requires a byte-length header before every JSON body.
-    ///  The `sent` line
-    ///      tells a test,
+    ///  The `sent` line tells a test,
     ///  or a person reading a failure,
     ///  when the server wrote each message.
     ///
@@ -119,7 +132,10 @@ impl Wire {
     ///   process.stdout.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`);
     /// }
     /// ```
-    pub fn send(&self, mut message: Value) -> io::Result<()> {
+    pub fn send(
+        &self,
+        mut message: Value,
+    ) -> io::Result<()> {
         message["jsonrpc"] = json_value!("2.0");
         let body = message.to_string();
         // What: `lock()` waits for exclusive access and returns a guard; `expect` stops the
@@ -142,8 +158,7 @@ impl Wire {
     /// What:
     ///  Append one JSON line to the report,
     ///  if a report was requested,
-    ///  with the wall-clock
-    ///       time in milliseconds as `at`.
+    ///  with the wall-clock time in milliseconds as `at`.
     ///  `mut entry` lets this function add that field.
     /// Why:
     ///  The times of the server's lines and of the client's log tell which side stalled.
@@ -152,7 +167,10 @@ impl Wire {
     /// ```ts
     /// record(entry: object) { appendFileSync(report, JSON.stringify({ ...entry, at: Date.now() }) + '\n'); }
     /// ```
-    pub fn record(&self, mut entry: Value) {
+    pub fn record(
+        &self,
+        mut entry: Value,
+    ) {
         // What: `SystemTime::now().duration_since(UNIX_EPOCH)` is the time since 1970 as a
         //       `Result`; the `match` turns it into fractional milliseconds, or zero for a clock set
         //       before 1970. `as_secs_f64` gives seconds as a 64-bit floating-point number.
@@ -188,7 +206,11 @@ impl Wire {
     /// ```ts
     /// async ask(method: string, params: unknown): Promise<unknown>
     /// ```
-    pub fn ask(&self, method: &str, params: Value) -> Value {
+    pub fn ask(
+        &self,
+        method: &str,
+        params: Value,
+    ) -> Value {
         // `channel()` creates a sender and a receiver; the reply travels through them.
         let (sender, receiver) = channel();
         let id = {
@@ -213,7 +235,11 @@ impl Wire {
     }
 
     /// Hand a client reply to the thread that asked.
-    pub fn resolve(&self, id: u64, reply: Value) {
+    pub fn resolve(
+        &self,
+        id: u64,
+        reply: Value,
+    ) {
         let sender = self
             .waiting
             .lock()
@@ -231,8 +257,7 @@ impl Wire {
 /// What:
 ///  Read one framed message,
 ///  or nothing at end of input.
-///  `&mut impl BufRead` lends any
-///       buffered reader for reading.
+///  `&mut impl BufRead` lends any buffered reader for reading.
 /// Why:
 ///  The client closes standard input when it drops the server;
 ///  that must end the loop.

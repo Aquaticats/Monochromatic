@@ -26,8 +26,7 @@ the design runtime-library correction and both terminal SSH attempts.
 Every appended row is terminal.
 Historical admissions and earlier snapshot totals are not added again.
 
-The frozen baseline remains
-`doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json`,
+The frozen baseline remains `doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json`,
 with `223` allocation rows.
 The parent's independent baseline review passed its timestamp/cost and source-body joins on 2026-10-18.
 This follow-on will preserve separate source receipts and deduplicate every new identity against that baseline.
@@ -52,8 +51,7 @@ The requested queue is recorded before normalization:
   and native `gb01kjx2qk`
   when terminal and published.
 
-The machine follow-on will live at
-`doc/audit/depot-owned-allocation-follow-on-2026-10-18.evidence.json`,
+The machine follow-on will live at `doc/audit/depot-owned-allocation-follow-on-2026-10-18.evidence.json`,
 with its own retained source archive.
 Known requested resources,
 actual run/job/attempt identities,
@@ -97,8 +95,7 @@ This does not establish allocated architecture-builder duration.
 The first request failed before the hardware probe,
 so its configured builder shape has no corresponding observed hardware measurement.
 
-Rates come from the captured primary
-[Depot CI sandbox table](https://depot.dev/docs/ci/overview#depot-ci-sandboxes),
+Rates come from the captured primary [Depot CI sandbox table](https://depot.dev/docs/ci/overview#depot-ci-sandboxes),
 [runner types](https://depot.dev/docs/github-actions/runner-types),
 and [pricing](https://depot.dev/pricing).
 The source archive retains unchanged public inputs and immutable workflow sources.
@@ -185,8 +182,7 @@ The fresh selected-tool preflight used official Mise `2026.10.9`,
 binary SHA-256 `6ab6646b52b83f6bbd51c9d0d3ae54264ffa90efd1ac6d7c0ec5a86bbc6a0030`.
 The [preflight receipt](../audit/depot-expanded-graph-preflight-2026-10-18.evidence.json)
 retains the exact isolated installation sequence and release record.
-The retained Cargo-backend source clone is `temp/agent/depot-mise-2026.10.9-source-20261018`
-relative to the user home,
+The retained Cargo-backend source clone is `temp/agent/depot-mise-2026.10.9-source-20261018` relative to the user home,
 at revision `ac91d06fa6100935b7a07b08bebf03dd6dd9a0dd`.
 The deciding paths are `src/backend/cargo.rs` and `src/backend/mod.rs`.
 The preflight did not compile its binary from this clone.
@@ -195,14 +191,12 @@ Newly observed selector and task-output-cache behavior needs its own deciding ve
 ## Independent Rust projection
 
 The coverage researcher requested a read-only package-result projection from the sealed Rust receipts.
-The [published projection](../audit/depot-rust-package-result-projection-2026-10-18.evidence.json)
-joins package root,
+The [published projection](../audit/depot-rust-package-result-projection-2026-10-18.evidence.json) joins package root,
 owning task and arguments,
 immutable run/attempt,
 case identity or count basis,
 source failures and skips,
-and evidence pointers for frozen application source
-`e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
+and evidence pointers for frozen application source `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Its `23` package roots contain `61` separately qualified execution contexts across `15` roots.
 That context count includes repeated suites,
 fuzz targets,
@@ -260,8 +254,7 @@ The retained means and spreads are per completed subgraph,
 not a whole-pipeline multiplier or a general provider estimate.
 
 The [separate corrected-native parity receipt](../audit/depot-expanded-graph-native-parity-review-2026-10-18.evidence.json)
-adds both native samples from `fnvwqfg0bb`
-without rewriting the original four-sample GitHub receipt.
+adds both native samples from `fnvwqfg0bb` without rewriting the original four-sample GitHub receipt.
 It verifies `448` original ZIP members and `652` emitted status records.
 Each native sample has the same `237` and `89` executed PASS identities as the sealed GitHub reference.
 Both changed-name and changed-status raw-log controls reject equality.
@@ -340,8 +333,7 @@ retains the exercised bridge and its limits.
 Root requested the exact Kotlin authored-test join before admitting a duplicate JVM run.
 The repeated cache receipt retains the six `RequireKDocTest` methods in all four unchanged samples.
 Their Kotlin package Git trees match frozen `e02` exactly.
-The [sealed projection](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json)
-retains original XML,
+The [sealed projection](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json) retains original XML,
 immutable source,
 owning task,
 and run/attempt identities.
@@ -396,6 +388,8 @@ The current archive includes that compact control as its `35th` source record.
 The owner seal `depot-current-host-owner-complete-2026-10-18.evidence.json.gz`
 has compressed SHA-256 `d29c7887cf4df674346d850db3f2186345a55cbc53bbacd98ef33c7977221a35`.
 Its selected allocation rows match a fresh scoped jobs response for run `39148580870`:
+`depot-current-host-owner-complete-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 - Mac job `117737397487` ran from `17:13:37Z` to `17:19:36Z`,
   measuring `359` seconds at the documented `USD 0.08/minute` list rate.
@@ -473,8 +467,9 @@ Subsequent owner states are recorded without inventing terminal cost rows:
   Await the terminal exact-source successor before adding a row.
 - Coverage's material-owner campaign remains a separate admission with implementation pending;
   no additional allocation identity has been supplied.
-- The separately retained host comparison successor
-  `depot-current-host-owner-comparison-2026-10-18.evidence.json.gz`
+- The separately retained host comparison successor `depot-current-host-owner-comparison-2026-10-18.evidence.json.gz`
   has owner-reported SHA-256 `c11ce61387c8675f99c303cad6093d444a13bc7c42adf24eb77f2bdd1f1677b7`.
   Its measured resource context requires a separate source join;
   it does not replace the preserved original `d29c7887` owner seal or create another allocation.
+  `depot-current-host-owner-comparison-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.

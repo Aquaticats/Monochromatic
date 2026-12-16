@@ -4,50 +4,46 @@
 
 Accepted 2026-10-21.
 Proposal in `doc/planning/module-test-failure-value-diff.md`,
- accepted by the repository owner after a sizing correction that rejected
- whole-value renders.
- Closes issue 610's question of what a failing `toEqual` should print.
- chai-side diagnosis and the upstream draft kept local per the owner:
- `doc/troubleshooting/chai-failure-value-truncation.md`.
+accepted by the repository owner after a sizing correction that rejected whole-value renders.
+Closes issue 610's question of what a failing `toEqual` should print.
+chai-side diagnosis and the upstream draft kept local per the owner:
+`doc/troubleshooting/chai-failure-value-truncation.md`.
 
 ## Context
 
 A failing `expect(actual).toEqual(expected)` printed both values cut to
 chai's `config.truncateThreshold` (default `40` characters),
- so the failure said the values differ but not how
- (issue 610).
- Two whole-value render options were measured and rejected:
+so the failure said the values differ but not how
+(issue 610).
+Two whole-value render options were measured and rejected:
 
 - capped renders hide the differing entry whenever it sits past the cap;
   real scan findings are `174`-character sentences
   (measured over the `promise-combinators-in-order` fixtures),
-  so the issue's `31`-entry case is `5394` characters of near-duplicate
-  text with one differing entry.
+  so the issue's `31`-entry case is `5394` characters of near-duplicate text with one differing entry.
 - uncapped renders (`truncateThreshold = 0`) flood:
   `1 488 921` characters on a `200 000`-number compare,
   and the render reads every getter and proxy trap in the values
   (`40` of `40` versus `2` of `40` at the default).
 
 The repository already demanded the chosen shape:
- `package/translation-repair/source-scan/src/scan-direct-comparisons.unit.test.ts`
- fails any package-wide scan case comparing "through `toEqual` or
- `toStrictEqual` rather than a helper that names what differs".
+`package/translation-repair/source-scan/src/scan-direct-comparisons.unit.test.ts`
+fails any package-wide scan case comparing "through `toEqual` or
+`toStrictEqual` rather than a helper that names what differs".
 
 ## Decision
 
-`package/test-harness/core-diagnostic` renders the difference between
- `AssertionError.actual` and `.expected`
- (chai sets both),
- one difference per line,
- and never renders whole values:
+`package/test-harness/core-diagnostic` renders the difference between `AssertionError.actual` and `.expected`
+(chai sets both),
+one difference per line,
+and never renders whole values:
 
 - lists:
   copy-for-copy difference
   (`foundNotListed`,
   `listedNotFound`,
   `reordered`),
-  generalizing `entryDifference` in
-  `package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`.
+  generalizing `entryDifference` in `package/translation-repair/test-fixture/src/scan-findings.test-fixture.ts`.
 - records:
   key-level difference (missing,
   extra,
@@ -64,7 +60,7 @@ The repository already demanded the chosen shape:
   never on compared input size.
 
 chai's `truncateThreshold` stays at its default,
- so the flood and getter-walk costs cannot occur.
+so the flood and getter-walk costs cannot occur.
 
 ## Alternatives rejected
 
@@ -97,8 +93,7 @@ chai's `truncateThreshold` stays at its default,
 - A failing compare whose difference no diff line names
   (record recursion gap,
   or a value kind the diff flattens to scalars).
-- Whole-value rendering requested for a consumer that reads
-  `error.message` alone,
+- Whole-value rendering requested for a consumer that reads `error.message` alone,
   with the flood budget named.
 - `scan-findings.test-fixture.ts` consuming the shared diff,
   dropping its private `entryDifference`.

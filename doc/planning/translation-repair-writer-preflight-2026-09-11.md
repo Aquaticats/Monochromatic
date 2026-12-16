@@ -68,8 +68,7 @@ logger internal error: file sink verification failed: EROFS: read-only file syst
 FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
 ```
 
-The full file-sink diagnostic names the read-only source worktree's
-`node_modules/.monochromatic` output path.
+The full file-sink diagnostic names the read-only source worktree's `node_modules/.monochromatic` output path.
 V8's trace reports heap collection around 1023.5 MiB and includes `StringDecoder::DecodeData`.
 These are separate symptoms until a probe establishes a relationship.
 An exit-code label alone is not the diagnosis;
@@ -144,7 +143,6 @@ The old launch plan is superseded for calibration,
 and its launcher now refuses paid `run` mode.
 No writer generation occurred.
 
-[Writer unit scope](translation-repair-writer-unit-scope-2026-09-11.md)
-records the evidence,
+[Writer unit scope](translation-repair-writer-unit-scope-2026-09-11.md) records the evidence,
 withdrawn conditional advice and constraints for task 38.
 The production archive floor and existing forty-round pooled-null policy are not weakened.

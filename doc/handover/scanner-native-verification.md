@@ -13,6 +13,9 @@
 > `//package/forbidden-strings/cli:lint:clippy:windows` (2026-10-29 `113633b259`).
 > `package/rust-module/forbidden-regex/src` is now `package/forbidden-strings/core/src`
 > (2026-10-29 `113633b259`).
+> `toolchain.lock.json` is now `chromapm.lock.json`
+> (2026-12-14 `f6f0e0ef8b`;
+> noted 2026-12-15T18:59:01-05:00).
 
 > Moved 2026-10-29 by the generic package category elimination
 > (`doc/planning/generic-category-elimination.md`);
@@ -102,8 +105,7 @@ The complete suite included the shipped-corpus compiler conformance tests.
 Evidence is `package/cli/forbidden-strings/target/verification/release-test-TsLNHP`.
 Source snapshot is `6abe8fdc5f431d1c5da0845f64535a3a322e4012e876fea52cd86edd1ed22419`.
 Image is `sha256:32bb9011eca6c543a4ce84ff6c8d6f63c1d96a54df2afc80afdde475393d8b55`.
-The actual command was
-`cargo test --release --offline --locked --all-targets --all-features -- --test-threads=1`.
+The actual command was `cargo test --release --offline --locked --all-targets --all-features -- --test-threads=1`.
 
 Later Rust differences are a warning-test loop binding rename
 and registration of process-isolated startup-filter tests.
@@ -474,8 +476,7 @@ identically in every run:
   the rendered path does not start with `/cache/forbidden-strings/v`.
 - `runtime_cache::path::tests::xdg_resolution_follows_base_directory_spec`:
   `XDG root: Unavailable`.
-- `public_warning_paths_preserve_scan_results_without_emitting_terminal_json`
-  in `tests/embedding_warnings.rs`:
+- `public_warning_paths_preserve_scan_results_without_emitting_terminal_json` in `tests/embedding_warnings.rs`:
   the `blocked` mode reported reason `missing` where `unreadable` is expected.
 
 No cause was established for any of them.
@@ -834,8 +835,7 @@ The original list follows.
 - The retained scratch drivers in the evidence directory
   (`prepare.mjs`,
   `drive.mjs`,
-  and `sequence.mjs`)
-  hash a fixed variant set and name a destroyed VM,
+  and `sequence.mjs`) hash a fixed variant set and name a destroyed VM,
   so they need adapting rather than rerunning as-is.
   `Host bridges` and `doc/troubleshooting/mvm-libvirt-flatpak-only-host.md` describe what this host needs first.
 
@@ -946,8 +946,7 @@ Outcome:
 - `16b52146e` adds rustdoc to the eight undocumented `use` lines.
   `lint:rust` now exits `0` with no finding.
 - `3b85b4269` adds a `--pathname` scope to `bin/mutate-container.mjs`,
-  mutating only `src/path_scan.rs` and `src/path_name_bytes.rs`
-  with the same baseline,
+  mutating only `src/path_scan.rs` and `src/path_name_bytes.rs` with the same baseline,
   arguments,
   and consumer suite as the other scopes,
   and the task `test:mutation:pathname:container`.
@@ -1034,8 +1033,7 @@ adapted in `/home/user/temp/agent/scanner-windows-baseline-20261005/`:
   8192 MiB of memory,
   and a 40 GiB qcow2 overlay over `template-windows.qcow2`,
   user-mode networking only.
-  The template's SHA-256 before the run was
-  `0ff984dc6b93c3b4577d0836bae5cf76b1b905e4a7ceecce16ee066e23c40cb9`.
+  The template's SHA-256 before the run was `0ff984dc6b93c3b4577d0836bae5cf76b1b905e4a7ceecce16ee066e23c40cb9`.
 - The guest reported `License Status: Notification` with reason `0xC004F00F`.
   `slmgr.vbs /rearm` ran on the overlay only,
   followed by a reboot;
@@ -1056,8 +1054,7 @@ The guest command itself completed:
 `guest-exec-status` for the same guest process later reported exit `0` and the verified archive hash.
 The run therefore drives the guest agent directly
 (`guest-exec` and `guest-exec-status` through the `virsh` shim,
-with a 60-second agent timeout and retried polls)
-instead of `mvm exec`.
+with a 60-second agent timeout and retried polls) instead of `mvm exec`.
 
 The guest is the template's Windows Server 2025 Standard Evaluation,
 version `10.0.26100.1742`,
@@ -1066,8 +1063,7 @@ with the earlier run's toolchain:
 MinGit `2.56.0.windows.1`,
 and WinLibs MinGW-w64 with GCC `16.2.0` and binutils `2.47`.
 The MinGit and MinGW-w64 archives were checked against the hashes the earlier run recorded;
-`rustup-init.exe` hashed to
-`6d5b5709addc0122c916d8c810da8d8a7b086a5d64fa805ef404d506392aadc8`,
+`rustup-init.exe` hashed to `6d5b5709addc0122c916d8c810da8d8a7b086a5d64fa805ef404d506392aadc8`,
 the value the earlier run logged.
 Commands run as `nt authority\system`;
 the temporary directory is `C:\WINDOWS\SystemTemp\`.
@@ -1080,8 +1076,7 @@ plus the tracked `forbidden-strings.append.txt`:
 source hash `14b251e8895d22367db75404df8b04d5841a1a122bfa78f31975e6be032a2a20`,
 archive hash `1cef886be8041f2025f7257124e708bf63bccd0c68686715586a35b78196ca2e`,
 with no uncommitted change under those paths.
-The command was
-`cargo test --locked --all-features --all-targets --no-fail-fast -- --test-threads=1`,
+The command was `cargo test --locked --all-features --all-targets --no-fail-fast -- --test-threads=1`,
 with no `--skip` filter.
 
 It exited `101`.
@@ -1133,8 +1128,7 @@ The restored file's hash was checked.
   `/home/user`,
   and `/Users/alice`,
   each of which has a root but no prefix.
-- `PathBuf::from("/cache")` joined with three names renders
-  `/cache\forbidden-strings\v0\rules.bin`.
+- `PathBuf::from("/cache")` joined with three names renders `/cache\forbidden-strings\v0\rules.bin`.
 - `canonicalize` of the temporary directory returns `\\?\C:\Windows\SystemTemp`:
   a verbatim prefix,
   and `Windows` where the input spells `WINDOWS`.
@@ -1566,8 +1560,7 @@ On both platforms the scan result stays correct and a `write-failed` warning fol
 only the first warning's reason differs,
 `unreadable` on Linux and `missing` on Windows.
 `package/git-policy/forbidden-strings/src/cache-warning.ts`
-and `package/git-policy/cli/src/optional/forbidden-strings/cache-warning.ts`
-accept either token.
+and `package/git-policy/cli/src/optional/forbidden-strings/cache-warning.ts` accept either token.
 
 Option A:
 keep the behavior and assert the platform's reason in the two tests,
@@ -1793,8 +1786,7 @@ the VM name is a constant there that a repeat changes.
     Start the session daemon in the background,
     with its output sent to a file:
     `flatpak run --command=virtqemud org.virt_manager.virt-manager --verbose`.
-2.  Create the overlay and domain with
-    `mvm --verbose --backend libvirt create --image windows <name>`.
+2.  Create the overlay and domain with `mvm --verbose --backend libvirt create --image windows <name>`.
     It fails at start with `Unable to find a satisfying virtiofsd`.
     Run `virsh --connect qemu:///session undefine mvm-<name>`,
     copy `~/.local/share/mvm/vms/<name>/domain.xml` without its `filesystem` and `memoryBacking` elements,
@@ -1840,8 +1832,7 @@ the VM name is a constant there that a repeat changes.
     extracts it,
     and runs `cargo fetch --locked` in the scanner directory.
 7.  With `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_INCREMENTAL=0`,
-    run `cargo test --locked --all-features --all-targets --no-fail-fast -- --test-threads=1`
-    in the scanner directory.
+    run `cargo test --locked --all-features --all-targets --no-fail-fast -- --test-threads=1` in the scanner directory.
     Measured at `fe805727c`:
     exit `101` with 232 of 234 tests passing and only the two blocked-cache-root tests failing.
     Expected from `aaf4c08e7` on,
@@ -2465,8 +2456,7 @@ not a guarantee for every possible future engine defect.
 
 ## Provenance and resource boundaries
 
-All campaigns use the fixed Git 2.56.0 base
-`6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`.
+All campaigns use the fixed Git 2.56.0 base `6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a`.
 Runtime containers are network-disabled,
 mount-free,
 unprivileged user `1000:1000`,
@@ -2638,3 +2628,9 @@ Preparation facts for the resumed run:
 - `tests/ci_scan_scope.rs` is `#![cfg(unix)]`;
   `tests/rules_list.rs` and `tests/self_match_positional.rs` have never run on Windows,
   so the guest baseline may fail on them first.
+  Note 2026-12-06T09:20:00-05:00:
+  `tests/ci_scan_scope.rs` is deleted.
+  The workflow's scan steps are one Node program now,
+  and its cases run under Node.
+  The Windows guest baseline therefore meets `rules_list.rs` alone,
+  with `self_match_positional.rs`.

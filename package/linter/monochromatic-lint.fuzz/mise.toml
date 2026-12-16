@@ -23,6 +23,9 @@ run = ["cargo-shadow lean records target/verification", "node bin/planted-contro
 description = "Check the fuzz helper library with denied Clippy warnings"
 run = ["cargo check --lib", "cargo clippy --lib -- -D warnings"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."format:rust"]
 description = "Format fuzz source and targets"
 run = "cargo fmt"
@@ -48,10 +51,11 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const files = parseUsageArgs(process.env.usage_paths ?? '')
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
 if (files.length === 0) { throw new Error('lint:scripts:oxlint requires at least one file') }
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', files)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:scripts:oxlint"]
@@ -61,8 +65,9 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const files = parseUsageArgs(process.env.usage_paths ?? '')
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
 if (files.length === 0) { throw new Error('format:scripts:oxlint requires at least one file') }
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', ...files])
+{{vars.forwarded_arguments_marker}}
 """

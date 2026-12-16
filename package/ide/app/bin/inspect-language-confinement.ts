@@ -11,7 +11,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { isCredentialEnvironmentName } from './credential-environment-name.ts';
+import { isProcessNumberName } from './process-number-name.ts';
+import { projectStateDirectoryName } from './project-state-directory-name.ts';
 
 const inspect = resolve('target/debug/ide-language-inspect');
 const scripted = resolve('target/debug/ide-scripted-lsp');
@@ -174,7 +177,7 @@ const treeDiff = ({ before, after }: { before: Record<string, SnapshotEntry>; af
 });
 const empty = (difference: TreeDiff): boolean => difference.added.length + difference.removed.length + difference.changed.length === 0;
 // Processes carrying the session marker in their environment.
-const marked = (marker: string): string[] => readdirSync('/proc').filter(name => /^\d+$/.test(name)).filter(pid => {
+const marked = (marker: string): string[] => readdirSync('/proc').filter(name => isProcessNumberName(name)).filter(pid => {
   try { return readFileSync(join('/proc', pid, 'environ'), 'latin1').includes('IDE_LANGUAGE_SESSION=' + marker); } catch { return false; }
 });
 const sleep = (milliseconds: number): 'ok' | 'not-equal' | 'timed-out' => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
@@ -184,7 +187,7 @@ const stateRoot = join(base, 'app-cache', 'monochromatic-ide', 'language');
 const stateOf = ({ project, server, root = stateRoot }: { project: string; server: string; root?: string }): string => {
   let hash = 0xcbf29ce484222325n;
   for (const byte of Buffer.from(project)) hash = ((hash ^ BigInt(byte)) * 0x100000001b3n) & 0xffffffffffffffffn;
-  const name = basename(project).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 40);
+  const name = projectStateDirectoryName(project);
   return join(root, name + '-' + hash.toString(16).padStart(16, '0'), server);
 };
 // The host path of the private /tmp of the most recent run for one server's state directory. Each process binds its own
@@ -201,7 +204,7 @@ interface ProbeDocument { who: string; results: ProbeResult[]; writableMounts?: 
 const probeDocuments = (directory: string): ProbeDocument[] => (existsSync(directory) ? readdirSync(directory) : [])
   .filter(name => name.startsWith('probe-') && name.endsWith('.json')).map(name => JSON.parse(readFileSync(join(directory, name), 'utf8')));
 const tomlTable = (variables: Record<string, string>): string => '{ ' + Object.entries(variables).map(([name, value]) => name + ' = ' + JSON.stringify(value)).join(', ') + ' }';
-const credentialNames = Object.keys(process.env).filter(name => /TOKEN|KEY|SECRET|PASSWORD/i.test(name));
+const credentialNames = Object.keys(process.env).filter(name => isCredentialEnvironmentName(name));
 const hostNamespaces = Object.fromEntries(['user', 'pid', 'net', 'mnt'].map(kind => [kind, readlinkSync('/proc/self/ns/' + kind)]));
 // endregion
 

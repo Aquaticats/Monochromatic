@@ -64,11 +64,9 @@ or commit any unrelated dirty path.
   Treat repository-wide scope for this syntax as unresolved unless the user broadens it.
 - Consider repository-owned formatting and linting logic.
 - Do not exclude the learning HTML from dprint.
-  A formatter exemption would make formatter coverage untrustworthy and undermine the repository formatter over
-  time.
+  A formatter exemption would make formatter coverage untrustworthy and undermine the repository formatter over time.
 - Treat replacing dprint as only one family of solutions.
-- Treat replacing Stylelint as an intended direction because its dependency footprint is already considered
-  excessive.
+- Treat replacing Stylelint as an intended direction because its dependency footprint is already considered excessive.
 - Do not evaluate another existing CSS formatter or linter as the replacement.
   The current direction is repository-owned CSS tooling.
 - Be comprehensive vertically,
@@ -153,8 +151,7 @@ It mapped `width`,
 and `rgb(` to exact host slices and one-based line and column positions;
 all 14 active regions produced valid nonempty ranges.
 
-The exec adapter remains suitable for a transition because dprint LSP formatted unsaved standalone and embedded
-CSS.
+The exec adapter remains suitable for a transition because dprint LSP formatted unsaved standalone and embedded CSS.
 A 5-run,
 incremental-disabled benchmark of the 5 pages measured 344.2 ms mean for markup alone and 451.2 ms mean with
 exec CSS delegation,
@@ -191,8 +188,7 @@ nesting,
 and selector fixtures all reached a fixed point.
 Malformed standalone and embedded CSS made dprint fail while SHA-256 hashes confirmed both files remained unchanged.
 
-A repository-owned policy probe reproduced the current semantic diagnostic totals of sixteen disallowed
-functions,
+A repository-owned policy probe reproduced the current semantic diagnostic totals of sixteen disallowed functions,
 sixty-two disallowed properties,
 and sixty-seven disallowed units.
 It also rejects the currently missed `@media (height: 10em)` case and reports twenty preferred `oklch()` channel
@@ -234,8 +230,7 @@ old exemption forward.
 [CSS Color 4 section 4.4](https://www.w3.org/TR/css-color-4/#missing) says a missing component written as `none`
 behaves as zero outside interpolation,
 but may borrow the corresponding component during interpolation.
-Therefore the preferred direct colors `oklch(0.1 none none)` and `oklch(0.9 none none)` render like zero-channel
-forms,
+Therefore the preferred direct colors `oklch(0.1 none none)` and `oklch(0.9 none none)` render like zero-channel forms,
 but `none` must not be described as universally interchangeable with zero.
 
 A Chromium 149 executable probe reported support for the `none` forms and equal rendered RGBA bytes for direct
@@ -288,8 +283,7 @@ the preferred forms are `oklch(0.1 none none)` and `oklch(0.9 none none)`.
 They also clarified that prose may reflow,
 but a formatter must not split tight grammatical units such as a verb from its object.
 List-like breaks are acceptable.
-All five pages contained byte-identical embedded stylesheet content when probed at
-`HEAD` `68eb96063`.
+All five pages contained byte-identical embedded stylesheet content when probed at `HEAD` `68eb96063`.
 `NOTES.md` also requires `<meta name="color-scheme" content="light dark">` on every page.
 Only `reference/aquascope-decoder.html` currently has it;
 the other four affected pages do not.
@@ -396,8 +390,7 @@ it is not a preservation mode.
 
 At width 160,
 all new break contexts occurred in the two prose-heavy pages:
-`lessons/0001-whats-different-about-this-book.html` and
-`reference/aquascope-decoder.html`.
+`lessons/0001-whats-different-about-this-book.html` and `reference/aquascope-decoder.html`.
 The other three pages produced none.
 A selective two-file dprint exclusion plus width 160 and the scoped Malva override was technically feasible.
 The owner disqualified it with every other formatter exclusion.
@@ -408,8 +401,7 @@ The pinned schema uses `markup-fmt-ignore` for one node and `dprint-ignore-file`
 Node-ignore probes before `<body>` and `<main>` preserved the prose,
 but the raw subtree kept its old indentation while its parent was reformatted.
 The mechanism works,
-but it stops formatter ownership of the ignored subtree and is not an acceptable replacement for a formatter
-solution.
+but it stops formatter ownership of the ignored subtree and is not an acceptable replacement for a formatter solution.
 
 ### Prose-preserving `markup_fmt` prototype
 
@@ -495,8 +487,7 @@ Its plain string key `'/[\w-]+/'` reaches Stylelint as `/[w-]+/` because JavaScr
 The adjacent comment correctly says `String.raw` is necessary,
 and neighboring patterns already use it.
 
-A runtime probe through `mise run //:lint:stylelint -- --no-cache` accepted `height: 10em` and rejected
-`width: 10em`.
+A runtime probe through `mise run //:lint:stylelint -- --no-cache` accepted `height: 10em` and rejected `width: 10em`.
 `width` happens to contain `w`;
 `height` does not.
 This is a downstream config defect,
@@ -508,8 +499,7 @@ Any parity suite must reject `height: 10em` and `width: 10em` and accept `height
 `package/module/css-edit/` is a strict,
 immutable,
 byte-preserving CSS CST based on `@csstools/css-tokenizer`.
-It follows the same repository edit-family precedent as `package/module/jsonc-edit/` and
-`package/module/toml-edit/`.
+It follows the same repository edit-family precedent as `package/module/jsonc-edit/` and `package/module/toml-edit/`.
 
 Disposable probes established:
 
@@ -520,8 +510,7 @@ Disposable probes established:
 - every one of the 14 active CSS regions parses and round-trips byte-identically.
 
 The existing `@lezer/html` dependency exposes embedded style content as `StyleText` nodes with host offsets.
-An adversarial probe found the real style region and ignored false `<style>` text in a comment and quoted
-attribute.
+An adversarial probe found the real style region and ignored false `<style>` text in a comment and quoted attribute.
 This supports host-position diagnostics without serializing surrounding HTML.
 
 Measured implementation surfaces:
@@ -775,12 +764,12 @@ or modify the phased combined direction.
 If accepted or delegated,
 create production implementation tasks for:
 
-1. opt-in prose-preserving markup;
-2. owned CSS formatting and the dprint process adapter;
-3. the learning package contract checker;
-4. shadow Stylelint responsibility migration;
-5. CSS and HTML live-diagnostic clients;
-6. final Stylelint dependency removal.
+1.  opt-in prose-preserving markup;
+2.  owned CSS formatting and the dprint process adapter;
+3.  the learning package contract checker;
+4.  shadow Stylelint responsibility migration;
+5.  CSS and HTML live-diagnostic clients;
+6.  final Stylelint dependency removal.
 
 Leave production configuration,
 package source,

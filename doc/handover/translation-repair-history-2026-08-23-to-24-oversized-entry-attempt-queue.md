@@ -89,8 +89,7 @@ and both carry tests.
 A SETTLED entry discards its slice cache on the way out,
 in `pass-entry.ts`,
 after the artifact write.
-Inferring progress from the count alone
-would read the one outcome the whole pass exists to reach
+Inferring progress from the count alone would read the one outcome the whole pass exists to reach
 as the sharpest possible stall.
 Settlement is therefore an input to the verdict,
 never inferred from it.
@@ -98,8 +97,7 @@ never inferred from it.
 A count that FALLS but stays above zero means the lane discarded an older build's cache,
 so every slice left was bought by the attempt just finished.
 The plain difference reads negative,
-and taking it would drop the entry
-precisely when it had begun paying for a fresh generation.
+and taking it would drop the entry precisely when it had begun paying for a fresh generation.
 
 GFP-proven both ways.
 Returning the plain difference fails the reset case alone;
@@ -112,8 +110,7 @@ types clean.
 
 The cap itself is untouched,
 and so are `#196`'s other two ways out.
-Raising the cap by slice count and cutting the per-slice round count
-are still unmeasured against each other,
+Raising the cap by slice count and cutting the per-slice round count are still unmeasured against each other,
 and the second changes quality,
 so it stays last under the standing instruction.
 Neither is needed to make an oversized entry settle now:

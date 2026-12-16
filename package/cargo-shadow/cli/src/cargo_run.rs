@@ -7,8 +7,7 @@
 //! Why:
 //! The steps need to know whether cargo exited 0 and what it said,
 //! and the tests need to replace cargo with a fake,
-//! so the
-//! runner is a trait.
+//! so the runner is a trait.
 //! The real runner never runs the shadow:
 //! it takes the first `cargo` on PATH that is not this binary.
 //!
@@ -18,6 +17,12 @@
 //! export type RunCargo = (request: { cwd: string; args: string[] }) => Promise<{ ok: boolean; output: string }>;
 //! ```
 
+/// Imports the bounded child run that every cargo call goes through.
+use crate::bounded_run::{
+    Bound,
+    RunError,
+    output_within,
+};
 /// What:
 /// `use std::fs;` imports `fs` from the standard library so this file can name it unqualified.
 /// Why:
@@ -41,7 +46,10 @@ use std::fs;
 /// ```ts
 /// import { Path, PathBuf } from 'std/path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// `use std::process::Command;` imports `Command` from the standard library so this file can name it unqualified.
 /// Why:
@@ -52,8 +60,6 @@ use std::path::{Path, PathBuf};
 /// import { Command } from 'std/process';
 /// ```
 use std::process::Command;
-/// Imports the bounded child run that every cargo call goes through.
-use crate::bounded_run::{Bound, RunError, output_within};
 
 /// What:
 /// `use crate::guard::{GUARD_VARIABLE, Guard, GuardKind, format_guard};` imports `GUARD_VARIABLE`,
@@ -70,7 +76,12 @@ use crate::bounded_run::{Bound, RunError, output_within};
 /// ```ts
 /// import { GUARD_VARIABLE, Guard, GuardKind, format_guard } from 'crate/guard';
 /// ```
-use crate::guard::{GUARD_VARIABLE, Guard, GuardKind, format_guard};
+use crate::guard::{
+    GUARD_VARIABLE,
+    Guard,
+    GuardKind,
+    format_guard,
+};
 
 /// The outcome of one cargo run.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -98,7 +109,11 @@ pub struct CargoOutcome {
 pub trait CargoRunner {
     /// Runs cargo in `cwd`;
     /// `Err` means cargo could not be started at all.
-    fn run(&self, cwd: &Path, args: &[String]) -> Result<CargoOutcome, String>;
+    fn run(
+        &self,
+        cwd: &Path,
+        args: &[String],
+    ) -> Result<CargoOutcome, String>;
 }
 
 /// The real cargo under one rustup toolchain.
@@ -158,10 +173,65 @@ impl CargoRunner for RealCargo {
     /// ```ts
     /// run(cwd: string, args: string[]): CargoOutcome  // throws if cargo cannot start
     /// ```
-    fn run(&self, cwd: &Path, args: &[String]) -> Result<CargoOutcome, String> {
-        let vetted = crate::real_binary::vet(&self.program)?;
-        // The runner below puts the program inside a scope whose launcher starts it from its own process, so only a path names it there.
-        let mut command: Command = vetted.command_by_path()?;
+    fn run(
+        &self,
+        cwd: &Path,
+        args: &[String],
+    ) -> Result<CargoOutcome, String> {
+        return self.run_with_build_directory(cwd, args, None);
+    }
+}
+
+/// Launch the chosen Cargo executable for one workspace check.
+impl RealCargo {
+    /// Set a directory only on this child.
+    /// Other invocations inherit the user's environment.
+    /// Cargo itself owns any compiler fingerprint in that directory.
+    pub(crate) fn run_with_build_directory(
+        &self,
+        cwd: &Path,
+        args: &[String],
+        directory: Option<&Path>,
+    ) -> Result<CargoOutcome, String> {
+        // What:     `crate::shadow_identity::vet` is the one check every shadow crate opens the chosen program and
+        //           judges it by (`src/shadow_identity/vetted_program.rs`).
+        // Why:      A file the check refuses is a start that did not happen, and the two states it answers need two
+        //           different sentences: one names the program already, and the system's own words name no file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const vetted: Vetted = vet(program, SHADOWED_NAME);
+        // ```
+        let vetted: crate::shadow_identity::Vetted = match crate::shadow_identity::vet(
+            &self.program,
+            std::ffi::OsStr::new(crate::constants::SHADOWED_NAME),
+        ) {
+            Ok(checked) => checked,
+            Err(crate::shadow_identity::VetRefusal::NotOpened {
+                error,
+            }) => {
+                return Err(format!(
+                    "could not start {}: {error}",
+                    self.program.display()
+                ));
+            }
+            Err(crate::shadow_identity::VetRefusal::LeadsToShadow {
+                sentence,
+            }) => return Err(sentence),
+        };
+        // What:     the runner below puts the program inside a scope whose launcher starts it from a process of its own.
+        // Why:      That launcher is given a path, so a descriptor of this process would name nothing there, and the path
+        //           the program was chosen under is the one thing it can be given.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(vetted.spelled()); command.arg0(vetted.named());
+        // ```
+        /// The trait that adds `arg0` to a command,
+        /// which keeps the real cargo's own messages naming the tool the way a person typed it (issue 6779).
+        use std::os::unix::process::CommandExt;
+        let mut command: Command = Command::new(vetted.spelled());
+        command.arg0(vetted.named());
         command.args(args).current_dir(cwd);
         // The loop guard (`guard.rs`): the candidate's resolved path joins the skip list of the instance it may start, so a
         // `cargo` that is a launcher leading back to the shadow is skipped there and the next `cargo` on PATH runs instead.
@@ -170,12 +240,24 @@ impl CargoRunner for RealCargo {
             Ok(resolved) => resolved,
             Err(_) => self.program.clone(),
         };
-        let guard: Guard = Guard { kind: GuardKind::Spawn, pid: std::process::id(), hops: 1, skipped: vec![chosen] };
+        let guard: Guard = Guard {
+            kind: GuardKind::Spawn,
+            pid: std::process::id(),
+            hops: 1,
+            skipped: vec![chosen],
+        };
         command.env(GUARD_VARIABLE, format_guard(&guard));
+        if let Some(path) = directory {
+            command.env(crate::lean_keyed_folder::BUILD_DIR_VARIABLE, path);
+        }
         // The marker every shadow leaves for the program it starts (`shadow_identity.rs`): the candidate check and the guard
         // above recognize a shadow by its file or by its record, and what they cannot see (a script that runs a shadow, a
-        // launcher with no record) stops at its first instruction when it finds this marker meant for its own parent.
-        crate::shadow_identity::mark_start(&mut command, crate::shadow_identity::StartMode::Spawn);
+        // launcher with no record) decides on it at its first instruction: a name that matches the marker stops the run.
+        crate::shadow_identity::mark_start(
+            &mut command,
+            crate::shadow_identity::StartMode::Spawn,
+            crate::constants::SHADOWED_NAME,
+        );
         if !self.toolchain.is_empty() {
             command.env("RUSTUP_TOOLCHAIN", &self.toolchain);
         }
@@ -196,7 +278,11 @@ impl CargoRunner for RealCargo {
         // console.error(text);   // eprintln!
         // [a, b]            // vec![a, b]
         // ```
-        let bound: Bound = Bound { limit: self.bound, what: format!("`cargo {}`", args.join(" ")), rerun: crate::bounded_run::rerun_text() };
+        let bound: Bound = Bound {
+            limit: self.bound,
+            what: format!("`cargo {}`", args.join(" ")),
+            rerun: crate::bounded_run::rerun_text(),
+        };
         // What:     `Some(value)` is the "present" variant of `Option<T>` and `None` is the "absent" one (siblings: `Result<T, E>`, which carries an error; a TS `T | undefined`).
         // Why:      Absence is a value the caller must check; there is no `null`.
         //
@@ -218,15 +304,34 @@ impl CargoRunner for RealCargo {
             // // Err(error) is  throw error;   (the caller sees it as a returned value)
             // ```
             // Macro `format!`: builds or prints text (or a list) from a template.
-            Err(RunError::Io(error)) => return Err(format!("could not start {}: {error}", self.program.display())),
-            // `Err(...)`: builds the success or the failure variant of a `Result`.
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+            Err(RunError::Io(error)) => {
+                return Err(format!(
+                    "could not start {}: {error}",
+                    self.program.display()
+                ));
+            }
+            // What:     `Err(timed_out) => return Err(timed_out.to_string())` forwards every other failure as its own words: the
+            //           error's `Display` text, copied into an owned `String`.
+            // Why:      Only a program that could not be started at all is wrapped in "could not start" above; the rest already
+            //           name what happened and which program, and the refusal of a route is one of them, recognised by the install
+            //           step from the opening of its words rather than from a variant here (`ROUTE_REFUSED_OPENING`). Wrapping it
+            //           in "could not start" would hide which program answered and would read as an operational failure of the
+            //           cargo call (Medium 1 of the alpha.18 read).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw new Error(String(error))
+            // ```
             Err(timed_out) => return Err(timed_out.to_string()),
         };
         let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
         let mut text: String = stdout.clone();
         text.push_str(&String::from_utf8_lossy(&output.stderr));
-        return Ok(CargoOutcome { ok: output.status.success(), output: text, stdout });
+        return Ok(CargoOutcome {
+            ok: output.status.success(),
+            output: text,
+            stdout,
+        });
     }
 }
 
@@ -246,7 +351,18 @@ where
     /// ```ts
     /// run(cwd: string, args: string[]) { return fn(cwd, args); }
     /// ```
-    fn run(&self, cwd: &Path, args: &[String]) -> Result<CargoOutcome, String> {
+    fn run(
+        &self,
+        cwd: &Path,
+        args: &[String],
+    ) -> Result<CargoOutcome, String> {
         return self(cwd, args);
     }
 }
+
+/// The tests of the runner that starts the real cargo for the install and update steps.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "cargo_run_tests.rs"]
+mod cargo_run_tests;

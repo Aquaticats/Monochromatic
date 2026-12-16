@@ -10,7 +10,8 @@
   --gray-light-50: oklch(94.66% 0 0turn / 50%);
   --gray-light-lighter: #fff;
   --gray-light-darker: #bbb;
-  --gray-medium: #888;
+  --gray-medium-dark: #666;
+  --gray-medium-light: #888;
   --red-dark: #904649;
   --red-light: #faa;
   --purple-dark: #8d3d8c;
@@ -39,7 +40,7 @@
   --bg-50: var(--gray-light-50);
   --bg-stronger: var(--gray-light-lighter);
   --bg-weaker: var(--gray-light-darker);
-  --medium: var(--medium);
+  --medium: var(--gray-medium-dark);
   --red-fg: var(--red-dark);
   --red-bg: var(--red-light);
   --purple-fg: var(--purple-dark);
@@ -76,6 +77,7 @@
     --bg-50: var(--gray-dark-50);
     --bg-stronger: var(--gray-dark-darker);
     --bg-weaker: var(--gray-dark-lighter);
+    --medium: var(--gray-medium-light);
     --red-fg: var(--red-light);
     --red-bg: var(--red-dark);
     --purple-fg: var(--purple-light);
@@ -230,6 +232,14 @@ side-drawer {
   gap: var(--gap);
 
   list-style-type: none;
+}
+
+.task-list > li {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: var(--gap);
 }
 
 .divider {

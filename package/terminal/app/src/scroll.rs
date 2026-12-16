@@ -1,16 +1,14 @@
 //! Pixel-to-row scroll mapping for the Slint/libghostty-vt bridge.
 
 /// What:
-///      `pub const DEFAULT_CELL_WIDTH_PX: f32 = 9.0;` declares a public
-///           32-bit floating-point constant.
+///      `pub const DEFAULT_CELL_WIDTH_PX: f32 = 9.0;` declares a public 32-bit floating-point constant.
 ///  Sibling numeric types include `f64`,
 ///           `u32`,
 ///  and `usize`;
 ///  `f32` matches Slint's `float`/`length` mapping.
 /// Why:
 ///       Rust tests and non-UI callers need a fallback cell width;
-///  the Slint
-///           binary replaces this with renderer-measured font metrics at runtime.
+///  the Slint binary replaces this with renderer-measured font metrics at runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -19,11 +17,9 @@
 pub const DEFAULT_CELL_WIDTH_PX: f32 = 9.0;
 
 /// What:
-///      `pub const DEFAULT_CELL_HEIGHT_PX: f32 = 18.0;` is the vertical cell
-///           height in logical pixels.
+///      `pub const DEFAULT_CELL_HEIGHT_PX: f32 = 18.0;` is the vertical cell height in logical pixels.
 ///  `f32` is chosen for Slint interop;
-///  `usize`
-///           would be awkward because Slint passes fractional lengths.
+///  `usize` would be awkward because Slint passes fractional lengths.
 /// Why:
 ///       This is the denominator for pixel-to-row scrolling.
 ///
@@ -45,8 +41,7 @@ pub const DEFAULT_CELL_HEIGHT_PX: f32 = 18.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 /// What:
 ///      `pub struct ScrollMapping` declares a public record.
-///  Siblings include
-///           tuple structs for unnamed fields and enums for tagged unions.
+///  Siblings include tuple structs for unnamed fields and enums for tagged unions.
 /// Why:
 ///       The UI needs every part of the pixel-to-row split.
 ///
@@ -61,8 +56,7 @@ pub const DEFAULT_CELL_HEIGHT_PX: f32 = 18.0;
 pub struct ScrollMapping {
     /// What:
     ///      `pub pixel_scroll: f32` stores the clamped pixel offset.
-    ///  `f32`
-    ///           matches Slint;
+    ///  `f32` matches Slint;
     ///  `f64` would add casts without useful precision.
     /// Why:
     ///       The status text and tests can report the exact pixel position used.
@@ -70,24 +64,20 @@ pub struct ScrollMapping {
     /// What:
     ///      `pub whole_row_offset: usize` stores a non-negative row count.
     ///           Sibling integers include `u32`/`u64`/`i32`;
-    ///  `usize` matches Rust
-    ///           indexing and libghostty-vt scrollback row counts.
+    ///  `usize` matches Rust indexing and libghostty-vt scrollback row counts.
     /// Why:
     ///       This is the absolute row offset sent to libghostty-vt.
     pub whole_row_offset: usize,
     /// What:
-    ///      `pub fractional_px: f32` stores the leftover pixels after taking
-    ///           the whole-row floor.
+    ///      `pub fractional_px: f32` stores the leftover pixels after taking the whole-row floor.
     /// Why:
     ///       Slint keeps this fractional motion smooth between row updates.
     pub fractional_px: f32,
 }
 
 /// What:
-///      `pub fn map_pixel_scroll(...) -> ScrollMapping` declares a public
-///           pure function.
-///  Parameters use `f32` for Slint pixels and `usize` for
-///           row counts because those are the native caller types.
+///      `pub fn map_pixel_scroll(...) -> ScrollMapping` declares a public pure function.
+///  Parameters use `f32` for Slint pixels and `usize` for row counts because those are the native caller types.
 /// Why:
 ///       This is the required bridge:
 ///  floor(pixel / cell_height) plus modulo.
@@ -173,26 +163,21 @@ pub fn map_pixel_scroll(
         pixel_scroll: clamped_pixel_scroll,
         whole_row_offset,
         fractional_px,
-    }
+    };
 }
 
 /// What:
 ///      `#[cfg(test)] #[path = "scroll_tests.rs"] mod tests;`
-///           declares a test-only submodule whose code lives in the sibling
-///           file `scroll_tests.rs`.
-///  `#[cfg(test)]` gates it to test
-///           builds only;
-///  `#[path = "..."]` aims the module at a flat sibling
-///           file instead of the default `scroll/tests.rs`
+///           declares a test-only submodule whose code lives in the sibling file `scroll_tests.rs`.
+///  `#[cfg(test)]` gates it to test builds only;
+///  `#[path = "..."]` aims the module at a flat sibling file instead of the default `scroll/tests.rs`
 ///           subdirectory lookup.
-///  The file stays the `tests` CHILD of
-///           scroll,
+///  The file stays the `tests` CHILD of scroll,
 ///  so its `use super::*` reaches the module items
 ///           (including private ones) unchanged.
 /// Why:
 ///       Keep `scroll.rs` to production code;
-///  the tests live
-///           beside it without inflating this file or its max-lines budget
+///  the tests live beside it without inflating this file or its max-lines budget
 ///           (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):

@@ -9,8 +9,7 @@ every dependency specifier in a package manifest is `catalog:`,
 The crate reads no files and starts no processes.
 A caller hands it a manifest path and the manifest's bytes and gets findings back,
 so the `cli-git` commit policy `mono/catalog-specifiers`,
-the `pnpm-shadow` wrapper and any CI step
-share one reading of the rule.
+the `pnpm-shadow` wrapper and any CI step share one reading of the rule.
 
 ## Why
 
@@ -42,8 +41,7 @@ and a consumer must not re-implement any step of it.
 ### Unsupported manifest formats
 
 A path whose last segment is exactly `package.json5`,
-`package.yaml` or `package.yml` yields one
-`unsupported-manifest-format` finding,
+`package.yaml` or `package.yml` yields one `unsupported-manifest-format` finding,
 and its bytes are not read.
 pnpm reads those formats too,
 and this crate has no parser for them,
@@ -85,8 +83,7 @@ is ignored.
 - A section whose value is not an object (`null`,
   an array,
   a string,
-  a number or a boolean) yields one
-  `malformed-section` finding naming the section;
+  a number or a boolean) yields one `malformed-section` finding naming the section;
   its contents are not read.
 - An empty object passes.
 - A root member named like a checked section that appears more than once yields one `duplicate-key` finding for every

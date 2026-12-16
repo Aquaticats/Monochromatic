@@ -18,8 +18,7 @@ use std::time::SystemTime;
 /// Why:
 ///  a pane survives deliberate duplicates,
 ///  so identity is never merely its location;
-///  the id
-///      is the dedup-independent handle used by the column layout and the focus state.
+///  the id is the dedup-independent handle used by the column layout and the focus state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct PaneId(
     /// Raw monotonic counter value backing the identity.
@@ -31,8 +30,7 @@ pub struct PaneId(
 ///  without following links.
 /// Why:
 ///  click behavior and sort order branch on it (a directory spawns a listing,
-///  a file a
-///      preview);
+///  a file a preview);
 ///  the target kind of a symlink is intentionally left unresolved at read time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EntryKind {
@@ -41,7 +39,7 @@ pub enum EntryKind {
     Directory,
     /// Regular file:
     ///  single-click spawns a preview pane;
-    ///  Enter/double-click opens it.
+    ///  Enter activates the focused row the same way.
     File,
     /// Symbolic link:
     ///  its target kind is not resolved when the directory is read.
@@ -52,8 +50,7 @@ pub enum EntryKind {
 ///  what a pane shows;
 ///  also the dedup lookup key.
 /// Why:
-///  two panes with equal locations are the same pane unless a duplicate was explicitly
-///      forced,
+///  two panes with equal locations are the same pane unless a duplicate was explicitly forced,
 ///  so equality/hash over the location drives dedup-and-focus on revisit.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum PaneLocation {
@@ -74,8 +71,7 @@ pub enum PaneLocation {
 ///  display name,
 ///  absolute path,
 ///  kind,
-///  and best-effort
-///       metadata (absent when the per-entry stat failed).
+///  and best-effort metadata (absent when the per-entry stat failed).
 /// Why:
 ///  the immutable unit the listing pane renders and the click handler spawns from.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -98,8 +94,7 @@ pub struct FileEntry {
 ///  an immutable listing of one directory at a single read generation.
 /// Why:
 ///  evictable and re-readable;
-///  the generation lets a newer read supersede a stale snapshot
-///      without the UI confusing the two.
+///  the generation only stamps which read produced the snapshot.
 #[derive(Clone, Debug)]
 pub struct DirectorySnapshot {
     /// Directory this snapshot lists.

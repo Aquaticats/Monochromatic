@@ -3,8 +3,8 @@
 ## Pi dependency trust
 
 PJR:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Rebuild status
@@ -35,8 +35,7 @@ The remaining native descriptions and source links in this README are historical
 Their source is preserved in Git history:
 `ff55ced353` (2026-10-19,
 refactor(pi-plugin-auto-mode):
-retire unapproved native Pi build)
-removed it,
+retire unapproved native Pi build) removed it,
 so `git show ff55ced353^:package/pi-plugin/auto-mode/native` is the durable copy.
 A working copy also sits at `~/temp/agent/pi-auto-mode-before-rebuild-20261019/package/pi-plugin/auto-mode/`
 on the machine that made the move;
@@ -108,14 +107,12 @@ including text resembling shell syntax.
 Incomplete or unsupported parsed structure routes the original operation to human confirmation.
 The historical `native/review-input-verification.md`
 (removed 2026-10-19;
-retained in the same pre-rebuild worktree)
-documents request-capture coverage and complete-session replay requirements.
+retained in the same pre-rebuild worktree) documents request-capture coverage and complete-session replay requirements.
 Complete copies of the root policy in visible messages are replaced by a reference to selected excerpts.
 Older conversation receipts stay local for provenance.
 Each clause question includes the complete proposed operation beside the selected clause.
 
-Initialization and reload consult the persistent rule-relevance cache and send only changed or missing
-tagged rules,
+Initialization and reload consult the persistent rule-relevance cache and send only changed or missing tagged rules,
 individually with heading context,
 to Luna.
 Tagged root rules scoring below `0.60`,
@@ -155,8 +152,7 @@ Recoverable clause-assessment failures try the decision model
 within the original cancellation lifetime and transport allowance.
 Missing observation evidence,
 exhausted automatic review,
-and unresolved final decisions
-fall back to manual approval of the complete prepared operation.
+and unresolved final decisions fall back to manual approval of the complete prepared operation.
 This fallback retains native operation identity,
 tool and argument checks,
 and cancellation.
@@ -189,9 +185,18 @@ and audit entries remain active.
 With bypass disabled,
 automatic review covers direct Bash calls and the inspected program profiles in the native README.
 
+## Why no extension is verified
+
+An unexpected registration is allowed here,
+and no `verify:extension` task refuses one,
+because Pi loads no extension from this package:
+`package.json` names no `pi.extensions` and `src/index.ts` exports nothing while the rebuild is stopped,
+so there is no factory whose registrations a fake host could compare.
+The task lands with the replacement implementation the rebuild status describes.
+
 ## Architecture and maintenance
 
-The package has one installed native execution path.
+The package has no installed execution path while the rebuild is stopped.
 The superseded extension pipeline and its package extension registration were removed on 2026-10-17.
 [Architecture](doc/architecture.md) maps every major retained responsibility to its package-local justification,
 callers,
@@ -208,7 +213,11 @@ so the build and the `./ts` subpath stay resolvable;
 the replacement implementation supplies the real exports from that entry.
 
 Use package tasks through `mise run //package/pi-plugin/auto-mode:<task>`.
-The `build` task builds maintained exports and the native host.
-The `lint:types`,
-`lint:oxlint`,
-and native verification tasks cover the maintained package.
+The `build` task builds the placeholder entry.
+The `lint:types` and `lint:oxlint` tasks cover the package;
+no native verification task exists.
+The `test:unit` task is declared so every route reaches the package and records the gap loudly:
+the placeholder entry exports nothing to test,
+so the package stands in the repository-root `unit_test_exempt_packages.json` exemption list with that reason.
+Its `test:unit` run passes without executing a file and prints the reason;
+a `*.unit.test.ts` file added to the package would make the entry be refused until it is removed.

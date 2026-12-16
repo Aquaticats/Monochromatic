@@ -2,8 +2,7 @@
 //!  Controls for per-run LFS repository sharing and the order of exclusion and discovery.
 //! Why:
 //!  An excluded file must be unaffected by an unusable endpoint,
-//!  and one repository must be
-//! discovered once however many files it holds.
+//!  and one repository must be discovered once however many files it holds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,7 +12,10 @@
 /// Import the store under test and its typed inputs.
 use super::LfsRepos;
 use crate::diagnostic::Severity;
-use crate::markdown_lfs_context::{LfsImageContext, LfsImageTarget};
+use crate::markdown_lfs_context::{
+    LfsImageContext,
+    LfsImageTarget,
+};
 use crate::markdown_lfs_patterns::PathPatterns;
 use crate::markdown_rule_settings::LfsSetting;
 use crate::markdown_source::MarkdownSource;
@@ -33,6 +35,7 @@ fn setting(exclude: &[&str]) -> LfsSetting {
     return LfsSetting {
         severity: Severity::Error,
         exclude: PathPatterns::new(patterns.as_slice()).expect("patterns compile"),
+        max_image_bytes: crate::markdown_rule_settings::DEFAULT_MAX_IMAGE_BYTES,
     };
 }
 

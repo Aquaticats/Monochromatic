@@ -1,0 +1,6 @@
+-rwxr-xr-x 1 root root 32544816 Nov 30 09:05 /opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+-rwxr-xr-x 1 root root 93027632 Nov 30 09:07 /opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/step19-lib-tests
+e61b5709b9552a1f1e409e83bbd496052ba8f87d851ecd9ca4c0b911aa7ed451  /opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+bcb0ef82fa406b2e5242a7e1cb4b74de2aa5012b859a77e0740e7a8a6c508459  /opt/git-policy-cli-step19/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/step19-lib-tests
+#!/bin/sh
+1

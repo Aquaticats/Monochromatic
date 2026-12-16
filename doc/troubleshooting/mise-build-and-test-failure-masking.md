@@ -73,18 +73,16 @@ mise run //package/monorepo-task/core-exec:lint:oxlint
 
 Sensitivity control used copied test helpers and configuration in a disposable tree.
 The unmodified copied suite exited `0`.
-Removing only the final `AggregateError` check from both copied configuration files
-made the same suite exit `1`,
+Removing only the final `AggregateError` check from both copied configuration files made the same suite exit `1`,
 including `expected +0 to equal 1` for failing-build/passing-test cases.
 The real repository configuration remained unchanged during this control.
 
 ## Symptom
 
-[Issue #302](https://github.com/Aquaticat/Monochromatic/issues/302)
+[Issue #302](https://github.com/Aquaticats/Monochromatic/issues/302)
 reports a repository task returning success after its build fails.
 The issue cites repository revision `4d1d66a0e2440f4402ea1eb454db6e49aacfbc48`.
-This investigation reproduced the behavior using task definitions from
-`bd08f5df7b1088cef50fd667d781e5f353aefd7f`.
+This investigation reproduced the behavior using task definitions from `bd08f5df7b1088cef50fd667d781e5f353aefd7f`.
 The historical `packages/` directory segment is now `package/`.
 
 A fake failing build prints Node's `Error: BUILD_FAILED`
@@ -92,12 +90,12 @@ and mise's `[//:build] ERROR task failed`.
 A passing test subsequently prints `TEST_OK`,
 and the outer `mise run buildAndTest` exits `0`.
 The failure status is suppressed,
- not the inherited build diagnostics.
+not the inherited build diagnostics.
 
 No stale artifact was needed to reproduce this.
 Stale,
- missing,
- or partially written build output is a possible consequence,
+missing,
+or partially written build output is a possible consequence,
 not evidence of a mise caching defect.
 A source test may pass without consuming any build output.
 
@@ -179,8 +177,7 @@ let mut full_args = shell.clone();
 
 For this repository task,
 that interpreter is Node.
-The relevant non-raw command completion path in `src/cmd.rs:935-943`
-checks the process exit status:
+The relevant non-raw command completion path in `src/cmd.rs:935-943` checks the process exit status:
 
 ```rust
 let status = status.unwrap();
@@ -219,7 +216,7 @@ The inner mise process reports build failure correctly.
 Our wrapper consumes that failure and returns success to the outer mise process.
 The task name `buildAndTest` does not impose a build-success contract on its script.
 This is a repository orchestration defect,
- not mise ignoring a failed task process.
+not mise ignoring a failed task process.
 
 ## Verification
 
@@ -232,15 +229,15 @@ Installed binaries:
 - Node `v26.8.1`.
 
 The exact-task fixture copied `try`,
- `buildAndTest`,
- `parse_usage_args`,
+`buildAndTest`,
+`parse_usage_args`,
 and `run_test_files` from the frozen repository revision.
 It replaced builds and tests with controlled failing or passing tasks.
 All invocations ran outside the repository,
 with disposable configuration,
- home,
- cache,
- and state directories,
+home,
+cache,
+and state directories,
 a restricted executable path,
 and no inherited credentials or repository task environment.
 
@@ -344,7 +341,7 @@ For fail-fast sequencing,
 use the reproduction's `strict` task body.
 It retains build failure through ordinary mise command sequencing.
 Tradeoff:
- tests do not run after a failed build.
+tests do not run after a failed build.
 This is a verified mechanism,
 not a complete replacement for the repository's argument-sensitive package selection.
 
@@ -375,7 +372,7 @@ if (failures.length > 0) { throw new AggregateError(failures, 'Build/test failed
 ```
 
 Tradeoff:
- tests may inspect stale or incomplete output after build failure,
+tests may inspect stale or incomplete output after build failure,
 so their results do not establish that a fresh build works.
 
 The initial explanation-only investigation made no implementation changes.

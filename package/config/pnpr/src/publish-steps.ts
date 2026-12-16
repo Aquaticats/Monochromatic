@@ -14,6 +14,7 @@ import {
   fieldOf,
   isJsonRecord,
 } from './json-shape.ts';
+import { inspectPackedTarball, } from './packed-tarball.ts';
 import {
   prepareManifestForPnpr,
   type PnprPublishTarget,
@@ -52,6 +53,10 @@ const TASK_CLI_ENTRY = join(
 
  @throws {@link MissingCiBuildTaskError} when the package declares a build only in `mise.toml`, which CI cannot run.
 
+ @throws {@link MiseTomlParseError} when the package's `mise.toml` is not valid TOML.
+
+ @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and no file declares a build task.
+
  @example
  ```ts
  await buildIfDeclared({ entry });
@@ -87,12 +92,15 @@ export async function buildIfDeclared({ entry, }: { readonly entry: WorkspaceEnt
 }
 
 /**
- Packs a package with pnpm, then rewrites the manifest inside the tarball for pnpr,
+ Packs a package with pnpm, rewrites the manifest inside the tarball for pnpr,
+ and refuses the result when its manifest names an entry file the archive lacks,
  so the worktree itself is never modified.
 
  @param entry - Workspace package to pack.
 
  @returns Path of the rewritten tarball.
+
+ @throws PackedTarballEntryError when the rewritten archive lacks a file its packed manifest names.
 
  @throws Error when pnpm writes no tarball or the packed manifest is not an object.
 
@@ -194,6 +202,7 @@ export async function packForPnpr({ entry, }: { readonly entry: WorkspaceEntry; 
       'package',
     ],
   );
+  await inspectPackedTarball({ tarball: rewritten, },);
   return rewritten;
 }
 
@@ -315,8 +324,6 @@ export async function publishTarball(
     ACTIONS_ID_TOKEN_REQUEST_TOKEN: _requestToken,
     ...inheritedEnvironment
   } = process.env;
-  void _requestUrl;
-  void _requestToken;
   try {
     /**
      Completed publish with npm's captured output.

@@ -10,8 +10,7 @@ The function input named "state" is used by these calls: ipcRenderer.send.
 This rule cannot inspect enough of those calls to know what they might change.
 ```
 
-The affected surface is
-`package/file-manager/variant-electron/src/preload.ts`.
+The affected surface is `package/file-manager/variant-electron/src/preload.ts`.
 The state is a plain immutable DTO,
 but Electron's declaration does not describe serialization,
 caller-code invocation,
@@ -208,4 +207,4 @@ surface that cannot express it.
 
 [ipc-renderer]: https://github.com/electron/electron/blob/b5c102b3f0f7e9c5be064ba337a3547a83cf7d09/docs/api/ipc-renderer.md
 [ipc-tutorial]: https://github.com/electron/electron/blob/b5c102b3f0f7e9c5be064ba337a3547a83cf7d09/docs/tutorial/ipc.md
-[electron-ai-policy]: https://github.com/electron/governance/blob/main/policy/ai.md
+[electron-ai-policy]: https://github.com/electron/governance/blob/669dd999027137a81d0be37e37381249b9cc56c8/policy/ai.md

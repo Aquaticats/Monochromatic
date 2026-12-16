@@ -90,8 +90,7 @@
    eye,
    and binocular controls.
 - The copy control copies the full source the widget holds,
-   including every line listed in
-  `hidden_lines`,
+   including every line listed in `hidden_lines`,
    not the displayed subset.
 - Binocular labels render without generic arguments:
   the `vec` field shows as `Vec`,
@@ -122,4 +121,4 @@ html { color: var(--fg); background-color: var(--bg); }
 
 The `oklch()` channels are space-separated because that is the current CSS syntax.
 Nested `@media` rules remain inside `:root`,
- as requested.
+as requested.

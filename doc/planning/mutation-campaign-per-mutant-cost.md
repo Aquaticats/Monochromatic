@@ -2,8 +2,7 @@
 
 Status:
 A and B accepted by the owner on 2026-11-01 ("A,
-then B (Recommended)") and implemented on the branch
-`worktree-agent-ab8921fc669ce25df`,
+then B (Recommended)") and implemented on the branch `worktree-agent-ab8921fc669ce25df`,
 tested only against the launcher's stand-in `podman` and cargo-mutants;
 the real
 one-file measurement of each is the owner's to run before the queue resumes (the commands are in the handover report
@@ -12,11 +11,9 @@ and in the launcher README,
 C and D are not done.
 Correction to the section "A":
 the golden `git-policy-baseline-skip` is `NATIVE_MUTATION_BASELINE_SKIP`,
-which
-leaves one named test out of every run;
+which leaves one named test out of every run;
 the launcher had no baseline skip before this work,
-and the new one is cargo-mutants'
-`--baseline skip`,
+and the new one is cargo-mutants' `--baseline skip`,
 taken only when the gate's evidence proves the same image passed.
 The process limit of the gate and mutation containers is now 512,
 not 128,
@@ -36,15 +33,13 @@ that as well."
 
 Source:
 the three running campaigns of 2026-11-02 (UTC),
-each a `native:mutation:scoped` unit in a container with
-`--cpus 4 --memory 3g`,
+each a `native:mutation:scoped` unit in a container with `--cpus 4 --memory 3g`,
 read from each attempt's `mutants.out/outcomes.json` and per-mutant logs with
 `~/temp/agent/mut-m057/phase-times.ts` and `~/temp/agent/mut-m057/first-failure.ts`.
 
 - Every mutant runs the whole package suite:
   `cargo nextest run --verbose --package=monochromatic-git-policy-cli@0.5.6 --offline --locked`,
-  the same command as
-  the baseline (the library and binary suites together,
+  the same command as the baseline (the library and binary suites together,
   about 3,350 tests at the time).
 - Baseline test phase:
   265.1 s,
@@ -58,12 +53,10 @@ read from each attempt's `mutants.out/outcomes.json` and per-mutant logs with
   54.6 s and 60.6 s;
   maximum 118 s,
   224 s and 259 s.
-  A missed mutant runs the
-  whole suite.
+  A missed mutant runs the whole suite.
 - Where a caught mutant first fails,
   as the position of the first `FAIL` line in nextest's completion count:
-  median
-  43%,
+  median 43%,
   60% and 60% of the suite.
 - Whether the first failing test belongs to the mutated file's own test module:
   `repo_read_query` 1 of 28 (27 elsewhere,
@@ -87,11 +80,9 @@ read from each attempt's `mutants.out/outcomes.json` and per-mutant logs with
 - The driver is the test phase:
   every mutant runs the whole suite,
   in an order unrelated to the mutated code,
-  so the
-  first failure arrives about halfway through.
+  so the first failure arrives about halfway through.
 - Running only the mutated file's own tests first would not be enough:
-  for `repo_read_query` the killing tests are
-  almost all in its callers.
+  for `repo_read_query` the killing tests are almost all in its callers.
 
 ## Options
 
@@ -110,23 +101,18 @@ none beyond trusting the gate's result for that image.
 ### B. Two passes: the tests that reach the mutated file first, the whole suite only for survivors
 
 Pass 1 runs a nextest filterset of the test modules that use the mutated module (from the crate's `use` graph,
-plus
-the file's own tests).
+plus the file's own tests).
 Pass 2 runs the whole suite only on pass-1 survivors,
-seeded with pass 1's caught list through
-the launcher's existing `previously_caught.txt` mechanism,
-so nothing is scored twice and nothing a full run would
-catch is lost.
+seeded with pass 1's caught list through the launcher's existing `previously_caught.txt` mechanism,
+so nothing is scored twice and nothing a full run would catch is lost.
 Expected effect,
 not measured:
 most caught mutants finish in seconds instead of about 55 s,
-so the test phase drops by
-well over half.
+so the test phase drops by well over half.
 Risk:
 the filterset must be generated per file;
 a wrong filterset only costs time,
-because pass 2 still runs
-everything on survivors.
+because pass 2 still runs everything on survivors.
 
 ### C. One pass with likely killers first
 
@@ -145,8 +131,7 @@ the host is shared with other sessions.
 A > B > C > D:
 A is free and certain;
 B gives the largest cut without losing a kill;
-C depends on an unverified nextest
-feature and saves less;
+C depends on an unverified nextest feature and saves less;
 D only moves the cost.
 Recommended order:
 A,

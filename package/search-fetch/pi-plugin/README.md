@@ -13,8 +13,8 @@ or per-call search-depth controls.
 ## Pi dependency trust
 
 PZM:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Configuration
@@ -34,8 +34,7 @@ Config path:
 ```
 
 The file holds only the blocklist.
-Provider credentials live in the process environment or in the repo's
-encrypted store,
+Provider credentials live in the process environment or in the repo's encrypted store,
 never in this file.
 
 The blocklist is global and is applied locally after search results,
@@ -50,8 +49,7 @@ A non-blank `DEEPSEEK_API_KEY`,
 or `LINKUP_API_KEY` in the process environment wins.
 Otherwise the key comes from the repo's sops/age-encrypted `.env.local.json`
 through `@monochromatic-dev/env-local-json-core`,
-the same reader the MCP
-server and the dsh bundle use.
+the same reader the MCP server and the dsh bundle use.
 
 The reader locates the store in this order:
 
@@ -75,26 +73,22 @@ then `age.txt` in the mise configuration directory
 The reader returns only requested keys that the environment did not supply,
 and it never mutates `process.env`.
 When the store is unavailable,
-the extension still loads the blocklist and
-GitHub-routed `web_fetch` through `gh`;
+the extension still loads the blocklist and GitHub-routed `web_fetch` through `gh`;
 only calls that need a missing provider key fail,
 with the existing credential message plus a value-free store diagnostic.
 
 The old `exaApiKey` and `linkupApiKey` fields are no longer read.
 A config still carrying them,
 or a legacy `pi-linkup.json`,
-raises
-`SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
+raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
 That migration moves both values into `.env.local.json`,
-verifies the store by
-decrypting it,
+verifies the store by decrypting it,
 then removes the old fields and the legacy file.
 
 ## Tool behavior
 
 `web_search` searches with DeepSeek first when DeepSeek credentials are configured.
-It uses Exa next and Linkup last when earlier credentials are missing or the
-earlier provider fails.
+It uses Exa next and Linkup last when earlier credentials are missing or the earlier provider fails.
 DeepSeek search uses fixed behavior:
 
 - maximum result count (`count: 50`)
@@ -141,13 +135,11 @@ Other search response shapes are returned as JSON.
 `web_fetch` routes GitHub URLs through the local `gh` CLI before any paid provider.
 Every other URL fetches through DeepSeek first,
 then Linkup renderJs,
-then Exa
-contents when earlier credentials are missing or the earlier provider fails.
+then Exa contents when earlier credentials are missing or the earlier provider fails.
 DeepSeek fetch failures,
 empty page content,
 timeouts,
-and HTTP errors all fall
-through to the next provider.
+and HTTP errors all fall through to the next provider.
 
 GitHub hosts carrying a `gh` mapping:
 
@@ -194,7 +186,7 @@ GitHub shapes with no `gh` mapping fall through to the paid provider chain:
 - release asset downloads
 
 One git reference may itself contain slashes,
- so blob and tree URLs are ambiguous.
+so blob and tree URLs are ambiguous.
 The planner builds one ordered attempt per split point with the shortest reference first,
 encodes the decoded reference as one whole `ref` query value,
 and the first attempt whose `gh` call exits zero answers.
@@ -204,8 +196,8 @@ so an environmental failure costs one attempt rather than one per split point.
 Each `gh` invocation runs in a temporary working directory so no ambient repository context reaches it.
 One invocation carries a fixed 60-second deadline and a 32 MiB captured output ceiling.
 The child environment pins `GH_HOST` to `github.com`,
- `GH_FORCE_TTY` to empty,
- `CLICOLOR_FORCE` to `0`,
+`GH_FORCE_TTY` to empty,
+`CLICOLOR_FORCE` to `0`,
 and `NO_COLOR` to `1`,
 so ambient values cannot redirect a fetch or switch gh to colored terminal-shaped output.
 Pull request diffs also pass `--color never`.
@@ -225,7 +217,7 @@ Tool-result details record every fallback step as `fallbackChain`.
 A cancelled tool call rethrows before every provider hop instead of continuing to the next provider.
 
 `gh` output returns in the same single-field `{ "markdown": ... }` shape Linkup uses,
- so the model sees raw text.
+so the model sees raw text.
 Output that is not renderable text returns a one-line notice naming the captured byte count instead of
 replacement characters.
 Font and image blobs take that path,

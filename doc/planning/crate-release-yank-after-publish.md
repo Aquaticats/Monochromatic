@@ -60,8 +60,7 @@ crates.io shows it from each crate's next release.
   no tool reads,
   passes or prints it.
   The natural place is `crate-release`'s wait command,
-  which already follows the publish run to the new version on
-  crates.io (`package/crate-release/cli/README.md`,
+  which already follows the publish run to the new version on crates.io (`package/crate-release/cli/README.md`,
   section "Wait command").
 
 ## What yanking does to installs
@@ -119,8 +118,7 @@ only five of the 40 older versions counted earlier were still unyanked;
 this session did not yank the other 35,
 and nothing here records who did.
 A read of all 16 of our crates on crates.io at about 2026-11-05T00:10Z
-(`~/temp/agent/issue-6261/crates-io-footprint.ts`)
-found one unyanked version each,
+(`~/temp/agent/issue-6261/crates-io-footprint.ts`) found one unyanked version each,
 the newest.
 
 ## The automatic step (to build)
@@ -140,8 +138,7 @@ open to veto:
 the step runs immediately after the publish,
 as asked,
 and the wait command then names the lock update as the next step,
-because a lock still naming the yanked version
-cannot be installed fresh.
+because a lock still naming the yanked version cannot be installed fresh.
 
 ## Rate limits met on 2026-11-04
 

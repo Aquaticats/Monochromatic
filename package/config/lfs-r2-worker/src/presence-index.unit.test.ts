@@ -7,7 +7,9 @@
  @module
  */
 
-import type { Logger, } from '@monochromatic-dev/logger-core';
+import { createHash, } from 'node:crypto';
+
+import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,
@@ -41,6 +43,18 @@ const AUTHORIZATION = `Basic ${btoa(`lfs:${TOKEN}`,)}`;
  Batch endpoint URL git-lfs posts to.
  */
 const BATCH_URL = 'https://lfs.test/objects/batch';
+
+/**
+ Uploaded bytes these tests store.
+ */
+const UPLOAD_BODY = 'bytes';
+
+/**
+ oid of {@link UPLOAD_BODY}.
+ */
+const UPLOAD_OID = createHash('sha256',)
+  .update(UPLOAD_BODY,)
+  .digest('hex',);
 
 /**
  Batch size git-lfs sends by default.
@@ -492,10 +506,6 @@ await describe({
           name: 'records the stored oid in the index after the bucket accepted it',
           fn: async () => {
             /**
-             Oid being uploaded.
-             */
-            const [oid,] = oids(1,);
-            /**
              Index starting empty.
              */
             const index = createMemoryPresenceIndex();
@@ -507,27 +517,23 @@ await describe({
              Response of the PUT.
              */
             const response = await storeObject({
-              oid: oid ?? '',
-              request: new Request(`https://lfs.test/${oid}`, {
+              oid: UPLOAD_OID,
+              request: new Request(`https://lfs.test/${UPLOAD_OID}`, {
                 method: 'PUT',
                 headers: { Authorization: AUTHORIZATION, },
-                body: 'bytes',
+                body: UPLOAD_BODY,
               },),
               env: { BUCKET: store, INDEX: index, LFS_WRITE_TOKEN: TOKEN, },
               l: { debug() {}, error() {}, fatal() {}, flush: async () => {}, info() {}, trace() {}, warn() {}, },
             },);
             expect(response.status,).toBe(200,);
-            expect(store.objects.has(oid ?? '',),).toBe(true,);
-            expect(index.oids.has(oid ?? '',),).toBe(true,);
+            expect(store.objects.has(UPLOAD_OID,),).toBe(true,);
+            expect(index.oids.has(UPLOAD_OID,),).toBe(true,);
           },
         },),
         it({
           name: 'still answers 200 and keeps the object when the index write fails',
           fn: async () => {
-            /**
-             Oid being uploaded.
-             */
-            const [oid,] = oids(1,);
             /**
              Bucket that accepts the object.
              */
@@ -536,11 +542,11 @@ await describe({
              Response of the PUT with a failing index.
              */
             const response = await storeObject({
-              oid: oid ?? '',
-              request: new Request(`https://lfs.test/${oid}`, {
+              oid: UPLOAD_OID,
+              request: new Request(`https://lfs.test/${UPLOAD_OID}`, {
                 method: 'PUT',
                 headers: { Authorization: AUTHORIZATION, },
-                body: 'bytes',
+                body: UPLOAD_BODY,
               },),
               env: {
                 BUCKET: store,
@@ -550,16 +556,12 @@ await describe({
               l: { debug() {}, error() {}, fatal() {}, flush: async () => {}, info() {}, trace() {}, warn() {}, },
             },);
             expect(response.status,).toBe(200,);
-            expect(store.objects.has(oid ?? '',),).toBe(true,);
+            expect(store.objects.has(UPLOAD_OID,),).toBe(true,);
           },
         },),
         it({
           name: 'leaves the index untouched when the bucket rejects the object',
           fn: async () => {
-            /**
-             Oid being uploaded.
-             */
-            const [oid,] = oids(1,);
             /**
              Index starting empty.
              */
@@ -570,11 +572,11 @@ await describe({
             let caught: unknown;
             try {
               await storeObject({
-                oid: oid ?? '',
-                request: new Request(`https://lfs.test/${oid}`, {
+                oid: UPLOAD_OID,
+                request: new Request(`https://lfs.test/${UPLOAD_OID}`, {
                   method: 'PUT',
                   headers: { Authorization: AUTHORIZATION, },
-                  body: 'bytes',
+                  body: UPLOAD_BODY,
                 },),
                 env: {
                   BUCKET: {

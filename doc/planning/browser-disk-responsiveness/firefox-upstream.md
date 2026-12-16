@@ -20,30 +20,24 @@ and certificate-storage main-thread bookkeeping under its disk-worker lock.
 
 ## Recommended first Firefox contribution: help the existing StartupCache fix land safely
 
-Mozilla already owns the structural work in
-[bug 2048221, StartupCache::WriteToDisk optimization][startup-work].
+Mozilla already owns the structural work in [bug 2048221, StartupCache::WriteToDisk optimization][startup-work].
 The live Bugzilla API reported `ASSIGNED`,
 with Emilio Cobos Álvarez as assignee,
 and last update `2026-10-30T17:46:11Z`.
 Do not open a duplicate issue or present snapshotting as an untried new idea.
 
-The neighboring
-[bug 2037923][startup-shutdown]
-is `RESOLVED FIXED`.
+The neighboring [bug 2037923][startup-shutdown] is `RESOLVED FIXED`.
 Its landed change stops using low-priority I/O for the shutdown cache write;
-the current source retains that mitigation at
-[`StartupCache.cpp:679-690`][startup-current].
+the current source retains that mitigation at [`StartupCache.cpp:679-690`][startup-current].
 It does not remove the lock held across the ordinary write.
 Current `GetBuffer` blocks on `mTableLock` at line `393`;
 the background writer takes the same lock around `WriteToDisk` at lines `800-801`.
 
-The structural patch was already reviewed and landed as
-[`dc6ef27385dda3a44d7aa3d655663ced75ae565b`][startup-patch].
+The structural patch was already reviewed and landed as [`dc6ef27385dda3a44d7aa3d655663ced75ae565b`][startup-patch].
 It introduced a separate `mIOLock`,
 refcounted cache entries for snapshots,
 and write-local header metadata.
-The same-day revert is
-[`eec2f8dc61cc9f851fe5303cc05fc015d3128e6f`][startup-revert].
+The same-day revert is [`eec2f8dc61cc9f851fe5303cc05fc015d3128e6f`][startup-revert].
 [Bug 2048221 comment 5][startup-failures]
 records `MOZ_CRASH() [@ LateWriteObserver::Observe]` in these Windows debug tests:
 
@@ -55,8 +49,7 @@ The preceding missing-includes fix for `TestStartupCache` was also backed out wi
 These are recorded failures,
 not a proven root-cause diagnosis by this investigation.
 
-[Comment 11][startup-tooltip]
-contains a reporter's fresh Windows Nightly tooltip hang,
+[Comment 11][startup-tooltip] contains a reporter's fresh Windows Nightly tooltip hang,
 with the main thread waiting in `GetBuffer` and a writer in `NtWriteFile`.
 The reporter says it resolved after about `5` to `10` minutes.
 That duration and dump analysis are the reporter's evidence,
@@ -107,8 +100,7 @@ none was sent.
 
 ## Certificate storage: remove the UI dependency from bookkeeping before redesigning trust data
 
-Current [`cert_storage/src/lib.rs:1193-1241`][cert-current]
-takes `security_state.write()` in `SecurityStateTask::new`
+Current [`cert_storage/src/lib.rs:1193-1241`][cert-current] takes `security_state.write()` in `SecurityStateTask::new`
 to increment `remaining_ops`,
 and again in `done` to decrement it.
 The background `run` holds that same write lock through `open_db()` and `task_action`.
@@ -135,8 +127,7 @@ Required semantics and tests:
 - With a storage-worker gate held,
   prove a second main-thread API call and a main-thread sentinel event finish before the gate is released.
   Then release the worker and assert the correct security result and persisted state.
-- Retain existing tests in
-  `security/manager/ssl/tests/unit/test_cert_storage_direct.js`,
+- Retain existing tests in `security/manager/ssl/tests/unit/test_cert_storage_direct.js`,
   `test_cert_storage_preexisting.js`,
   and `test_cert_storage_broken_db.js`.
   Add ordering and contention coverage instead of replacing these persistence/recovery tests.
@@ -157,8 +148,7 @@ Current source and recent path history were checked to avoid proposing an alread
 
 ## Glean memory reporting: use the asynchronous reporter protocol
 
-Current [`FOG.cpp:870-878`][fog-current]
-calls `fog_collect_reports` synchronously.
+Current [`FOG.cpp:870-878`][fog-current] calls `fog_collect_reports` synchronously.
 Current `toolkit/components/glean/api/src/lib.rs:79` calls `glean::alloc_size`;
 current `third_party/rust/glean-core/src/lib.rs:654-656` calls `with_opt_glean`;
 current `core/mod.rs:111-117` takes the global Glean mutex.
@@ -169,8 +159,7 @@ register FOG as an asynchronous memory reporter,
 perform Glean-owned memory measurement on the appropriate owning/dispatcher sequence,
 and return its report to main with exactly one completion notification.
 Existing Firefox infrastructure supports this:
-[`nsIMemoryReporter.idl:225-237,310-314`][async-reporter-interface]
-has async registration and `endReport`,
+[`nsIMemoryReporter.idl:225-237,310-314`][async-reporter-interface] has async registration and `endReport`,
 and [`MediaRecorder.cpp:90-125`][async-reporter-example]
 shows an implemented asynchronous `CollectReports` pattern ending with `manager->EndReport()`.
 
@@ -193,8 +182,7 @@ Important implementation constraints:
   After releasing the worker,
   assert a valid report and completion,
   while ordinary counters and persistence still round-trip correctly.
-- Use the existing `FOGFixture` C++/Rust integration-test pattern under
-  `toolkit/components/glean/tests/gtest/`,
+- Use the existing `FOGFixture` C++/Rust integration-test pattern under `toolkit/components/glean/tests/gtest/`,
   plus xpcshell memory-report integration.
   Firefox's Glean developer testing documentation distinguishes pure Rust tests from Gecko-linked GTests.
 
@@ -214,14 +202,12 @@ Its source at lines `54-68` documents gaps:
 Unix read coverage includes only NSPR reads,
 Linux writes include only NSPR writes,
 and fsync observation is Windows-only there.
-The implementation at lines `662-665` expects I/O markers only when
-`!AppConstants.RELEASE_OR_BETA`;
+The implementation at lines `662-665` expects I/O markers only when `!AppConstants.RELEASE_OR_BETA`;
 the nearby comment has a contradictory negation,
 so rely on the condition.
 An empty ESR profile cannot be treated as proof of no I/O.
 
-The profiler feature declarations already include
-`mainthreadio`,
+The profiler feature declarations already include `mainthreadio`,
 `fileio`,
 and `fileioall`.
 `tools/profiler/tests/xpcshell/test_feature_mainthreadio.js`
@@ -256,8 +242,7 @@ The checked policy does not prescribe a special AI disclosure footer.
 That absence is limited to the policy reviewed here;
 it is not a claim about every Mozilla project or intake form.
 
-Current [submission guidance][submit-policy]
-requires an associated Bugzilla bug,
+Current [submission guidance][submit-policy] requires an associated Bugzilla bug,
 coordination with an existing assignee,
 module-owner acceptance of the proposed change,
 tests,

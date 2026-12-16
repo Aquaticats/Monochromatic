@@ -1,0 +1,13 @@
+Checking patch ebpf_prog/opensnitch-procs.c...
+error: while searching for:
+#if defined(__aarch64__)
+    bpf_ringbuf_output(&events, data, sizeof(*data), 0);
+#else
+    u64 pid_tgid = bpf_get_current_pid_tgid();
+    // in case of failure adding the item to the map, send it directly
+    if (bpf_map_update_elem(&execMap, &pid_tgid, data, BPF_ANY) != 0) {
+
+
+error: patch failed: ebpf_prog/opensnitch-procs.c:136
+error: ebpf_prog/opensnitch-procs.c: patch does not apply
+v1.8.0 patch --check status=1

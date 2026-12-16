@@ -267,6 +267,114 @@ function closeActivePane({ session, }: { readonly session: RendererSession; },):
 
 //endregion Open and close actions
 
+//region Key event target scope
+
+/**
+ Attribute a native control sets to let strip shortcuts handle its key
+ events even while the control has focus.
+ */
+export const STRIP_SHORTCUTS_OPT_IN_ATTRIBUTE = 'data-strip-shortcuts';
+
+/**
+ Selector matching native interactive or editable controls that own their
+ keyboard behavior.
+ */
+const NATIVE_CONTROL_SELECTOR = [
+  'a[href]',
+  'button',
+  'input',
+  'option',
+  'select',
+  'summary',
+  'textarea',
+  '[contenteditable=""]',
+  '[contenteditable="plaintext-only"]',
+  '[contenteditable="true"]',
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="combobox"]',
+  '[role="link"]',
+  '[role="listbox"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="radio"]',
+  '[role="slider"]',
+  '[role="spinbutton"]',
+  '[role="switch"]',
+  '[role="tab"]',
+  '[role="textbox"]',
+].join(', ',);
+
+/**
+ Whether an event target carries the element selector API the target scope
+ checks read.
+ 
+ @param target - Key event target to classify.
+ 
+ @returns Whether the target is a DOM element-like object.
+ 
+ @example
+ ```ts
+ isElementTarget(event.target);
+ ```
+ */
+function isElementTarget(target: unknown,): target is Element {
+  return ((typeof target) === 'object')
+    && (target !== null)
+    && ('closest' in target)
+    && (((typeof target.closest)) === 'function')
+    && ('tagName' in target)
+    && (((typeof target.tagName)) === 'string')
+    && ('hasAttribute' in target)
+    && (((typeof target.hasAttribute)) === 'function');
+}
+
+/**
+ Whether one key event belongs to the strip's keyboard interaction context:
+ a neutral document target, an element inside the strip, or a control that
+ explicitly opted in; native controls keep their own keys.
+ 
+ @param target - Key event target to classify.
+ 
+ @returns Whether strip shortcuts may handle the event.
+ 
+ @example
+ ```ts
+ isStripShortcutTarget(event.target);
+ ```
+ */
+function isStripShortcutTarget(target: unknown,): boolean {
+  if (!isElementTarget(target,))
+    return true;
+
+  /**
+   Lower-case tag name of the event target.
+   */
+  const tagName = target.tagName
+    .toLowerCase();
+
+  if ((tagName === 'body') || (tagName === 'html'))
+    return true;
+
+  /**
+   Closest strip container around the target.
+   */
+  const strip = target.closest<HTMLElement>('.strip',);
+
+  if (!isElementTarget(strip,))
+    return false;
+
+  /**
+   Closest native interactive or editable control around the target.
+   */
+  const control = target.closest<HTMLElement>(NATIVE_CONTROL_SELECTOR,);
+
+  return (!isElementTarget(control,))
+    || control.hasAttribute(STRIP_SHORTCUTS_OPT_IN_ATTRIBUTE,);
+}
+
+//endregion Key event target scope
+
 //region Key dispatch and installation
 
 /**
@@ -295,6 +403,9 @@ export function handleStripKey(
     readonly event: KeyboardEvent;
   },
 ): void {
+  if (!isStripShortcutTarget(event.target,))
+    return;
+
   /**
    Action bound to the pressed key, when one exists.
    */

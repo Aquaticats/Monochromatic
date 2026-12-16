@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music player README: how the gallery presents the app</title>
+<style>
+:root { color-scheme: light dark; --bg: #ffffff; --text: #1b1c22; --muted: #50525c; --card: #f2f3f8; --line: #c8cad4; --accent: #3d4f86; }
+@media (prefers-color-scheme: dark) { :root { --bg: #000000; --text: #e6e7ee; --muted: #b0b2bc; --card: #14151a; --line: #3a3c46; --accent: #b8c4f0; } }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-inline-size: 1100px; margin-inline: auto; padding: 1.5rem; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.25rem; margin-block-start: 2.5rem; }
+p.note, .pc { color: var(--muted); }
+fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; margin-block: 1rem; }
+legend { font-weight: 600; padding-inline: 0.4rem; }
+.opt { display: block; border: 2px solid var(--line); border-radius: 10px; padding: 0.8rem; margin-block: 0.8rem; cursor: pointer; background: var(--card); }
+.opt:has(input:checked) { border-color: var(--accent); border-width: 4px; }
+.opt input { inline-size: 1.4rem; block-size: 1.4rem; margin-inline-end: 0.5rem; vertical-align: middle; }
+.opt-head { font-size: 1.05rem; }
+.badge { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 0.5rem; font-size: 0.85rem; }
+.opt img { display: block; max-inline-size: 100%; block-size: auto; margin-block: 0.6rem; border: 1px solid var(--line); }
+.opt img.w443 { inline-size: 443px; }
+.opt img.half { display: inline-block; inline-size: calc(50% - 0.5rem); margin-inline-end: 0.5rem; }
+.pc { display: block; }
+.ranking { border-inline-start: 4px solid var(--accent); padding-inline-start: 0.8rem; }
+textarea { display: block; inline-size: 100%; min-block-size: 8rem; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; box-sizing: border-box; }
+button { font: inherit; min-block-size: 48px; min-inline-size: 48px; padding-inline: 1.2rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--card); color: var(--text); cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Music player README: how the gallery presents the app</h1>
+<p><strong>Purpose.</strong> You asked to update the screenshots and present the app better. These questions pick how the README's pictures are laid out. Every image here is a real capture of today's release build in the nested compositor, at 3 image pixels per displayed pixel (scale 3), with the new invented library (CJK, very short and very long names). The phone half of the first option is the old 2026-10-14 cover capture, scaled; the final Android images will be retaken.</p>
+<p><strong>What changes.</strong> Only the README layout. The app fixes you asked for (the cut "Shuffle Ast… ale" label, the Settings preview) get a separate form, built from the changed app.</p>
+<p><strong>How to respond.</strong> Pick one option per question (your colour scheme decides which image a "follows your scheme" option shows; switch it to see the other), add notes, press <em>Prepare answers</em>, and paste the text into the session. Every question can be left unanswered.</p>
+<p class="note">Facts the options rely on, measured 2026-12-02: GitHub shows a README image at the smaller of its own width and the column, which is 1012 CSS px at most (861 at a 1280 px window). On github.com an <code>&lt;img width&gt;</code> was honoured, and a <code>&lt;picture&gt;</code> with <code>prefers-color-scheme</code> showed the dark image to a dark-scheme browser. HTML images are not yet read by the repository's LFS image-link rule, so options using HTML include extending that rule.</p>
+<form id="review-form">
+
+<h2>1. The picture at the top of the README</h2>
+<fieldset><legend>Hero image</legend>
+<p class="ranking">Ranking: A &gt; B &gt; C. A beats B because one glance shows both platforms the README offers downloads for; B beats C because a single window at full column width keeps its text readable, while two windows side by side halve it.</p>
+<label class="opt"><input type="radio" name="hero" value="A"><span class="opt-head"><strong>A. Desktop and phone side by side, following your scheme</strong> <span class="badge">Recommended</span></span><picture><source media="(prefers-color-scheme: dark)" srcset="render/readme-presentation/hero-lineup-dark.avif"><img src="render/readme-presentation/hero-lineup-light.avif" alt="Desktop window and Android phone, side by side" ></picture><span class="pc">How: one composite image (desktop window plus Fold cover display, 4277x2400) per scheme, shown with &lt;picture&gt;. Pro: both platforms at once. Con: each half is smaller; needs the HTML image rule.</span></label>
+<label class="opt"><input type="radio" name="hero" value="B"><span class="opt-head"><strong>B. Desktop window alone, following your scheme</strong></span><picture><source media="(prefers-color-scheme: dark)" srcset="render/readme-presentation/two-pane-dark-4E5E8B.avif"><img src="render/readme-presentation/two-pane-light-4E5E8B.avif" alt="Desktop window with two panes" ></picture><span class="pc">How: the 3000x2400 two-pane capture per scheme, &lt;picture&gt;. Pro: largest, most readable. Con: Android appears only further down.</span></label>
+<label class="opt"><input type="radio" name="hero" value="C"><span class="opt-head"><strong>C. Light and dark side by side in one image</strong></span><img src="render/readme-presentation/pair-two-pane.avif" alt="Light and dark desktop windows side by side"><span class="pc">How: one 6120x2400 composite, plain Markdown image. Pro: shows the theming at a glance; no HTML. Con: each window gets half the width.</span></label>
+</fieldset>
+
+<h2>2. Light and dark in the gallery</h2>
+<fieldset><legend>Each view's two schemes</legend>
+<p class="ranking">Ranking: A &gt; B &gt; C. A beats B because each reader sees one full-size image in their own scheme, and the hero or one pair still shows both; B beats C because one composite per view halves the page length that stacking doubles.</p>
+<label class="opt"><input type="radio" name="scheme" value="A"><span class="opt-head"><strong>A. One image per view, following the reader's scheme</strong> <span class="badge">Recommended</span></span><picture><source media="(prefers-color-scheme: dark)" srcset="render/readme-presentation/search-dark-4E5E8B.avif"><img src="render/readme-presentation/search-light-4E5E8B.avif" alt="Search results" ></picture><span class="pc">How: &lt;picture&gt; per view, light and dark sources. Pro: half the scrolling, matches the reader. Con: a reader sees only their scheme unless they switch; needs the HTML image rule.</span></label>
+<label class="opt"><input type="radio" name="scheme" value="B"><span class="opt-head"><strong>B. Light and dark side by side per view</strong></span><img src="render/readme-presentation/pair-two-pane.avif" alt="Light and dark side by side"><span class="pc">How: one composite per view (as in hero option C). Pro: both schemes visible, plain Markdown. Con: each window at half width.</span></label>
+<label class="opt"><input type="radio" name="scheme" value="C"><span class="opt-head"><strong>C. Both images stacked, as today</strong></span><img class="half" src="render/readme-presentation/search-light-4E5E8B.avif" alt="Search, light"><img class="half" src="render/readme-presentation/search-dark-4E5E8B.avif" alt="Search, dark"><span class="pc">How: two Markdown images per view. Pro: no HTML, full size. Con: every view twice, the page twice as long.</span></label>
+</fieldset>
+
+<h2>3. Narrow windows and phones</h2>
+<fieldset><legend>Size of tall, narrow images</legend>
+<p class="note">A scale-3 capture of the 443 px narrow window is 1329 px wide, so GitHub would stretch it to the full column: about 1.5 image pixels per displayed pixel instead of 3, and a phone screen filling the page.</p>
+<p class="ranking">Ranking: B &gt; A &gt; C. B beats A because light and dark side by side fill the column at true size with plain Markdown; A beats C because it keeps 3 px per px and the real size of the window.</p>
+<label class="opt"><input type="radio" name="narrow" value="A"><span class="opt-head"><strong>A. Each image at its true size (HTML width)</strong></span><picture><source media="(prefers-color-scheme: dark)" srcset="render/readme-presentation/narrow-dark-4E5E8B.avif"><img src="render/readme-presentation/narrow-light-4E5E8B.avif" alt="Narrow window" class="w443"></picture><span class="pc">How: &lt;img width="443"&gt;, following the reader's scheme. Pro: true size, sharp. Con: leaves the column half empty; needs the HTML image rule.</span></label>
+<label class="opt"><input type="radio" name="narrow" value="B"><span class="opt-head"><strong>B. Light and dark side by side at true size</strong> <span class="badge">Recommended</span></span><img src="render/readme-presentation/narrow-group.avif" alt="Narrow window, light and dark"><span class="pc">How: one 2778x2700 composite, plain Markdown; it displays near its true size at full column width. Pro: sharp, both schemes, no HTML. Con: fixed pairing; cannot follow the reader's scheme.</span></label>
+<label class="opt"><input type="radio" name="narrow" value="C"><span class="opt-head"><strong>C. One image, stretched to the column</strong></span><img src="render/readme-presentation/narrow-light-4E5E8B.avif" alt="Narrow window, stretched"><span class="pc">How: plain Markdown image. Pro: simplest. Con: about 1.5 px per px, a very tall picture.</span></label>
+</fieldset>
+
+<h2>4. Accent colours</h2>
+<fieldset><legend>Showing that the app takes the system accent</legend>
+<p class="ranking">Ranking: A &gt; B. A shows a feature (D108: every colour derived from the system accent) that no other picture can show; B saves three images.</p>
+<label class="opt"><input type="radio" name="accent" value="A"><span class="opt-head"><strong>A. A row of three accents</strong> <span class="badge">Recommended</span></span><img class="half" src="render/readme-presentation/two-pane-light-2563EB.avif" alt="Accent #2563EB"><img class="half" src="render/readme-presentation/two-pane-dark-0F766E.avif" alt="Accent #0F766E"><span class="pc">How: the same view with accents #4E5E8B, #2563EB and #0F766E (light, light, dark), side by side. Pro: shows the theming. Con: three more images.</span></label>
+<label class="opt"><input type="radio" name="accent" value="B"><span class="opt-head"><strong>B. No accent row</strong></span><span class="pc">How: every image uses the baseline #4E5E8B. Pro: shorter. Con: the accent feature is only described in words.</span></label>
+</fieldset>
+
+<h2>5. The ultrawide window</h2>
+<p class="note">Shown for reference, no choice needed: a 3440x1440 window at scale 1, which GitHub shows at the column width (3.4 px per px). The two panes split the width and the deck stretches.</p>
+<img src="render/readme-presentation/ultrawide-light-4E5E8B.avif" alt="Ultrawide window" style="max-inline-size:100%;block-size:auto;border:1px solid var(--line)">
+
+<h2>Notes</h2>
+<label for="notes">Anything else (other layouts, captions, what you dislike in these captures):</label>
+<textarea id="notes" name="notes"></textarea>
+<p><button type="submit">Prepare answers</button></p>
+<section id="response" hidden><h2>Answers to paste into the session</h2><textarea id="reply" readonly></textarea></section>
+</form>
+</main>
+<script>
+const form = document.getElementById('review-form');
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const names = { hero: '1 Hero image', scheme: '2 Light and dark', narrow: '3 Narrow windows', accent: '4 Accent row' };
+  const lines = ['Answers to the README presentation form (package/music-player/design/questions/readme-presentation.html):'];
+  for (const [key, label] of Object.entries(names)) lines.push(label + ': ' + (data.get(key) ?? 'unanswered'));
+  const notes = String(data.get('notes') ?? '').trim();
+  lines.push('Notes: ' + (notes === '' ? 'none' : notes));
+  const reply = document.getElementById('reply');
+  reply.value = lines.join('\n');
+  document.getElementById('response').hidden = false;
+  reply.focus();
+  reply.select();
+});
+</script>
+</body>
+</html>

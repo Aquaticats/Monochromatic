@@ -9,17 +9,14 @@
 //! and start or queue the refresh sweeps through the coalescer.
 //! Why:
 //! D113 makes the library follow the disk with no action by the person.
-//! The cost of a refresh must follow what
-//! changed,
+//! The cost of a refresh must follow what changed,
 //! so a replaced file in a library of a million tracks costs lookups for that one path,
-//! not a walk and a stat of
-//! every file.
+//! not a walk and a stat of every file.
 
 /// What:
 /// `use std::collections::HashSet;` imports the hash set type from the standard library (`std`).
 /// Siblings:
-/// `Vec`
-/// keeps duplicates and order,
+/// `Vec` keeps duplicates and order,
 /// and `BTreeSet` keeps its members sorted.
 /// Why:
 /// the refresh asks "is this path in the set" for many paths and must not hold a path twice,
@@ -34,13 +31,11 @@ use std::collections::HashSet;
 /// `use std::path::{Path, PathBuf};` imports two path types:
 /// `Path`,
 /// a borrowed read-only view of a path,
-/// and
-/// `PathBuf`,
+/// and `PathBuf`,
 /// an owned and growable path.
 /// Siblings:
 /// `&str` and `String` are the text-only counterparts,
-/// which cannot hold
-/// file names that are not valid UTF-8.
+/// which cannot hold file names that are not valid UTF-8.
 /// Why:
 /// the methods look at a root they are lent (`&Path`) and keep paths they own (`PathBuf`).
 ///
@@ -48,7 +43,10 @@ use std::collections::HashSet;
 /// ```ts
 /// // Paths are plain strings in TypeScript.
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// `use std::sync::Arc;` imports the atomically counted shared pointer.
 /// Siblings:
@@ -57,8 +55,7 @@ use std::path::{Path, PathBuf};
 /// and a plain `T` is owned by one variable.
 /// Why:
 /// a sweep runs on other threads and shares the report sink and the claim set with the controller,
-/// so both need an
-/// owner count that is safe across threads.
+/// so both need an owner count that is safe across threads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,7 +75,11 @@ use std::sync::Arc;
 /// ```ts
 /// import { type Plan, applyPlan, planChanges } from "./change_plan";
 /// ```
-use crate::change_plan::{Plan, apply_plan, plan_changes};
+use crate::change_plan::{
+    Plan,
+    apply_plan,
+    plan_changes,
+};
 /// What:
 /// `use crate::change_set::Change;` imports the "paths or everything" enum.
 /// Why:
@@ -141,8 +142,7 @@ use crate::measure::spawn_queue_measurement;
 use crate::playback::expand_paths;
 /// What:
 /// `use crate::refresh_coalescer::{Files, Launch, Work};` imports three types from `src/refresh_coalescer.rs`:
-/// the
-/// files a sweep looks at,
+/// the files a sweep looks at,
 /// a sweep to start,
 /// and the work a request asks for.
 /// Why:
@@ -152,7 +152,11 @@ use crate::playback::expand_paths;
 /// ```ts
 /// import { type Files, type Launch, type Work } from "./refresh_coalescer";
 /// ```
-use crate::refresh_coalescer::{Files, Launch, Work};
+use crate::refresh_coalescer::{
+    Files,
+    Launch,
+    Work,
+};
 /// What:
 /// `use crate::sweep_gate::SweepGate;` imports the pause gate type of the background sweep.
 /// Why:
@@ -187,8 +191,7 @@ use crate::walk_order::locate;
 /// What:
 /// `impl Controller { ... }` opens a block of methods for the `Controller` struct.
 /// A struct holds data,
-/// and one type
-/// may have several `impl` blocks,
+/// and one type may have several `impl` blocks,
 /// even in different files.
 /// Why:
 /// the controller is large,
@@ -206,12 +209,10 @@ impl Controller {
     /// the named paths,
     /// or everything.
     /// `pub(crate)` makes it visible inside this crate only (siblings:
-    /// plain `pub` reaches
-    /// other crates;
+    /// plain `pub` reaches other crates;
     /// no keyword is private to the file).
     /// `&mut self` is an exclusive borrow of the controller:
-    /// the method may
-    /// change it,
+    /// the method may change it,
     /// and no one else may touch it meanwhile.
     /// `change` is taken by value,
     /// so the caller gives it up.
@@ -223,7 +224,10 @@ impl Controller {
     /// ```ts
     /// handleSourceChanged(change: Change): void { if (change.kind === "everything") return this.rescanEverything(); /* plan, apply, refresh */ }
     /// ```
-    pub(crate) fn handle_source_changed(&mut self, change: Change) {
+    pub(crate) fn handle_source_changed(
+        &mut self,
+        change: Change,
+    ) {
         // What:     `let Change::Paths(dirty) = change else { ...; return; };` is a `let ... else`. It matches `change` against
         //           the `Paths` case of the enum and, when it fits, names the set inside it `dirty`; when `change` is
         //           `Everything` the `else` block runs and must leave the function.
@@ -400,7 +404,12 @@ impl Controller {
             // ```ts
             // logger.debug({ plannedUs, editedUs, settledUs }, "the list was edited");
             // ```
-            tracing::debug!(planned_us = planned.as_micros(), edited_us = edited.as_micros(), settled_us = started.elapsed().as_micros(), "the list was edited");
+            tracing::debug!(
+                planned_us = planned.as_micros(),
+                edited_us = edited.as_micros(),
+                settled_us = started.elapsed().as_micros(),
+                "the list was edited"
+            );
         }
         // What:     `if matches!(selected_path.as_ref(), Some(selected) if plan.touched.contains(selected)) { ... }`
         //           asks whether the selected path is among the replaced files: `.as_ref()` looks inside the
@@ -446,7 +455,11 @@ impl Controller {
         // ```ts
         // const check: Set<string> = new Set([...plan.touched, ...announce]);
         // ```
-        let mut check: HashSet<PathBuf> = plan.touched.into_iter().chain(announce.iter().cloned()).collect();
+        let mut check: HashSet<PathBuf> = plan
+            .touched
+            .into_iter()
+            .chain(announce.iter().cloned())
+            .collect();
         // What:     `check.extend(self.recorded_failures());` adds the paths that failed to decode in a previous pass. `.extend(list)` takes
         //           any sequence by value and inserts each item.
         // Why:      D113: a failed decode is retried at the next library change, whichever file changed.
@@ -466,21 +479,21 @@ impl Controller {
         // ```ts
         // this.requestRefresh({ kind: "files", files: { check, announce } });
         // ```
-        self.request_refresh(Work::Files(Files { check, announce }));
+        self.request_refresh(Work::Files(Files {
+            check,
+            announce,
+        }));
     }
 
     /// What:
     /// `pub(crate) fn rescan_everything(&mut self)` walks the Source Root again,
-    /// replaces the queue when the list
-    /// differs,
+    /// replaces the queue when the list differs,
     /// and refreshes every track.
     /// Why:
     /// the fallback when the watcher lost events or a registration just ended:
     /// nothing names what changed.
-    /// An
-    /// unchanged list starts a quiet refresh sweep,
-    /// which measures a file whose fingerprint changed (D113) and nothing
-    /// else;
+    /// An unchanged list starts a quiet refresh sweep,
+    /// which measures a file whose fingerprint changed (D113) and nothing else;
     /// the watcher ignores the reads it makes,
     /// so it cannot loop.
     ///
@@ -601,20 +614,16 @@ impl Controller {
     /// minus the ones that no longer exist.
     /// `&self` is a read-only borrow of the controller.
     /// There is no `pub`,
-    /// so the
-    /// method is private to this file.
+    /// so the method is private to this file.
     /// Why:
     /// D113:
     /// a failed decode is retried at the next library change,
     /// whichever file changed.
-    /// The set is the files already
-    /// reported as unplayable,
+    /// The set is the files already reported as unplayable,
     /// which is small,
     /// so adding it to every refresh keeps the cost bounded.
-    /// A removed file is
-    /// forgotten here so the set cannot grow with deleted files.
-    /// A file that decodes again leaves the set when its peak is
-    /// measured,
+    /// A removed file is forgotten here so the set cannot grow with deleted files.
+    /// A file that decodes again leaves the set when its peak is measured,
     /// so it is not retried after that.
     ///
     /// In TS you'd write (pseudocode):
@@ -657,7 +666,8 @@ impl Controller {
         // ```
         let mut gone: Vec<PathBuf> = Vec::new();
         for path in reported.iter() {
-            if matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+            if matches!(std::fs::symlink_metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+            {
                 gone.push(path.clone());
             }
         }
@@ -677,16 +687,13 @@ impl Controller {
 
     /// What:
     /// `fn settle_selection(&mut self, root: &Path, selected_path: Option<PathBuf>)` runs after the list changed:
-    /// it keeps
-    /// the selected track by its path,
+    /// it keeps the selected track by its path,
     /// or clears the selection when its file left.
-    /// `root: &Path` is a borrowed read-only
-    /// path;
+    /// `root: &Path` is a borrowed read-only path;
     /// `selected_path: Option<PathBuf>` is an owned optional path taken by value.
     /// Why:
     /// audio is owned by the decoder,
-    /// so a live change to other files must not interrupt playback or move the
-    /// person's page;
+    /// so a live change to other files must not interrupt playback or move the person's page;
     /// a selected file that left stops playback and says so (PB2,
     /// D9,
     /// D83).
@@ -695,7 +702,11 @@ impl Controller {
     /// ```ts
     /// private settleSelection(root: string, selectedPath: string | null): void { /* find it again, or clear and say it left */ }
     /// ```
-    fn settle_selection(&mut self, root: &Path, selected_path: Option<PathBuf>) {
+    fn settle_selection(
+        &mut self,
+        root: &Path,
+        selected_path: Option<PathBuf>,
+    ) {
         // What:     `let found: Option<usize> = match selected_path.as_ref() { ... };` looks for the selected track in the new queue.
         //           When there is a selected path, `locate` tries the binary search first: `Ok(index)` when found, `Err(_)` when not
         //           (the insertion point is ignored), and the failure arm falls back to a scan by path.
@@ -814,7 +825,10 @@ impl Controller {
                     // ```ts
                     // this.emit({ kind: "fileGone", path, wasPlaying });
                     // ```
-                    self.emit(Update::FileGone { path, was_playing });
+                    self.emit(Update::FileGone {
+                        path,
+                        was_playing,
+                    });
                 }
             }
         }
@@ -823,8 +837,7 @@ impl Controller {
     /// What:
     /// `pub(crate) fn request_refresh(&mut self, work: Work)` asks for a refresh sweep:
     /// it starts now when none runs,
-    /// else
-    /// it joins the pending follow-up.
+    /// else it joins the pending follow-up.
     /// Why:
     /// overlapping sweeps would stat the same files twice;
     /// the coalescer merges what arrives meanwhile.
@@ -833,7 +846,10 @@ impl Controller {
     /// ```ts
     /// requestRefresh(work: Work): void { const launch = this.refresh.submit(work); if (launch) this.launchRefresh(launch); }
     /// ```
-    pub(crate) fn request_refresh(&mut self, work: Work) {
+    pub(crate) fn request_refresh(
+        &mut self,
+        work: Work,
+    ) {
         // What:     `if let Some(launch) = self.refresh.submit(work) { self.launch_refresh(launch); }` is a one-arm match. `submit` answers
         //           `Option<Launch>`: `Some(launch)` when a sweep must start now, and `None` when the work joined the pending
         //           follow-up. The block runs only for `Some`, and `launch` is moved into `launch_refresh`.
@@ -850,22 +866,23 @@ impl Controller {
 
     /// What:
     /// `pub(crate) fn finish_refresh(&mut self, id: u64)` is called when a refresh sweep ended:
-    /// it starts the follow-up if
-    /// work arrived meanwhile.
+    /// it starts the follow-up if work arrived meanwhile.
     /// `u64` is an unsigned 64-bit integer (siblings:
     /// `u32` is smaller,
     /// `i64` can be negative).
     /// Why:
     /// the end is reported through the command channel,
     /// so the follow-up starts on the engine thread.
-    /// The sweep's number
-    /// is a `u64` because the coalescer counts with one.
+    /// The sweep's number is a `u64` because the coalescer counts with one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// finishRefresh(id: number): void { const next = this.refresh.finished(id); if (next) this.launchRefresh(next); }
     /// ```
-    pub(crate) fn finish_refresh(&mut self, id: u64) {
+    pub(crate) fn finish_refresh(
+        &mut self,
+        id: u64,
+    ) {
         // What:     `tracing::debug!(id, "a refresh sweep ended");` writes a debug line; the bare `id` is shorthand for `id = id`.
         // Why:      The end of each sweep is worth a line when a race between sweeps is read in the log.
         //
@@ -893,14 +910,16 @@ impl Controller {
     /// Why:
     /// a listed sweep carries only the changed files;
     /// "everything" carries the queue.
-    /// A sweep with nothing to look at ends
-    /// at once so the follow-up is not held back.
+    /// A sweep with nothing to look at ends at once so the follow-up is not held back.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// private launchRefresh(launch: Launch): void { /* loop: build the job, spawn the sweep, or end an empty one at once */ }
     /// ```
-    fn launch_refresh(&mut self, launch: Launch) {
+    fn launch_refresh(
+        &mut self,
+        launch: Launch,
+    ) {
         // What:     `let mut next: Option<Launch> = Some(launch);` starts a loop variable. `Some(launch)` wraps the launch in the
         //           present case of `Option`, and `mut` makes the variable changeable.
         // Why:      An empty sweep ends at once and the coalescer may hand back another, so the method loops until it has none.
@@ -939,7 +958,8 @@ impl Controller {
             // ```ts
             // const [tracks, listed, announce]: [string[], boolean, string[]] = current.work.kind === "everything" ? [...] : [...];
             // ```
-            let (tracks, listed, announce): (Vec<PathBuf>, bool, Vec<PathBuf>) = match current.work {
+            let (tracks, listed, announce): (Vec<PathBuf>, bool, Vec<PathBuf>) = match current.work
+            {
                 // What:     `Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new()),` is the arm for "every track".
                 //           `.to_vec()` copies the borrowed slice into an owned `Vec`, `false` says that the list is not a subset,
                 //           and `Vec::new()` is an empty list of paths to announce.
@@ -1029,7 +1049,13 @@ impl Controller {
             // ```ts
             // logger.debug({ id: current.id, tracks: tracks.length, listed, generation: this.analysisGeneration }, "refresh sweep started");
             // ```
-            tracing::debug!(id = current.id, tracks = tracks.len(), listed, generation = self.analysis_generation, "refresh sweep started");
+            tracing::debug!(
+                id = current.id,
+                tracks = tracks.len(),
+                listed,
+                generation = self.analysis_generation,
+                "refresh sweep started"
+            );
             // What:     `spawn_queue_measurement(SweepJob { ... });` starts the background sweep. `SweepJob { ... }` builds a record with
             //           every field named: a bare name (`tracks`, `listed`, `announce`) is shorthand for `name: name`; `current: selected`
             //           names a field and a different variable; `cache: self.peaks.clone()` copies the handle to the cache (a cheap copy of

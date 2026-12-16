@@ -516,6 +516,14 @@ Distinct screening survivors:
 76 workspace-aware monorepo manager guesses,
 322 general task or build runners;
 40 archived).
+Note added 2026-12-15T18:16:59-05:00:
+this total counts `aaryanrwt/Rivox` and `Grevix/Rivox` separately,
+while the entry for `aaryanrwt/Rivox` carries the screening note `dup of Grevix/Rivox?`;
+the two entries share the tool name,
+stars,
+`pushed_at` and first-screen query,
+so if the duplication is real this distinct-survivor count is one too high (399),
+and the q2 per-page new-survivor tally is off by one too.
 Sorted by stars within each group.
 
 Field notes:

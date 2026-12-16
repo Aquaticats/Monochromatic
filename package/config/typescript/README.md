@@ -5,7 +5,7 @@ Shared TypeScript compiler configuration for Monochromatic packages.
 ## Presets
 
 Three entry points are exported,
- each extending the next:
+each extending the next:
 
 - `.` (default):
    environment-agnostic baseline.
@@ -29,7 +29,7 @@ Three entry points are exported,
 
 Pick the narrowest preset that covers your runtime surface.
 Most packages in this monorepo use `./dom`;
- agnostic libraries use `.`.
+agnostic libraries use `.`.
 
 ## Usage
 
@@ -57,19 +57,17 @@ No further configuration is needed for the common case.
 }
 ```
 
-Working examples live alongside this README as
-`example.tsconfig.json`,
+Working examples live alongside this README as `example.tsconfig.json`,
 `dom.example.tsconfig.json`,
 and `astro.example.tsconfig.json`.
 
 ## Local overrides
 
-The base config uses `${configDir}` substitution (TypeScript 5.5+)
-throughout (`include`,
- `exclude`,
- `rootDirs`,
- `paths`,
- `outDir`),
+The base config uses `${configDir}` substitution (TypeScript 5.5+) throughout (`include`,
+`exclude`,
+`rootDirs`,
+`paths`,
+`outDir`),
 so these resolve to your consuming directory automatically.
 You do **not** need to repeat the default `paths` mappings:
 
@@ -97,19 +95,16 @@ for packages that need additional ambient typings:
 
 The base config sets `outDir` to `${configDir}/dist/final/types`.
 With `noEmit: true` (the default) TypeScript does not actually write to this path;
-emit is handled by `tsdown` via `@monochromatic-dev/config-tsdown`.
+emit is handled by `rolldown` via `@monochromatic-dev/config-rolldown`.
 The `outDir` value still matters for `.tsbuildinfo` placement
 and for tools that read tsconfig to locate declarations.
 
 ## Project references
 
 `composite: true` is inherited from the base,
- but no package in this monorepo uses
-TypeScript project references and we have no plans to adopt them.
- `tsgo` reads source
-directly via the `./ts` entry in each package's `exports` map,
- which short-circuits the
-cold-rebuild cost references are meant to solve in classic-tsc workflows.
+but no package in this monorepo uses TypeScript project references and we have no plans to adopt them.
+`tsgo` reads source directly via the `./ts` entry in each package's `exports` map,
+which short-circuits the cold-rebuild cost references are meant to solve in classic-tsc workflows.
 
 See [`.out-of-scope/typescript-project-references.md`](../../../.out-of-scope/typescript-project-references.md)
 for the full decision and trade-off analysis.

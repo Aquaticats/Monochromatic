@@ -1,5 +1,11 @@
 # TypeScript runtime options for the from-scratch monorepo manager
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Outcome on 2026-09-16:
 every option here is out.
 The user killed the TypeScript route because Node single executables are too big,
@@ -202,8 +208,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
   Exit:
   a `process.on('SIGCHLD')` listener sweeps `waitid(P_PIDFD, ..., WEXITED|WNOHANG)` over running tasks.
 - Spawn (stable-API fallback):
-  `child_process.spawn('systemd-run', ['--user', '--scope', '--slice=<tool>-tasks.slice', '--expand-environment=no', '-p
-  ', 'MemoryMax=...', '--', ...argv], { detached: true })`,
+  `child_process.spawn('systemd-run', ['--user', '--scope', '--slice=<tool>-tasks.slice', '--expand-environment=no', '-p', 'MemoryMax=...', '--', ...argv], { detached: true })`,
   with freeze,
   thaw,
   and kill through `systemctl --user freeze|thaw|kill`.
@@ -281,8 +286,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 - Pipe streaming from FFI-created pipes works without blocking the loop;
   a pidfd cannot be wrapped:
   `node --experimental-ffi SCRATCH/stdio-probe.ts` printed
-  `"pidfdSocket":"throws: TypeError [ERR_INVALID_FD_TYPE]: Unsupported fd type: UNKNOWN","stdout":["line-1","line-2","li
-  ne-3"],"maxTimerGapMs":22`
+  `"pidfdSocket":"throws: TypeError [ERR_INVALID_FD_TYPE]: Unsupported fd type: UNKNOWN","stdout":["line-1","line-2","line-3"],"maxTimerGapMs":22`
   (verified,
   measured).
 - `process.execve` is also Stability 1 Experimental (`doc/api/process.md:1700-1742`,
@@ -298,14 +302,12 @@ Nothing under `/var/home/user/Monochromatic` was modified
 
 - `fs.watch(..., { recursive: true })` on Linux is a JS emulation (`lib/fs.js:3139`,
   verified,
-  source)
-  that calls `fs.watch` on every file and directory and uses `readdirSync` and `statSync`
+  source) that calls `fs.watch` on every file and directory and uses `readdirSync` and `statSync`
   (`lib/internal/fs/recursive_watch.js:121-185`,
   verified,
   source).
   On the checkout with an `ignore` function for the four excluded names,
-  `node SCRATCH/repo-watch-scale.ts recursive` printed
-  `{"dirs":5481,"syncMs":662,"watches":41205,"rssMiB":243}`:
+  `node SCRATCH/repo-watch-scale.ts recursive` printed `{"dirs":5481,"syncMs":662,"watches":41205,"rssMiB":243}`:
   one watch per file and directory,
   and 662 ms of synchronous work (verified,
   measured).
@@ -315,15 +317,13 @@ Nothing under `/var/home/user/Monochromatic` was modified
 - libuv drops `IN_Q_OVERFLOW` silently:
   the overflow event has `wd == -1`,
   `find_watcher` returns `NULL`,
-  and the loop `continue`s with the comment
-  "Stale event,
+  and the loop `continue`s with the comment "Stale event,
   no watchers left" (`deps/uv/src/unix/linux.c:2617-2619`,
   verified,
   source).
   Probe (`SCRATCH/watch-probe.ts`,
   fixture of 401 directories,
-  30,000 create and unlink pairs while the JS thread is
-  busy,
+  30,000 create and unlink pairs while the JS thread is busy,
   then one write to each of 300 files):
   - per-directory mode printed `"burstEvents":16384,"lateModified":300,"lateSeen":0,"errors":[]`;
     positive control without the burst printed `"lateSeen":300` (verified,
@@ -382,8 +382,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 ### R4: btrfs
 
 - `node --experimental-ffi SCRATCH/btrfs-probe.ts ~/temp/agent/ts-stack-btrfs-probe-2026-09-16` printed
-  `"statfsType":"0x9123683e","copyFile FICLONE_FORCE":{"ok":true,"ms":52.21},"copyFile default":{"ok":true,"ms":0.19},"g
-  etSubvolInfo":{"rc":0,"treeid":"257","generation":"478203"},"ffiFiclone":{"rc":0,"ms":0.04}`
+  `"statfsType":"0x9123683e","copyFile FICLONE_FORCE":{"ok":true,"ms":52.21},"copyFile default":{"ok":true,"ms":0.19},"getSubvolInfo":{"rc":0,"treeid":"257","generation":"478203"},"ffiFiclone":{"rc":0,"ms":0.04}`
   (verified,
   measured).
   `treeid` 257 matches the `/home` subvolume id recorded in the input research.
@@ -407,8 +406,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 
 - `node SCRATCH/hash-probe.ts` (256 MiB buffer,
   three runs;
-  35,724 buffers of 4 KiB) printed
-  `sha256` 2,322 to 2,334 MiB/s and 97 to 106 ms for the small set,
+  35,724 buffers of 4 KiB) printed `sha256` 2,322 to 2,334 MiB/s and 97 to 106 ms for the small set,
   `blake2b512` 1,308 to 1,313 MiB/s,
   `nodeCryptoHasBlake3:false`,
   `nodeCryptoHasXxhash:false` (verified,
@@ -416,9 +414,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 - BLAKE3 needs a library:
   `@noble/hashes` (pure JS;
   release `2.4.0` on 2026-08-27,
-  pushed 2026-09-08)
-  or `hash-wasm` (last push 2024-11-19)
-  (`SCRATCH/lib-maintenance.ts`,
+  pushed 2026-09-08) or `hash-wasm` (last push 2024-11-19) (`SCRATCH/lib-maintenance.ts`,
   verified,
   measured).
   SHA-256 at the measured rate is sufficient for a content-hash cache (inference).
@@ -453,8 +449,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 ### R7: file-enforcer interop
 
 - `node SCRATCH/fe-import-probe.ts` printed
-  `{"importOk":true,"exportCount":80,"fsPromisesGlob":"function","globMatches":22,"asyncLocalStorage":"ctx","queryReimpo
-  rtSeesNewContent":true}`
+  `{"importOk":true,"exportCount":80,"fsPromisesGlob":"function","globMatches":22,"asyncLocalStorage":"ctx","queryReimportSeesNewContent":true}`
   (verified,
   measured).
 - In-process reuse keeps the module singletons listed in the input research,
@@ -473,12 +468,10 @@ Nothing under `/var/home/user/Monochromatic` was modified
   verified,
   source).
   On `v26.8.2` `node:ffi` needs `--experimental-ffi`,
-  which the `AP4` shebang form cannot pass (only `NODE_OPTIONS` or
-  `env -S` could);
+  which the `AP4` shebang form cannot pass (only `NODE_OPTIONS` or `env -S` could);
   on `v26.9.0` it is on by default (release notes,
   verified),
-  so the pinned-latest policy resolves it once Mise
-  installs 26.9.
+  so the pinned-latest policy resolves it once Mise installs 26.9.
 - Types:
   `package/config/typescript/tsconfig.options.json:70-72` uses `"types": ["node"]`;
   `@types/node@26.4.1` ships `ffi.d.ts` (verified,
@@ -507,8 +500,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
 
 All pages loaded with text using the user's `curl` command (`node SCRATCH/docs-fetch.ts`,
 HTTP 200,
-no JS-shell
-markers):
+no JS-shell markers):
 `nodejs.org/api/{child_process,fs,net,ffi,process,crypto,os,worker_threads,cli}.html` (verified,
 measured).
 Triggers:
@@ -567,8 +559,8 @@ Triggers:
 Ranked by severity,
 most severe first.
 
-1.  **Every race-free and loss-free path runs through an experimental,
-    memory-unsafe core module.**
+1.  **Every race-free and loss-free path runs through an experimental,**
+    **memory-unsafe core module.**
     Placement before exec (`pidfd_spawnp` with `SETCGROUP`) and overflow-aware watching both need `node:ffi`,
     Stability 1,
     four months old,
@@ -576,8 +568,7 @@ most severe first.
     A signature mistake crashes the daemon (`doc/api/ffi.md:15-19`).
     The stable-API fallback exists but costs more:
     `systemd-run --scope` per task (at least 7 ms of client and D-Bus work plus the ~10 ms attach lock,
-    full cost
-    unmeasured),
+    full cost unmeasured),
     or a Node `process.execve` launcher (43 to 46 ms,
     itself Stability 1) plus the lock.
 2.  **The built-in watcher loses events silently on inotify overflow.**
@@ -641,8 +632,7 @@ The only published docs describe `1.4.x`.
   (PR #37466 merged 2026-08-11,
   `gh pr view 37466 --repo oven-sh/bun`;
   `SCRATCH/src/bun-1.4.2-spawn_process.rs:354-356`;
-  `SCRATCH/src/bun-1.4.2-bun.d.ts:7440-7452`)
-  (verified,
+  `SCRATCH/src/bun-1.4.2-bun.d.ts:7440-7452`) (verified,
   source;
   not probed because 1.4.2 is not installed).
 - `1.3.14` ignores the option silently:
@@ -705,8 +695,7 @@ The only published docs describe `1.4.x`.
   including `ENOSPC`,
   are swallowed:
   `if (subpath.len > 0) return .success;` (`path_watcher.zig:492`),
-  and unknown wds such as the overflow event are
-  skipped
+  and unknown wds such as the overflow event are skipped
   (`:617`) (verified,
   source).
 - `1.4.2` source fixes the predicate to "same path hash and same event type within 1 ms"
@@ -913,8 +902,7 @@ most severe first.
 6.  **Node-compat drift**:
     signed `statfs().type`,
     `getHashes()` omitting working algorithms,
-    and documentation that describes a different
-    version.
+    and documentation that describes a different version.
 
 ## Option 3: TypeScript on Deno
 
@@ -1003,8 +991,7 @@ most severe first.
   verified,
   source).
 - Recursive watch of the checkout with the four exclusions as `ignore`:
-  `deno run -A SCRATCH/repo-watch-scale.ts recursive` printed
-  `{"syncMs":131294,"watches":100532,"rssMiB":381}`:
+  `deno run -A SCRATCH/repo-watch-scale.ts recursive` printed `{"syncMs":131294,"watches":100532,"rssMiB":381}`:
   131 seconds blocking the JS thread and every `node_modules` directory watched (verified,
   measured).
 - Many non-recursive watches:
@@ -1094,8 +1081,7 @@ most severe first.
   measured).
   A naive design (one `waitid` plus two pipe reads per task,
   16 concurrent tasks,
-  frozen tasks keeping theirs)
-  exhausts the pool and stalls hashing and file I/O (inference from the measurement).
+  frozen tasks keeping theirs) exhausts the pool and stalls hashing and file I/O (inference from the measurement).
 - `Deno.addSignalListener('SIGCHLD')` fires for FFI children (verified,
   measured),
   so exits need no blocking thread.
@@ -1126,8 +1112,7 @@ most severe first.
   source:
   any path under `/dev`,
   `/proc`,
-  or `/sys` except `/proc/pressure/` and pipe fds calls
-  `check_has_all_permissions`
+  or `/sys` except `/proc/pressure/` and pipe fds calls `check_has_all_permissions`
   (`runtime/permissions/lib.rs:4614-4628`,
   verified,
   source).
@@ -1171,8 +1156,7 @@ Triggers:
   "for directories,
   will watch the specified directory and all sub directories" for recursive mode,
   while `recursive: false` watchers still receive child events (open #18348;
-  matching by path prefix at
-  `fs_events.rs:250-270`).
+  matching by path prefix at `fs_events.rs:250-270`).
 - Confusion,
   same page:
   the `ignore` example comment "skip the `.git` directory and `build` output" suggests those directories are not
@@ -1224,8 +1208,7 @@ most severe first.
 5.  **Repository fit.**
     No Deno precedent for tools,
     Node-only type configuration,
-    and file-enforcer resolution that depends on the working
-    directory.
+    and file-enforcer resolution that depends on the working directory.
 6.  **Documentation contradictions** on permissions,
     `copyFile` flags,
     and `watchFs` recursion.

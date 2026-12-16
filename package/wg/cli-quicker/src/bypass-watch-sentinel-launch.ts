@@ -194,6 +194,8 @@ export function sentinelScriptArguments(
  and `ManagedOOMPreference=omit` asks `systemd-oomd` not to pick the service itself.
  The program starts behind `/usr/bin/env` so a host that confines the system manager still runs it.
  The sudo identity travels in the environment because the service does not inherit it.
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the script path or
+ in any of its arguments (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
 
  @param identity - Registered watcher identity.
 
@@ -233,6 +235,7 @@ export function systemdRunArguments(
   return [
     '--quiet',
     '--collect',
+    '--expand-environment=no',
     '--no-ask-password',
     `--unit=${sentinelUnitName({ identity, },)}`,
     '--description=wg-quicker route watcher sentinel',

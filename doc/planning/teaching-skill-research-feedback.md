@@ -63,12 +63,9 @@ not an empirical verdict on the lesson.
   not a universal script:**
   EEF advises explicitly modelling and scaffolding how pupils plan,
   monitor,
-  and evaluate
-  their work,
-  using subject-specific self-questioning or success criteria rather than a detached
-  thinking-skills lesson.
-  It cautions that a task should challenge pupils without preventing them
-  from applying the strategy
+  and evaluate their work,
+  using subject-specific self-questioning or success criteria rather than a detached thinking-skills lesson.
+  It cautions that a task should challenge pupils without preventing them from applying the strategy
   ([EEF metacognition toolkit][eef-metacognition],
   [EEF metacognition guidance][eef-metacognition-guide]).
   The proposed step-local check and recovery route are one application of that advice;
@@ -101,8 +98,7 @@ not an empirical verdict on the lesson.
   not mandating deliberately wrong examples in every subject.
 - **Physical-domain criterion,
   not a generic sensory cue:**
-  University of Minnesota Extension says colour and texture alone cannot establish whether
-  cooked food is safe;
+  University of Minnesota Extension says colour and texture alone cannot establish whether cooked food is safe;
   a food thermometer checks internal temperature.
   It describes placement in the thickest part of whole-muscle poultry without touching bone
   ([Extension thermometer guidance][thermometer]).
@@ -118,8 +114,7 @@ not an empirical verdict on the lesson.
 
 - **Cooking near miss:**
   After the dish and equipment are clarified,
-  a hypothetical recipe
-  supplies sourced ingredients,
+  a hypothetical recipe supplies sourced ingredients,
   measured seasoning,
   an oven unit,
   and a valid shopping route.
@@ -148,8 +143,7 @@ not an empirical verdict on the lesson.
   A status label and correct reference trace do not explain the learner's own different result;
   “try again” without distinguishing operation start,
   settlement,
-  and UI observation fails
-  this candidate check.
+  and UI observation fails this candidate check.
   A contrasting exercise gives a fixture-specific expected observation,
   guides inspection of those separate boundaries,
   and offers a bounded next step or a request
@@ -158,8 +152,7 @@ not an empirical verdict on the lesson.
   not a claim that the current Promise lesson lacks those aids.
 - **Countercase:**
   A short explanation of what an unfamiliar term means,
-  with no learner
-  action or consequential decision,
+  with no learner action or consequential decision,
   needs no fabricated sensor reading,
   error tree,
   or retry.
@@ -173,14 +166,12 @@ The generated Promise lesson already has per-exercise hints and a preview that r
 JavaScript errors and unhandled rejections (`doc/planning/promises-teaching.local.html`,
 `exercises` and `installPreviewDiagnostics`).
 Those are real supports;
-their existence does not establish that every wrong result is
-explained,
+their existence does not establish that every wrong result is explained,
 nor that a particular learner was stuck.
 The proposed skill distinction is narrower:
 a reference trace,
 raw diagnostic,
-and generic
-hint can coexist with an independent task whose unexpected result lacks a usable decision path.
+and generic hint can coexist with an independent task whose unexpected result lacks a usable decision path.
 
 - **Hypothetical cooking completion A:**
   A clarified recipe names ingredients,
@@ -189,23 +180,18 @@ hint can coexist with an independent task whose unexpected result lacks a usable
   and cooking duration,
   then instructs the novice to serve when time elapses.
   That may look complete under a surface scan for specifics,
-  but it conflicts with
-  [Extension thermometer guidance][thermometer] and the existing transfer probe's
+  but it conflicts with [Extension thermometer guidance][thermometer] and the existing transfer probe's
   requirement to check food-safety sources.
-  The refinement makes a learner-usable
-  criterion for their own result explicit,
+  The refinement makes a learner-usable criterion for their own result explicit,
   not a new permission to ignore safety.
 - **Hypothetical cooking completion B:**
-  The same recipe adds a sourced internal-temperature
-  criterion,
+  The same recipe adds a sourced internal-temperature criterion,
   thermometer placement for the applicable food,
-  and a safe next step when its
-  reading has not met that criterion.
+  and a safe next step when its reading has not met that criterion.
   No numerical endpoint is supplied in this comparison.
 - **Hypothetical Promise completion A:**
   “The reference worked;
-  if your preview still says
-  Waiting or shows an error,
+  if your preview still says Waiting or shows an error,
   try again.”
   It treats display text as an explanation of the
   underlying Promise and supplies no comparison with the learner's attempt.
@@ -213,13 +199,11 @@ hint can coexist with an independent task whose unexpected result lacks a usable
   Give the exercise's expected observation;
   if its display still says Waiting,
   inspect whether Send started an operation,
-  whether it
-  settled,
+  whether it settled,
   and whether the observer rendered the outcome.
   For an unhandled rejection,
   inspect the reason and catch boundary.
-  None of these display symptoms alone identifies
-  the cause.
+  None of these display symptoms alone identifies the cause.
   If evidence is inconclusive,
   identify what to report for help.
 
@@ -227,8 +211,7 @@ These paired completions test whether the proposed checks notice a usable criter
 interpretation,
 and next move.
 They are not a new recipe,
-a verified repair to the
-existing Promise lesson,
+a verified repair to the existing Promise lesson,
 or evidence of learner performance.
 
 ## Local probe of the existing Promise workshop
@@ -240,8 +223,7 @@ The authored “Handle rejection” starter leaves the result at `Waiting…` an
 `Unhandled rejection: Permission denied. Retrying unchanged inputs will not repair this.`
 The actual exercise task names that mismatch and asks for a local error handler.
 Its hint says to put the awaited call inside `try` and show `error.message` in `catch`.
-The worked comparison instead displays `Could not reply: Permission denied...`
-with no preview error.
+The worked comparison instead displays `Could not reply: Permission denied...` with no preview error.
 This is a positive control for feedback already present;
 the research must not claim that the lesson provides no recovery guidance.
 
@@ -252,8 +234,7 @@ In one,
 `Promise.withResolvers()` was never resolved;
 in the other,
 `resolve("Hello Ada")` had run but no observer updated the result element.
-The probe itself tracked the resolver call and awaited the second Promise to confirm
-its value.
+The probe itself tracked the resolver call and awaited the second Promise to confirm its value.
 It proves that this display alone does not identify the underlying state;
 it does not prove a real learner wrote either variation or that the lesson needs a new UI.
 A candidate teaching check can require evidence gathering across operation start,
@@ -263,10 +244,8 @@ and display observation when a learner's own result differs from the worked case
 A positive control repeated both disposable variations with a learner-visible `#output`
 record while leaving the result at `Waiting…` and the error record empty.
 The unresolved variation recorded `handler ran`;
-the resolved-but-unrendered one also
-recorded `resolver called`.
-The probe separately observed `"Hello Ada"` from that
-second Promise.
+the resolved-but-unrendered one also recorded `resolver called`.
+The probe separately observed `"Hello Ada"` from that second Promise.
 This trace narrows the next investigation but does not itself prove
 that every resolver call immediately fulfills a Promise or that the display observer ran.
 The temporary learner code,
@@ -300,9 +279,9 @@ and observed learner performance remain separate evidence levels
 ([acceptance checks](teaching-skill-acceptance.md)).
 No learner study is proposed as an approval gate.
 
-[eef-feedback]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/feedback
-[eef-feedback-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/feedback
-[eef-metacognition]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/metacognition-and-self-regulation
-[eef-metacognition-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/metacognition
+[eef-feedback]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/feedback#:~:text=Feedback%20is%20information%20given%20to%20the%20learner%20about%20the%20learner%E2%80%99s%20performance%20relative%20to%20learning%20goals%20or%20outcomes
+[eef-feedback-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/feedback#:~:text=This%20guidance%20report%20focuses%20on%20teacher%2Ddelivered%20feedback%20and%20is%20relevant%20to%20the%20teaching%20of%20all%20students%20aged%205%20to%2018%2C%20within%20any%20subject%20area
+[eef-metacognition]: https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/metacognition-and-self-regulation#:~:text=Research%20suggests%20these%20should%20be%20taught%20and%20applied%20to%20the%20usual%20curriculum%20content
+[eef-metacognition-guide]: https://educationendowmentfoundation.org.uk/education-evidence/guidance-reports/metacognition#:~:text=Teachers%20should%20support%20pupils%20to%20plan%2C%20monitor%2C%20and%20evaluate%20their%20learning%20through%20explicitly%20teaching%2C%20modelling%2C%20and%20scaffolding%20the%20use%20of%20metacognitive%20strategies
 [decimals-study]: https://www.cs.cmu.edu/~bmclaren/pubs/McLarenAdamsMayer-DelayedLearningWithErrEx-IJAIED2015.pdf
 [thermometer]: https://extension.umn.edu/preserving-and-preparing/food-thermometers

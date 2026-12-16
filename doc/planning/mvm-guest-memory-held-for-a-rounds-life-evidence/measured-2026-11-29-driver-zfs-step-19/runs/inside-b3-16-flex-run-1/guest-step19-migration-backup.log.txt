@@ -1,0 +1,6 @@
+STEP19-MIGRATION section=Before anything step=backup
+zfsstep19mig/ROOT/cos/home@before-checkout-migration-2026-11-30	0B	63K
+zfsstep19mig/ROOT/cos/home	832M+ date --iso-8601=date
++ zfs snapshot zfsstep19mig/ROOT/cos/home@before-checkout-migration-2026-11-30
++ zfs list -H -o name,used,refer -t snapshot -r zfsstep19mig/ROOT/cos/home
++ zfs list -H -o name,avail zfsstep19mig/ROOT/cos/home

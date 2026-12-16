@@ -5,8 +5,10 @@
 //! Why:
 //! They share one setup (repository root,
 //! real cargo under the pinned toolchain,
-//! crates.io registry) and one way of printing
-//! a report and turning findings into an exit code.
+//! crates.io registry) and one way of turning findings into an exit code.
+//! What those commands print was split into `command_report_printing.rs` to keep each file under the code-line limit;
+//! the printing is re-exported here,
+//! so every caller keeps the path it had.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,17 +16,6 @@
 //! export async function main(args: string[]): Promise<void>
 //! ```
 
-/// What:
-/// `use std::io::Write;` imports `Write` from the standard library so this file can name it unqualified.
-/// Why:
-/// `Write` is used by `print_install_report`,
-/// `print_update_report`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Write } from 'std/io';
-/// ```
-use std::io::Write;
 // Imports `std::path::PathBuf`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
 // Why:      `run_command` finds the repository root as a path and joins `rust-catalog.toml` onto it; the owned type lets it keep the root while building more paths.
@@ -54,7 +45,10 @@ use std::path::PathBuf;
 /// ```ts
 /// import { SystemTime, UNIX_EPOCH } from 'std/time';
 /// ```
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// What:
 /// `use monochromatic_dependency_catalog::{CatalogDocument, parse_catalog};` imports `CatalogDocument`,
@@ -67,8 +61,21 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// ```ts
 /// import { CatalogDocument, parse_catalog } from 'monochromatic_dependency_catalog';
 /// ```
-use monochromatic_dependency_catalog::{CatalogDocument, parse_catalog};
+use monochromatic_dependency_catalog::{
+    CatalogDocument,
+    parse_catalog,
+};
 
+/// What:
+/// `use crate::adapt::millis_of;` imports `millis_of` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `millis_of` is used by `now_millis`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { millis_of } from 'crate/adapt';
+/// ```
+use crate::adapt::millis_of;
 /// What:
 /// `use crate::cargo_run::RealCargo;` imports `RealCargo` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -100,7 +107,11 @@ use crate::cli::Command;
 /// ```ts
 /// import { CATALOG_MARKER, INSTALL_FAILED_EXIT_CODE } from 'crate/constants';
 /// ```
-use crate::constants::{CATALOG_MARKER, INSTALL_FAILED_EXIT_CODE};
+use crate::constants::{
+    CATALOG_MARKER,
+    INSTALL_FAILED_EXIT_CODE,
+    WARNING_LEAD,
+};
 /// What:
 /// `use crate::crates::locked_crate_dirs;` imports `locked_crate_dirs` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -122,21 +133,23 @@ use crate::crates::locked_crate_dirs;
 /// ```
 use crate::http::UreqFetcher;
 /// What:
-/// `use crate::install::{InstallReport, InstallRequest, install_rust_lockfiles, is_continuous_integration};` imports `InstallReport`,
-/// `InstallRequest`,
+/// `use crate::install::{InstallRequest, install_rust_lockfiles, is_continuous_integration};` imports `InstallRequest`,
 /// `install_rust_lockfiles`,
 /// `is_continuous_integration` from another module of this crate so this file can name them unqualified.
 /// Why:
-/// `InstallReport` is used by `print_install_report`;
 /// `InstallRequest` is used by `run_command`;
 /// `install_rust_lockfiles` is used by `run_command`;
 /// `is_continuous_integration` is used by `run_command`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { InstallReport, InstallRequest, install_rust_lockfiles, is_continuous_integration } from 'crate/install';
+/// import { InstallRequest, install_rust_lockfiles, is_continuous_integration } from 'crate/install';
 /// ```
-use crate::install::{InstallReport, InstallRequest, install_rust_lockfiles, is_continuous_integration};
+use crate::install::{
+    InstallRequest,
+    install_rust_lockfiles,
+    is_continuous_integration,
+};
 /// What:
 /// `use crate::real_binary::find_real_cargo;` imports `find_real_cargo` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -168,16 +181,6 @@ use crate::registry::CratesIo;
 /// ```
 use crate::shadow_step::trust_base_setup;
 /// What:
-/// `use crate::toolchain::cargo_toolchain;` imports `cargo_toolchain` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `cargo_toolchain` is used by `run_command`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { cargo_toolchain } from 'crate/toolchain';
-/// ```
-use crate::toolchain::cargo_toolchain;
-/// What:
 /// `use crate::tighten::FileEnforcer;` imports `FileEnforcer` from another module of this crate so this file can name it unqualified.
 /// Why:
 /// `FileEnforcer` is used by `run_command`.
@@ -188,21 +191,33 @@ use crate::toolchain::cargo_toolchain;
 /// ```
 use crate::tighten::FileEnforcer;
 /// What:
-/// `use crate::update::{UpdateKind, UpdateReport, UpdateRequest, update_rust_lockfiles};` imports `UpdateKind`,
-/// `UpdateReport`,
+/// `use crate::toolchain::cargo_toolchain;` imports `cargo_toolchain` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `cargo_toolchain` is used by `run_command`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { cargo_toolchain } from 'crate/toolchain';
+/// ```
+use crate::toolchain::cargo_toolchain;
+/// What:
+/// `use crate::update::{UpdateKind, UpdateRequest, update_rust_lockfiles};` imports `UpdateKind`,
 /// `UpdateRequest`,
 /// `update_rust_lockfiles` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `UpdateKind` is used by `run_command`;
-/// `UpdateReport` is used by `print_update_report`;
 /// `UpdateRequest` is used by `run_command`;
 /// `update_rust_lockfiles` is used by `run_command`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { UpdateKind, UpdateReport, UpdateRequest, update_rust_lockfiles } from 'crate/update';
+/// import { UpdateKind, UpdateRequest, update_rust_lockfiles } from 'crate/update';
 /// ```
-use crate::update::{UpdateKind, UpdateReport, UpdateRequest, update_rust_lockfiles};
+use crate::update::{
+    UpdateKind,
+    UpdateRequest,
+    update_rust_lockfiles,
+};
 /// What:
 /// `use crate::workspace::find_catalog_root;` imports `find_catalog_root` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -213,134 +228,15 @@ use crate::update::{UpdateKind, UpdateReport, UpdateRequest, update_rust_lockfil
 /// import { find_catalog_root } from 'crate/workspace';
 /// ```
 use crate::workspace::find_catalog_root;
-/// What:
-/// `use crate::adapt::millis_of;` imports `millis_of` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `millis_of` is used by `now_millis`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { millis_of } from 'crate/adapt';
-/// ```
-use crate::adapt::millis_of;
 
-/// Prints findings under a heading,
-/// with the pointer to the settings.
-pub fn print_findings(heading: &str, problems: &[String]) {
-    // What:     A name ending in `!` is a macro: code that expands before compiling. `format!("..{}..", x)` builds a `String` from a template (a TS template literal); `eprintln!`/`println!` print a line to standard error/output; `vec![..]` builds a `Vec`; `matches!(v, Pattern)` tests a pattern.
-    // Why:      The findings go to standard error under a heading that names the refused step, one bullet per finding.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // `..${x}..`   // template literal
-    // console.error(text);   // eprintln!
-    // [a, b]            // vec![a, b]
-    // ```
-    eprintln!("{heading}: {} finding(s).", problems.len());
-    for problem in problems {
-        // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("- {problem}");
-    }
-    // Macro `eprintln!`: builds or prints text (or a list) from a template.
-    eprintln!("Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md.");
-}
-
-/// Prints an install report.
-pub fn print_install_report(report: &InstallReport, dry_run: bool, sink: &mut dyn Write) {
-    // Macro `writeln!`: builds or prints text (or a list) from a template.
-    // What:     `let _ = expr;` runs the expression and discards its result, including a failure.
-    // Why:      The report goes to a writer the caller supplies; a failed write to it is not a reason to fail a finished install, so the results are dropped.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // void expr;   // or try { expr } catch {}
-    // ```
-    let _ = writeln!(sink, 
-        "{} lockfiles, {} did not satisfy their manifests{}",
-        report.crate_dirs.len(),
-        report.stale.len(),
-        if report.stale.is_empty() { "." } else { ":" }
-    );
-    // What:     `&x` lends `x` read-only to the callee, `&mut x` lends it for changes; nothing is copied and the caller keeps ownership. `*x` reads through such a reference.
-    // Why:      The report is only printed, so its fields are walked by reference.
-    // Gotcha:   A borrow cannot outlive the value it points to; the compiler rejects code that would keep one.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS passes objects by reference already; `&x` is just `x`, `&mut x` is `x` that the callee may mutate
-    // ```
-    for crate_dir in &report.stale {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "  {crate_dir}");
-    }
-    if !report.added.is_empty() {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "{} versions no lockfile held before:", report.added.len());
-    }
-    // Borrow `&report.added`: lends the value without copying or giving it away.
-    for added in &report.added {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "  {} {}", added.name, added.version);
-    }
-    // Borrow `&report.warnings`: lends the value without copying or giving it away.
-    for warning in &report.warnings {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Warning: {warning}");
-    }
-    if dry_run {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Dry run: every Cargo.lock was restored.");
-    } else if report.written {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Every Cargo.lock satisfies its manifests. Review the diff.");
-    }
-}
-
-/// Prints an update report.
-pub fn print_update_report(report: &UpdateReport, dry_run: bool, sink: &mut dyn Write) {
-    // Macro `writeln!`: builds or prints text (or a list) from a template.
-    // `let _ =`: discards the result on purpose.
-    let _ = writeln!(sink, "{} lockfiles, {} newly locked versions:", report.crate_dirs.len(), report.added.len());
-    // Borrow `&report.added`: lends the value without copying or giving it away.
-    for added in &report.added {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "  {} {}", added.name, added.version);
-    }
-    // Borrow `&report.fell_back`: lends the value without copying or giving it away.
-    for crate_dir in &report.fell_back {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Resolved {crate_dir} without the release-age cutoff (minimumReleaseAgeStrict = false, or crates exempt through minimumReleaseAgeExclude); crates that are not exempt are checked against it afterwards.");
-    }
-    // Borrow `&report.warnings`: lends the value without copying or giving it away.
-    for warning in &report.warnings {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Warning: {warning}");
-    }
-    // Borrow `&report.pruned`: lends the value without copying or giving it away.
-    for selector in &report.pruned {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Pruned {selector} from rust-catalog.toml.");
-    }
-    if dry_run {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Dry run: every Cargo.lock was restored.");
-    } else if report.written {
-        // Macro `writeln!`: builds or prints text (or a list) from a template.
-        // `let _ =`: discards the result on purpose.
-        let _ = writeln!(sink, "Kept the new lockfiles. Next: `mise run catalog:tighten`, then `mise run sync:files`, then `cargo-shadow install`.");
-    }
-}
+/// Re-exports the printing of a command's findings and reports,
+/// which lives in its own file (split out of this module),
+/// so every caller keeps the path it had.
+pub use crate::command_report_printing::{
+    print_findings,
+    print_install_report,
+    print_update_report,
+};
 
 /// Milliseconds since 1970 now.
 fn now_millis() -> i64 {
@@ -380,7 +276,10 @@ fn now_millis() -> i64 {
     // ```ts
     // // TS has one type for this: number
     // ```
-    return SystemTime::now().duration_since(UNIX_EPOCH).map(millis_of).unwrap_or(0);
+    return SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(millis_of)
+        .unwrap_or(0);
 }
 
 /// What:
@@ -399,11 +298,17 @@ fn now_millis() -> i64 {
 /// ```
 pub fn run_command(command: Command) -> i32 {
     // The lean-folder tools need no catalog: they start from the checkout that holds the working directory.
-    if let Command::Lean { action } = &command {
+    if let Command::Lean {
+        action,
+    } = &command
+    {
         return crate::lean_command::run_lean_action(action);
     }
     // Acknowledging a journal needs no catalog: it names the journal and the workspace follows from its path.
-    if let Command::Acknowledge { journal } = &command {
+    if let Command::Acknowledge {
+        journal,
+    } = &command
+    {
         return match crate::acknowledge::acknowledge(journal) {
             Ok(message) => {
                 println!("{message}");
@@ -462,7 +367,10 @@ pub fn run_command(command: Command) -> i32 {
         // `None`: the present or the absent value of an `Option`.
         None => {
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: no {CATALOG_MARKER} above {}", current.display());
+            eprintln!(
+                "cargo-shadow: no {CATALOG_MARKER} above {}",
+                current.display()
+            );
             return INSTALL_FAILED_EXIT_CODE;
         }
     };
@@ -507,7 +415,11 @@ pub fn run_command(command: Command) -> i32 {
     // ```ts
     // const list: string[] = [];   // or new Set() / new Map()
     // ```
-    let registry: CratesIo = CratesIo::with_defaults(&root, Box::new(UreqFetcher::new()), Box::new(UreqFetcher::new()));
+    let registry: CratesIo = CratesIo::with_defaults(
+        &root,
+        Box::new(UreqFetcher::new()),
+        Box::new(UreqFetcher::new()),
+    );
     // `match`: picks the arm whose pattern fits the value.
     // Typed binding: `program: PathBuf`.
     let program: PathBuf = match find_real_cargo() {
@@ -515,8 +427,15 @@ pub fn run_command(command: Command) -> i32 {
         Some(found) => found,
         // `None`: the present or the absent value of an `Option`.
         None => {
+            // What: `crate::real_binary::no_real_cargo_line("")` is the crate's one sentence for this state,
+            // and it answers the
+            // different sentence when the variable is not set at all.
+            // Why: A person whose search found nothing must be told which state they are in:
+            // a list that was read and holds no real
+            // tool, or no list at all (issue 6802).
+            let line: String = crate::real_binary::no_real_cargo_line("");
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: no real cargo found on PATH");
+            eprintln!("{line}");
             return crate::constants::NOT_FOUND_EXIT_CODE;
         }
     };
@@ -539,19 +458,30 @@ pub fn run_command(command: Command) -> i32 {
             // ```
             if let Some(notice) = warning {
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: warning: {notice}");
+                eprintln!("{WARNING_LEAD}{notice}");
             }
             chosen
         }
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         Err(message) => {
+            // What: the message already names the lock file that could not be read, which is one of the lock's two names.
+            // Why: printing the name here again would name one of the two files whatever the read actually found.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // console.error(`cargo-shadow: ${message}`);
+            // ```
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
-            eprintln!("cargo-shadow: toolchain.lock.json is not readable: {message}");
+            eprintln!("cargo-shadow: {message}");
             return INSTALL_FAILED_EXIT_CODE;
         }
     };
     // Typed binding: `runner: RealCargo`.
-    let runner: RealCargo = RealCargo { program, toolchain, bound: std::time::Duration::from_secs(crate::cargo_run::CARGO_CALL_SECONDS) };
+    let runner: RealCargo = RealCargo {
+        program,
+        toolchain,
+        bound: std::time::Duration::from_secs(crate::cargo_run::CARGO_CALL_SECONDS),
+    };
     // `match`: picks the arm whose pattern fits the value.
     // Borrow `&root`: lends the value without copying or giving it away.
     // Typed binding: `crate_dirs: Vec<String>`.
@@ -574,7 +504,11 @@ pub fn run_command(command: Command) -> i32 {
     };
     // `match`: picks the arm whose pattern fits the value.
     match command {
-        Command::Install { frozen_lockfile, no_frozen_lockfile, dry_run } => {
+        Command::Install {
+            frozen_lockfile,
+            no_frozen_lockfile,
+            dry_run,
+        } => {
             // Typed binding: `frozen: bool`.
             let frozen: bool = if frozen_lockfile {
                 true
@@ -587,7 +521,13 @@ pub fn run_command(command: Command) -> i32 {
             };
             // `match`: picks the arm whose pattern fits the value.
             // Borrow `&root`: lends the value without copying or giving it away.
-            let (trust_base, reader) = trust_base_setup(&root, &document, is_continuous_integration(&std::env::var("CI").unwrap_or_default()));
+            let (trust_base, reader) = trust_base_setup(
+                &root,
+                &document,
+                is_continuous_integration(&std::env::var("CI").unwrap_or_default()),
+            );
+            let install_cargo =
+                crate::frozen_compiler_cache::install_runner(runner, frozen, crate_dirs.len());
             let outcome = install_rust_lockfiles(&InstallRequest {
                 // Borrow `&root`: lends the value without copying or giving it away.
                 root: &root,
@@ -601,8 +541,8 @@ pub fn run_command(command: Command) -> i32 {
                 now: now_millis(),
                 // Borrow `&document.settings`: lends the value without copying or giving it away.
                 settings: &document.settings,
-                // Borrow `&runner`: lends the value without copying or giving it away.
-                runner: &runner,
+                // Borrow the runner so its temporary directory lasts through every check.
+                runner: &install_cargo,
                 // Borrow `&registry`: lends the value without copying or giving it away.
                 registry: &registry,
                 lock_base: reader.as_deref(),
@@ -619,7 +559,10 @@ pub fn run_command(command: Command) -> i32 {
                         0
                     } else {
                         // Borrow `&report.problems`: lends the value without copying or giving it away.
-                        print_findings("Install refused; no Cargo.lock was left changed", &report.problems);
+                        print_findings(
+                            "Install refused; no Cargo.lock was left changed",
+                            &report.problems,
+                        );
                         INSTALL_FAILED_EXIT_CODE
                     }
                 }
@@ -631,10 +574,16 @@ pub fn run_command(command: Command) -> i32 {
                 }
             };
         }
-        Command::Update { dry_run } => {
+        Command::Update {
+            dry_run,
+        } => {
             // Borrow `&root`: lends the value without copying or giving it away.
             // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-            let (_update_trust_base, update_reader) = trust_base_setup(&root, &document, is_continuous_integration(&std::env::var("CI").unwrap_or_default()));
+            let (_update_trust_base, update_reader) = trust_base_setup(
+                &root,
+                &document,
+                is_continuous_integration(&std::env::var("CI").unwrap_or_default()),
+            );
             let outcome = update_rust_lockfiles(
                 // Borrow `&UpdateRequest`: lends the value without copying or giving it away.
                 &UpdateRequest {
@@ -672,7 +621,10 @@ pub fn run_command(command: Command) -> i32 {
                         0
                     } else {
                         // Borrow `&report.problems`: lends the value without copying or giving it away.
-                        print_findings("Update refused; every Cargo.lock was restored", &report.problems);
+                        print_findings(
+                            "Update refused; every Cargo.lock was restored",
+                            &report.problems,
+                        );
                         INSTALL_FAILED_EXIT_CODE
                     }
                 }
@@ -685,12 +637,16 @@ pub fn run_command(command: Command) -> i32 {
             };
         }
         // Handled before the catalog is read; reaching this arm means the early return above was removed.
-        Command::Lean { .. } => {
+        Command::Lean {
+            ..
+        } => {
             eprintln!("cargo-shadow: lean reached the catalog commands; this is a defect");
             return INSTALL_FAILED_EXIT_CODE;
         }
         // Handled before the catalog is read; reaching this arm means the early return above was removed.
-        Command::Acknowledge { .. } => {
+        Command::Acknowledge {
+            ..
+        } => {
             eprintln!("cargo-shadow: acknowledge reached the catalog commands; this is a defect");
             return INSTALL_FAILED_EXIT_CODE;
         }

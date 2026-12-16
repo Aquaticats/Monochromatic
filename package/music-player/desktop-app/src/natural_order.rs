@@ -4,15 +4,13 @@
 //! What:
 //! `natural_cmp` compares two names so that a run of digits counts by its number,
 //! not by its characters,
-//! and
-//! letters compare without regard to case.
+//! and letters compare without regard to case.
 //! Why:
 //! the folder walk sorted names by their bytes,
 //! so `Loose 1`,
 //! `Loose 10`,
 //! `Loose 11`,
-//! `Loose 2` played in that
-//! order.
+//! `Loose 2` played in that order.
 //! A person reads the number,
 //! so the walk now sorts by it (the polish review finding LS5).
 //!
@@ -52,14 +50,16 @@ fn digit_run(text: &str) -> (&str, &str) {
 /// however long they are.
 /// Why:
 ///       Leading zeros are dropped and then a longer run is a bigger number,
-/// so a run of fifty digits needs no integer
-///  type and cannot overflow.
+/// so a run of fifty digits needs no integer type and cannot overflow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const compareDigitRuns = (a: string, b: string) => { const x = a.replace(/^0+/, ""), y = b.replace(/^0+/, ""); return x.length - y.length || (x < y ? -1 : x > y ? 1 : 0); };
 /// ```
-fn compare_digit_runs(left: &str, right: &str) -> Ordering {
+fn compare_digit_runs(
+    left: &str,
+    right: &str,
+) -> Ordering {
     let left_trimmed: &str = left.trim_start_matches('0');
     let right_trimmed: &str = right.trim_start_matches('0');
     let by_length = left_trimmed.len().cmp(&right_trimmed.len());
@@ -75,13 +75,11 @@ fn compare_digit_runs(left: &str, right: &str) -> Ordering {
 /// digit runs by value,
 /// other characters by their lowercase form,
 /// and,
-/// when
-///  everything so far is equal,
+/// when everything so far is equal,
 /// by the plain bytes of the names.
 /// Why:
 ///       The final byte comparison makes the order total,
-/// so two different names never tie and a sort gives one answer
-///  on every run.
+/// so two different names never tie and a sort gives one answer on every run.
 /// `a2` and `a02` are equal by value,
 /// so the bytes decide (`a02` first).
 ///
@@ -93,7 +91,10 @@ fn compare_digit_runs(left: &str, right: &str) -> Ordering {
 ///   return a < b ? -1 : a > b ? 1 : 0; // last resort
 /// }
 /// ```
-pub fn natural_cmp(left: &str, right: &str) -> Ordering {
+pub fn natural_cmp(
+    left: &str,
+    right: &str,
+) -> Ordering {
     let mut left_rest: &str = left;
     let mut right_rest: &str = right;
     loop {

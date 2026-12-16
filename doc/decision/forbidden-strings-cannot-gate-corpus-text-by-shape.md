@@ -48,8 +48,7 @@ about 180 files under `package/translation-repair/*/src/` carry runs of 8 to 16,
 and every one of them is INVENTED.
 The fixtures are cat-themed by house rule,
 sunbathing kittens and chased butterflies,
-so a threshold low enough to catch a memorial passage
-fires on most of the package's test suite,
+so a threshold low enough to catch a memorial passage fires on most of the package's test suite,
 which is edited constantly.
 
 ### The scanner has no path scoping and no allowlists
@@ -57,8 +56,7 @@ which is edited constantly.
 Its own README says so under "When to pick something else":
 every rule runs against every non-skipped file,
 and there is no way to say "rule X but skip when it matches in path Y".
-`package/forbidden-strings/cli/src/mise.port-betterleaks.ts` records the same thing
-from the porting side:
+`package/forbidden-strings/cli/src/mise.port-betterleaks.ts` records the same thing from the porting side:
 upstream `path = '''...'''` scopes are dropped on conversion.
 
 So a rule cannot be told to spare the fixtures.
@@ -79,6 +77,10 @@ A rule can therefore exist where corpus work happens and nowhere else.
 `package/git-policy/forbidden-strings/src/index.ts` takes lifecycle-selected candidates,
 and its comment records that "every lifecycle now supplies only the operation's own delta,
 so no post-commit narrowing happens here".
+That path was deleted 2026-10-13 in `a2b56c548c`;
+the adapter is now `package/git-policy/cli/src/native/policy/policy_forbidden_strings.rs`,
+moved there 2026-11-03 in `4a7706221a` from `package/git-policy/cli/src/native/policy_forbidden_strings.rs`,
+added 2026-10-06 in `b7bed7111a`.
 An untouched file is not re-litigated.
 The standalone scanner walks the working tree,
 but the policy adapter does not.
@@ -100,8 +102,7 @@ exit=1
 
 Negative,
 proven clean rather than merely quiet:
-the SAME loaded rules against a cat fixture and a technical Chinese document
-exit 0,
+the SAME loaded rules against a cat fixture and a technical Chinese document exit 0,
 so the probe was shown able to produce both outcomes.
 
 The finding prints the rule's name and the line number.

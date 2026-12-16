@@ -1,23 +1,24 @@
 //! Virtual rows:
 //!  what a source line shows above its code row.
 //!  Inlay hints come first,
-//!  each at the pixel x of
-//! the character it annotates;
+//!  each at the pixel x of the character it annotates;
 //!  diagnostic messages follow,
 //!  one row per message line,
-//!  starting at the pixel x of
-//! the diagnostic.
+//!  starting at the pixel x of the diagnostic.
 //!  The rows are not source text:
 //!  nothing here changes a code row or a source position.
 //!
 //! A line's rows form a block.
-//!  The block sits tight against its own code row and is separated from the previous
-//! line by [`BLOCK_GAP`],
+//!  The block sits tight against its own code row and is separated from the previous line by [`BLOCK_GAP`],
 //!  so the rows read as belonging to the line beneath them.
 
 /// Diagnostics as the annotation store indexes them,
 ///  and the text one message shows.
-use crate::annotation::{Problem, describe, severity_name};
+use crate::annotation::{
+    Problem,
+    describe,
+    severity_name,
+};
 /// Severities as the Language module names them.
 use crate::language::diagnostics::Severity;
 
@@ -27,8 +28,7 @@ use crate::language::diagnostics::Severity;
 /// Why:
 ///  The 13 px row text needs 16 px:
 ///  its font's own ascent plus descent.
-///  A row lower than a 24 px code row
-///      also shows at a glance that it is not source text.
+///  A row lower than a 24 px code row also shows at a glance that it is not source text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,8 +36,7 @@ use crate::language::diagnostics::Severity;
 /// ```
 pub const ROW_HEIGHT: f32 = 16.0;
 /// Empty space above a block.
-///  It makes the distance to the previous line's text visibly larger than the
-/// distance to the block's own code row,
+///  It makes the distance to the previous line's text visibly larger than the distance to the block's own code row,
 ///  which is the only thing that says which line the rows belong to.
 pub const BLOCK_GAP: f32 = 10.0;
 /// Least horizontal space between two hints on one row.
@@ -53,8 +52,7 @@ pub const CONTINUATION_INDENT: f32 = 16.0;
 ///  `u64`).
 /// Why:
 ///  Long messages wrap instead of running on without bound.
-///  The limit is counted in
-///      characters,
+///  The limit is counted in characters,
 ///  so this first break never depends on the window or on shaping;
 ///  a row wider than the text area is then broken again to fit it
 ///  (`Annotations::assemble`).
@@ -154,8 +152,7 @@ pub struct MessageRow {
 ///  The vertical mapping needs each block's height,
 ///  and the frame paints its rows;
 ///  both read this record.
-///      After an external change the previous rows' space is held empty until annotations of the new text
-///      arrive,
+///      After an external change the previous rows' space is held empty until annotations of the new text arrive,
 ///  so the text does not jump twice.
 ///
 /// In TS you'd write (pseudocode):
@@ -210,21 +207,26 @@ impl Block {
     ///  How far above the top of the code row hint row `row` starts.
     /// Why:
     ///  Rows are stacked upwards from the code row,
-    ///  so the block stays tight against its own line
-    ///      whatever space is held above the rows.
+    ///  so the block stays tight against its own line whatever space is held above the rows.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// hintRise(row: number): number;
     /// ```
-    pub fn hint_rise(&self, row: usize) -> f32 {
+    pub fn hint_rise(
+        &self,
+        row: usize,
+    ) -> f32 {
         // `saturating_sub` stops at zero for a row index past the last hint row.
         let below = self.hint_rows.saturating_sub(row);
         return self.message_part() + below as f32 * ROW_HEIGHT;
     }
 
     /// How far above the top of the code row message row `index` starts.
-    pub fn message_rise(&self, index: usize) -> f32 {
+    pub fn message_rise(
+        &self,
+        index: usize,
+    ) -> f32 {
         let below = self.messages.len().saturating_sub(index);
         return below as f32 * ROW_HEIGHT;
     }
@@ -233,8 +235,7 @@ impl Block {
 /// What:
 ///  Columns one character takes for wrapping:
 ///  two for the wide scripts from the CJK radicals on,
-///  one
-///       otherwise.
+///  one otherwise.
 ///  `char` is one Unicode scalar;
 ///  `as u32` reads its number.
 /// Why:
@@ -253,8 +254,7 @@ fn columns(character: char) -> usize {
 
 /// What:
 ///  Break one message line into rows of at most `limit` columns at blanks;
-///  a word longer than a row is
-///       cut.
+///  a word longer than a row is cut.
 ///  Leading blanks stay on the first row,
 ///  a tab counting as two.
 ///  `&str` lends the line.
@@ -267,7 +267,10 @@ fn columns(character: char) -> usize {
 /// ```ts
 /// function wrap(line: string, limit: number): string[];
 /// ```
-pub fn wrap(line: &str, limit: usize) -> Vec<String> {
+pub fn wrap(
+    line: &str,
+    limit: usize,
+) -> Vec<String> {
     // Each row keeps its text and drops how it follows the row before it.
     let mut rows: Vec<String> = Vec::new();
     for (text, _) in wrap_gapped(line, limit) {
@@ -291,7 +294,10 @@ pub fn wrap(line: &str, limit: usize) -> Vec<String> {
 /// ```ts
 /// function wrapGapped(line: string, limit: number): [text: string, gap?: ' ' | ''][];
 /// ```
-fn wrap_gapped(line: &str, limit: usize) -> Vec<(String, Option<&'static str>)> {
+fn wrap_gapped(
+    line: &str,
+    limit: usize,
+) -> Vec<(String, Option<&'static str>)> {
     // `Vec::new()` and `String::new()` create the empty list and the empty row the loops fill.
     let mut rows = Vec::new();
     let mut gap: Option<&'static str> = None;
@@ -385,8 +391,7 @@ pub(crate) fn cap_message_rows(rows: &[MessageRow]) -> Vec<MessageRow> {
 /// Why:
 ///  Every message is readable in place;
 ///  only a pathological one is cut,
-///  and its full text stays in the
-///      source view's accessible description while the caret is in its range.
+///  and its full text stays in the source view's accessible description while the caret is in its range.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -415,8 +420,7 @@ fn rows_of(problem: &Problem) -> Vec<MessageRow> {
 ///  The message rows of one line from the diagnostics that start on it,
 ///  already ordered worst first.
 ///       `&[&Problem]` lends the list of lent diagnostics.
-///  Past [`LINE_MESSAGES`] messages one row counts
-///       the rest and names their worst severity.
+///  Past [`LINE_MESSAGES`] messages one row counts the rest and names their worst severity.
 /// Why:
 ///  Worst first means a cap never hides an error behind a hint;
 ///  the count keeps a pile from burying the code.

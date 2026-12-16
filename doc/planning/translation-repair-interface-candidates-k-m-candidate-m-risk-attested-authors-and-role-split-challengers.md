@@ -179,19 +179,16 @@ but valid defect classes use this closed role table:
   `event-ownership`,
   and `reference-attachment`.
 
-Every finding has required arrays
-`sourceEvidence`,
+Every finding has required arrays `sourceEvidence`,
 `targetAnchors`,
 and `imageEvidenceIndexes`.
-Each source evidence member is exactly
-`{ scope: 'front-matter' | 'clause' | 'relation', subjectIndex: number }`.
+Each source evidence member is exactly `{ scope: 'front-matter' | 'clause' | 'relation', subjectIndex: number }`.
 All scopes,
 indexes,
 and anchors bind manifested evidence and candidate digests.
 The closed class-to-source-scope table is:
 
-- front matter permits
-  `wrong-meaning`,
+- front matter permits `wrong-meaning`,
   `omission`,
   `unsupported-addition`,
   `identity-attribution`,
@@ -203,8 +200,7 @@ The closed class-to-source-scope table is:
   `source-language-calque`,
   and `contributor-voice`;
 - clause permits every Candidate M defect class;
-- relation permits
-  `wrong-meaning`,
+- relation permits `wrong-meaning`,
   `omission`,
   `unsupported-addition`,
   `actor-reference`,
@@ -250,8 +246,7 @@ An invalid or incomplete challenge abstains atomically.
 
 ### Static graph and selection
 
-Candidate M uses manifest version 3 and exact architecture discriminator
-`candidate-m-risk-challenger`.
+Candidate M uses manifest version 3 and exact architecture discriminator `candidate-m-risk-challenger`.
 Version 1,
 version 2,
 missing,
@@ -507,8 +502,7 @@ restart,
 cancellation,
 and test surface are commit `562e9948b`.
 The detached-worktree GFP harness and its command-scoped mise trust boundary are commit `717bd8a08`.
-All three commits are present on the GitHub branch
-`prototype/translation-repair-finite-pipelines`.
+All three commits are present on the GitHub branch `prototype/translation-repair-finite-pipelines`.
 
 Targeted type-aware lint completed with zero warnings and zero errors.
 Type checking,
@@ -520,8 +514,7 @@ Full package `buildAndTest` completed with 880 runner-prefixed `PASS` verdicts a
 The reproducible harness is
 `package/module/translation-repair/src/corpus-run/prototype-risk-challenger-gfp.ts` (removed before 2026-10-18) and its
 three named helper modules.
-Its source-set SHA-256 is
-`903b1bd54ffdb86d99b5f0f4f35890f4122ca1d54c9e5cf041d59ff7991bd002`
+Its source-set SHA-256 is `903b1bd54ffdb86d99b5f0f4f35890f4122ca1d54c9e5cf041d59ff7991bd002`
 and is recorded by the adjacent sanitized JSON summary.
 The adjacent sanitized JSON summary is commit `d9305094f` and retains only source identity,
 mutation names,
@@ -552,10 +545,8 @@ and the full package gate subsequently passed.
 
 The public calibration artifact is pinned by byte digest,
 not by mutable gist identity.
-Its revision-specific GitHub location is
-[Candidate M calibration revision `b6c9fb5e`][candidate-m-calibration-gist].
-The exact harness SHA-256 is
-`6f0004e010d1477c3e2eea84287d03d21724495d6c2595d8fceef9131b3bb952`.
+Its revision-specific GitHub location is [Candidate M calibration revision `b6c9fb5e`][candidate-m-calibration-gist].
+The exact harness SHA-256 is `6f0004e010d1477c3e2eea84287d03d21724495d6c2595d8fceef9131b3bb952`.
 The same revision retains sanitized envelope generators,
 exact tokenizer counts,
 and no-key preflight metadata without corpus wording,
@@ -650,8 +641,7 @@ Both GLM challenges stopped at 32,000 output tokens.
 Both MiniMax challenges completed clean.
 
 Only MiniMax supplied clean nonself evidence for each role.
-The selected private fallback therefore recorded
-`evidenceFloorMet: false` and `productionEligible: false`.
+The selected private fallback therefore recorded `evidenceFloorMet: false` and `productionEligible: false`.
 It had no admitted dissent,
 with Qwen and GLM recorded as abstaining verifier identities.
 

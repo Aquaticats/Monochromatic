@@ -1,0 +1,5 @@
+$ mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --backend ovh --name yr-a1 --log-dir <round folder>/logs/inside-standing-run1
+[//package/zfs/request-to-openzfs-kernel-device:e2e] $ node e2e/run-fixture.ts prepare --backend ovh --name yr-a1 --log-dir <round folder>/logs/inside-standing-run1
+the guest 'yr-a1' boots kernel 6.8.0-136-generic, which this run prepares against
+zfs step 2 fixture: step 'prepare' finished; logs in <round folder>/logs/inside-standing-run1
+--- exit 0

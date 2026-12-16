@@ -1,0 +1,25 @@
+{
+  "base": "/home/user/temp/agent/cargo-shadow-cleanup-proposal-a-build-unit-is-removed-whole-by-age-under-cargos-own-lock-scratch/fixture-base",
+  "began": "2026-11-29T01:29:59.440Z",
+  "now": 1795915799,
+  "treesListed": 2,
+  "treesChosen": 2,
+  "treesReached": 2,
+  "profiles": 2,
+  "units": 3,
+  "unitsUnreadable": 0,
+  "incrementalDirectories": 2,
+  "incrementalBytes": 21067776,
+  "unitBytesTotal": 52737024,
+  "bars": [
+    "bar 1d: would remove 1 units (0.05 GiB), keep 2 units (0.00 GiB); of the removed, 1 units (0.05 GiB) sit in 1 of the 2 trees written to within a day; trees with any unit older than the bar: 1",
+    "bar 3d: would remove 1 units (0.05 GiB), keep 2 units (0.00 GiB); of the removed, 1 units (0.05 GiB) sit in 1 of the 2 trees written to within a day; trees with any unit older than the bar: 1",
+    "bar 7d: would remove 1 units (0.05 GiB), keep 2 units (0.00 GiB); of the removed, 1 units (0.05 GiB) sit in 1 of the 2 trees written to within a day; trees with any unit older than the bar: 1",
+    "bar 30d: would remove 0 units (0.00 GiB), keep 3 units (0.05 GiB); of the removed, 0 units (0.00 GiB) sit in 0 of the 2 trees written to within a day; trees with any unit older than the bar: 0"
+  ],
+  "olderCompilerSweep": {
+    "units": 1,
+    "bytes": 52674560,
+    "perProfile": 1
+  }
+}

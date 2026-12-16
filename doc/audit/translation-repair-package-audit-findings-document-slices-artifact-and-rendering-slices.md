@@ -29,8 +29,7 @@ measured against git 2.55
 an unreadable clone,
 a spawn failure,
 an oversized blob or a failed listing is `other`),
-`isMissingCorpusObject` is the one guard a corpus walk may step
-past,
+`isMissingCorpusObject` is the one guard a corpus walk may step past,
 and all five catchers use it (the pass,
 the recall benchmark,
 the picture gatherer,
@@ -42,11 +41,9 @@ and the pass prints one `INCOMPLETE <id>: <side> page absent at the pin (...)` l
 Guards:
 the corpus-source tests assert the kind on a missing path,
 a missing clone and a failed listing;
-the
-eligibility tests sort a throwaway clone into a pair,
+the eligibility tests sort a throwaway clone into a pair,
 a settled size and a named gap,
-name a missing original as
-the source side,
+name a missing original as the source side,
 and propagate an unreadable clone.
 Collapsing the classifier fails 2 and 3 cases;
 re-widening the walk's catch fails 2.
@@ -65,24 +62,20 @@ Tracked as `#253`.
 
 FIXED 2026-08-26 in `17bcaf46c`:
 an `unavailable` pair verdict carries `transient`,
-true when any reader produced
-nothing for a reason that may not hold tomorrow (`reader-failed`,
+true when any reader produced nothing for a reason that may not hold tomorrow (`reader-failed`,
 `empty-reply`,
 `too-short`,
 `reads-as-refusal`),
 false for a disagreement or a roster that cannot read the picture;
-`readDocumentPictures` persists only resumable
-verdicts (`isResumableReading`),
+`readDocumentPictures` persists only resumable verdicts (`isResumableReading`),
 and `openPictureReadingCache` refuses a transient record and any record written
 before the field,
 so the one reader failure that left a picture unread is read once more.
 Guards:
 a throwing reader marks the verdict transient and unresumable,
 a disagreement stays stable,
-the document
-reader persists nothing under a failing client and one record under a disagreeing one,
-and the cache refuses the
-transient and the older-shape records.
+the document reader persists nothing under a failing client and one record under a disagreeing one,
+and the cache refuses the transient and the older-shape records.
 Flattening the mark fails 3 and 2 cases,
 dropping the persist guard fails 2,
 re-admitting transient records fails 3.
@@ -112,31 +105,24 @@ FIXED 2026-08-26 in `7a2a21ed8`:
 `readCorpusFile` folds every CRLF to LF through `foldCarriageReturns`
 (`src/line-endings.ts`,
 which counts what it folded),
-`isLineStructured` folds again for callers that read text by
-other means,
+`isLineStructured` folds again for callers that read text by other means,
 and the invisible-line mask judges each line without its carriage return and blanks around it,
-keeping
-the return and the length.
+keeping the return and the length.
 Measured on the page at the pin:
 141 endings folded,
 1 block before the fold and 45 after;
 the page is prose,
-so the
-predicate answers false for the right reason now,
+so the predicate answers false for the right reason now,
 and it carries no invisible-only line.
 Document-4 no longer meets corpus text,
 since the quote normalizer sees LF;
-its two-break reading of a literal CRLF
-stands for text read by other means and is recorded here rather than changed,
-because a length-preserving
-normalizer cannot collapse a two-unit ending to one space without an offset map.
+its two-break reading of a literal CRLF stands for text read by other means and is recorded here rather than changed,
+because a length-preserving normalizer cannot collapse a two-unit ending to one space without an offset map.
 Guards:
 the fold counts and shrinks by exactly the count and leaves LF and a lone return alone;
-a CRLF page reads
-back LF;
+a CRLF page reads back LF;
 CRLF verse is line-structured;
-a CRLF invisible line is blanked with its return kept and the region
-covering the mark alone.
+a CRLF invisible line is blanked with its return kept and the region covering the mark alone.
 Undoing the read fold,
 the splitter fold,
 or the mask's body judgement fails 2 cases each.
@@ -179,61 +165,50 @@ restored,
 passes.
 document-7:
 `REFUSAL_ASK_LIMIT` is justified by the `#124` measurement (20 extra calls against 119 first asks,
-one
-recovery on the third ask);
+one recovery on the third ask);
 the refuted projection is gone.
 Prose only.
 document-8:
 `needlePreview` reports the flattened needle's length and Latin token count and never its text,
-so a
-`quote-not-found` finding carries shape only;
+so a `quote-not-found` finding carries shape only;
 the decision is recorded in the module note.
 Guard:
 text quoting restored fails five locate-quote cases,
-among them `COUNTS a paragraph-length needle rather than
-quoting any of it`;
+among them `COUNTS a paragraph-length needle rather than quoting any of it`;
 restored,
 passes.
 document-9:
 `readingAnchors`,
 `sharedAnchorCount`,
-`quotedTranscript` and their constants are deleted with their
-describes and barrel exports;
+`quotedTranscript` and their constants are deleted with their describes and barrel exports;
 `MIN_READING_CHARS` stays,
 exported.
 Deletion;
 no guard applies.
 document-10:
-`footnote-graph.ts` collects digit parts into a list joined once and slices the GFM identifier from its
-start;
+`footnote-graph.ts` collects digit parts into a list joined once and slices the GFM identifier from its start;
 `reading-refusal.ts` builds each word in a list closed by `closeWord()`;
-`protected-atom.ts` walks with a
-cursor and a run start and slices each atom once.
+`protected-atom.ts` walks with a cursor and a run start and slices each atom once.
 Each is one linear pass with no accumulator rebuild.
 Guards:
 the identifier start shifted by one fails two footnote-graph cases;
-the closing `closeWord()` dropped fails
-two reading-refusal cases (`` ACCEPTS `note` AS ITS OWN WORD `` among them);
-the atom slice shortened by one fails four
-inspect-paragraph cases;
+the closing `closeWord()` dropped fails two reading-refusal cases (`` ACCEPTS `note` AS ITS OWN WORD `` among them);
+the atom slice shortened by one fails four inspect-paragraph cases;
 each restored,
 passes.
 document-11:
 the overflow refusal is `FootnoteOverflowError`,
 marked and in the inventory;
-`chunk-insertion.ts`
-reads the source chunk through `nonNullishOrThrow` instead of defaulting to `''`.
+`chunk-insertion.ts` reads the source chunk through `nonNullishOrThrow` instead of defaulting to `''`.
 Guard:
-the marker removed fails the two inventory cases (`KEEPS exactly the classes the inventory records` among
-them);
+the marker removed fails the two inventory cases (`KEEPS exactly the classes the inventory records` among them);
 restored,
 passes.
 The `nonNullishOrThrow` change has no guard:
 the defaulted branch was unreachable.
 document-12:
 `decodeToPng` logs each decoder's refusal through `refusalText` at debug,
-and `image-ocr.ts` imports
-`MIN_READING_CHARS` instead of copying it.
+and `image-ocr.ts` imports `MIN_READING_CHARS` instead of copying it.
 Logging;
 no guard.
 
@@ -262,18 +237,15 @@ so the `CENSUS` lines size a translate lane over slices the pass no longer produ
 
 FIXED 2026-08-26 in `459482191`:
 `censusEntry` takes the settled recipe,
-feeds the section pairing to alignment and
-each section's block pairing to subdivision,
+feeds the section pairing to alignment and each section's block pairing to subdivision,
 and labels every row `settled-complete`,
-`settled-partial` or
-`deterministic`;
+`settled-partial` or `deterministic`;
 the driver reads each entry's recipe from the runs directory and opens with a `CENSUS carve:` line
 naming how many rows are which,
 legacy artifacts counted apart.
 Guards:
 a recipe that unpairs the middle section moves the unpaired counts,
-and one that declines the middle block
-shrinks the sliced translation characters;
+and one that declines the middle block shrinks the sliced translation characters;
 dropping either spread fails 2 cases.
 Measured:
 92 complete pairs,
@@ -286,12 +258,10 @@ the proportional merge loop at `slice-pair.ts:360-471` is unreachable while its 
 nine index-and-count error classes across the delivery,
 coverage,
 comparison,
-and assembly modules lack
-`messageNamesOnly`,
+and assembly modules lack `messageNamesOnly`,
 so the boundary prints only their names;
 the repetition containment rule (`assembly-repetition.ts:420-422`,
-`assembly-adjacent-repetition.ts:289-294`)
-compares space-joined strings with `includes`,
+`assembly-adjacent-repetition.ts:289-294`) compares space-joined strings with `includes`,
 so a phrase inside a longer span across word boundaries is dropped;
 `SpanAnchor` names two declarations and the explicit `index.ts:37` export shadows the rendering-audit one;
 `draw-entry-load.ts:162-189` throws its three reconcile refusals as bare `Error`,
@@ -308,19 +278,16 @@ slices-4:
 same wording.
 Guard:
 `console.log` restored fails `COUNTS what it removed and NAMES who filled it`,
-which asserts the
-`[discardNamespace]` tag;
+which asserts the `[discardNamespace]` tag;
 restored,
 passes.
 slices-5:
 the proportional merge loop and `totalRunChars` are deleted,
 the target runs with them,
-and the TSDoc names
-the three live shapes:
+and the TSDoc names the three live shapes:
 aligned when both sides carry blocks,
 one slice per source run at the insertion boundary,
-one
-re-indexed slice otherwise.
+one re-indexed slice otherwise.
 Deletion;
 `slice-pair` passes unchanged and `lint:types` is the guard.
 slices-6:
@@ -337,54 +304,42 @@ the other eight take a fault union (`SliceIndexingFault`,
 (`lane-comparison-fault.ts`,
 `assembly-contract-fault.ts`,
 `slice-delivery-fault.ts` are new siblings;
-the rest sit
-beside the class).
+the rest sit beside the class).
 All nine are marked and in the inventory,
-so the boundary and the `TALLY` line print the slice and
-the counts.
+so the boundary and the `TALLY` line print the slice and the counts.
 Block ids in a coverage fault are the parser's positional `block/N` tokens,
 recorded on the type.
-The
-named slice sets carry a closed `NamedSliceSetLabel` and their clauses live beside the sentence,
-so no caller string
-reaches a message.
+The named slice sets carry a closed `NamedSliceSetLabel` and their clauses live beside the sentence,
+so no caller string reaches a message.
 The reviewer's fix shape (add the marker) was not available:
 the inventory refuses a marked class
 that forwards its message,
 `StatedRefusalError` being the sole exception.
-`slice-delivery.ts` split into
-`slice-delivery-decide.ts` and the fault module,
+`slice-delivery.ts` split into `slice-delivery-decide.ts` and the fault module,
 and the lane exports moved to `lane-barrel.ts`,
-both for the
-file-length limit.
+both for the file-length limit.
 Each of the nine suites gained a `WORDS its refusal` case pinning the sentence and the marker.
 Guards,
 part one:
 the marker removed from `SliceCoverageError` fails three inventory cases;
-a word dropped from
-`indexingSentence`,
+a word dropped from `indexingSentence`,
 the two phrases swapped in the record class,
-and the separator changed in
-`deliveryInvariantSentence` each fail their suite's `WORDS` case.
+and the separator changed in `deliveryInvariantSentence` each fail their suite's `WORDS` case.
 Part two:
-the marker removed from
-`SliceDeliveryError` fails three inventory cases;
-a word dropped from `coherenceSentence` fails `WORDS` and `REFUSES a
-gap that carries wording anyway`;
+the marker removed from `SliceDeliveryError` fails three inventory cases;
+a word dropped from `coherenceSentence` fails `WORDS` and `REFUSES a gap that carries wording anyway`;
 the clause dropped from `comparisonSentence`,
-the wrong clause looked up in
-`laneCoverageSentence`,
+the wrong clause looked up in `laneCoverageSentence`,
 and the two numbers swapped in `assemblySentence` each fail their suite's `WORDS` case;
-all
-restored,
+all restored,
 all suites pass.
 slices-7:
 `holdsPhrase` pads both phrases with spaces before the substring test,
-in both the document and the
-adjacent check.
+in both the document and the adjacent check.
 Guard:
-plain `includes` restored fails `KEEPS a phrase that is a character substring of a longer finding across a word
-boundary` and `KEEPS wording that is a character substring of longer shared wording across a word boundary`;
+plain `includes` restored fails
+`KEEPS a phrase that is a character substring of a longer finding across a word boundary`
+and `KEEPS wording that is a character substring of longer shared wording across a word boundary`;
 restored,
 passes.
 slices-8:
@@ -396,13 +351,11 @@ slices-9:
 `DrawReconcileError` (`corpus-run/draw-reconcile.ts`),
 marked,
 names the entry (deliberately,
-as the pass's
-`INCOMPLETE` lines do) and the counts,
+as the pass's `INCOMPLETE` lines do) and the counts,
 and carries the stray value's `typeof` name in place of its `JSON.stringify`.
 Guard:
 the marker removed fails the two inventory cases;
-a bare `Error` restored fails `REFUSES as
-DrawReconcileError`;
+a bare `Error` restored fails `REFUSES as DrawReconcileError`;
 restored,
 passes.
 
@@ -431,8 +384,7 @@ guard fails with `laneRelation` dropped from the checks (2 failing lines per sui
 which calls `parseSettledTwoLaneArtifact` directly and refuses any artifact without a numeric schema version;
 the reviewer measured,
 with structural output only,
-that all 17 round-three entries are unversioned legacy
-artifacts that `readSettledArtifact` reads as `kind: 'legacy'`.
+that all 17 round-three entries are unversioned legacy artifacts that `readSettledArtifact` reads as `kind: 'legacy'`.
 Loud,
 not silent:
 exit 5 at the first item.
@@ -464,8 +416,7 @@ three checker seats asked 45 and usable 45,
 no dark seat.
 Summed over the fifteen regions the arms raised `removal` 1 (withheld),
 3 (rendered),
-1 (absent)
-and `corroborated` 0 each;
+1 (absent) and `corroborated` 0 each;
 on real regions carrying six to seventeen prior issues the rendered prompt raised more,
 not fewer,
 removal claims,
@@ -504,15 +455,12 @@ artifact-4:
 `parseConsolidation` takes the artifact's `laneSelection` and holds a settled stage to exactly the
 contest's slices in its order (`assertConsolidationCoversContest`,
 mirroring `assertContestCoversEligible`);
-the
-whole-artifact reader hoists the selection and passes it.
+the whole-artifact reader hoists the selection and passes it.
 Measured first:
-all 28 artifacts on this machine carrying
-the field (schema versions 2,
+all 28 artifacts on this machine carrying the field (schema versions 2,
 3 and 4,
 under `~/temp/agent`) name exactly their contest's slices in its order,
-one of
-them naming none,
+one of them naming none,
 so the refusal rejects nothing on disk.
 Five cases:
 the empty settled stage beside an empty contest,
@@ -528,35 +476,29 @@ artifact-5:
 `shapeOf` names a recorded value by type and,
 for a string,
 length;
-the three `POOL` lines print that in
-place of the value.
-Four cases capture the lines through a chained `console.log` wrapper (the suite's cases run
-concurrently,
+the three `POOL` lines print that in place of the value.
+Four cases capture the lines through a chained `console.log` wrapper (the suite's cases run concurrently,
 so a wrapper that restored the real reporter outright cut its siblings out mid-case) and pin both the
 shape and the absence of the value.
 Guard:
-`JSON.stringify` restored on the id line and the unreadable-digest line fails `NAMES A MISMATCHED ID BY SHAPE
-ALONE`,
+`JSON.stringify` restored on the id line and the unreadable-digest line fails `NAMES A MISMATCHED ID BY SHAPE ALONE`,
 `NAMES AN ABSENT ID` and `NAMES AN UNREADABLE DIGEST BY LENGTH ALONE`;
 restored,
 passes.
 artifact-6:
 `resolveCommit`,
-`tipContains` and `isShallowRepository` take a `repository` seam defaulting to the
-package's own worktree;
+`tipContains` and `isShallowRepository` take a `repository` seam defaulting to the package's own worktree;
 `artifact-generation-git.unit.test.ts` builds a three-commit history and a `--depth 2` clone
 in `mkdtemp` directories (identity passed per call,
 never the pinned corpus clone) and drives the abbreviation,
-the
-unknown name,
+the unknown name,
 the ancestor,
 the same commit,
 the clean negative,
 the shallow refusal and the unknown-commit refusal;
 the exit codes were probed on the same fixture before the cases were written (negative 1,
 unknown 128,
-shallow flag
-true).
+shallow flag true).
 `artifact-pool-keep-eligible.unit.test.ts` and `artifact-probe-tally.unit.test.ts` cover `keepEligible` (five
 cases) and `parseRegionTally` (seven,
 including the attribution-only projection and the tolerant `preExisting`).
@@ -565,12 +507,10 @@ Guards:
 the shallow check disabled fails `REFUSES TO ANSWER THE SAME NEGATIVE IN A SHALLOW CLONE`;
 `malformedIds`
 dropped from the filter fails `CARRIES A MALFORMED ARTIFACT THROUGH` and `KEEPS AND DROPS IN ONE LISTING`;
-the
-count-versus-claims throw disabled fails `REFUSES A COUNT THAT DISAGREES WITH THE CLAIM LIST` and `HOLDS A DECLARED
-preExisting COUNT TO THE CLAIMS TOO`.
+the count-versus-claims throw disabled fails `REFUSES A COUNT THAT DISAGREES WITH THE CLAIM LIST`
+and `HOLDS A DECLARED preExisting COUNT TO THE CLAIMS TOO`.
 The six mutations were applied together on one build;
-each suite failed only
-its own cases and the whole-artifact and eligibility suites stayed green as controls;
+each suite failed only its own cases and the whole-artifact and eligibility suites stayed green as controls;
 all restored,
 all pass.
 Whole-suite `buildAndTest` after `12b2af6c1`:
@@ -594,22 +534,17 @@ in the one case it exists for.
 Tracked as `#255`.
 
 FIXED 2026-08-26 in `d2c580995` (on the recorded section pairing from `26f346de8`):
-`readArtifactSubjects`
-re-prepares through `rebuildPreparation`,
-so a roster-paired artifact rebuilds to its own identity and reads
-`verified`;
+`readArtifactSubjects` re-prepares through `rebuildPreparation`,
+so a roster-paired artifact rebuilds to its own identity and reads `verified`;
 the verdict gains `unverifiable`,
 carrying the recipe halves the file lacks,
-for a mismatch beside a
-gap,
+for a mismatch beside a gap,
 while a mismatch under a complete recipe stays `refused`;
-the driver prints the missing halves beside the
-objection.
+the driver prints the missing halves beside the objection.
 Guards:
 an artifact built over a crossed section pairing reads `verified` with the bare carve as positive control;
 an old-style file over a different pair reads `unverifiable` naming both halves;
-the moved-slicing case now carries a
-complete recipe and still reads `refused`.
+the moved-slicing case now carries a complete recipe and still reads `refused`.
 Removing the section half,
 the block half,
 or the gap rule fails 2 cases each.
@@ -620,8 +555,7 @@ Folded into `#237`:
 `rendering-audit-settled.ts:292` prints `REFUSED: ${verification.detail}`,
 which `rendering-audit-settled-input.ts:204` fills with `caughtValueText(error)` and no marker check;
 bounded today to hashes and counts,
-but the verifier's `translating()` wrapper launders inner messages
-into the marked `ArtifactParseError`,
+but the verifier's `translating()` wrapper launders inner messages into the marked `ArtifactParseError`,
 the `#244` shape.
 
 FIXED 2026-08-26 in `c19d203c6`:
@@ -645,13 +579,11 @@ a flag at the end of the line or followed by
 another flag is a stated refusal naming the flag (`--run needs a value written after it`,
 exit 6,
 no frames,
-verified
-at the CLI boundary).
+verified at the CLI boundary).
 Guards in the args test:
 nothing named gives two empty lists,
 both named are read in any order,
-`--run` at the end
-refuses,
+`--run` at the end refuses,
 `--against` followed by `--run` refuses;
 a lenient reader fails 3 cases.
 
@@ -682,8 +614,7 @@ FIXED 2026-08-26 in `744890056` (rendering-4,
 8,
 9,
 10, 12) and `50ffffc07` (rendering-11,
-and the
-regression `744890056` shipped).
+and the regression `744890056` shipped).
 rendering-4:
 `rateByVoice({ rows, roster })` seats the run's recorded roster first,
 so `asked` is the subject count
@@ -699,13 +630,12 @@ rendering-5:
 `distinctSlicePairs` counts (run set,
 entry,
 omission slice,
-addition slice) tuples and the heading
-reads `claim pairs=N slice pairs=M`;
+addition slice) tuples and the heading reads `claim pairs=N slice pairs=M`;
 the read suite carries the three-by-two case (six claim pairs,
 one slice pair).
 Guard:
-the slice-pair count made to add the claim count fails `COUNTS the candidates in its heading` and `PRINTS
-FEWER SLICE PAIRS THAN CLAIM PAIRS`;
+the slice-pair count made to add the claim count fails `COUNTS the candidates in its heading`
+and `PRINTS FEWER SLICE PAIRS THAN CLAIM PAIRS`;
 restored,
 passes.
 rendering-6:
@@ -722,18 +652,15 @@ the four refusals are `StatedRefusalError`.
 Guards:
 the mixed-layout site reverted fails `REFUSES A DIRECTORY CARRYING BOTH LAYOUTS` (the class is asserted);
 the no-rows site reverted fails `REFUSES A FILE CARRYING NO ROWS ARRAY`,
-and the built report then exits 5 on a
-rowless run where it exits 6 restored;
+and the built report then exits 5 on a rowless run where it exits 6 restored;
 the newest-run site reverted fails `REFUSES A PROBE THAT HAS NEVER RUN`;
 the empty-archive site reverted fails `REFUSES AN EMPTY ARCHIVE` at the built command;
 all restored,
 pass.
 rendering-8:
 the row module says `report` carries document spans and model prose,
-so a persisted run of this
-probe is corpus-bearing and `textIdentity` is the one field built to carry none;
-the digest module's note is
-scoped to the identity field;
+so a persisted run of this probe is corpus-bearing and `textIdentity` is the one field built to carry none;
+the digest module's note is scoped to the identity field;
 the handover's `#219` section names the run files.
 Notes;
 no guard.
@@ -750,64 +677,50 @@ at most 32 characters,
 in both drop reasons.
 Guard:
 the word repeated whole fails `BOUNDS THE WORD IT REPEATS`,
-`BOUNDS A LONG SINGLE TOKEN` and `BOUNDS AN
-UNKNOWN VERDICT`;
+`BOUNDS A LONG SINGLE TOKEN` and `BOUNDS AN UNKNOWN VERDICT`;
 restored,
 passes.
 rendering-11:
 `rendering-audit-settled.unit.test.ts` covers `capped`,
 `eligibleSubjects`,
-`printPopulation` and
-`auditOne` (scripted client,
+`printPopulation` and `auditOne` (scripted client,
 identity threading);
-`rendering-audit-settled-report.unit.test.ts` covers
-`readRunRows`,
+`rendering-audit-settled-report.unit.test.ts` covers `readRunRows`,
 `newestRun` and `printAcross` on throwaway runs and runs both built commands at the boundary;
-the
-corroborate case that looped over a possibly empty result now pins two groups of two,
+the corroborate case that looped over a possibly empty result now pins two groups of two,
 measured first.
-Both `main`s
-are exercised only through the built commands.
+Both `main`s are exercised only through the built commands.
 Guards:
 `capped` widened by one fails `BUYS NOTHING at zero` and `BUYS THE PREFIX`;
-the roster never read fails
-`READS the rows, the archive the run named and the roster it asked`;
-the REFUSED line dropped fails `SAYS WHAT A
-REFUSED VERIFICATION OBJECTED TO`;
+the roster never read fails `READS the rows, the archive the run named and the roster it asked`;
+the REFUSED line dropped fails `SAYS WHAT A REFUSED VERIFICATION OBJECTED TO`;
 the identity withheld fails `SHOWS THE ROSTER A DECLARED IDENTITY`;
-all
-restored,
+all restored,
 pass.
 rendering-12:
 `RenderingAuditInvariantError` (`rendering-audit-invariant.ts`) at the six sites,
-unmarked and
-recorded in the inventory's withheld list.
+unmarked and recorded in the inventory's withheld list.
 Guard:
 the class name dropped fails `NAMES ITSELF`;
 restored,
 passes.
 THE REGRESSION `744890056` SHIPPED:
-exporting the two CLI entry modules through the audit barrel made the bundler
-fold each into a shared chunk,
+exporting the two CLI entry modules through the audit barrel made the bundler fold each into a shared chunk,
 and the built `rendering-audit-settled.mjs` and `rendering-audit-settled-report.mjs`
 became re-exports whose `import.meta.main` read false,
-so both commands printed nothing and exited 0 for that one
-commit.
-`50ffffc07` moves the testable halves to `rendering-audit-settled-buy.ts` and
-`rendering-audit-settled-runs.ts`,
+so both commands printed nothing and exited 0 for that one commit.
+`50ffffc07` moves the testable halves to `rendering-audit-settled-buy.ts` and `rendering-audit-settled-runs.ts`,
 with the probe name shared from the row module,
 and keeps the entries as entries.
 Guard:
-a marker export from each entry re-added to the barrel fails `REPORTS A NAMED RUN and exits 0` and `REFUSES A
-FILE THAT IS NOT A RUN`,
+a marker export from each entry re-added to the barrel fails `REPORTS A NAMED RUN and exits 0`
+and `REFUSES A FILE THAT IS NOT A RUN`,
 with both built files carrying no `import.meta.main`;
 restored,
 passes.
-Rule for the
-package:
+Rule for the package:
 nothing an entry module declares may be exported through a barrel.
 Method note:
 a failing `describe` rejects and stops its suite,
-so the guards were proved one describe per suite
-file per round;
+so the guards were proved one describe per suite file per round;
 the first round's two mutations masked six others until they were re-run singly.

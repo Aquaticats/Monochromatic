@@ -4,7 +4,12 @@
 
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import { css, } from './asset.ts';
+import { getItemIdentity, } from './item-identity.ts';
 import type { ItemWDate, } from './item-type.ts';
+import {
+  FALLBACK_FEED_LINK,
+  normalizeFeedLink,
+} from './link.ts';
 
 /**
  Renders a single feed item as an HTML list item.
@@ -40,6 +45,42 @@ export function itemToFeed(
     feed,
   } = itemWDate;
   /**
+   True when the feed item carries no link at all, so its title renders as plain text.
+   */
+  const isLinkless = (item.link === undefined) || (item.link === '');
+  /**
+   Validated navigation target, or the fallback when the item carries no link.
+   */
+  const renderedLink = item.link === undefined
+    ? FALLBACK_FEED_LINK
+    : normalizeFeedLink(item.link,);
+  /**
+   Title text shared by the navigation anchor and the plain-text linkless heading.
+   */
+  const titleText = item.title
+    ?? 'Untitled';
+  /**
+   Heading carrying a navigation anchor for linked items and plain text for linkless items.
+   */
+  const titleHeading = isLinkless
+    ? h({
+      tag: 'h2',
+      class: 'feed__title',
+      text: titleText,
+    },)
+    : h({
+      tag: 'h2',
+      class: 'feed__title',
+      children: [
+        h({
+          tag: 'a',
+          class: 'feed__link',
+          attrs: { href: renderedLink, },
+          text: titleText,
+        },),
+      ],
+    },);
+  /**
    Optional iframe markup omitted when description is absent so empty content stays unrendered.
    */
   const descriptionIframe = (item.description
@@ -67,22 +108,14 @@ export function itemToFeed(
       h({
         tag: 'div',
         class: 'feed__metadata',
-        attrs: { 'data-display': 'contents', },
+        attrs: {
+          'data-display': 'contents',
+          ...((renderedLink === FALLBACK_FEED_LINK)
+            ? { 'data-item-identity': getItemIdentity(itemWDate,), }
+            : {}),
+        },
         children: [
-          h({
-            tag: 'h2',
-            class: 'feed__title',
-            children: [
-              h({
-                tag: 'a',
-                class: 'feed__link',
-                attrs: { href: item.link
-                  ?? '#', },
-                text: item.title
-                  ?? 'Untitled',
-              },),
-            ],
-          },),
+          titleHeading,
           h({
             tag: 'time',
             class: 'feed__date',

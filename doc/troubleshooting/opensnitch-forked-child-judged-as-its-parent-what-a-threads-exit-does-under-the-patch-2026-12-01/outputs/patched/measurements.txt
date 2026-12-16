@@ -1,0 +1,97 @@
+=== arm patched
+--- opensnitch-procs.c is now: patched
+575c44a010b9526aac9fbb4cce0810191da879d83a74209f9240c9c67591e1e1  ebpf_prog/opensnitch-procs.c
+--- building against kernel 7.0.0-28-generic, with EXTRA_FLAGS="-Wno-microsoft-anon-tag -fms-extensions"
+ebpf_prog build env:
+ARCH           = x86
+KERNEL_VER     = 7.0.0-28-generic
+KERNEL_DIR     = /lib/modules/7.0.0-28-generic/build
+KERNEL_HEADERS = /usr/src/linux-headers-7.0.0-28-generic/
+KERNEL_ARCH    = x86_64
+EXTRA_FLAGS    = -Wno-microsoft-anon-tag -fms-extensions
+clang -I. -I/usr/src/linux-headers-7.0.0-28-generic//arch/x86/include/generated/ -I/usr/src/linux-headers-7.0.0-28-generic//include -include /lib/modules/7.0.0-28-generic/build/include/linux/kconfig.h -I/lib/modules/7.0.0-28-generic/build/include -I/lib/modules/7.0.0-28-generic/build/include/uapi -I/lib/modules/7.0.0-28-generic/build/include/generated/uapi -I/lib/modules/7.0.0-28-generic/build/arch/x86/include -I/lib/modules/7.0.0-28-generic/build/arch/x86/include/generated -I/lib/modules/7.0.0-28-generic/build/arch/x86/include/uapi -I/lib/modules/7.0.0-28-generic/build/arch/x86/include/generated/uapi -I/lib/modules/7.0.0-28-generic/build/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_x86 -Wno-compare-distinct-pointer-types -Wno-microsoft-anon-tag -fms-extensions -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch-procs.c
+In file included from opensnitch-procs.c:3:
+In file included from ./common.h:4:
+In file included from ./common_defs.h:4:
+In file included from /usr/src/linux-headers-7.0.0-28-generic//include/linux/sched.h:12:
+/lib/modules/7.0.0-28-generic/build/arch/x86/include/asm/current.h:17:1: warning: multiple identical address spaces specified for type [-Wduplicate-decl-specifier]
+   17 | DECLARE_PER_CPU_CACHE_HOT(struct task_struct * const __percpu_seg_override,
+      | ^
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/percpu-defs.h:124:2: note: expanded from macro 'DECLARE_PER_CPU_CACHE_HOT'
+  124 |         DECLARE_PER_CPU_SECTION(type, name, "..hot.." #name)
+      |         ^
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/percpu-defs.h:100:9: note: expanded from macro 'DECLARE_PER_CPU_SECTION'
+  100 |         extern __PCPU_ATTRS(sec) __typeof__(type) name
+      |                ^
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/percpu-defs.h:48:2: note: expanded from macro '__PCPU_ATTRS'
+   48 |         __percpu __attribute__((section(PER_CPU_BASE_SECTION sec)))     \
+      |         ^
+note: (skipping 4 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/args.h:25:24: note: expanded from macro '__CONCAT'
+   25 | #define __CONCAT(a, b) a ## b
+      |                        ^
+<scratch space>:45:1: note: expanded from here
+   45 | __seg_gs
+      | ^
+<built-in>:376:33: note: expanded from macro '__seg_gs'
+  376 | #define __seg_gs __attribute__((address_space(256)))
+      |                                 ^
+In file included from opensnitch-procs.c:3:
+In file included from ./common.h:4:
+In file included from ./common_defs.h:4:
+In file included from /usr/src/linux-headers-7.0.0-28-generic//include/linux/sched.h:13:
+/lib/modules/7.0.0-28-generic/build/arch/x86/include/asm/processor.h:427:1: warning: multiple identical address spaces specified for type [-Wduplicate-decl-specifier]
+  427 | DECLARE_PER_CPU_CACHE_HOT(const unsigned long __percpu_seg_override,
+      | ^
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/percpu-defs.h:124:2: note: expanded from macro 'DECLARE_PER_CPU_CACHE_HOT'
+  124 |         DECLARE_PER_CPU_SECTION(type, name, "..hot.." #name)
+      |         ^
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/percpu-defs.h:100:9: note: expanded from macro 'DECLARE_PER_CPU_SECTION'
+  100 |         extern __PCPU_ATTRS(sec) __typeof__(type) name
+      |                ^
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/percpu-defs.h:48:2: note: expanded from macro '__PCPU_ATTRS'
+   48 |         __percpu __attribute__((section(PER_CPU_BASE_SECTION sec)))     \
+      |         ^
+note: (skipping 4 expansions in backtrace; use -fmacro-backtrace-limit=0 to see all)
+/usr/src/linux-headers-7.0.0-28-generic//include/linux/args.h:25:24: note: expanded from macro '__CONCAT'
+   25 | #define __CONCAT(a, b) a ## b
+      |                        ^
+<scratch space>:54:1: note: expanded from here
+   54 | __seg_gs
+      | ^
+<built-in>:376:33: note: expanded from macro '__seg_gs'
+  376 | #define __seg_gs __attribute__((address_space(256)))
+      |                                 ^
+2 warnings generated.
+llc -march=bpf -mcpu=generic -filetype=obj -o opensnitch-procs.o opensnitch-procs.bc
+rm opensnitch-procs.bc
+0f7d7c4a4f905b18ab86d8334712477a51b2a04c271e101ce79e5c79ff278ab1  /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+=== kernel programs in place: patched
+0f7d7c4a4f905b18ab86d8334712477a51b2a04c271e101ce79e5c79ff278ab1  /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+uname: 7.0.0-28-generic
+
+=== shape thread, arm patched
+table: lru_hash max_entries=1024
+probe pid 13273
+table before go-1: present (13273,0) entries=3
+connect-1 probe: connect-1 failed: errno 103 (Software caused connection abort)
+after-go-2 probe: second-thread exited
+table after the thread stage: absent entries=2
+connect-2 probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: absent entries=2
+probe exit status: 0
+table after the process ended: absent entries=2
+
+=== shape single, arm patched
+table: lru_hash max_entries=1024
+probe pid 13357
+table before go-1: present (13357,0) entries=3
+connect-1 probe: connect-1 failed: errno 103 (Software caused connection abort)
+after-go-2 probe: second-thread none
+table after the thread stage: present (13357,0) entries=3
+connect-2 probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: present (13357,0) entries=3
+probe exit status: 0
+table after the process ended: absent entries=2
+
+=== done arm patched

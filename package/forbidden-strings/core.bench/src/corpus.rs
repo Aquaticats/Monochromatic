@@ -5,12 +5,12 @@
 //!  [`build_corpus`] walks the repo with the same `ignore::WalkBuilder` config the
 //! real forbidden-strings scanner uses,
 //!  reads each text file,
-//!  and collects its lines up
-//! to a cap.
+//!  and collects its lines up to a cap.
+//!  Unlike the scanner it does not union paths from `.git/index`,
+//!  so tracked-but-ignored files are omitted.
 //!  Why:
-//!  a secret scanner runs over exactly this file set,
-//!  so the honest
-//! throughput is the one measured on real source lines (mixed case,
+//!  a secret scanner runs over this file set,
+//!  so the honest throughput is the one measured on real source lines (mixed case,
 //!  punctuation,
 //! identifiers,
 //!  prose) rather than synthetic noise.
@@ -26,8 +26,7 @@ use ignore::WalkBuilder;
 /// What:
 ///  a per-line byte ceiling.
 ///  Why:
-///  minified or generated megabyte lines would
-/// skew the average length and the scan,
+///  minified or generated megabyte lines would skew the average length and the scan,
 ///  so they are skipped.
 const MAX_LINE_LEN: usize = 4_096;
 
@@ -36,8 +35,7 @@ const MAX_LINE_LEN: usize = 4_096;
 /// What:
 ///  walks up from the working dir to the first ancestor holding a `.git` entry.
 /// Why:
-///  the walk and reads resolve against the repo root regardless of the bench's
-/// working dir,
+///  the walk and reads resolve against the repo root regardless of the bench's working dir,
 ///  without shelling out to the repo's `cli-git` wrapper.
 fn repo_root() -> PathBuf {
     let mut dir = std::env::current_dir().expect("working dir is readable");
@@ -54,14 +52,13 @@ fn repo_root() -> PathBuf {
 /// Lists every non-gitignored file under the repo root.
 ///
 /// What:
-///  the same walk the scanner uses,
-///  `WalkBuilder::new(root).hidden(false)
-/// .ignore(false)` skipping the `.git`/`.jj` subtrees,
-///  keeping only files.
+///  the walker config the scanner uses,
+///  `WalkBuilder::new(root).hidden(false) .ignore(false)` skipping the `.git`/`.jj` subtrees,
+///  keeping only files,
+///  without the scanner's union with `.git/index` paths.
 ///  Why:
 /// `hidden(false)` includes tracked dotfiles,
-///  `ignore(false)` leaves `.ignore`
-/// re-exclusions out so `.gitignore` alone decides the set,
+///  `ignore(false)` leaves `.ignore` re-exclusions out so `.gitignore` alone decides the set,
 ///  exactly as the scanner does.
 fn non_ignored_files(root: &PathBuf) -> Vec<PathBuf> {
     return WalkBuilder::new(root)
@@ -72,19 +69,21 @@ fn non_ignored_files(root: &PathBuf) -> Vec<PathBuf> {
         .filter_map(Result::ok)
         .filter(|entry| return entry.file_type().is_some_and(|kind| return kind.is_file()))
         .map(|entry| return entry.into_path())
-        .collect()
+        .collect();
 }
 
 /// Appends one file's usable text lines to `lines`.
 ///
 /// What:
 ///  skips binary files (any NUL byte) and over-long or empty lines,
-///  trimming a
-/// trailing carriage return.
+///  trimming a trailing carriage return.
 ///  Why:
 ///  keeps the corpus to real,
 ///  scannable text lines.
-fn gather_file(path: &PathBuf, lines: &mut Vec<Vec<u8>>) {
+fn gather_file(
+    path: &PathBuf,
+    lines: &mut Vec<Vec<u8>>,
+) {
     let Ok(bytes) = std::fs::read(path) else {
         return;
     };
@@ -107,10 +106,8 @@ fn gather_file(path: &PathBuf, lines: &mut Vec<Vec<u8>>) {
 ///  Why:
 ///  a faithful,
 /// reproducible stand-in for the real files a secret scanner processes;
-///  whatever
-/// credentials the repo genuinely contains are matched by both engines,
-///  so the parity
-/// check stays meaningful.
+///  whatever credentials the repo genuinely contains are matched by both engines,
+///  so the parity check stays meaningful.
 pub fn build_corpus() -> Vec<Vec<u8>> {
     let root = repo_root();
     let mut files = non_ignored_files(&root);
@@ -122,5 +119,5 @@ pub fn build_corpus() -> Vec<Vec<u8>> {
     if lines.is_empty() {
         panic!("gathered no corpus lines from the repo");
     }
-    return lines
+    return lines;
 }

@@ -1,0 +1,5 @@
+2026-11-30T02<ipv6>-05:00
+ <ipv6> up 20:56,  1 user,  load average: 14.27, 18.89, 16.44
+               total        used        free      shared  buff/cache   available
+Mem:        64667832    45655688     7134424      307072    15716028    19012144
+32

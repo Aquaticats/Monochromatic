@@ -1,0 +1,160 @@
+=== 03-the-public-reproduction, arm stock, 2026-12-01T17:34:33+00:00
+--- the file under test, before the arm's patch
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /root/threadtable/work/public-stock/ebpf_prog/opensnitch-procs.c
+--- arm kind stock, patch none
+protoc -I. ui.proto --go_out=../daemon/ui/protocol/ --go-grpc_out=../daemon/ui/protocol/ --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative
+go: downloading github.com/cilium/ebpf v0.19.0
+go: downloading golang.org/x/sys v0.31.0
+go: downloading golang.org/x/net v0.38.0
+go: downloading github.com/mdlayher/socket v0.5.0
+go: downloading golang.org/x/text v0.23.0
+go: downloading golang.org/x/sync v0.12.0
+1.8.0
+the kernel holds the table: hash max_entries=1024
+[2026-12-01 17:34:51]  INF  [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+parent: forked child pid 23877
+connect ok
+parent: child exited 0
+--- the daemon on the control try, from line 93 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:34:52]  DBG  [eBPF exec event] type: 1, ppid: 23268, pid: 23876, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:34:52]  DBG  [eBPF exec event] type: 1, ppid: 23876, pid: 23877, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:34:52]  DBG  ✔ /tmp/probe/child -> 44934:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+[2026-12-01 17:34:52]  DBG  [eBPF exec event] type: 1, ppid: 23268, pid: 23878, uid: 0, /usr/lib/cargo/bin/coreutils/cat -> [cat /tmp/probe/try-control-with-an-empty-table.out]
+[2026-12-01 17:34:52]  DBG  [eBPF exec event] type: 1, ppid: 23268, pid: 23879, uid: 0, /usr/lib/cargo/bin/coreutils/sleep -> [sleep 1]
+[2026-12-01 17:34:53]  DBG  [eBPF exec event] type: 1, ppid: 23268, pid: 23880, uid: 0, /usr/bin/sed -> [sed --regexp-extended s/\x1b\[[0-9;]*m//g /tmp/probe/osprobe-daemon.log]
+[2026-12-01 17:34:53]  DBG  [eBPF exec event] type: 1, ppid: 23268, pid: 23881, uid: 0, /usr/lib/cargo/bin/coreutils/tail -> [tail -n +93]
+=== one listener on 127.0.0.1:18080 and one daemon, both running, and the control try was allowed
+=== build.sh status 0
+0e159c1aaa80d5170e962d1927675670f2b09d101d566768fd080f19d75b35ae  /usr/lib/opensnitchd/ebpf/opensnitch-procs.o
+566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22acf8c00c7f7  /root/threadtable/work/public-stock/ebpf_prog/opensnitch-procs.c
+
+=== the table after 1025 sleeping programs were started: 1024 entries (hash max_entries=1024); 1025 of them are running; the daemon logged an exec event for 979
+
+=== try: full-table-1
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25194
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4110 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:35:46]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25193, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:35:46]  DBG  [eBPF exec event] type: 1, ppid: 25193, pid: 25194, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:35:46]  DBG  ✘ /tmp/probe/parent -> 39908:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-2
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25211
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4158 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:35:49]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25210, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:35:49]  DBG  [eBPF exec event] type: 1, ppid: 25210, pid: 25211, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:35:49]  DBG  ✘ /tmp/probe/parent -> 39914:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-3
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25228
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4209 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:35:51]  DBG  [eBPF exec event] type: 1, ppid: 25227, pid: 25228, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:35:51]  DBG  ✘ /tmp/probe/parent -> 39920:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-4
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25245
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4259 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:35:54]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25244, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:35:54]  DBG  [eBPF exec event] type: 1, ppid: 25244, pid: 25245, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:35:54]  DBG  ✘ /tmp/probe/parent -> 42190:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-5
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25262
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4307 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:35:57]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25261, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:35:57]  DBG  [eBPF exec event] type: 1, ppid: 25261, pid: 25262, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:35:57]  DBG  ✘ /tmp/probe/parent -> 42200:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-6
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25279
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4357 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:35:59]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25278, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:35:59]  DBG  [eBPF exec event] type: 1, ppid: 25278, pid: 25279, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:35:59]  DBG  ✘ /tmp/probe/parent -> 42202:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-7
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25296
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4408 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:02]  DBG  [eBPF exec event] type: 1, ppid: 25295, pid: 25296, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:02]  DBG  ✘ /tmp/probe/parent -> 42212:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-8
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25313
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4456 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:05]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25312, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:05]  DBG  [eBPF exec event] type: 1, ppid: 25312, pid: 25313, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:05]  DBG  ✘ /tmp/probe/parent -> 58390:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-9
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25330
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4504 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:07]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25329, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:08]  DBG  [eBPF exec event] type: 1, ppid: 25329, pid: 25330, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:08]  DBG  ✘ /tmp/probe/parent -> 58400:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== try: full-table-10
+the table holds 1024 entries (hash max_entries=1024)
+parent: forked child pid 25347
+connect failed: errno 103 (Software caused connection abort)
+parent: child exited 1
+--- the daemon on this try, from line 4554 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:10]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25346, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:10]  DBG  [eBPF exec event] type: 1, ppid: 25346, pid: 25347, uid: 0, /tmp/probe/parent -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:10]  DBG  ✘ /tmp/probe/parent -> 58404:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-reject-parent)
+--- judged as something else: the connection was not made
+
+=== with the table full, 10 of 10 tries judged the child as something else
+
+=== the table after those programs ended: 3 entries (hash max_entries=1024)
+
+=== try: empty-table-again
+the table holds 3 entries (hash max_entries=1024)
+parent: forked child pid 25372
+connect ok
+parent: child exited 0
+--- the daemon on this try, from line 5656 of /tmp/probe/osprobe-daemon.log:
+[2026-12-01 17:36:15]  DBG  [eBPF exec event] type: 1, ppid: 23885, pid: 25371, uid: 0, /tmp/probe/parent -> [/tmp/probe/parent /tmp/probe/child 5800000 0 18080]
+[2026-12-01 17:36:15]  DBG  [eBPF exec event] type: 1, ppid: 25371, pid: 25372, uid: 0, /tmp/probe/child -> [/tmp/probe/child 18080]
+[2026-12-01 17:36:15]  DBG  ✔ /tmp/probe/child -> 48966:127.0.0.1 => 127.0.0.1:18080, mark: 0 (20-allow-child)
+--- judged as itself: the connection was made
+
+=== result
+the fault is here: with the table full, the daemon judged the child as the
+program that forked it on 10 of 10 tries, and the reject rule on that program ended those connections
+=== assert.sh status 1
+=== arm stock: build.sh 0, assert.sh 1

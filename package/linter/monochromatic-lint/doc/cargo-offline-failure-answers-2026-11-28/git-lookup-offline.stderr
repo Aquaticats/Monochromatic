@@ -1,0 +1,16 @@
+error: failed to get `gdep` as a dependency of package `app-branch-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-branch-git)`
+
+Caused by:
+  failed to load source for dependency `gdep`
+
+Caused by:
+  unable to update file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep?branch=side
+
+Caused by:
+  failed to lookup reference in preexisting repository, and can't check for updates in offline mode (--offline)
+
+Caused by:
+  failed to find branch `side`
+
+Caused by:
+  cannot locate remote-tracking branch 'origin/side'; class=Reference (4); code=NotFound (-3)

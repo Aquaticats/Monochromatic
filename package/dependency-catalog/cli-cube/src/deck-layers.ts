@@ -23,7 +23,10 @@
  @example
  ```ts
  import { buildAxisShaftLayer } from './deck-layers.ts';
- const shaft = buildAxisShaftLayer({ bounds });
+ const shaft = buildAxisShaftLayer({
+   bounds,
+   chrome: detectScheme(),
+ });
  ```
  */
 

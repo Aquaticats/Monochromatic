@@ -155,10 +155,8 @@ and every rate this document reports on a single run should be read with that sp
 
 ### Participation moved too, and it is confounded with the one flip
 
-An earlier version of this section claimed run 9 held five or six ballots
-with one abstention throughout,
-and concluded that the movement was the panel deciding differently
-rather than a panel that had lost voices.
+An earlier version of this section claimed run 9 held five or six ballots with one abstention throughout,
+and concluded that the movement was the panel deciding differently rather than a panel that had lost voices.
 Both halves are wrong,
 and the second half is wrong exactly where it mattered.
 
@@ -228,6 +226,14 @@ a stage that always wins may not be discriminating at all.
 The controls are what separate those two readings,
 and they are measurement four.
 
+Note added 2026-12-15T18:33:19-05:00:
+this section gives 11 decided slices for run 8 and 9 for run 9.
+Other sentences in this record say the pair holds 24 shipped consolidations
+and give seven of 12 in run 9;
+the counts disagree,
+no measurement in this repository resolves them,
+and all are kept as written.
+
 ### Two: consolidations are NOT structurally valid without a repair round
 
 Run 8 produced 77 candidates,
@@ -261,8 +267,7 @@ It is the merge this measurement was written to check for,
 and it is not a near miss.
 
 It happened in BOTH runs,
-with the two shipped texts differing only in the
-punctuation of the final sentence.
+with the two shipped texts differing only in the punctuation of the final sentence.
 Of everything the band pair measured,
 this is the most stable result in it.
 
@@ -280,15 +285,13 @@ nothing lost.
 
 `Weideriche_#0` passes in both runs,
 and it carries the most serious archive error in the reading.
-Both shipped texts say the person was happy to be CALLED older sister
-rather than declaring their pronouns,
+Both shipped texts say the person was happy to be CALLED older sister rather than declaring their pronouns,
 neither calls them a girl where the Chinese says 人,
 and both restore the thoughtfulness sentence the archive dropped.
 
 NO DEGRADATION ON THE EASY SLICES.
 The failure condition `#138` set,
-that a stage improving hard slices while degrading easy ones
-refuses this whole shape,
+that a stage improving hard slices while degrading easy ones refuses this whole shape,
 is not triggered by either run.
 
 ### What looked like a 96 percent deletion is the pre-`#157` mis-slicing
@@ -300,22 +303,26 @@ It is not.
 That slice's source is 41 characters,
 and the incumbent,
 repair,
-translate and standing
-texts are all the same 3,875,
+translate and standing texts are all the same 3,875,
 because the declined blocks had not yet left the slice.
 Runs 8 and 9 both ran on the dist frozen before `#157`.
 
 Measured against its own source the consolidation expanded by 3.78 and 4.24,
 and the expansion ratio across every other slice in the pair runs from 2.09 to 4.24.
-The consolidation rendered the source it was actually given
-instead of carrying a mis-sliced blob forward.
+The consolidation rendered the source it was actually given instead of carrying a mis-sliced blob forward.
 
 THE RATIO BAND IS ITSELF WORTH KEEPING.
-English characters per Chinese character stayed inside 2.09 to 4.24 across all 24 shipped
-consolidations in the pair,
+English characters per Chinese character stayed inside 2.09 to 4.24 across all 24 shipped consolidations in the pair,
 so a slice falling far outside it names either a mis-slicing
 or a deletion,
 and neither contest can see either.
+
+Note added 2026-12-15T18:33:19-05:00:
+`24` disagrees with the 11 for run 8 and 9 for run 9 in
+`One: the roster backs a consolidation over standing every time it decides`;
+11 plus 9 is 20,
+and no record here names the extra slices.
+The figure is kept as written.
 
 ### `#151` is a blocker for this wiring, and here is the size of it
 
@@ -327,8 +334,18 @@ and whether a shipped consolidation is wrapped depends on what the producer happ
 
 Seven of the 11 shipped consolidations in run 8 lost the wrapping the lanes had,
 and seven of 12 in run 9.
-It is not even stable between runs:
-`Weideriche_#1` lost it in run 8 and kept it in run 9 on identical inputs.
+`Weideriche_#1` lost the wrapping in run 8 and kept it in run 9,
+but run 9 recorded `declined-indecision` at that slice,
+and a declined gate ships the standing text,
+which is lane output and already wrapped.
+Those two runs contrast a consolidation with an untouched standing text,
+so they say nothing about the wrapping varying between runs,
+and the seven-of-eleven and seven-of-twelve counts carry the regression.
+
+Note added 2026-12-15T18:33:19-05:00:
+the run 9 denominator `12` disagrees with the 9 decided slices
+`One: the roster backs a consolidation over standing every time it decides` records;
+the recorded counts disagree and no measurement here resolves them.
 
 So wiring this stage as it stands would regress line structure on roughly three slices in five
 that it touches.
@@ -357,6 +374,12 @@ and re-derives whether a wrapped consolidation still differs from what stands.
 Applied to the 24 shipped consolidations of the band pair,
 not to a fixture written to agree with it.
 
+Note added 2026-12-15T18:33:19-05:00:
+`24` again disagrees with 11 plus 9,
+20,
+from `One: the roster backs a consolidation over standing every time it decides`;
+both counts are kept and no record here decides between them.
+
 Raw line counts are the wrong instrument for the after-state,
 because a consolidation is often shorter than the lanes it was built from
 and would read as under-wrapped against their line count.
@@ -368,8 +391,7 @@ shipped consolidations ran at 138,
 155,
 174,
 176,
-184 and 272
-characters per line,
+184 and 272 characters per line,
 which is prose on one line.
 After it,
 every shipped consolidation lands between 20 and 44,
@@ -394,8 +416,7 @@ All three ship 198 or 221 characters against a standing text of the same length,
 and once wrapped they are the standing text exactly.
 
 So measurement one overstates.
-The roster backed a consolidation carrying a real content change
-at 9 of 11 decided slices in run 8,
+The roster backed a consolidation carrying a real content change at 9 of 11 decided slices in run 8,
 not 11 of 11,
 and at 8 of 9 in run 9,
 not 9 of 9.
@@ -454,8 +475,7 @@ is the one slice where the machinery overrode its own structural refusal.
 
 ### What the wiring owes
 
-A slate carrying no valid proposal must settle on the standing text
-without putting the question to the gate at all.
+A slate carrying no valid proposal must settle on the standing text without putting the question to the gate at all.
 The gate answers which of two renderings is more faithful,
 and that question is meaningless when one of them is structurally not the page.
 

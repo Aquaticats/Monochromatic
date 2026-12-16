@@ -1,0 +1,12 @@
+# One row per reading of the two clocks, eleven readings a minute apart: the wall clock as `date +%s.%N` printed it, and this machine's own boot clock as the first field of `/proc/uptime` printed it. The seconds of the drift are computed from the first and last rows, and the page that cites this table says which command made them.
+reading	seq=1	at=2026-12-01T14:38:46-05:00	wall_epoch=1796153926.031310941	proc_uptime=206390.68
+reading	seq=2	at=2026-12-01T14:39:46-05:00	wall_epoch=1796153986.035508764	proc_uptime=206450.69
+reading	seq=3	at=2026-12-01T14:40:46-05:00	wall_epoch=1796154046.039655148	proc_uptime=206510.69
+reading	seq=4	at=2026-12-01T14:41:46-05:00	wall_epoch=1796154106.043888726	proc_uptime=206570.70
+reading	seq=5	at=2026-12-01T14:42:46-05:00	wall_epoch=1796154166.048541218	proc_uptime=206630.70
+reading	seq=6	at=2026-12-01T14:43:46-05:00	wall_epoch=1796154226.052871812	proc_uptime=206690.71
+reading	seq=7	at=2026-12-01T14:44:46-05:00	wall_epoch=1796154286.058054076	proc_uptime=206750.71
+reading	seq=8	at=2026-12-01T14:45:46-05:00	wall_epoch=1796154346.062530315	proc_uptime=206810.72
+reading	seq=9	at=2026-12-01T14:46:46-05:00	wall_epoch=1796154406.066770870	proc_uptime=206870.72
+reading	seq=10	at=2026-12-01T14:47:46-05:00	wall_epoch=1796154466.070779654	proc_uptime=206930.72
+reading	seq=11	at=2026-12-01T14:48:46-05:00	wall_epoch=1796154526.075460228	proc_uptime=206990.73

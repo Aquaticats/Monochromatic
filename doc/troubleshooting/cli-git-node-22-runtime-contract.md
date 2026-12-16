@@ -20,10 +20,8 @@ so nothing in the tree carries the policy the paragraphs below describe.
 
 Note 2026-11-09:
 the remaining citations in this record name files of the same deleted wrapper.
-`package/git-policy/cli/src/management.ts` is now
-`package/git-policy/cli/src/native/invocation/management.rs`;
-`package/git-policy/cli/src/worktree-copy/` is now
-`package/git-policy/cli/src/native/worktree_copying/`;
+`package/git-policy/cli/src/management.ts` is now `package/git-policy/cli/src/native/invocation/management.rs`;
+`package/git-policy/cli/src/worktree-copy/` is now `package/git-policy/cli/src/native/worktree_copying/`;
 `package/git-policy/cli/src/bin.ts` is now `package/git-policy/cli/src/native/main.rs`,
 the path `[[bin]]` in `package/git-policy/cli/Cargo.toml` names;
 and `.github/workflows/cli-git-trust.yml` is not in the tree.
@@ -249,11 +247,9 @@ exit=1
 SyntaxError: Unexpected identifier 'output'
 ```
 
-The unchanged baseline stderr SHA-256 is
-`37b72db335be0c716f8b24248cf7cddd0bb082017358e89c89b00af6d3f18a47`.
+The unchanged baseline stderr SHA-256 is `37b72db335be0c716f8b24248cf7cddd0bb082017358e89c89b00af6d3f18a47`.
 The CAC-integration artifact produced the same diagnostic at a shifted bundle line;
-its stderr SHA-256 is
-`02ca3774d5b3beadc967a14d6e88d842db192665a035b914549a7c2990327f1a`.
+its stderr SHA-256 is `02ca3774d5b3beadc967a14d6e88d842db192665a035b914549a7c2990327f1a`.
 
 ### Source-level confirmation
 
@@ -407,8 +403,7 @@ On the host,
 libatomic.so.1 => /usr/lib64/libatomic.so.1
 ```
 
-The failing fixture extended local image
-`9b764e5240b8c4721640320ac499b3b3440612e3109481fb2df8ce48705f51e8`,
+The failing fixture extended local image `9b764e5240b8c4721640320ac499b3b3440612e3109481fb2df8ce48705f51e8`,
 which was built on the Node 24.11.0 cli-git end-to-end runtime.
 Copying the executable did not supply its shared-library dependencies.
 This conclusion uses the loader diagnostic and the exact binary's dependency listing;
@@ -458,4 +453,4 @@ Reproduction inputs and subsequent measurement scope are recorded in
 [`cli-git-rust-rewrite.md`](../planning/cli-git-rust-rewrite.md).
 
 [node-24]: https://nodejs.org/en/blog/release/v24.0.0
-[runtime-contract-ci]: https://github.com/Aquaticat/Monochromatic/actions/runs/33219232827
+[runtime-contract-ci]: https://github.com/Aquaticats/Monochromatic/actions/runs/33219232827

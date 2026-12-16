@@ -19,8 +19,7 @@ Each pass has its own file or files,
 so that no file passes the repository's limit of 1,000 lines:
 
 - `zheermao21`:
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-zheermao21-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-zheermao21-run.md) (log,
   NeuralWatt meter,
   seats,
   the archive block review of the letter and the email,
@@ -30,8 +29,7 @@ so that no file passes the repository's limit of 1,000 lines:
   departures D01 to D24,
   the comparison with `zheermao20`).
 - `CuspariaKLSY21`:
-  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-cuspariaklsy21-run.md)
-  (log,
+  [the run](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-cuspariaklsy21-run.md) (log,
   NeuralWatt meter,
   seats and quorums,
   no archive blocks)
@@ -41,8 +39,7 @@ so that no file passes the repository's limit of 1,000 lines:
   the comparison with `CuspariaKLSY20`).
 - The causes of ten findings,
   their classes and what fixed them:
-  [the causes](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-causes.md)
-  (traced on 2026-10-21;
+  [the causes](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-causes.md) (traced on 2026-10-21;
   the page and run files keep their original text and carry a note where a cause is now traced).
 - `XingZ6016`:
   [the picture stop](translation-repair-openrouter-2026-09-03-2026-10-21-rotation-restart-xingz6016.md)
@@ -147,8 +144,7 @@ the thinner email,
 the two `U+2014` characters,
 a probe that closed short,
 the 0.372 Wh gap between the meter and the account,
-and the glossary's "doctors fought to save her")
-is each found in the reads,
+and the glossary's "doctors fought to save her") is each found in the reads,
 in the files listed under "Where each pass is recorded".
 
 Differences found:
@@ -165,8 +161,7 @@ Differences found:
   The read shows the cap cut a reasoning stream before any answer
   (40652 reasoning characters,
   0 content characters,
-  `finishReason: "length"`)
-  and marks the `max` effort as its guess for why the reasoning ran that long.
+  `finishReason: "length"`) and marks the `max` effort as its guess for why the reasoning ran that long.
 - Bedrock.
   The readiness signal says Bedrock's key is never renewed.
   The read shows an expired token (HTTP 401) with the meter at 5.02 USD,

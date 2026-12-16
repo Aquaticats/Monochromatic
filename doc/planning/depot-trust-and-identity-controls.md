@@ -23,8 +23,7 @@ secret boundary and cache isolation.
   `schedule`,
   or Dependabot trigger.
 - A fork or Dependabot event therefore cannot start a Depot native workflow.
-- The only GitHub workflow that requests a Depot-managed runner is
-  `.github/workflows/current-baseline.yml`,
+- The only GitHub workflow that requests a Depot-managed runner is `.github/workflows/current-baseline.yml`,
   and it is `workflow_dispatch` only.
 - The advisory workflow runs on GitHub-hosted Linux and has no Depot runner.
 - The repository's fork pull request approval policy is `first_time_contributors`
@@ -41,8 +40,7 @@ Every publishing workflow runs on GitHub-hosted Ubuntu.
 The checked workflows are `cargo-publish.yml`,
 `npm-publish.yml`,
 `npm-release.yml`,
-`kotlin-linter-publish.yml` and
-`pnpr-publish.yml`;
+`kotlin-linter-publish.yml` and `pnpr-publish.yml`;
 their jobs use `ubuntu-latest` or a GitHub-hosted Ubuntu matrix runner,
 never a `depot-` label.
 The music player release workflow also uses GitHub-hosted Ubuntu.
@@ -53,14 +51,12 @@ Publication stays outside Depot.
 Depot CI has no secrets and no variables at this revision.
 The native matrix workflow does not reference a secret.
 GitHub Actions secrets stay in GitHub and are available only to GitHub-hosted workflows.
-A Depot job therefore cannot read a publishing secret unless a future change explicitly adds one
-to Depot,
+A Depot job therefore cannot read a publishing secret unless a future change explicitly adds one to Depot,
 which this rollout does not do.
 
 ## Cache isolation
 
-- The release workflow's `detect` job sets `save_cache` only for `refs/heads/main` or a
-  `workflow_dispatch`.
+- The release workflow's `detect` job sets `save_cache` only for `refs/heads/main` or a `workflow_dispatch`.
 - The Gradle save uses a separate `save_gradle_cache` flag that is false until its controls pass.
 - Pull request and merge group runs restore but never save.
 - The cache decision requires main-only writes for every cache system.

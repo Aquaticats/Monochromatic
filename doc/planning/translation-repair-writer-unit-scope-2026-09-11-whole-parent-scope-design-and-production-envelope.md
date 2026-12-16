@@ -97,8 +97,7 @@ which is distinct from task scope and must not be called a clean reference.
 The new draw does not happen to select that parent;
 the regression will exercise it directly rather than inserting it into the sample by hand.
 
-Private prototype records are `parent-census.json` and `parent-prototype.json`
-in the owned writer workspace.
+Private prototype records are `parent-census.json` and `parent-prototype.json` in the owned writer workspace.
 
 ## Production-envelope correction
 

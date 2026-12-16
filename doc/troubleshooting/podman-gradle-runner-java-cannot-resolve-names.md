@@ -3,8 +3,7 @@
 ## Symptom
 
 A Gradle run in the capped podman container (host `/usr` mounted read-only over the Fedora image,
-`--network=host`)
-fails to download a dependency with `dl.google.com: Temporary failure in name resolution`,
+`--network=host`) fails to download a dependency with `dl.google.com: Temporary failure in name resolution`,
 or,
 once names resolve,
 hangs in `NioSocketImpl.timedFinishConnect` for as long as the container lives.

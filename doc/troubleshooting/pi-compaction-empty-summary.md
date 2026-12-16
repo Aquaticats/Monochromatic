@@ -3,7 +3,7 @@
 Upstream:
 [earendil-works/pi-coding-agent](https://github.com/earendil-works/pi-coding-agent),
 `src/core/compaction/compaction.ts`.
- Date 2026-04-28.
+Date 2026-04-28.
 
 Note 2026-11-09T16:56:27-05:00:
 these citations in this record name paths that no longer exist.
@@ -15,12 +15,8 @@ moved 2026-10-29 in `64046360d2`.
 ## Symptom
 
 Running `/compact` on a small pi session,
- or auto-compaction
-firing when the entire conversation fits within
-`keepRecentTokens`,
- produces a blank summary with "(none)" in
-every section and writes a useless compaction entry to the
-session file:
+or auto-compaction firing when the entire conversation fits within `keepRecentTokens`,
+produces a blank summary with "(none)" in every section and writes a useless compaction entry to the session file:
 
 ```text
 [compaction]
@@ -44,16 +40,13 @@ Compacted from 10,857 tokens
  ...
 ```
 
-The entry is written with `fromHook: false` and empty
-`details` (`readFiles: []`,
- `modifiedFiles: []`),
- polluting the
-session with a useless compaction record.
+The entry is written with `fromHook: false` and empty `details` (`readFiles: []`,
+`modifiedFiles: []`),
+polluting the session with a useless compaction record.
 
 Morph Compact extensions also fail silently in this scenario
 because `messagesToSummarize` is empty,
- causing the extension
-to fall through to pi's default summariser.
+causing the extension to fall through to pi's default summariser.
 
 ## Root cause
 
@@ -62,18 +55,14 @@ Two bugs in pi's compaction pipeline:
 ### Bug A: `prepareCompaction` returns a preparation with empty `messagesToSummarize`
 
 Source:
- `src/core/compaction/compaction.ts`,
+`src/core/compaction/compaction.ts`,
 `prepareCompaction()` function.
 
 When the total session tokens are below `keepRecentTokens`
 (default 20,000),
- `findCutPoint()` sets
-`firstKeptEntryIndex` to 0 (keep everything from the
-beginning).
- This makes `historyEnd` equal to
-`firstKeptEntryIndex` (0),
- so the loop that populates
-`messagesToSummarize` never executes:
+`findCutPoint()` sets `firstKeptEntryIndex` to 0 (keep everything from the beginning).
+This makes `historyEnd` equal to `firstKeptEntryIndex` (0),
+so the loop that populates `messagesToSummarize` never executes:
 
 ```ts
 // src/core/compaction/compaction.ts, prepareCompaction()
@@ -90,15 +79,12 @@ for (let i = boundaryStart; i < historyEnd; i++) {
 }
 ```
 
-`prepareCompaction` returns a valid `CompactionPreparation`
-object with `messagesToSummarize: []` and
+`prepareCompaction` returns a valid `CompactionPreparation` object with `messagesToSummarize: []` and
 `tokensBefore > 0`.
- The caller in `agent-session.ts` does not
-check whether `messagesToSummarize` is empty before
+The caller in `agent-session.ts` does not check whether `messagesToSummarize` is empty before
 proceeding with compaction.
 
-Compare with the early-return guard in `agent-session.ts`
-line 1256:
+Compare with the early-return guard in `agent-session.ts` line 1256:
 
 ```ts
 const preparation = prepareCompaction(pathEntries, settings,);
@@ -111,29 +97,22 @@ if (!preparation) {
 }
 ```
 
-The guard catches `undefined` but not a preparation with
-empty messages.
+The guard catches `undefined` but not a preparation with empty messages.
 
 ### Bug B: `compact()` calls `generateSummary([])` without an empty guard
 
 Source:
- `src/core/compaction/compaction.ts`,
- `compact()`
-function,
- line 574.
+`src/core/compaction/compaction.ts`,
+`compact()` function,
+line 574.
 
-When `messagesToSummarize` is empty and the compaction is
-not a split turn,
- `compact()` unconditionally calls
-`generateSummary(messagesToSummarize, ...)` with an empty
-array.
- The summariser serialises an empty conversation
-(`<conversation>\n\n</conversation>`) and asks the LLM to
-summarise it,
- producing the "(none)" template.
+When `messagesToSummarize` is empty and the compaction is not a split turn,
+`compact()` unconditionally calls `generateSummary(messagesToSummarize, ...)` with an empty array.
+The summariser serialises an empty conversation
+(`<conversation>\n\n</conversation>`) and asks the LLM to summarise it,
+producing the "(none)" template.
 
-The split-turn branch already has a guard for this case at
-line 565:
+The split-turn branch already has a guard for this case at line 565:
 
 ```ts
 // Line 565: split-turn branch has a guard
@@ -145,10 +124,9 @@ messagesToSummarize.length > 0
 summary = await generateSummary(messagesToSummarize, ...);
 ```
 
-The non-split path should have the same `"No prior history."`
-fallback,
- or better yet,
- compaction should not proceed at all
+The non-split path should have the same `"No prior history."` fallback,
+or better yet,
+compaction should not proceed at all
 when there is nothing to summarise.
 
 ## Verification
@@ -175,22 +153,16 @@ pi
 # Result: blank "(none)" summary written to the session file
 ```
 
-Auto-compaction also triggers this when
-`contextTokens > contextWindow - reserveTokens` but the
+Auto-compaction also triggers this when `contextTokens > contextWindow - reserveTokens` but the
 entire session fits within `keepRecentTokens` (20K).
- This
-can happen with models that have small context windows,
- or
-sessions where system-prompt tokens dominate but
-conversation tokens are minimal.
+This can happen with models that have small context windows,
+or sessions where system-prompt tokens dominate but conversation tokens are minimal.
 
 ## Verified workaround
 
 The Morph Compact extension
-(`package/pi-plugin/morph-compact/`) returns `{ cancel: true }`
-from its `session_before_compact` handler when
-`messagesToSummarize` is empty and no `previousSummary`
-exists:
+(`package/pi-plugin/morph-compact/`) returns `{ cancel: true }` from its `session_before_compact` handler when
+`messagesToSummarize` is empty and no `previousSummary` exists:
 
 ```ts
 // package/pi-plugin/morph-compact/src/index.ts
@@ -210,35 +182,25 @@ in `64046360d2` (refactor(*):
 pause pi-plugin/morph-compact by moving it to package-paused (Refs #1810)).
 
 For manual `/compact`,
- pi throws "Compaction cancelled".
- For
-auto-compaction,
- pi silently skips the compaction cycle.
-Both are correct behaviours when there is nothing meaningful
-to compact.
+pi throws "Compaction cancelled".
+For auto-compaction,
+pi silently skips the compaction cycle.
+Both are correct behaviours when there is nothing meaningful to compact.
 
 Tradeoff:
- requires the Morph Compact extension to be
-installed and active.
- Without the extension,
- the workaround
-is to avoid running `/compact` on sessions that are too
-small to compact.
+requires the Morph Compact extension to be installed and active.
+Without the extension,
+the workaround is to avoid running `/compact` on sessions that are too small to compact.
 
 ## What does not work
 
-- Returning `undefined` from a `session_before_compact`
-  extension handler:
-   falls through to pi's default
-  summariser,
+- Returning `undefined` from a `session_before_compact` extension handler:
+   falls through to pi's default summariser,
    which hits the same bug.
 - Setting `compressionRatio` to any value in Morph Compact:
-  the issue is that `messagesToSummarize` is empty **before**
-  Morph is ever called.
-- Manually deleting the useless compaction entry after the
-  fact:
-   removes the entry but does not prevent the next
-  compaction from creating another.
+  the issue is that `messagesToSummarize` is empty **before** Morph is ever called.
+- Manually deleting the useless compaction entry after the fact:
+   removes the entry but does not prevent the next compaction from creating another.
 
 ## Why we would file this upstream
 
@@ -246,39 +208,29 @@ All 5 constraints hold:
 
 1.  **Is it really upstream's fault?
     ** Yes;
-     both
-    `prepareCompaction` and `compact()` should reject empty
-    message lists.
+     both `prepareCompaction` and `compact()` should reject empty message lists.
 2.  **Can upstream fix it?
     ** Yes;
-     two small patches sketched
-    below;
+     two small patches sketched below;
      either alone would resolve the symptom.
 3.  **Are they supporting this use case?
     ** Yes;
-     small
-    sessions are explicitly in scope for compaction.
+     small sessions are explicitly in scope for compaction.
 4.  **Will they likely fix it?
     ** Plausible;
-     pi is actively
-    maintained.
+     pi is actively maintained.
 5.  **Have we prototyped a minimal fix?
     ** Yes;
-     both patches
-    below are minimal and exercise the same code paths the
-    workaround in Morph Compact already validates.
+     both patches below are minimal and exercise the same code paths the workaround in Morph Compact already validates.
 
 Decision:
- worth filing.
+worth filing.
 
 ### Suggested upstream fix
 
 Option A:
- `prepareCompaction` returns `undefined` when
-`messagesToSummarize` is empty and no `previousSummary`
-exists,
- matching the caller's expectation that `undefined`
-means "nothing to compact":
+`prepareCompaction` returns `undefined` when `messagesToSummarize` is empty and no `previousSummary` exists,
+matching the caller's expectation that `undefined` means "nothing to compact":
 
 ```ts
 // At the end of prepareCompaction(), before the return:
@@ -291,10 +243,8 @@ if (messagesToSummarize.length === 0
 ```
 
 Option B:
- `compact()` guards against empty
-`messagesToSummarize` in the non-split-turn path,
- mirroring
-the split-turn guard:
+`compact()` guards against empty `messagesToSummarize` in the non-split-turn path,
+mirroring the split-turn guard:
 
 ```ts
 // In compact(), the non-split else branch:
@@ -305,10 +255,8 @@ else {
 }
 ```
 
-Option A is preferred because it prevents the empty
-compaction entry from being written at all;
- Option B fixes
-the summary content but still writes the entry.
+Option A is preferred because it prevents the empty compaction entry from being written at all;
+Option B fixes the summary content but still writes the entry.
 
 ## Draft upstream issue (kept as reference; revise before filing)
 

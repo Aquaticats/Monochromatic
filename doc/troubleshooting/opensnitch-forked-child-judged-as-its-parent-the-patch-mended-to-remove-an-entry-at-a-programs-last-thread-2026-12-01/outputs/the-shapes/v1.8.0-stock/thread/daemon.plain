@@ -1,0 +1,205 @@
+[2026-12-01 18:22:05]  IMP  Start writing logs to /root/threadtable/out/v1.8.0-stock/thread/daemon.log
+[2026-12-01 18:22:05]  IMP  Starting opensnitch-daemon v1.8.0
+[2026-12-01 18:22:05]  INF  Loading network aliases from /etc/opensnitchd/network_aliases.json ...
+[2026-12-01 18:22:05]  INF  Loading configuration file /root/threadtable/config.json ...
+[2026-12-01 18:22:05]  INF  Loading rules from /etc/opensnitchd/rules/ ...
+[2026-12-01 18:22:06]  IMP  Start writing logs to /root/threadtable/out/v1.8.0-stock/thread/daemon.log
+[2026-12-01 18:22:06]  INF  Using system fw configuration  ...
+[2026-12-01 18:22:06]  INF  Reloading rules from /root/threadtable/probe/rules ...
+[2026-12-01 18:22:06]  INF  rules.Loader.Reload(): /root/threadtable/probe/rules
+[2026-12-01 18:22:06]  DBG  rules.Loader.Load(): /root/threadtable/probe/rules
+[2026-12-01 18:22:06]  DBG  Reading rule from /root/threadtable/probe/rules/10-a-thread-exits.json
+[2026-12-01 18:22:06]  DBG  Operator compiled: process.path is '/root/threadtable/probe/bin/a-thread-exits'
+[2026-12-01 18:22:06]  DBG  Loaded rule from /root/threadtable/probe/rules/10-a-thread-exits.json: [Enabled] 10-a-thread-exits: if(process.path is '/root/threadtable/probe/bin/a-thread-exits'){ reject always }
+[2026-12-01 18:22:06]  DBG  Reading rule from /root/threadtable/probe/rules/11-leader-exits.json
+[2026-12-01 18:22:06]  DBG  Operator compiled: process.path is '/root/threadtable/probe/bin/leader-exits'
+[2026-12-01 18:22:06]  DBG  Loaded rule from /root/threadtable/probe/rules/11-leader-exits.json: [Enabled] 11-leader-exits: if(process.path is '/root/threadtable/probe/bin/leader-exits'){ reject always }
+[2026-12-01 18:22:06]  DBG  Reading rule from /root/threadtable/probe/rules/12-execs-from-a-thread.json
+[2026-12-01 18:22:06]  DBG  Operator compiled: process.path is '/root/threadtable/probe/bin/execs-from-a-thread'
+[2026-12-01 18:22:06]  DBG  Loaded rule from /root/threadtable/probe/rules/12-execs-from-a-thread.json: [Enabled] 12-execs-from-a-thread: if(process.path is '/root/threadtable/probe/bin/execs-from-a-thread'){ reject always }
+[2026-12-01 18:22:06]  DBG  Reading rule from /root/threadtable/probe/rules/20-allow-any.json
+[2026-12-01 18:22:06]  DBG  Operator compiled: true is ''
+[2026-12-01 18:22:06]  DBG  Loaded rule from /root/threadtable/probe/rules/20-allow-any.json: [Enabled] 20-allow-any: if(true is ''){ allow always }
+[2026-12-01 18:22:06]  INF  Running on netfilter queue #0 ...
+[2026-12-01 18:22:06]  DBG  Worker #0 started.
+[2026-12-01 18:22:06]  DBG  Worker #1 started.
+[2026-12-01 18:22:06]  DBG  Worker #2 started.
+[2026-12-01 18:22:06]  DBG  Worker #3 started.
+[2026-12-01 18:22:06]  DBG  Worker #4 started.
+[2026-12-01 18:22:06]  DBG  Worker #5 started.
+[2026-12-01 18:22:06]  DBG  Worker #6 started.
+[2026-12-01 18:22:06]  DBG  Worker #7 started.
+[2026-12-01 18:22:06]  DBG  Worker #8 started.
+[2026-12-01 18:22:06]  DBG  Worker #9 started.
+[2026-12-01 18:22:06]  DBG  Worker #10 started.
+[2026-12-01 18:22:06]  DBG  Worker #11 started.
+[2026-12-01 18:22:06]  DBG  Worker #12 started.
+[2026-12-01 18:22:06]  DBG  Worker #13 started.
+[2026-12-01 18:22:06]  DBG  Worker #14 started.
+[2026-12-01 18:22:06]  DBG  Worker #15 started.
+[2026-12-01 18:22:06]  DBG  Rules watcher started on path /root/threadtable/probe/rules ...
+[2026-12-01 18:22:06]  DBG  [eBPF] trying to load /usr/local/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 18:22:06]  DBG  [eBPF] trying to load /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 18:22:06]  DBG  [DNS] systemd-resolved monitor response error: &{ [] [] false}
+[2026-12-01 18:22:06]  INF  [eBPF] module loaded: /usr/lib/opensnitchd/ebpf/opensnitch-dns.o
+[2026-12-01 18:22:06]  DBG  [eBPF DNS] worker initialized #1
+[2026-12-01 18:22:06]  DBG  [eBPF DNS] worker initialized #0
+[2026-12-01 18:22:06]  DBG  [eBPF DNS] worker initialized #2
+[2026-12-01 18:22:06]  DBG  [eBPF DNS] worker initialized #3
+[2026-12-01 18:22:06]  DBG  client.disconnect()
+[2026-12-01 18:22:06]  DBG  UI auth: simple
+[2026-12-01 18:22:07]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73763, uid: 0, /usr/bin/python3.14 -> [bpftool --json map list]
+[2026-12-01 18:22:07]  DBG  [cache] EventsStore.Add() 73763, /usr/bin/python3.14, [], 1796149327189063446, total: 2
+[2026-12-01 18:22:07]  DBG  [cache] EventsStore.Add() finished 73763, /usr/bin/python3.14, []
+[2026-12-01 18:22:07]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73763, uid: 0, /usr/bin/python3.14 -> [bpftool --json map list]
+[2026-12-01 18:22:07]  DBG  [cache Update old] 73763 in cache -> /usr/bin/python3.14
+[2026-12-01 18:22:07]  DBG  [eBPF event inCache] pid: 73763, uid: 0, /usr/bin/python3.14
+[2026-12-01 18:22:07]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73763, uid: 0, /usr/sbin/bpftool -> [bpftool --json map list]
+[2026-12-01 18:22:07]  DBG  [cache Update old] 73763 in cache -> /usr/bin/python3.14
+[2026-12-01 18:22:07]  DBG  [cache] ComputeChecksums, already hashed: /usr/sbin/bpftool -> map[]
+[2026-12-01 18:22:07]  DBG  [eBPF event inCache] pid: 73763, uid: 0, /usr/bin/python3.14
+[2026-12-01 18:22:07]  DBG  [eBPF exit event] pid: 73763, ppid: 73742
+[2026-12-01 18:22:07]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73764, uid: 0, /root/threadtable/probe/bin/a-thread-exits -> [/root/threadtable/probe/bin/a-thread-exits /root/threadtable/gates/v1.8.0-stock-thread-5 18080 thread]
+[2026-12-01 18:22:07]  DBG  [cache] EventsStore.Add() 73764, /root/threadtable/probe/bin/a-thread-exits, [], 1796149327192861456, total: 3
+[2026-12-01 18:22:07]  DBG  [cache] EventsStore.Add() finished 73764, /root/threadtable/probe/bin/a-thread-exits, []
+[2026-12-01 18:22:07]  DBG  client.disconnect()
+[2026-12-01 18:22:07]  DBG  UI auth: simple
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73766, uid: 0, /usr/bin/python3.14 -> [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73764]
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() 73766, /usr/bin/python3.14, [], 1796149328243886256, total: 2
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() finished 73766, /usr/bin/python3.14, []
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73766, pid: 73767, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73766, pid: 73767, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() 73767, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73766 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1], 1796149328268609297, total: 3
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() finished 73767, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73766 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1]
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() 73767, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73766 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1], 1796149328268732957, total: 3
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() finished 73767, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73766 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1]
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73766, pid: 73767, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:08]  DBG  [cache Update old] 73767 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:08]  DBG  [eBPF event inCache] pid: 73767, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:08]  DBG  [eBPF exit event] pid: 73767, ppid: 73766
+[2026-12-01 18:22:08]  DBG  [eBPF exit event] pid: 73766, ppid: 73742
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73768, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() 73768, /usr/sbin/bpftool, [], 1796149328281887118, total: 4
+[2026-12-01 18:22:08]  DBG  [cache] EventsStore.Add() finished 73768, /usr/sbin/bpftool, []
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73768, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:08]  DBG  [cache Update old] 73768 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:08]  DBG  [eBPF event inCache] pid: 73768, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:08]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73768, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:08]  DBG  [cache Update old] 73768 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:08]  DBG  [eBPF event inCache] pid: 73768, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:08]  DBG  [eBPF exit event] pid: 73768, ppid: 73742
+[2026-12-01 18:22:08]  DBG  new connection tcp => 47754:127.0.0.1 -> 127.0.0.1 ():18080 uid: 0, mark: 0
+[2026-12-01 18:22:08]  DBG  [ebpf conn] not in cache, but in execEvents, pid: 73764, uid: 0 -> /root/threadtable/probe/bin/a-thread-exits -> [/root/threadtable/probe/bin/a-thread-exits /root/threadtable/gates/v1.8.0-stock-thread-5 18080 thread]
+[2026-12-01 18:22:08]  DBG  [ebpf conn] adding item to cache: tcp47754127.0.0.1127.0.0.118080
+[2026-12-01 18:22:08]  DBG  ✘ /root/threadtable/probe/bin/a-thread-exits -> 47754:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-a-thread-exits)
+[2026-12-01 18:22:08]  DBG  client.disconnect()
+[2026-12-01 18:22:08]  DBG  UI auth: simple
+[2026-12-01 18:22:09]  DBG  client.disconnect()
+[2026-12-01 18:22:09]  DBG  UI auth: simple
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73769, uid: 0, /usr/bin/python3.14 -> [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73764]
+[2026-12-01 18:22:10]  DBG  [cache] EventsStore.Add() 73769, /usr/bin/python3.14, [], 1796149330387928325, total: 1
+[2026-12-01 18:22:10]  DBG  [cache] EventsStore.Add() finished 73769, /usr/bin/python3.14, []
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73769, pid: 73770, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:10]  DBG  [cache] EventsStore.Add() 73770, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73769 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1], 1796149330411560315, total: 2
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73769, pid: 73770, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:10]  DBG  [cache Update old] 73770 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF event inCache] pid: 73770, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73769, pid: 73770, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:10]  DBG  [cache Update old] 73770 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF event inCache] pid: 73770, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [cache] EventsStore.Add() finished 73770, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73769 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1]
+[2026-12-01 18:22:10]  DBG  [eBPF exit event] pid: 73770, ppid: 73769
+[2026-12-01 18:22:10]  DBG  [eBPF exit event] pid: 73769, ppid: 73742
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73771, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:10]  DBG  [cache] EventsStore.Add() 73771, /usr/sbin/bpftool, [], 1796149330423406204, total: 3
+[2026-12-01 18:22:10]  DBG  [cache] EventsStore.Add() finished 73771, /usr/sbin/bpftool, []
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73771, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:10]  DBG  [cache Update old] 73771 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF event inCache] pid: 73771, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73771, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:10]  DBG  [cache Update old] 73771 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF event inCache] pid: 73771, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:10]  DBG  [eBPF exit event] pid: 73771, ppid: 73742
+[2026-12-01 18:22:10]  DBG  new connection tcp => 47766:127.0.0.1 -> 127.0.0.1 ():18080 uid: 0, mark: 0
+[2026-12-01 18:22:10]  DBG  [ebpf conn] not in cache, but in execEvents, pid: 73764, uid: 0 -> /root/threadtable/probe/bin/a-thread-exits -> [/root/threadtable/probe/bin/a-thread-exits /root/threadtable/gates/v1.8.0-stock-thread-5 18080 thread]
+[2026-12-01 18:22:10]  DBG  [ebpf conn] adding item to cache: tcp47766127.0.0.1127.0.0.118080
+[2026-12-01 18:22:10]  DBG  ✘ /root/threadtable/probe/bin/a-thread-exits -> 47766:127.0.0.1 => 127.0.0.1:18080, mark: 0 (10-a-thread-exits)
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73772, uid: 0, /usr/bin/python3.14 -> [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73764]
+[2026-12-01 18:22:11]  DBG  [cache] EventsStore.Add() 73772, /usr/bin/python3.14, [], 1796149331478226290, total: 4
+[2026-12-01 18:22:11]  DBG  [cache] EventsStore.Add() finished 73772, /usr/bin/python3.14, []
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73772, pid: 73773, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:11]  DBG  [cache] EventsStore.Add() 73773, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73772 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1], 1796149331502124608, total: 5
+[2026-12-01 18:22:11]  DBG  [cache] EventsStore.Add() finished 73773, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73772 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1]
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73772, pid: 73773, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:11]  DBG  [cache Update old] 73773 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:11]  DBG  [eBPF event inCache] pid: 73773, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73772, pid: 73773, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:11]  DBG  [cache Update old] 73773 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:11]  DBG  [eBPF event inCache] pid: 73773, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:11]  DBG  [eBPF exit event] pid: 73773, ppid: 73772
+[2026-12-01 18:22:11]  DBG  [eBPF exit event] pid: 73772, ppid: 73742
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73775, uid: 0, /usr/bin/python3.14 -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:11]  DBG  [cache] EventsStore.Add() 73775, /usr/bin/python3.14, [], 1796149331514667221, total: 6
+[2026-12-01 18:22:11]  DBG  [cache] EventsStore.Add() finished 73775, /usr/bin/python3.14, []
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73775, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:11]  DBG  [cache Update old] 73775 in cache -> /usr/bin/python3.14
+[2026-12-01 18:22:11]  DBG  [cache] ComputeChecksums, already hashed: /usr/sbin/bpftool -> map[]
+[2026-12-01 18:22:11]  DBG  [eBPF event inCache] pid: 73775, uid: 0, /usr/bin/python3.14
+[2026-12-01 18:22:11]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73775, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:11]  DBG  [cache Update old] 73775 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:11]  DBG  [eBPF event inCache] pid: 73775, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:11]  DBG  [eBPF exit event] pid: 73775, ppid: 73742
+[2026-12-01 18:22:11]  DBG  [eBPF exit event] pid: 73764, ppid: 73742
+[2026-12-01 18:22:11]  DBG  client.disconnect()
+[2026-12-01 18:22:11]  DBG  UI auth: simple
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73776, uid: 0, /usr/bin/python3.14 -> [/usr/bin/python3 /root/threadtable/current/scripts/table-entry.py show 73764]
+[2026-12-01 18:22:12]  DBG  [cache] EventsStore.Add() 73776, /usr/bin/python3.14, [], 1796149332527108287, total: 4
+[2026-12-01 18:22:12]  DBG  [cache] EventsStore.Add() finished 73776, /usr/bin/python3.14, []
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73776, pid: 73777, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:12]  DBG  [cache] EventsStore.Add() 73777, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73776 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1], 1796149332556752270, total: 5
+[2026-12-01 18:22:12]  DBG  [cache] EventsStore.Add() finished 73777, /usr/sbin/bpftool, [key:"/usr/bin/python3.14" value:73776 key:"/usr/bin/python3.14" value:73742 key:"/usr/bin/bash" value:73738 key:"/usr/bin/bash" value:73229 key:"/usr/lib/systemd/systemd" value:1]
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73776, pid: 73777, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:12]  DBG  [cache Update old] 73777 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF event inCache] pid: 73777, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73776, pid: 73777, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:12]  DBG  [cache Update old] 73777 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF event inCache] pid: 73777, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF exit event] pid: 73777, ppid: 73776
+[2026-12-01 18:22:12]  DBG  [eBPF exit event] pid: 73776, ppid: 73742
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73778, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:12]  DBG  [cache] EventsStore.Add() 73778, /usr/sbin/bpftool, [], 1796149332567612873, total: 6
+[2026-12-01 18:22:12]  DBG  [cache] EventsStore.Add() finished 73778, /usr/sbin/bpftool, []
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73778, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:12]  DBG  [cache Update old] 73778 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF event inCache] pid: 73778, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF exec event] type: 1, ppid: 73742, pid: 73778, uid: 0, /usr/sbin/bpftool -> [bpftool --json map dump name execMap]
+[2026-12-01 18:22:12]  DBG  [cache Update old] 73778 in cache -> /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF event inCache] pid: 73778, uid: 0, /usr/sbin/bpftool
+[2026-12-01 18:22:12]  DBG  [eBPF exit event] pid: 73778, ppid: 73742
+[2026-12-01 18:22:12]  INF  [eBPF DNS]: Received signal: terminating ebpf dns hook.
+
+[2026-12-01 18:22:12]  IMP  Got signal: terminated
+[2026-12-01 18:22:12]  INF  Cleaning up ...
+[2026-12-01 18:22:12]  DBG  worker #2 exit
+[2026-12-01 18:22:12]  DBG  worker #1 exit
+[2026-12-01 18:22:12]  DBG  worker #0 exit
+[2026-12-01 18:22:12]  DBG  worker #15 exit
+[2026-12-01 18:22:12]  DBG  worker #14 exit
+[2026-12-01 18:22:12]  DBG  worker #13 exit
+[2026-12-01 18:22:12]  DBG  worker #12 exit
+[2026-12-01 18:22:12]  DBG  worker #11 exit
+[2026-12-01 18:22:12]  DBG  worker #10 exit
+[2026-12-01 18:22:12]  DBG  worker #9 exit
+[2026-12-01 18:22:12]  DBG  worker #8 exit
+[2026-12-01 18:22:12]  DBG  worker #7 exit
+[2026-12-01 18:22:12]  DBG  worker #6 exit
+[2026-12-01 18:22:12]  DBG  worker #5 exit
+[2026-12-01 18:22:12]  DBG  worker #4 exit
+[2026-12-01 18:22:12]  DBG  worker #3 exit
+[2026-12-01 18:22:12]  INF  exit checking firewall rules
+[2026-12-01 18:22:12]  DBG  monitor.End()
+[2026-12-01 18:22:12]  DBG  ebpf.Stop()
+[2026-12-01 18:22:12]  DBG  monitorLocalAddresses exited
+[2026-12-01 18:22:12]  DBG  [eBPF events] reader closed
+[2026-12-01 18:22:12]  DBG  client.disconnect()
+[2026-12-01 18:22:12]  DBG  UI auth: simple

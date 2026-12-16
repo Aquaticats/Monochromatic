@@ -1,5 +1,6 @@
 // Fixture: more than two nested invocation heads on one source line.
-// Expected violations: stylistic(invocation-depth-per-line) only.
+// Expected: stylistic(invocation-depth-per-line) fires on these spines;
+// stylistic(comma-dangle) and eslint(no-unused-vars) also report.
 // Declarations are `any`-typed so no sibling per-line rule fires on these spines.
 
 declare const a: any;

@@ -5,46 +5,41 @@
 > Use `~/temp/agent` for current work.
 
 Date:
- 2026-06-07.
- Vetter:
- choosing-technology FULL-VERIFICATION standard.
+2026-06-07.
+Vetter:
+choosing-technology FULL-VERIFICATION standard.
 Scope:
- the UI/app stack around the app.
- Running kopia and the pCloud API are out of scope (owner-decided).
+the UI/app stack around the app.
+Running kopia and the pCloud API are out of scope (owner-decided).
 Sibling vet covered Compose Multiplatform;
- this covers Android-native Jetpack Compose.
+this covers Android-native Jetpack Compose.
 
 ## Verdict (short)
 
 Use Android-native Jetpack Compose.
- It built,
- installed,
- launched,
- rendered,
- and handled
-input on a real Pixel 6 on the current 2026 toolchain,
- and the app's hard parts (embedded
-HTTP server,
- HTTPS client,
- foreground/background work,
- exec of the kopia Go binary) are all
-served by actively maintained Android-first libraries.
- Prefer it over Compose Multiplatform
+It built,
+installed,
+launched,
+rendered,
+and handled input on a real Pixel 6 on the current 2026 toolchain,
+and the app's hard parts (embedded HTTP server,
+HTTPS client,
+foreground/background work,
+exec of the kopia Go binary) are all served by actively maintained Android-first libraries.
+Prefer it over Compose Multiplatform
 for this Android-only app:
- CMP only adds a JetBrains abstraction layer and version lag with
-no second target to justify it.
+CMP only adds a JetBrains abstraction layer and version lag with no second target to justify it.
 
 ## 1. Identity: is "raw Jetpack Compose" Google AOSP androidx.compose?
 
 Yes.
- The artifacts resolve from Google's Maven (`dl.google.com/android/maven2`) under group
+The artifacts resolve from Google's Maven (`dl.google.com/android/maven2`) under group
 `androidx.compose.*` plus the `androidx.compose:compose-bom` platform.
- Source lives in AOSP
+Source lives in AOSP
 (`android.googlesource.com` / `cs.android.com`),
- mirrored read-only to `github.com/androidx/androidx`.
+mirrored read-only to `github.com/androidx/androidx`.
 This is distinct from JetBrains' Compose Multiplatform,
- which republishes the same UI API under
-`org.jetbrains.compose.*` and adds non-Android targets.
+which republishes the same UI API under `org.jetbrains.compose.*` and adds non-Android targets.
 
 Confirmed by fetching `compose-bom-2026.05.01.pom` (HTTP 200) from Google Maven.
 
@@ -57,13 +52,11 @@ Environment built fresh and isolated under `/var/tmp/vet-jc` (no SDK race with o
 - Gradle 9.5.1,
    Android Gradle Plugin 9.2.1.
 - AGP 9.2.1 has built-in Kotlin (KGP 2.2.10);
-   the standalone `org.jetbrains.kotlin.android`
-  plugin is now rejected.
+   the standalone `org.jetbrains.kotlin.android` plugin is now rejected.
    Verified by build error,
    then by reading AGP 9.2.1's POM
   (`kotlin-gradle-plugin` -> `2.2.10`).
-   The Compose Compiler plugin
-  `org.jetbrains.kotlin.plugin.compose` is STILL required and must match Kotlin (2.2.10).
+   The Compose Compiler plugin `org.jetbrains.kotlin.plugin.compose` is STILL required and must match Kotlin (2.2.10).
 - compileSdk/targetSdk 37 (Android 17),
    minSdk 24,
    build-tools 37.0.0.
@@ -74,15 +67,13 @@ Environment built fresh and isolated under `/var/tmp/vet-jc` (no SDK race with o
    Pixel 6 (oriole),
    serial 1C171FDF600KWW,
    running GrapheneOS.
-   adb serialized via
-  `flock /tmp/agent/adb-phone.lock`,
+   adb serialized via `flock /tmp/agent/adb-phone.lock`,
    targeted by `-s <serial>` (other vets may attach emulators).
 - applicationId `com.monochromatic.vetjc` (unique).
 
 App:
- a single `ComponentActivity` with `setContent { MaterialTheme { ... } }`,
- a Material3
-`Button` + `Text` counter using `remember { mutableIntStateOf(0) }`.
+a single `ComponentActivity` with `setContent { MaterialTheme { ... } }`,
+a Material3 `Button` + `Text` counter using `remember { mutableIntStateOf(0) }`.
 
 Build:
 
@@ -96,7 +87,7 @@ gradle-9.5.1/bin/gradle :app:assembleDebug --no-daemon --console=plain
 ```
 
 Install + launch + confirm resumed (under flock,
- `-s 1C171FDF600KWW`):
+`-s 1C171FDF600KWW`):
 
 ```bash
 adb install -r app-debug.apk          # Performing Streamed Install / Success
@@ -109,28 +100,27 @@ adb shell dumpsys activity activities | grep -i resumed
 ```
 
 Render + interaction:
- screencap showed "Count:
- 0" with the purple Material3 Increment button;
+screencap showed "Count:
+0" with the purple Material3 Increment button;
 five `input tap 540 1260` events then screencap showed "Count:
- 5".
- Compose recomposition works
-end to end on the device.
- Screens saved at `/var/tmp/vet-jc/vetjc-before.png` and `vetjc-after.png`.
+5".
+Compose recomposition works end to end on the device.
+Screens saved at `/var/tmp/vet-jc/vetjc-before.png` and `vetjc-after.png`.
 
 Cleanup:
- `adb uninstall com.monochromatic.vetjc` -> Success,
- package removed.
+`adb uninstall com.monochromatic.vetjc` -> Success,
+package removed.
 
 ### Bonus: embedded HTTP server inside the Compose app (the heart of this app)
 
 Added Ktor server CIO 3.5.0 (`ktor-server-core`,
- `ktor-server-cio`) started from `onCreate`
+`ktor-server-cio`) started from `onCreate`
 via `embeddedServer(CIO, port = 8099, host = "127.0.0.1") { routing { get("/") {...} } }.start(wait = false)`,
 with `<uses-permission android:name="android.permission.INTERNET"/>` and core-library
 desugaring (`isCoreLibraryDesugaringEnabled = true` + `com.android.tools:desugar_jdk_libs:2.1.5`;
 the `l8DexDesugarLibDebug` task ran,
- so desugaring engaged).
- Build succeeded.
+so desugaring engaged).
+Build succeeded.
 
 First on-device run crashed with:
 
@@ -140,13 +130,12 @@ java.net.SocketException: Operation not permitted   (EPERM)
 ```
 
 Root cause:
- GrapheneOS.
- It exposes the INTERNET permission as a user-revocable "Network"
+GrapheneOS.
+It exposes the INTERNET permission as a user-revocable "Network"
 toggle that is OFF by default for freshly installed apps,
- and returns EPERM (not stock
-Android's impossible-to-deny behavior,
- and not EACCES) when denied.
- Granting it:
+and returns EPERM (not stock Android's impossible-to-deny behavior,
+and not EACCES) when denied.
+Granting it:
 
 ```bash
 adb shell pm grant com.monochromatic.vetjc android.permission.INTERNET
@@ -155,8 +144,8 @@ adb shell dumpsys package com.monochromatic.vetjc | grep INTERNET
 ```
 
 Then re-run,
- `adb forward tcp:18099 tcp:8099`,
- curl over the forward:
+`adb forward tcp:18099 tcp:8099`,
+curl over the forward:
 
 ```bash
 curl -s -i http://127.0.0.1:18099/
@@ -168,12 +157,10 @@ curl -s -i http://127.0.0.1:18099/health     # HTTP/1.1 200 OK ... OK
 
 So Ktor CIO runs a real HTTP server inside a Compose Android app and serves correct responses.
 The EPERM was NOT an NIO/Ktor defect;
- it was the GrapheneOS Network toggle.
- This is a direct
-finding for the real app:
- on the owner's GrapheneOS device the app must prompt the user to
-enable Network access,
- or the local S3 server cannot bind.
+it was the GrapheneOS Network toggle.
+This is a direct finding for the real app:
+on the owner's GrapheneOS device the app must prompt the user to enable Network access,
+or the local S3 server cannot bind.
 
 ## 3. Ecosystem survey (libraries + versions) for what this app needs
 
@@ -183,8 +170,7 @@ enable Network access,
    `io.ktor:ktor-server-cio`).
    Recommended.
   Coroutine-native,
-   streaming request/response bodies (needed to proxy S3 PUT/GET to pCloud
-  without staging a second copy),
+   streaming request/response bodies (needed to proxy S3 PUT/GET to pCloud without staging a second copy),
    pure-Kotlin CIO engine (no Netty).
    Verified on-device above.
   Needs core-library desugaring at minSdk 24.
@@ -194,8 +180,7 @@ enable Network access,
   no desugaring),
    but see maintenance:
    effectively dormant.
-   Acceptable only as a trivial
-  fallback,
+   Acceptable only as a trivial fallback,
    not the primary server.
    BSD-3-Clause.
 
@@ -206,18 +191,15 @@ enable Network access,
    low-level,
   streaming bodies,
    connection pooling,
-   well suited to translating/streaming S3 calls to pCloud
-  without buffering.
+   well suited to translating/streaming S3 calls to pCloud without buffering.
    Apache-2.0.
 - Retrofit 3.0.0 (`com.squareup.retrofit2:retrofit`).
-   Optional typed layer over OkHttp if a
-  declarative pCloud API surface is wanted;
+   Optional typed layer over OkHttp if a declarative pCloud API surface is wanted;
    not needed for raw streaming.
    Apache-2.0.
 - Note:
    Ktor also ships a client (`ktor-client-okhttp`) that wraps OkHttp,
-   which could unify the
-  stack if preferred.
+   which could unify the stack if preferred.
 
 ### Background long-running work (kopia backup runs)
 
@@ -226,11 +208,9 @@ enable Network access,
 - Constraint to design around:
    Android 14+ (API 34) requires a declared `foregroundServiceType`
   (here `dataSync`).
-   Android 15+ (API 35) caps cumulative `dataSync` foreground-service runtime
-  at roughly 6 hours per day;
+   Android 15+ (API 35) caps cumulative `dataSync` foreground-service runtime at roughly 6 hours per day;
    long backups can hit this.
-   The owner should plan for user-initiated
-  data-transfer jobs / re-arming,
+   The owner should plan for user-initiated data-transfer jobs / re-arming,
    or chunked runs.
    This is the single biggest platform constraint
   for the app and is independent of the UI toolkit.
@@ -239,23 +219,17 @@ enable Network access,
 
 - Pattern:
    compile kopia per ABI (arm64-v8a is the Pixel 6 target),
-   ship each as a `lib*.so`
-  inside the APK `jniLibs/<abi>/`,
+   ship each as a `lib*.so` inside the APK `jniLibs/<abi>/`,
    set `android:extractNativeLibs="true"`,
-   and exec from the
-  read-only `applicationInfo.nativeLibraryDir`.
+   and exec from the read-only `applicationInfo.nativeLibraryDir`.
 - Why:
-   since API 29 Android enforces W^X and blocks `exec()` of files written to the app's data
-  dir or read from assets;
-   `nativeLibraryDir` is the supported exec-permitted location (the
-  Termux/jniLibs approach).
+   since API 29 Android enforces W^X and blocks `exec()` of files written to the app's data dir or read from assets;
+   `nativeLibraryDir` is the supported exec-permitted location (the Termux/jniLibs approach).
    This is well-established for shipping Go/C binaries on Android.
 - Verified here only that the build packages native libs cleanly (`mergeDebugNativeLibs`,
   `stripDebugDebugSymbols` handled `libandroidx.graphics.path.so`).
-   The exec-from-nativeLibraryDir
-  step itself was NOT bench-executed in this vet (no kopia binary built);
-   this is recall of
-  Android platform policy,
+   The exec-from-nativeLibraryDir step itself was NOT bench-executed in this vet (no kopia binary built);
+   this is recall of Android platform policy,
    not a measured result.
    Recommend the owner spike this one path early,
   it is the highest-risk integration and is UI-toolkit-independent.
@@ -278,8 +252,7 @@ enable Network access,
   05.01).
   Issues are tracked on Google IssueTracker,
    not GitHub,
-   so GitHub issue counts are not a signal
-  here;
+   so GitHub issue counts are not a signal here;
    release cadence and Google's first-party backing are.
    Apache-2.0.
    Healthy.
@@ -317,77 +290,61 @@ enable Network access,
    162 open issues,
   last Maven release 2.3.1 (2019).
    Effectively dormant.
-   This is why Ktor CIO is the primary
-  server recommendation and NanoHTTPD is only a fallback.
+   This is why Ktor CIO is the primary server recommendation and NanoHTTPD is only a fallback.
 
 ## 5. Repo fit (Monochromatic monorepo: TypeScript + Rust, mise + pnpm + cargo)
 
 A Kotlin/JVM/Gradle module is a self-contained island here.
- mise can own it via a task that
-shells out to the Gradle wrapper (the way this vet drove Gradle),
- but pnpm and cargo give it
-nothing and it gives them nothing.
- There is no shared build graph,
- no shared lint,
- no shared
-test harness (`@monochromatic-dev/test-harness-core` does not apply).
- This island cost is real but it
-is identical for native Jetpack Compose and for Compose Multiplatform,
- so it does not decide
-between them.
- It is inherent to "an Android app in this repo,
+mise can own it via a task that shells out to the Gradle wrapper (the way this vet drove Gradle),
+but pnpm and cargo give it nothing and it gives them nothing.
+There is no shared build graph,
+no shared lint,
+no shared test harness (`@monochromatic-dev/test-harness-core` does not apply).
+This island cost is real but it is identical for native Jetpack Compose and for Compose Multiplatform,
+so it does not decide between them.
+It is inherent to "an Android app in this repo,
 " not to the toolkit choice.
 
 ## 6. Native Jetpack Compose vs Compose Multiplatform for THIS app
 
 Both render the same androidx.
 compose UI API.
- The differences that matter here:
+The differences that matter here:
 
 - Native Compose uses Google's first-party libraries directly and tracks the newest Compose BOM
   and the AGP 9 built-in-Kotlin path immediately (verified on AGP 9.2.1).
-   CMP republishes the
-  same API under `org.jetbrains.compose` and typically lags AndroidX Compose by a version,
-   adding
-  the Kotlin Multiplatform plugin and the JetBrains Compose Gradle plugin on top.
+   CMP republishes the same API under `org.jetbrains.compose` and typically lags AndroidX Compose by a version,
+   adding the Kotlin Multiplatform plugin and the JetBrains Compose Gradle plugin on top.
 - This app is Android-only (owner-stated) and every hard part is Android-platform-specific:
   the embedded server,
    foreground service + 6h dataSync cap,
-   jniLibs/nativeLibraryDir exec of
-  kopia,
+   jniLibs/nativeLibraryDir exec of kopia,
    and the pCloud HTTP client.
    None of that is shareable to iOS/desktop/web,
-   so CMP's one
-  advantage (multiple targets) buys nothing.
+   so CMP's one advantage (multiple targets) buys nothing.
 - CMP would add abstraction and a lag layer for zero payoff on a single target.
 
 Pick native Jetpack Compose unless a future iOS/desktop/web client becomes a real requirement.
 If that flips,
- CMP is the migration path and the UI code (Composables) largely carries over.
+CMP is the migration path and the UI code (Composables) largely carries over.
 
 ### Alternatives named, with rejection reasons (per choosing-technology)
 
 - Compose Multiplatform:
    rejected for an Android-only app.
-   Adds KMP + JetBrains Compose plugin
-  complexity and a version-lag layer over first-party AndroidX,
-   with no second target to justify
-  it;
+   Adds KMP + JetBrains Compose plugin complexity and a version-lag layer over first-party AndroidX,
+   with no second target to justify it;
    the app's core is entirely Android-platform-specific.
 - Android Views / XML layouts (the legacy UI toolkit):
    rejected.
    Google's tooling,
    docs,
-   and new
-  APIs have moved to Compose;
-   Views is maintenance-mode for new apps and is more boilerplate than
-  the small control UI this app needs (start/stop,
+   and new APIs have moved to Compose;
+   Views is maintenance-mode for new apps and is more boilerplate than the small control UI this app needs (start/stop,
    status,
    permission prompts).
 - Flutter / React Native (cross-platform non-JVM UI):
    rejected.
-   A non-JVM runtime complicates the
-  two integrations this app is built around,
-   embedding a JVM/Kotlin HTTP server and exec-ing the
-  kopia Go binary from nativeLibraryDir;
+   A non-JVM runtime complicates the two integrations this app is built around,
+   embedding a JVM/Kotlin HTTP server and exec-ing the kopia Go binary from nativeLibraryDir;
    it would fight the very work that defines the app.

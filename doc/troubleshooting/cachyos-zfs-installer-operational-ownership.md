@@ -29,8 +29,7 @@ The source is:
 - `src/pacman-zfs/usr/local/bin/pacman-zfs-post:24-143`;
 - `src/pacman-zfs/etc/pacman-zfs-hooks.conf:1-8`.
 
-CachyOS also publishes `linux-cachyos-zfs` with an exact dependency on its matching kernel and a `ZFS-MODULE`
-provider.
+CachyOS also publishes `linux-cachyos-zfs` with an exact dependency on its matching kernel and a `ZFS-MODULE` provider.
 The package record is
 <https://packages.cachyos.org/package/cachyos/x86_64/linux-cachyos-zfs>.
 This avoids requiring the user to compile a DKMS module for the supported kernel.
@@ -61,15 +60,13 @@ The instrumented patched-layout installation launched Calamares through a `tee` 
 media.
 The **All done** page reported successful installation,
 but Calamares and `tee` remained active until **Done** closed the installer.
-`fuser -vm /mnt/zfs-evidence` identified the active `tee` process when an early unmount failed with
-`target is busy`.
+`fuser -vm /mnt/zfs-evidence` identified the active `tee` process when an early unmount failed with `target is busy`.
 After selecting **Done**,
 both processes exited,
 the evidence disk unmounted cleanly,
 and the VM powered off.
 
-The measured full Calamares log was
-`/home/liveuser/.cache/calamares/session.log`,
+The measured full Calamares log was `/home/liveuser/.cache/calamares/session.log`,
 not `/var/log/Calamares.log`.
 Evidence procedures must copy that file before closing the live environment,
 select **Done**,
@@ -78,8 +75,7 @@ then unmount the evidence medium.
 
 ### The factory baseline is created but hidden
 
-`src/calamares/etc/calamares/scripts/create-baseline-boot-env.sh:30-36` creates
-`zroot/ROOT/baseline` and then sets:
+`src/calamares/etc/calamares/scripts/create-baseline-boot-env.sh:30-36` creates `zroot/ROOT/baseline` and then sets:
 
 ```bash
 zfs set \
@@ -199,8 +195,7 @@ The hook also targets `zfs-linux*`,
 while the inspected CachyOS module package is named `linux-cachyos-zfs` and provides `ZFS-MODULE`.
 Neither the package name nor that provider matches the sample target.
 The sample hook also omits `zfsbootmenu` and `zfs-utils` upgrades.
-The source is
-`zfsbootmenu/PKGBUILD:12-20` and `zfsbootmenu/99-zfsbootmenu.hook:1-10` in CachyOS `cachyos-aur-derived`
+The source is `zfsbootmenu/PKGBUILD:12-20` and `zfsbootmenu/99-zfsbootmenu.hook:1-10` in CachyOS `cachyos-aur-derived`
 commit `e5dffe949a0071432afc849abe328d5cfde5743f`.
 
 The published package `zfsbootmenu-3.1.0-1-x86_64.pkg.tar.zst`,

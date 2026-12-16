@@ -367,8 +367,7 @@ attributed the defect to every replacement whose mention count moved,
 which on a skeleton archive is both carriers,
 and withdrew both:
 the opening section
-(with the film's Wikipedia link)
-and the definition left the page,
+(with the film's Wikipedia link) and the definition left the page,
 the contest then saw the lanes agree on nothing there,
 and the publish check refused the page for the dropped link after 78 minutes.
 Fixed in `cd789763c`
@@ -408,8 +407,7 @@ the archive's rendering of the farewell passed the line floor,
 was offered on the consolidation slate as a lane text,
 and the slate chose Qwen's doubled rendering
 (both the Chinese line's translation and the English original,
-the attribution twice)
-over it;
+the attribution twice) over it;
 the floor no longer stops the entry,
 and the judges' preference for the doubled quote is a judge question still open.
 Then the translate lane's assembly withdrew two replacements
@@ -461,8 +459,7 @@ Fixed in `56307dca5`
 (guard red first at `d692d5f1d`):
 a line carrying only quote markers is not content,
 and a Han line adjacent to an English line of the original
-(a line with Latin letters and no ideograph)
-is owed no line of its own,
+(a line with Latin letters and no ideograph) is owed no line of its own,
 since the English line beside it is its rendering;
 the floor stays a shortfall check,
 a longer rendering still passes.
@@ -475,8 +472,7 @@ Class forty-eight.
 Slice 13
 (the cameras,
 the skirt,
-the flowers and the will)
-is source-only on a skeleton archive.
+the flowers and the will) is source-only on a skeleton archive.
 Its coverage round asked two seats
 (the checkers bench is three and glm-5.3 has been dark since the morning),
 one voted absent,
@@ -502,8 +498,7 @@ so it was the class-forty-eight shape by accident;
 its quote now carries the heading and anchors,
 and the test keeps its meaning.
 The no-loop design's premise that an insertion is supplementary content
-(its section on insertion placement in a single round)
-does not hold on a skeleton archive,
+(its section on insertion placement in a single round) does not hold on a skeleton archive,
 where every body passage is an insertion;
 this is the evidence that section asked for,
 applied as the smallest change and open to veto.
@@ -550,8 +545,7 @@ not in a stage.
 Read first the four body links on the page
 (the film's Wikipedia page,
 two profile pages,
-the contributor's account)
-and that the commented-out profile link is neither on the page nor refused,
+the contributor's account) and that the commented-out profile link is neither on the page nor refused,
 then the archive's four skeleton sections filled from the original,
 then the community-term footnote,
 then the seven steps and the three checks.
@@ -722,8 +716,7 @@ its two translator-added notes are gone from the page:
 the Naixue rename note
 (the note reads Formerly Nayuki,
 renamed Naìsnow in 2025;
-the marker on At Naixue dropped with it)
-and the goodnight-amantadine homophone gloss,
+the marker on At Naixue dropped with it) and the goodnight-amantadine homophone gloss,
 whose place the original's own note takes
 (which reads That is,
 the amantadine mentioned earlier).
@@ -759,8 +752,7 @@ apostrophes curly (94 against the archive's 100),
 straight double quotes 14 against the archive's 14,
 all inside `<p style="text-align: center;">` captions;
 three-dot ellipses 27 against 27.
-The reader's note at the top now says "drug abuse" where the archive said "drug overdose"
-(the original's 滥用;
+The reader's note at the top now says "drug abuse" where the archive said "drug overdose" (the original's 滥用;
 a slate ballot names the distinction).
 Paragraphs:
 137 on the page against the archive's 138,

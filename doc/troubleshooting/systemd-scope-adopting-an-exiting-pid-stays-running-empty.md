@@ -8,8 +8,7 @@ with `No PIDs left to attach to the scope's control group, refusing.`,
 and that failed unit stays too.
 The repo's `wg-quicker-exempt` watcher
 (`package/wg/cli-quicker-exempt/src/scope_adoption.rs`,
-function `adopt_arguments`)
-adopts short-lived processes this way and hit both outcomes at scale.
+function `adopt_arguments`) adopts short-lived processes this way and hit both outcomes at scale.
 This file records the source trace,
 the reproduction,
 a prototype fix verified against it,
@@ -39,8 +38,7 @@ What happens depends on the state of `$pid` when the manager handles the call.
   meaning the process has exited and its parent has not reaped it:
   the call succeeds and the scope is `ActiveState=active SubState=running Result=success`
   with `cgroup.events` reading `populated 0` and an empty `cgroup.procs`.
-  The debug journal says `1 process added to scope's control group.`
-  The scope never ends,
+  The debug journal says `1 process added to scope's control group.` The scope never ends,
   not when the zombie is reaped and not after minutes.
 - process already reaped before the call:
   the bus call fails and no unit is created (`LoadState=not-found`).
@@ -331,8 +329,7 @@ and that function returns without adding an exiting task
 
 With no task in the taskset,
 `cgroup_migrate_execute` skips the permission and attach callbacks
-(both are guarded by `if (tset->nr_tasks)`)
-and returns 0
+(both are guarded by `if (tset->nr_tasks)`) and returns 0
 ([kernel/cgroup/cgroup.c:2753-2754](https://github.com/gregkh/linux/blob/a2de78ee6ed8bf8cd99d177c74865a6e8c3cb6ea/kernel/cgroup/cgroup.c#L2753-L2754)):
 
 ```c
@@ -505,8 +502,7 @@ This is also why `systemctl daemon-reload` clears existing stuck scopes (see "Ve
 A function-body comparison through the GitHub contents API (a scratch script run on 2026-11-01)
 found `scope_enter_running`,
 `scope_notify_cgroup_empty_event`,
-`unit_cgroup_catchup` and `pidref_verify`
-text-identical in `v258.12`,
+`unit_cgroup_catchup` and `pidref_verify` text-identical in `v258.12`,
 `v259.10`,
 `v260.6`,
 `v261.4` and `v262.1`,
@@ -519,15 +515,13 @@ The comparison covered those six functions;
 the pidfd helpers and `unit_pid_attachable` were not compared across lines.
 The default branch (`main`,
 commit `fad40b4fb1a18925e886c8b1a93e2681591b16a8`,
-read 2026-11-01)
-has the same statements in `scope_enter_running` and `unit_attach_pids_to_cgroup`;
+read 2026-11-01) has the same statements in `scope_enter_running` and `unit_attach_pids_to_cgroup`;
 the only textual difference is the `/* suffix_path= */` comment from commit `ef69c63a7b` (2026-10-30).
 The `v262.1` copies
 ([src/core/scope.c:399-418](https://github.com/systemd/systemd/blob/73612ea502d53baf9b0df4336cfc296a7ee0d524/src/core/scope.c#L399-L418)
 and
 [src/core/cgroup.c:2265-2271](https://github.com/systemd/systemd/blob/73612ea502d53baf9b0df4336cfc296a7ee0d524/src/core/cgroup.c#L2265-L2271),
-commit `73612ea502d53baf9b0df4336cfc296a7ee0d524`)
-are the ones the prototype patches.
+commit `73612ea502d53baf9b0df4336cfc296a7ee0d524`) are the ones the prototype patches.
 
 ### Readings that were wrong
 
@@ -785,10 +779,546 @@ by variant:
   a process reaped between the property being accepted and the start job gives `No PIDs left`,
   and the failed unit stays without `CollectMode`.
 - bus refusal:
-  `Failed to set unit properties: No such process` or `Process with ID N does not exist.`
-  Not a leak,
+  `Failed to set unit properties: No such process` or `Process with ID N does not exist.` Not a leak,
   but a caller that adopts without handling the error loses the adoption.
 
+### The 2026-11-27 census: cargo-shadow's own scopes on this host
+
+The round of issue 6576 first saw this state in `cargo-shadow`'s test scopes,
+and issue 6578 asked for a census,
+a reproduction and a count.
+Census taken at 2026-11-27T07:43:26-05:00:
+
+```sh
+systemctl --user list-units 'cargo-shadow-*.scope'
+```
+
+listed 12 units,
+all `LoadState=loaded`,
+`ActiveState=active`,
+`SubState=running`,
+`Result=success`,
+`TasksCurrent=0`,
+`CollectMode=inactive-or-failed`,
+activated between 03:03:54 and 07:31:23 the same day.
+Each one's `cgroup.events` read `populated 0` and its `cgroup.procs` was empty,
+and each one's only journal line was `Started [systemd-run] <command>.` Eleven of them ran `/usr/bin/true`;
+one ran `/usr/bin/sh -c "sleep 30 & echo $$! > .../pid; sleep 30"` under a test scratch folder.
+None of them is a unit the issue's other two journal lines name:
+the nine `Failed with result 'resources'` lines (02:22:59 to 04:44:50)
+and the six `PID <n> vanished before we could move it` lines (03:30:54 to 04:44:50)
+name units that are not in the loaded list.
+That is the "reaped before the start job" case below:
+the launcher was gone when the manager ran the start job,
+the scope failed,
+and `CollectMode=inactive-or-failed` freed it.
+So those lines are a different matter,
+not this leak.
+
+The count comes from the same journal:
+between 2026-11-27T00:00 and 07:45 the user manager started 11360 distinct `cargo-shadow-*.scope` units
+(`journalctl --user --output=json` over that window,
+`jq` selecting `USER_UNIT`),
+so 12 of 11360 starts were left loaded and empty,
+about one in a thousand.
+
+#### The adopted process here is the launcher, not the program
+
+`cargo-shadow` starts every external command as `systemd-run --user --scope --unit=<name> ... -- <program>`,
+and the process the manager attaches is the `systemd-run` launcher,
+which waits for the start job to complete before it execs the program.
+So a program that ends at once does not reach the race by itself:
+2000 starts of `/usr/bin/true` through the real bounded runner with a 120 second bound left
+0 units before the caller-side fix,
+because the launcher was alive when the manager wrote its id.
+What reaches it is the runner killing that launcher while the start job is still running
+(a bound that passes,
+or a test that kills its wrapper):
+the launcher is a zombie at the manager's write,
+`cg_attach` returns success without moving it,
+the group never becomes populated,
+and the empty notification never comes.
+Most of the 12 were `/usr/bin/true` for exactly that reason:
+the test's bound passed while the launcher was still asking the manager.
+
+The user manager on this host accepts that adoption directly,
+which is how the controls plant the state without waiting for the race.
+On 2026-11-27,
+systemd 262.2-1-arch and kernel 7.3.5-2-cachyos,
+a process that was a zombie when its parent had not reaped it was adopted with:
+
+```sh
+busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+  org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' \
+  <name>.scope fail 3 PIDs au 1 <zombie pid> Description s probe \
+  CollectMode s inactive-or-failed 0
+```
+
+The unit answered `LoadState=loaded`,
+`ActiveState=active`,
+`SubState=running`,
+`Result=success`,
+`TasksCurrent=0`,
+`CollectMode=inactive-or-failed`,
+and its `cgroup.events` read `populated 0`:
+the same state as the 12,
+made on purpose in a unit of the test's own.
+
+#### The shape that makes the race common, and the count before and after
+
+300 starts through the real bounded runner of `/usr/bin/true`,
+8 worker threads,
+a bound of 40 ms (the run kills its launcher while the manager is starting the scope),
+counted by asking the manager whether each unit the run's own trace named is still loaded 500 ms after the last start:
+
+```text
+before the caller-side fix (the retire step removed):  34 of 300 left
+after it (two runs, alternating around the before run):  0 of 300, 0 of 300
+```
+
+At 25 ms the same shape left 4 of 300 before the fix;
+at 15 ms and below it left 0 of 300,
+because the kill lands before the launcher has asked the manager for the scope,
+and at 120 seconds it left 0 of 2000,
+because the launcher is then never killed.
+A stop of one unit that stayed loaded and empty like that took 4 to 5 ms.
+
+#### What cargo-shadow does now
+
+The run makes one last look at the unit it started,
+on every path that ends a run:
+a normal end,
+a bound that passes,
+a refusal after the program started,
+and a launcher that is gone
+(`retire` in `package/cargo-shadow/cli/src/control_group_retire.rs`,
+called from `stop_everything` in `bounded_run_end.rs`).
+The look asks the manager to stop the unit only when the group never held a process;
+a group that held one has already told the manager it emptied,
+and a group that still has a member keeps its unit and the run says why.
+The look is answered from the kernel and it is what keeps the ordinary run free of a program start:
+
+- A `populated 1` line keeps the unit,
+  and the run says so:
+  the member may still write,
+  the refusal's report names it,
+  and a manager stop would kill it;
+  a member that joins after the look is killed by such a stop with nothing printed.
+- An absence counts only when `absence_is_verified` holds,
+  the same check the stop accepts,
+  so that unit was collected and nothing is asked.
+  An absence that cannot be verified keeps the unit,
+  and the run says so.
+  A `populated` read that failed is reported.
+  The two errors an absence answers are read differently:
+  `ENODEV` is the kernel taking the group's own files away,
+  which it does only for a group that holds no task,
+  so that unit is the manager's to free;
+  `ENOENT` is a name that is not there,
+  and it is the group's absence only when the group's directory is gone as well
+  ("Which absence means what",
+  measured on 2026-11-27).
+- A `populated 0` line is the proof that no member is left,
+  and `pids.peak` then says whether any process was ever counted in the group.
+  A group that held one changed its `populated` line,
+  which is the change the manager watches (`unit_watch_cgroup` at `src/core/cgroup.c:2011` of systemd 262.2)
+  and ends the unit on (`scope_notify_cgroup_empty_event` at `src/core/scope.c:566`),
+  so that run asks nothing.
+  That notification can be lost,
+  and then a scope that has held a process stays loaded with no member and no warning.
+  The three paths that lose it are in systemd 262.2,
+  the manager this host runs:
+  an inotify queue overflow is skipped without a rescan (`src/core/cgroup.c:3234` to `3236`);
+  a watch that could not be added is logged (`src/core/cgroup.c:2038` to `2045`)
+  and the caller ignores the failure (`(void) unit_watch_cgroup(u)` at `src/core/cgroup.c:2161`);
+  and a re-execution or reload drops the watches,
+  reads `cgroup.events` once when it catches up (`manager_catchup` at `src/core/manager.c:1905`,
+  called at `src/core/manager.c:2128`,
+  which calls `unit_catchup` at `src/core/unit.c:3850` to `3857`,
+  reading through `unit_cgroup_catchup` at `src/core/cgroup.c:4020` to `4033`),
+  and adds the watch back only when the unit is realized again,
+  from a queue the event loop dispatches after that read (`src/core/manager.c:3667`),
+  through `unit_realize_cgroup_now` and `unit_update_cgroup` at `src/core/cgroup.c:2594`
+  and `(void) unit_watch_cgroup(u)` at `src/core/cgroup.c:2161`
+  (`unit_invalidate_cgroup` at `src/core/cgroup.c:3981` to `3999`,
+  queued from `src/core/unit-serialize.c:367` to `380`).
+  So a scope whose catch-up read saw it populated,
+  and that empties before its watch is added again,
+  changes its `populated` line with no event queued for it,
+  and this path never ends that unit.
+  None of the three has been reproduced here,
+  and what the step buys is the ordinary case,
+  never a promise that the manager always ends an empty scope.
+  A group that never held one is the leftover this step exists for,
+  and only that run asks:
+
+```sh
+systemctl --user --no-ask-password stop <name>.scope
+```
+
+A unit the manager had already collected is not a refusal:
+`systemctl` answers exit status 5 (`EXIT_NOTINSTALLED`) for a unit it does not load,
+and that is read as the collected unit it is,
+so one question settles both cases
+(the twelve stops of collected units measured on 2026-11-27 all answered 5).
+A stop the manager refuses for another reason is a warning naming the exact command that ran,
+with the flags it carried,
+and the manager's own first line,
+because the run already proved that no writer is left;
+the unit is housekeeping after the proof,
+not part of it.
+The question keeps one bound (`RETIRE_BOUND`,
+five seconds),
+and a request the bound kills is given a measured grace (100 ms) to be reaped before the note is built:
+the wait asks `try_wait` once every `DISCOVERY_POLL` (5 ms),
+so a killed `systemctl` was reaped 5.069852 ms after the kill at the median and 5.079702 ms at the longest over five kills
+in a scope capped at one core on 2026-11-27,
+and 5.079712 ms and 5.145821 ms with the same scope throttled to a `CPUQuota` of 2%,
+which is twenty polls in 100 ms.
+The control that holds that bound allows the run around it one second more,
+and no more:
+the helper process it starts,
+run on its own with a scope of its own around it,
+took 5068 to 5079 ms from start to exit on 2026-11-27,
+which is the five seconds,
+the grace the reap actually used (about 5 ms) and 63 to 74 ms of process start and one scoped run.
+Five seconds of slack let a bound raised by three seconds at the call site pass;
+one second of slack does not.
+
+The cost,
+measured 2026-11-27 through builds of this branch and alpha.11's release binary,
+interleaved in the same rounds with a byte-identical copy of alpha.11 as the control,
+four arms,
+six rounds,
+on a trivial shadow call of four scoped runs:
+
+```text
+before this change:  ratio to alpha.11 2.431 (1.912 to 3.597), +36.8 ms per scoped run
+                     control          0.993 (0.916 to 1.271)
+after it:            ratio to alpha.11 0.874 (0.518 to 2.115)
+                     control          0.993 (0.916 to 1.271)
+```
+
+That is four stop questions and up to one `LoadState` question per trivial call before,
+and none after
+(counted through a `systemctl` that logs every call and then runs the real one).
+A waited `systemctl --user stop` of a collected unit cost 5.4 ms median (twelve calls on 2026-11-27,
+started and waited for with nothing in front of the real `systemctl`;
+range 4.4 to 11.1 ms) and a spawned one 2.1 ms median (range 1.5 to 2.8 ms,
+timed to the moment the child exists),
+which is why nothing of the sort is left on the ordinary path.
+
+The directory the manager removes on collection would be the most direct fact,
+but it arrives too late to gate anything:
+measured 2026-11-27,
+the directory was still present when the run looked,
+and it went 0.7 ms to 307 ms after the `populated 0` the run had just read.
+The manager removes it when the unit becomes inactive (`unit_prune_cgroup` at `src/core/cgroup.c:2828`,
+called from `unit_notify` at `src/core/unit.c:2787`),
+which is after the empty event,
+which the run has already seen.
+
+A recovery reads such a unit as what it is:
+`query` (`src/control_group_records.rs`) finds the scope's directory present and its `cgroup.events` at `populated 0`,
+and answers `Membership::Gone`.
+The manager's active state does not enter that answer,
+so a unit it left `active (running)` is still an ended run for the journal.
+The controls `a_recovery_reads_a_loaded_empty_scope_as_gone`,
+`a_scope_that_never_held_a_process_is_retired`,
+`a_scope_that_held_a_process_is_left_to_the_manager`,
+`a_scope_that_holds_a_member_keeps_its_unit_and_the_run_says_so`,
+`an_absence_that_cannot_be_verified_keeps_the_unit_and_the_run_says_so`,
+`a_populated_read_that_fails_is_reported`,
+`a_group_without_a_pids_peak_file_is_asked_about_once`,
+`a_member_is_read_before_the_peak_and_its_unit_is_kept`,
+`a_group_whose_directory_is_gone_is_not_asked_about`,
+`a_peak_read_failure_tells_a_missing_file_from_a_group_that_went_away`,
+`a_removed_group_reads_as_gone_with_either_error`,
+`the_one_question_is_bounded_and_its_killed_program_is_reaped`,
+`the_question_keeps_the_bound_it_promises`,
+`a_killed_program_is_reaped_within_the_grace_at_the_polls_the_code_makes`,
+`a_retire_the_manager_refuses_is_reported_with_the_command_that_ran`
+and one per run-ending path
+(`a_run_that_ends_by_itself_retires_its_scope_unit`,
+`a_run_whose_bound_passes_retires_its_scope_unit`,
+`a_refused_run_retires_its_scope_unit`,
+`a_run_whose_launcher_is_gone_retires_its_scope_unit`,
+`a_run_whose_stop_is_not_shown_empty_still_asks_for_its_unit`) hold this,
+and `an_ordinary_run_asks_the_manager_nothing` holds the cost.
+`a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error`
+reads the warning from the real standard error of a fresh process that makes the run,
+so a change that removed the printing and kept the words would fail there.
+Each was run with its guard taken out and each failed:
+the look answered `EmptiedWithoutAProcess` whatever the kernel said,
+and the reap grace was zero,
+which failed `a_scope_that_held_a_process_is_left_to_the_manager`,
+`an_ordinary_run_asks_the_manager_nothing`,
+`an_absence_that_cannot_be_verified_keeps_the_unit_and_the_run_says_so`,
+`a_populated_read_that_fails_is_reported`
+and `the_one_question_is_bounded_and_its_killed_program_is_reaped`.
+The stop itself removed leaves the planted unit `loaded`.
+The controls that keep a live writer still see their writer in the scope and leave its unit alone.
+
+On 2026-11-27 the seven edits a release read of `0.1.5-alpha.13` listed as ones no control would catch
+were each applied once,
+run,
+and restored
+(the read argued them from `git grep` and applied none).
+Each turned its control red:
+
+- `Ok(_) | Err(_)` in the `pids.peak` arm to `Ok(_) => EmptiedWithoutAProcess, Err(_) => EmptiedAfterAProcess`:
+  `a_group_without_a_pids_peak_file_is_asked_about_once`.
+- reading `pids.peak` before `populated` and asking on its failure:
+  `a_member_is_read_before_the_peak_and_its_unit_is_kept`.
+- calling the retirement only when the stop's outcome is `Ok`:
+  `a_run_whose_stop_is_not_shown_empty_still_asks_for_its_unit`.
+- removing the `eprintln!` of the warning:
+  `a_run_whose_retire_is_refused_prints_the_warning_on_its_own_standard_error`.
+- raising `RETIRE_BOUND`:
+  `the_question_keeps_the_bound_it_promises`.
+- making `Collected` ask:
+  `a_group_whose_directory_is_gone_is_not_asked_about`.
+- dropping the `NODEV` half of `is_the_group_being_gone`:
+  `a_removed_group_reads_as_gone_with_either_error`.
+
+#### Which absence means what, measured on 2026-11-27
+
+A read of `cgroup.events` can fail because the group is not there,
+and the kernel has two answers for that.
+The round that closed the alpha.15 window read the kernel's source and concluded
+that no lookup ever sees a group's directory without its control files in it;
+the release that was merged read the same source and concluded the opposite.
+Neither had observed it,
+so this round measured it on this host (kernel 7.3.5-2-cachyos,
+systemd 262.2),
+inside a delegated scope of its own,
+with a program of two threads that makes and removes child groups of that scope and nothing else:
+one thread reads a child's `cgroup.events` through a new open,
+the way the look does,
+and the other makes the group,
+or removes it.
+Each iteration records what the read answered and whether the child's directory was there before it and after it,
+because only one of those two orders can answer the question:
+a directory that is made during a read cannot be un-made by it,
+so "there before" is the strict side for a creation,
+and a directory that is removed during a read cannot come back,
+so "there after" is the strict side for a removal.
+
+```text
+creation, 300 iterations, 3090 reads:
+  `ENOENT` with the directory there before the read     0
+  `ENOENT` with the directory there after the read     73   (the group appeared during the read: a stale answer)
+  `ENODEV`                                              0
+  first sight of the new directory held `cgroup.events`   300 of 300
+        (a listing of the directory in 88 iterations, the successful read itself in the other 212)
+
+removal, one read of an open `cgroup.events` per attempt, 300 iterations, 3655 reads:
+  read before the removal                               `populated 0` every time
+  `ENODEV`, directory there before the read            293
+  `ENODEV`, directory gone before the read              76
+  read of the same open file after the removal answered  `ENODEV` in 300 of 300
+
+removal, a new open for every read (the look's own read), 300 iterations:
+  `ENODEV`                                              77
+  `ENOENT`                                             325
+
+removal, a new open for every read and the directory check the look makes right after it, 300 iterations, 3525 reads
+(the same arm run a second time gave the same four counts):
+  reads that answered `ENODEV`                          24
+  of those, the directory check found the directory there  20
+  of those, the directory check found it gone                4
+  reads that answered `ENOENT`                         299
+  of those, the directory check found the directory there    0
+```
+
+A control for the counting itself:
+the same creation arm against a plain directory and a file written after it,
+which is the state the release assumed the kernel makes,
+counted `ENOENT` with the directory there 1640 times in 7946 reads over 300 iterations,
+so an arm that counts nothing sees nothing because the kernel does not do it,
+not because the count is blind.
+
+What the counts settle:
+
+- The creation row is not produced.
+  A new group's directory and files become visible together
+  (the control group root is created deactivated,
+  `KERNFS_ROOT_CREATE_DEACTIVATED` at `kernel/cgroup/cgroup.c:2184` at v7.3.5,
+  and `cgroup_mkdir` activates the whole subtree under one write lock,
+  `kernfs_activate` at `:6157` after `css_populate_dir` at `:6146`;
+  `kernfs_iop_lookup` answers nothing for a node that is not active,
+  `fs/kernfs/dir.c:1266`).
+  The answer the release gave that row is kept for a kernel that shows it,
+  and this host is not one.
+- The removal row is produced,
+  and it is the row the kernel answers for a group it is removing.
+  The files go before the directory in one removal (`css_clear_dir` at `kernel/cgroup/cgroup.c:6361`,
+  `kernfs_remove` at `:6362`),
+  and a file opened before that and read after it answers `ENODEV` (`kernfs_seq_start` at `fs/kernfs/file.c:166`).
+  The kernel removes a group only when it holds no task (`:6333` of the same file),
+  so a unit behind that read is one the manager is freeing:
+  the answer is the collected unit alpha.14 gave,
+  and the directory check is not made for it,
+  because the directory is measured to be there while the group is already going away,
+  and a check that asked would print that the unit may be left loaded while the manager is removing it in 20 of 24 samples.
+- `ENOENT` on the look's read is the group's absence:
+  the directory check found the directory there in 0 of 299 samples.
+  The same check is what the peak read needs,
+  and there it is live:
+  a group whose parent does not enable the pids controller has no `pids.peak` file at all.
+
+#### A directory that was never made reads as a collected scope
+
+A launcher that exits before the manager has made the scope's group leaves a third state beside
+"populated" and "collected":
+a unit that is loaded while the directory the run would read is not there.
+The look reads `populated_at(group.directory())` and takes `ENOENT` for a group the manager removed
+(`collected_or_unproven` in `package/cargo-shadow/cli/src/control_group_retire.rs`),
+and `absence_is_verified` asks only whether this process still sees the same cgroup namespace and the same
+parent directory.
+Both hold in that state,
+so the look answers `Collected`,
+which asks the manager nothing and prints nothing,
+and whatever the unit was is left loaded.
+
+The read is what a control settles,
+on 2026-11-27:
+`control_group_retire_scope_not_made_yet_tests` in `package/cargo-shadow/cli/src/`
+starts a real scope with a real member in it,
+reads its own directory first (the warning says the unit keeps its member),
+then points the same look at a path in the same slice that nothing made.
+That look answers no warning,
+logs no `systemctl` call,
+and the unit reads `ActiveState=active` afterwards.
+The control was shown red once:
+with `Ok(()) => Emptiness::Collected` replaced by an `Unproven` answer it failed on
+`a scope whose directory was never made is reported as a unit that may be left loaded`.
+
+The run-level occurrence is not measured here.
+A stand-in `systemd-run` that exits before the manager makes the scope showed it once in a release read of
+`0.1.5-alpha.13` and again in one of `0.1.5-alpha.14`:
+of two scoped runs of one call,
+one asked and warned and one asked nothing and said nothing,
+and both units were left loaded and empty.
+That harness is a stand-in and its transcript is scratch,
+so it says the state is reachable and not how often;
+the directory it read as absent was there when the units were inspected afterwards,
+and that is the window this state lives in.
+
+What a fix needs:
+a fact that tells "the group was never made" from "the manager removed it",
+since the directory's absence is the same answer for both.
+Two exist:
+asking the manager whether the unit is still loaded
+(`systemctl --user show <unit> --property=LoadState --value`),
+which the alpha.12 release asked and a later release removed because it cost a scoped run a program start
+(see the cost paragraph of "What cargo-shadow does now"),
+or a record the run makes of the group it made,
+so that an absent directory afterwards is a group the manager collected
+and an absent directory with no such record is one that was never made.
+The second keeps the ordinary path free of program starts,
+and it needs that record to reach the look,
+which lives in `src/bounded_run_end.rs` and `src/control_group_retire.rs`;
+the first is a change of that step's cost,
+not of its correctness.
+Until one of them is chosen,
+the sentence in `README.md` that a group which is gone was collected
+holds for a group the manager removed and not for one that was never made.
+
+#### The test that left one, found and closed (2026-11-27)
+
+The reopen of issue 6578 owed the name of a test:
+its round's last run of the whole suite,
+threaded,
+left one unit,
+and no single module and no single test reproduced it.
+The description says which command made the scope.
+`systemd-run` builds `Description` from its own name and the command line it was given
+(`src/run/run.c` at `v262.1`,
+the `strjoin` at line 3012),
+and the program is the one `find_executable` resolved,
+so `[systemd-run] /usr/bin/true` is a launcher whose program was the bare name `true`.
+No ordinary run of the shadow starts `true`:
+the user's command is `cargo`,
+the install step's calls are `cargo update` and `cargo metadata`,
+and the `cargo-shadow-` prefix of a scope unit name is made only by `ControlGroup::plan`
+(the lean service and timer units take the same prefix from `lean_service_units.rs`).
+`true` is what the package's own tests start.
+
+The test is
+`round_thirteen_tests::a_wrapper_killed_between_the_launcher_spawn_and_its_record_is_recovered_conservatively`
+(`package/cargo-shadow/cli/src/round_thirteen_tests.rs`).
+Its fixture runs `output_within(Command::new("true"))` and is held in `after_launch_for_test`,
+so the journal holds the scope record and no launcher record.
+The test then kills the wrapper,
+so no process of the run is left to call `stop_everything`,
+and it kills the launcher itself.
+When that kill lands before the manager writes the launcher's id into `cgroup.procs`,
+the manager attaches a process that is already exiting,
+and the unit is the state this file is about.
+It lands often:
+two runs of that one test on 2026-11-27 each left
+`cargo-shadow-*.scope loaded active running [systemd-run] /usr/bin/true`,
+`TasksCurrent=0`,
+`populated 0`,
+an empty `cgroup.procs`,
+and one journal line,
+`Started [systemd-run] /usr/bin/true.`
+
+The test no longer kills the launcher.
+A wrapper killed in that window leaves its launcher running,
+which is what a signal to a wrapper leaves,
+so the launcher is alive when the manager attaches it,
+its control group is populated,
+and the program's exit is the empty transition the manager ends and collects the unit on.
+The test waits,
+bounded,
+until the recorded launcher process is gone,
+so the recovery is still asked only after no member is left,
+and it lists the `cargo-shadow-*.scope` units before and after,
+failing naming the unit its own journal recorded where one is left.
+Measured:
+two runs of that test with the kill still in place each left one such unit,
+the second of them caught by that control,
+and three runs after the change passed and left none.
+
+What a killed wrapper still leaves when the launcher dies with it,
+no process of the run can end;
+the options for that are `doc/planning/cargo-shadow-a-scope-unit-a-killed-shadow-leaves.md`.
+
+This branch closes the test's path.
+A unit a killed wrapper leaves is still nobody's to retire when the wrapper's launcher dies with it,
+and the options for that are the proposal above.
+The test support's own guard (`TestScope::drop` in `src/cgroup_test_support.rs`) stops a scope's
+control group and retires no unit,
+so a test that fails while its launcher is still entering the scope can leave the same state,
+and it stands as it is because no control was found that makes that way out happen on purpose.
+
+#### What was tried and did not work, or was not chosen
+
+- Leaving the scope to the manager:
+  this file's root cause is that the manager never gets an event for it,
+  and nothing else re-checks a running scope.
+- `CollectMode=inactive-or-failed` alone:
+  it frees a unit only once it becomes inactive or failed,
+  and a stuck scope never does.
+- `systemctl --user daemon-reload`:
+  it ends every stuck scope (see "Verified workarounds"),
+  but it re-reads every unit file of the manager,
+  and a run must not clear other sessions' scopes.
+- `RuntimeMaxSec` on the scope:
+  it bounds how long the stuck unit lives and then fails it,
+  which still leaves a unit for the whole bound and changes its result.
+- Writing `1` to `cgroup.freeze` of the empty scope:
+  it did work (the manager re-read `populated` on the `cgroup.events` change and collected the unit),
+  and it needs no process,
+  but it depends on the inotify watch a missed notification does not prove is there,
+  so the code asks the manager to stop the unit instead.
+  That probe ran on 2026-11-27 and the unit was `not-found` before the write could be undone.
+
+What a run cannot do is fix the manager:
+the prototype patch in this file is the manager's side,
+and the caller-side step above removes the unit the manager left behind.
 ### Link verification method
 
 `verify-links` (scratch,
@@ -948,8 +1478,7 @@ None was run against the host's real user manager.
   After adopting a zombie,
   `daemon-reload` left the scope `inactive`,
   `LoadState=not-found`,
-  with
-  `Collecting.` in the journal.
+  with `Collecting.` in the journal.
   Mechanism:
   the reload path runs `unit_cgroup_catchup` for every unit (see "Nothing in systemd re-checks").
   Tradeoffs:
@@ -985,6 +1514,26 @@ None was run against the host's real user manager.
   so a long-lived adopted process is stopped at the limit (the manager stops the scope's processes),
   the stuck scope still lives for the whole bound,
   and the result is a `failed` unit that needs `CollectMode` to disappear.
+- `RuntimeMaxSec=` on the launcher's own command line was run against this host's user manager and against a
+  guest's on 2026-11-30,
+  which is the user-manager arm the probe above did not have.
+  A scope whose control group had emptied stayed `loaded active running` with no member
+  (the manager's watch on it was missing,
+  so no empty notification reached it),
+  and the manager ended it at the deadline it was given:
+  `Scope reached runtime time limit. Stopping.` and `Failed with result 'timeout'.`,
+  then the unit was unloaded,
+  because `cargo-shadow` passes `--collect` on every scope (`CollectMode=inactive-or-failed`),
+  so no `failed` unit is left to tidy.
+  The deadline is armed when the scope starts and reads no control-group event,
+  which is why it reaches this state at all.
+  What it costs is the property's own tradeoff above:
+  a program left in the scope is stopped at the deadline,
+  and the unit lives for the whole deadline before it.
+  `cargo-shadow` composes the value from the call's bound and the two waits its own stop spends,
+  through `Bound::scope_runtime_max`.
+  The guest record for it is the one the package keeps:
+  `package/cargo-shadow/cli/doc/the-scope-deadline-shown-in-a-guest-under-a-user-manager.md`.
 - handle the bus refusals (`No such process` and `Process with ID N does not exist.`) as "the process is gone" and
   skip the adoption.
   Tradeoff:
@@ -1038,8 +1587,7 @@ The six-constraint walk:
     ([pull request 20577](https://github.com/systemd/systemd/pull/20577#:~:text=now%20the%20scope%20and%20machine%20is%20in%20active%20but%20no%20leader%20process%20exist)),
     and a logind session scope hit the refusal in a test
     ([issue 24040](https://github.com/systemd/systemd/issues/24040#:~:text=No%20PIDs%20left%20to%20attach%20to%20the%20scope)).
-    The maintainer's stated rule for the same symptom class was
-    "this should be fixed in pid1,
+    The maintainer's stated rule for the same symptom class was "this should be fixed in pid1,
     not worked around in machined"
     ([pull request 20577, comment](https://github.com/systemd/systemd/pull/20577#issuecomment-930276498)).
     Against that,
@@ -1055,14 +1603,12 @@ The six-constraint walk:
     "You must speak for yourself.
     Do not let an AI agent open pull requests or post for you.
     Write issues,
-    review
-    comments,
+    review comments,
     and posts to the systemd-devel mailing list yourself."
     and
     ([lines 82-84](https://github.com/systemd/systemd/blob/fad40b4fb1a18925e886c8b1a93e2681591b16a8/docs/CONTRIBUTING.md?plain=1#L82-L84)):
     "The first time maintainers find that you let AI communicate for you,
-    or that you posted AI-written text without
-    reviewing it,
+    or that you posted AI-written text without reviewing it,
     you get a warning.
     The second time,
     you are banned from the project."
@@ -1108,8 +1654,7 @@ The six-constraint walk:
     one call,
     verified against the zombie reproduction before and after
     (stuck running before,
-    ended and collected after)
-    and against a natural-race tally (28 of 256 stuck on the stock binary,
+    ended and collected after) and against a natural-race tally (28 of 256 stuck on the stock binary,
     0 of 192 patched).
     Not run:
     upstream's test suite.
@@ -1148,8 +1693,7 @@ update date and title per result.
   `scope_enter_running`,
   `AttachProcessesToUnit zombie`,
   `scope empty cgroup notification missed`,
-  `cgroup.procs write exiting task success` and
-  `PIDs property scope already exited process`.
+  `cgroup.procs write exiting task success` and `PIDs property scope already exited process`.
 - pull requests,
   the same twelve queries:
   #24039 (merged,
@@ -1257,8 +1801,7 @@ a source trace and a prototype lower the risk of a low-effort judgment and do no
 
 Trust and blocklist search,
 repository `systemd/systemd`,
-default branch commit
-`fad40b4fb1a18925e886c8b1a93e2681591b16a8`,
+default branch commit `fad40b4fb1a18925e886c8b1a93e2681591b16a8`,
 2026-11-01:
 
 - the repository tree (8503 entries) has no path matching `vouch`,
@@ -1330,8 +1873,7 @@ An item that did not run says so.
     not run.
     Blocker:
     the target's policy forbids an agent posting,
-    and the repository would carry the poster's account name and
-    need GitHub Actions under the owner's account;
+    and the repository would carry the poster's account name and need GitHub Actions under the owner's account;
     it is the follow-on step only if the owner decides to report.
 8.  Verdict:
     not ready to file as written,

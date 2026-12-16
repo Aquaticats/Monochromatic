@@ -966,6 +966,14 @@ await describe({
               },
             },),
             it({
+              name: 'allows a name lookup that runs no program at all',
+              fn: async ({ expect: e, },) => {
+                e(await fixtureMutates('command -v git commit -m x',),).toBe(false,);
+                e(await fixtureMutates(`command -V ${FIXTURE_REAL_GIT_PATH} commit -m x`,),).toBe(false,);
+                e(await fixtureMutates('command -pv git commit -m x',),).toBe(false,);
+              },
+            },),
+            it({
               name: 'allows a read-only probe run with no inherited environment',
               fn: async ({ expect: e, },) => {
                 e(await fixtureMutates('env -i git rev-parse HEAD',),).toBe(false,);

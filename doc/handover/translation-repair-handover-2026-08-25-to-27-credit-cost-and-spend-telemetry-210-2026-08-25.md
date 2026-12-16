@@ -109,8 +109,7 @@ what was missing was the thing that turns token counts into money.
 ### The price table is an observation with a date on it
 
 `package/module/translation-repair/src/corpus-run/hyper-price.ts` (moved on 2026-10-18 to
-`package/translation-repair/run/src/corpus-run/hyper-price.ts`) carries all
-twenty-six models Charm Hyper lists,
+`package/translation-repair/run/src/corpus-run/hyper-price.ts`) carries all twenty-six models Charm Hyper lists,
 with input,
 output,
 cache-create and cache-hit rates in credits per million tokens.
@@ -184,8 +183,7 @@ It is the last run this project will make that cannot say what it cost.
 What the meter does give is the total.
 The balance opened at exactly 10000 and read 9909 after nine slices:
 about ten credits per slice,
-so a forty-slice run lands near four hundred credits and a ten-thousand balance buys roughly
-twenty-five of them.
+so a forty-slice run lands near four hundred credits and a ten-thousand balance buys roughly twenty-five of them.
 That corrects the earlier per-slice figure of 8.33,
 which came from a smaller sample.
 The total is all the meter can say.

@@ -72,4 +72,4 @@ No upstream issue or contribution was filed:
 there is no isolated hosted-validator defect or supported source change to propose.
 
 [accepted]: https://github.com/Aquaticats/Monochromatic/actions/runs/39101112370
-[parser]: https://github.com/actions/languageservices/blob/main/workflow-parser/src/workflows/yaml-object-reader.ts
+[parser]: https://github.com/actions/languageservices/blob/8e5973b4c9a14ebd526a44799823ac168dbcd291/workflow-parser/src/workflows/yaml-object-reader.ts

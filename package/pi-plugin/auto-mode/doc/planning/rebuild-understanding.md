@@ -27,8 +27,7 @@ Each tool call is reviewed individually through public APIs.
 Cross-call interaction analysis is not a separate shared review or approval requirement.
 
 The agent's former interpretation,
-automatically escalating or withholding execution whenever integration coverage
-was incomplete,
+automatically escalating or withholding execution whenever integration coverage was incomplete,
 was too restrictive and was explicitly corrected.
 A missing API alone is not a rule requiring human confirmation.
 An actual instruction requiring confirmation still applies.
@@ -73,11 +72,11 @@ or shared manual approval to recover the superseded design.
 
 ### Verified public Pi behavior
 
-Installed Pi coding agent 1.3.0 exposes `ToolCallEventResult` in
-`package/pi-plugin/auto-mode/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts:1089`:
+Installed Pi coding agent 1.10.0 exposes `ToolCallEventResult` in
+`package/pi-plugin/auto-mode/node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.d.ts:1132`:
 
 ```typescript
-// Pi 1.3.0: dist/core/extensions/types.d.ts:1089
+// Pi 1.10.0: dist/core/extensions/types.d.ts:1132
 export interface ToolCallEventResult {
     /** Block tool execution. To modify arguments, mutate `event.input` in place instead. */
     block?: boolean;
@@ -87,10 +86,10 @@ export interface ToolCallEventResult {
 
 This excerpt omits the interface's separate `terminate` hint;
 blocking and termination are not the same operation.
-`dist/core/agent-session.js:333` forwards each event with the current `toolCall.id`:
+`dist/core/agent-session.js:404` forwards each event with the current `toolCall.id`:
 
 ```javascript
-// Pi 1.3.0: dist/core/agent-session.js:333
+// Pi 1.10.0: dist/core/agent-session.js:404
 return await runner.emitToolCall({
     type: "tool_call",
     toolName: toolCall.name,
@@ -100,10 +99,10 @@ return await runner.emitToolCall({
 });
 ```
 
-`dist/core/extensions/runner.js:965` returns that event's blocking result:
+`dist/core/extensions/runner.js:980` returns that event's blocking result:
 
 ```javascript
-// Pi 1.3.0: dist/core/extensions/runner.js:965
+// Pi 1.10.0: dist/core/extensions/runner.js:980
 if (result.block) {
     return result;
 }

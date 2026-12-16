@@ -35,10 +35,8 @@ and the instruction not to wait on it.
     normalized wall down 0.091,
     0.273,
     0.239 and 0.183 against a 0.03 band,
-    voices never worse)
-    and never read into a default because the 2026-09-01 hold froze the pipeline.
-    Guard `bb5e97e0e` shown to fail on the old build (`value=1 source=fallback` at
-    `pass-entry.unit.test.ts:1927`);
+    voices never worse) and never read into a default because the 2026-09-01 hold froze the pipeline.
+    Guard `bb5e97e0e` shown to fail on the old build (`value=1 source=fallback` at `pass-entry.unit.test.ts:1927`);
     fallback moved in `e50be2299`;
     record `doc/decision/translation-repair-pass-overlap.md`,
     flagged for veto.
@@ -332,8 +330,7 @@ both `PhotoScroll` shapes intact,
     can't,
     What's,
     wouldn't,
-    Let's)
-    against thirty curly ones and an archive that is curly throughout;
+    Let's) against thirty curly ones and an archive that is curly throughout;
     the 21:03 UTC page had none,
     and measured on the pages that shipped on 2026-09-04,
     `Uekawakuyuurei` carries five straight against two curly and nobody read it.
@@ -343,8 +340,7 @@ both `PhotoScroll` shapes intact,
     Fixed in `bc42fe330` and `b669363b6`:
     the would-ship reading,
     which every publisher and checker derives the page from,
-    puts each non-archive wording through the restoration against the row's incumbent and the stored archive
-    text,
+    puts each non-archive wording through the restoration against the row's incumbent and the stored archive text,
     so the artifact keeps what the stages wrote and the page and its checks agree.
     Guard `fd7701f49` shown to fail on the unfixed build (2 `FAIL` lines),
     0 on the fixed one with the page-check,
@@ -402,8 +398,7 @@ three pictures textless,
     which the restoration's apostrophe rule skipped because a quote with a space on one side may be
     closing a quotation.
 - **The eighth class.**
-  The blockquoted component line reads
-    `> <PhotoScroll photos={[“${path}/photos/photo3.webp”]} />`:
+  The blockquoted component line reads `> <PhotoScroll photos={[“${path}/photos/photo3.webp”]} />`:
     the class-seven fix put every non-archive wording through the restoration,
     the restoration protected backtick spans and nothing else,
     and a JSX string literal in typographic quotes compiles nowhere.
@@ -430,8 +425,7 @@ three pictures textless,
     `<` followed by a letter or `/` through the `>` that is not a blockquote marker,
     as not prose,
     and every rule of the restoration reads that one mask;
-    a trailing apostrophe converts when the replacement holds no straight single quote shaped like an
-    opening one,
+    a trailing apostrophe converts when the replacement holds no straight single quote shaped like an opening one,
     which is `girls'`.
     Guards shown to fail on the neutralised build:
     the floor inverted,

@@ -15,6 +15,10 @@ export default {
     description: 'Render scanner READMEs and native-verification evidence through the installed CommonMark HTML-tree pipeline',
     run: 'node bin/render-docs.ts',
   },
+  'test:scripts': {
+    description: 'Check the porter field-line readers and the walker that uses them with node:test',
+    run: 'node --test bin/port-betterleaks-parse.test.ts',
+  },
   'dependencies:fetch': {
     description: 'Fetch the existing locked dependency archives before offline container verification',
     run: 'cargo fetch --locked',
@@ -73,6 +77,7 @@ export default {
       async function runScriptLints({ runChildren, }) { await runChildren('lint:scripts',); },
     ],
   },
+  'lint:types': { extends: 'lint:types', },
   'lint:scripts:types': { extends: 'lint:types', },
   // mise.toml defaults the same task to both source roots, so `lint` enforces the
   // bans on every package TypeScript file; an explicit path still narrows a one-off run.

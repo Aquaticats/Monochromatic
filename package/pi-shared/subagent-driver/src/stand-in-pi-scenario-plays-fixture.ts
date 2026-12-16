@@ -1,6 +1,7 @@
 /**
  What the stand-in Pi does with a prompt or a steer in a scenario that answers at once and fails on nothing: a refused prompt, a
- prompt handled without a run, a dialog, a tool run, a noisy line, and a slow answer. The plays for a failed attempt are in
+ prompt handled without a run, a dialog, a tool run, a tool answer longer than a feed line keeps, a noisy line, and a slow
+ answer. The plays for a failed attempt are in
  `stand-in-pi-model-error-plays-fixture.ts`, and the dispatcher that chooses between all of them is in
  `stand-in-pi-prompt-plays-fixture.ts`.
 
@@ -9,18 +10,22 @@
 
 import { stdout, } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
-import { POLL_MILLISECONDS, } from '../dist/final/node/index.mjs';
+import {
+  FEED_PREVIEW_CHARACTERS,
+  POLL_MILLISECONDS,
+} from '../dist/final/node/index.mjs';
+import { THE_BASH_CALL_WRITTEN_AS_TEXT, } from './a-call-written-as-text-fixture.ts';
 import {
   seen,
   writeLogLine,
 } from './stand-in-pi-log-fixture.ts';
 import {
   answer,
+  COMPACTION_REFUSAL_TEXT,
   emit,
   finishRun,
   LONG_REPLY,
 } from './stand-in-pi-records-fixture.ts';
-
 /**
  How many looks at the inbox a delayed answer spans, so a driver that sends the next message without waiting for this answer has
  sent it before the answer comes.
@@ -36,6 +41,39 @@ const SLOW_ANSWER_MILLISECONDS: number = POLL_MILLISECONDS * LOOKS_A_DELAYED_ANS
  Turns the many-turns scenario starts, above any cap the tests set.
  */
 const MANY_TURNS = 5;
+
+/**
+ The name the stand-in's long answer gives the process it is about, which a reader of the feed matches against.
+ */
+export const REPORTED_PROCESS_ID = 'proc_long1';
+
+/**
+ A `process` tool answer longer than a feed line keeps, about a process that has already ended, so the run has no work to wait
+ for.
+
+ A real answer of this kind carries the tail of a build's log, and the feed keeps only a preview of it: text cut inside a JSON
+ string, which a reader that parses it back cannot read. The record the driver writes beside that line holds the answer whole.
+
+ @returns the answer, as the tool gives it
+ */
+function aLongAnswerAboutEndedWork(): Readonly<Record<string, unknown>> {
+  return {
+    content: [{
+      type: 'text',
+      text: 'x'.repeat(FEED_PREVIEW_CHARACTERS.toolResult * 2,),
+    },],
+    details: {
+      action: 'list',
+      processes: [{
+        id: REPORTED_PROCESS_ID,
+        name: 'native-build',
+        command: 'cargo build',
+        cwd: '/',
+        status: 'exited',
+      },],
+    },
+  };
+}
 
 /**
  Answers a command after a delay, without holding up the reading of the next one, so a test can see whether the driver waited.
@@ -55,7 +93,7 @@ async function answerSlowly(id: unknown,): Promise<void> {
 export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Map<string, (id: unknown,) => void>([
   [
     'reject',
-    function rejectPrompt(id,) {
+    function rejectPrompt(id,): void {
       emit({
         type: 'response',
         id,
@@ -65,8 +103,33 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'empty-answer',
+    function finishWithAnEmptyReply(id,): void {
+      // A model that answers with no text, as a turn cut by the provider leaves it: the run's last assistant message says nothing.
+      answer({ id, },);
+      finishRun('',);
+    },
+  ],
+  [
+    'call-written-as-text',
+    function answerWithACallWrittenAsTextAndThenWithAReport(id,): void {
+      // The turn of the first prompt ends on a call the model wrote out as characters, which made none. The line that asks for it
+      // again as a call is answered by a report, which is what a model that then does its work ends with.
+      answer({ id, },);
+      finishRun((seen.prompts === 1) ? THE_BASH_CALL_WRITTEN_AS_TEXT : 'the report',);
+    },
+  ],
+  [
+    'call-written-as-text-every-time',
+    function answerWithACallWrittenAsTextEveryTime(id,): void {
+      // A model that writes its call out as characters again after the line that asks for it as a call.
+      answer({ id, },);
+      finishRun(THE_BASH_CALL_WRITTEN_AS_TEXT,);
+    },
+  ],
+  [
     'reject-inbox',
-    function rejectLaterMessages(id,) {
+    function rejectLaterMessages(id,): void {
       if (seen.prompts > 1) {
         emit({
           type: 'response',
@@ -81,8 +144,33 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
     },
   ],
   [
+    'compaction-refuses-the-inbox-message',
+    function refuseWhileTheSessionCompacts(id,): void {
+      if (seen.prompts === 1) {
+        answer({ id, },);
+        finishRun('done',);
+        return;
+      }
+      if (seen.prompts === 2) {
+        // A manual compaction or a branch summary holds the session, so Pi refuses before it prepares the prompt at all.
+        emit({
+          type: 'response',
+          id,
+          success: false,
+          error: COMPACTION_REFUSAL_TEXT,
+        },);
+        void writeLogLine('marker prompt-refused-while-compacting',);
+        return;
+      }
+      // The compaction ended, so the same message goes through on the look after it.
+      answer({ id, },);
+      void writeLogLine('marker message-taken-after-compacting',);
+      finishRun('done',);
+    },
+  ],
+  [
     'handled',
-    function handlePrompt(id,) {
+    function handlePrompt(id,): void {
       answer({
         id,
         data: { disposition: 'handled', },
@@ -91,14 +179,14 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'never-settles',
-    function neverSettle(id,) {
+    function neverSettle(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
     },
   ],
   [
     'silent-inbox',
-    function acceptThenStaySilent(id,) {
+    function acceptThenStaySilent(id,): void {
       if (seen.prompts > 1) {
         return;
       }
@@ -108,7 +196,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'settle-gap',
-    function endWithoutSettling(id,) {
+    function endWithoutSettling(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({ type: 'agent_end', },);
@@ -117,7 +205,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'many-turns',
-    function startManyTurns(id,) {
+    function startManyTurns(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       for (let turn = 0; turn < MANY_TURNS; turn += 1) {
@@ -127,7 +215,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'dialog',
-    function askDialog(id,) {
+    function askDialog(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({
@@ -147,7 +235,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'tools',
-    function useTools(id,) {
+    function useTools(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
       emit({
@@ -178,29 +266,64 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     'noise',
-    function writeNoise(id,) {
+    function writeNoise(id,): void {
       answer({ id, },);
       stdout.write('this line is not JSON\n',);
       finishRun('after the noise',);
     },
   ],
   [
+    'process-answer-longer-than-a-line',
+    function reportLongAnswerAboutEndedWork(id,): void {
+      answer({ id, },);
+      emit({ type: 'agent_start', },);
+      emit({ type: 'turn_start', },);
+      emit({
+        type: 'tool_execution_start',
+        toolName: 'process',
+        args: { action: 'list', },
+      },);
+      emit({
+        type: 'tool_execution_end',
+        toolName: 'process',
+        isError: false,
+        result: aLongAnswerAboutEndedWork(),
+      },);
+      finishRun('the build ended and I read what it said',);
+    },
+  ],
+  [
+    'call-never-returns',
+    function leaveACallOpen(id,): void {
+      // Pi took the prompt and started a call whose end never comes, which is the shape a run of 2026-11-30 had for eleven hours:
+      // the stand-in is no real Pi, and it says nothing about what a hung tool does beyond leaving the call open in the feed.
+      answer({ id, },);
+      emit({ type: 'agent_start', },);
+      emit({ type: 'turn_start', },);
+      emit({
+        type: 'tool_execution_start',
+        toolName: 'bash',
+        args: { command: 'mise run //package/x:test', },
+      },);
+    },
+  ],
+  [
     'long-reply',
-    function finishLong(id,) {
+    function finishLong(id,): void {
       answer({ id, },);
       finishRun(LONG_REPLY,);
     },
   ],
   [
-    'crash-on-steer',
-    function startThenWait(id,) {
+    'crash-on-inbox-message',
+    function startThenWait(id,): void {
       answer({ id, },);
       emit({ type: 'agent_start', },);
     },
   ],
   [
     'slow-answer',
-    function answerAfterWaiting(id,) {
+    function answerAfterWaiting(id,): void {
       seen.answering += 1;
       emit({ type: 'agent_start', },);
       void answerSlowly(id,);

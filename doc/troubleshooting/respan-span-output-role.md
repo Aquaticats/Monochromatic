@@ -10,8 +10,7 @@ returned HTTP `422` for a selected user request placed in `span.output`:
 {"detail":"bad span: span output must be an assistant message"}
 ```
 
-The private canary retained this response in
-`~/temp/agent/respan-auto-mode-eval-2026-09-28/pilot-result.json`,
+The private canary retained this response in `~/temp/agent/respan-auto-mode-eval-2026-09-28/pilot-result.json`,
 commit `8b7bdf6`.
 This is a request-format refusal,
 not a model-quality result or evidence that the supplied key is invalid.

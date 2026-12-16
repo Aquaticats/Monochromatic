@@ -199,17 +199,21 @@ type StyleEntry = readonly [
  values, and serialized styles all pass through {@link escapeHtml}; `style`
  property names convert via {@link camelToKebab}.
  
- @param tag - HTML tag name
+ @param options - Named parameters describing the element
  
- @param text - text content (HTML-escaped automatically)
+ @param options.tag - HTML tag name
  
- @param html - raw inner HTML (NOT escaped)
+ @param options.class - CSS class name(s)
  
- @param attrs - HTML attributes as key-value pairs
+ @param options.text - text content (HTML-escaped automatically)
  
- @param style - inline CSS styles as camelCase property-value pairs
+ @param options.html - raw inner HTML (NOT escaped)
  
- @param children - child HTML strings to concatenate
+ @param options.attrs - HTML attributes as key-value pairs
+ 
+ @param options.style - inline CSS styles as camelCase or kebab-case property-value pairs
+ 
+ @param options.children - child HTML strings to concatenate
  
  @returns well-formed HTML element string
  

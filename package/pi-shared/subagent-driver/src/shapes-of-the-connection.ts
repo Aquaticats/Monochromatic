@@ -9,6 +9,8 @@ import type {
   PiExit,
   PiRecord,
 } from './driver-types.ts';
+import type { TextMasking, } from './secret-value-masking.ts';
+import type { Clock, } from './the-clock-a-connection-reads.ts';
 
 /**
  What the connection tells the run about.
@@ -37,12 +39,43 @@ export type ConnectionRequest = {
    */
   readonly environment: NodeJS.ProcessEnv;
   readonly standardErrorFile: string;
+
+  /**
+   Whether Pi's standard error is added to what the file already holds, which is how a run whose Pi is started again keeps the
+   whole of what each Pi printed in one file. It is off by default, so a file a run is given starts empty.
+   */
+  readonly standardErrorAppends?: boolean;
   readonly listeners: ConnectionListeners;
+
+  /**
+   The secret values this run masks, as the text the extension Pi loads reads from its own descriptor.
+
+   Passing it opens that descriptor in the process: the driver writes the values once and closes its end, and Pi's extension reads
+   them while it loads. A caller that passes none starts Pi with three descriptors, as every run did before the masking existed, and
+   a Pi whose extension reports no values in place refuses to work (`take-the-first-prompt.ts`).
+   */
+  readonly secretValuesHandover?: string;
+
+  /**
+   The masking Pi's standard error goes through as it is kept, which is the one place that text passes before the file holds it.
+
+   A caller that passes none keeps it as Pi wrote it, which is what a test of this seam alone wants.
+   */
+  readonly mask?: TextMasking;
 
   /**
    How long Pi gets at each stage of ending; tests shorten it.
    */
   readonly graceMilliseconds?: number;
+
+  /**
+   The clock every wait for an answer counts its bounds on, and the clock a compaction's start is stamped with.
+
+   A caller that owns a clock hands one in, so no bound is decided by how the host schedules the processes that carry Pi's records:
+   a test hands a clock it moves itself, and a wait whose report arrives late then still outlives the bound it was given. Absent,
+   the machine's clock is read. Nothing here waits on this clock; it only says what time it is (`the-clock-a-connection-reads.ts`).
+   */
+  readonly now?: Clock;
 };
 
 /**
@@ -58,8 +91,9 @@ export type CommandRequest = {
   readonly answerMilliseconds?: number;
 
   /**
-   When the wait must end whatever Pi is doing, as milliseconds since the epoch. This is the outer bound: a compaction that
-   never ends, or one that is reported every few seconds, cannot hold a command past it.
+   When the wait must end whatever Pi is doing, as milliseconds since the epoch on the clock the connection was given
+   (`the-clock-a-connection-reads.ts`). This is the outer bound: a compaction that never ends, or one that is reported every
+   few seconds, cannot hold a command past it.
    */
   readonly deadline: number;
 };

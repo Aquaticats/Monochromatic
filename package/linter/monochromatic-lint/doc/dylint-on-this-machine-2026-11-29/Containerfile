@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1
+
+# What this image is for: the measurement arms of the round that gives `rust/avoidable-closure` a driver
+# on this machine, in the shape the proposal
+# `doc/planning/monochromatic-lint-who-provides-the-dylint-driver-and-what-a-skipped-rule-returns.md`
+# used: inputs baked in, no part of the account's home mounted, one arm per `podman run`.
+#
+# What it bakes, and where each input came from:
+# - the two rustup toolchains the arms name, `nightly-2026-11-16` and `nightly-2026-11-29`, each with
+#   `rustc-dev` and `llvm-tools-preview`, copied from this account's `~/.rustup`;
+# - a cargo home holding the registry and git caches, copied from this account's `~/.cargo`, so an arm
+#   can resolve what the packages lock without the network;
+# - `cargo-dylint` and `dylint-link` 6.4.0 and `monochromatic-lint` 0.5.2-alpha.31, copied from the
+#   repository's toolchain bin;
+# - a driver for `nightly-2026-11-16`, built on this host by the linter's own warm command, which is the
+#   state a machine is in after its first warm. Its `RUNPATH` names the builder's toolchain path, so
+#   `LD_LIBRARY_PATH` points at this image's copy of that toolchain and the same `librustc_driver`
+#   resolves;
+# - the Dylint library, the package the warm step lints, and `toolchain.lock.json`, copied from the
+#   worktree that built this image;
+# - the file the library names its compiler with, naming `nightly-2026-11-16`: `dylint_linting` and
+#   `dylint_driver` 6.4.0 do not compile on the compiler `nightly-2026-11-29` carries
+#   (`error[E0603]`, measured). The `shipped` arm sets the worktree's own state back at run time, which
+#   is the lock's nightly, to show what a run does under it.
+#
+# No step of this build compiles anything Dylint builds, so the build needs no `git` clone of
+# `rust-clippy`; the two arms that would build a driver are the ones that measure exactly that failure.
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest
+FROM ${CACHYOS_IMAGE}
+
+COPY bin/ /opt/toolchain-bin/
+COPY rustup-home /root/.rustup
+COPY cargo-home /root/.cargo
+COPY drivers-2026-11-16 /opt/drivers
+
+# The proxies answer by the name they are called with, which is how a fresh machine's `/usr/bin` works.
+# This image's `/usr/bin` and `/usr/local/bin` are symlinks to `/bin`, which `COPY` cannot write through,
+# so the programs land in `/opt/toolchain-bin` and are linked from `/usr/bin`.
+RUN ln --symbolic /opt/toolchain-bin/rustup /usr/bin/rustup \
+  && ln --symbolic /opt/toolchain-bin/rustup /usr/bin/cargo \
+  && ln --symbolic /opt/toolchain-bin/rustup /usr/bin/rustc \
+  && ln --symbolic /opt/toolchain-bin/rustup /usr/bin/rustdoc \
+  && ln --symbolic /opt/toolchain-bin/cargo-dylint /usr/bin/cargo-dylint \
+  && ln --symbolic /opt/toolchain-bin/dylint-link /usr/bin/dylint-link \
+  && ln --symbolic /opt/toolchain-bin/monochromatic-lint /usr/bin/monochromatic-lint \
+  && chmod +x /opt/toolchain-bin/rustup /opt/toolchain-bin/cargo-dylint /opt/toolchain-bin/dylint-link \
+    /opt/toolchain-bin/monochromatic-lint \
+  && mkdir --parents /empty-drivers
+
+ENV RUSTUP_HOME=/root/.rustup \
+    CARGO_HOME=/root/.cargo \
+    CARGO_BUILD_JOBS=2 \
+    LD_LIBRARY_PATH=/root/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/lib \
+    PATH=/usr/local/bin:/usr/bin:/bin
+
+COPY repository /repo
+COPY rust-toolchain-2026-11-16.toml /repo/package/linter/monochromatic-lint-closure/rust-toolchain.toml
+COPY config-measurement.jsonc /repo/monochromatic-lint.config.jsonc
+COPY entry.sh /usr/local/bin/entry.sh
+RUN chmod +x /usr/local/bin/entry.sh
+
+# The baked warm state: the linter's own warm command, run once with the driver already built, so it
+# builds the library and the package and nothing else. Every arm below starts from this state, so the
+# only thing an arm can differ in is whether the driver is there.
+RUN cd /repo \
+  && export TMPDIR="$(mktemp --directory)" DYLINT_DRIVER_PATH=/opt/drivers \
+    RUSTUP_TOOLCHAIN=nightly-2026-11-16 \
+  && env --unset=CARGO_NET_OFFLINE cargo dylint --path package/linter/monochromatic-lint-closure \
+    --manifest-path package/wg/cli-quicker-exempt/Cargo.toml -- --locked
+
+WORKDIR /repo
+ENTRYPOINT ["/usr/local/bin/entry.sh"]

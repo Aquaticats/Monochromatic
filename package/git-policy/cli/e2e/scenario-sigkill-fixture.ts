@@ -29,6 +29,7 @@ import {
   repositoryOptions,
   seedTexts,
 } from './scenario-helper-fixture.ts';
+import type { RepositoryOptions, } from './repository-fixture.ts';
 import {
   allSucceeded,
   type Expectations,
@@ -174,7 +175,7 @@ async function reachPoint({
     return {
       victim: victim.attempt,
       // The bystander queues behind the victim, so both are accepted before the service runs again.
-      bystander: async function queueBystander() {
+      bystander: async function queueBystander(): Promise<StartedAttempt> {
         return (await startQueued({
           context,
           label: 'bystander',
@@ -417,7 +418,7 @@ function killScenario({
     // a seeded offset can kill during the exchange with the service after the bystander started.
     replayPlumbing: 'unused',
     summary,
-    repository(random,) {
+    repository(random,): RepositoryOptions {
       return repositoryOptions({
         seedFiles: seedTexts({
           random,
@@ -430,7 +431,7 @@ function killScenario({
         afterCommitRecords: true,
       },);
     },
-    async run(context,) {
+    async run(context,): Promise<Expectations> {
       return await killAndRecover({
         context,
         point,

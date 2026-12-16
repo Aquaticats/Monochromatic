@@ -241,12 +241,14 @@ class SearchResultsTest {
         assertEquals(0, itemsOf(searchLibrary("cam", library("Albums/Cam.flac"), true)).single().indexInLibrary)
     }
 
-    // What:     `@Test fun unfiledTracksAreSearchedByTitle()` checks root-level tracks, which have no folder.
-    // Why:      A root-level track is still a track with a title, so it must be found by that title (D77).
+    // What:     `@Test fun looseTracksAreSearchedByTitleAndShowTheirLetterFolder()` checks root-level
+    //           tracks, which have no folder.
+    // Why:      A root-level track is still a track with a title, so it must be found by that title
+    //           and named under its letter folder (D77).
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("unfiled", () => expect(searchLibrary("cam", [{ displayPath: "Cam.flac" }], true)).toHaveLength(1));
+    // test("loose track", () => expect(searchLibrary("cam", [{ displayPath: "Cam.flac" }], true)).toHaveLength(1));
     // ```
     /** Verifies a root-level track is found by its title, with no context line and its letter folder as owner. */
     @Test
@@ -292,13 +294,15 @@ class SearchResultsTest {
         assertEquals(emptyList<SearchHighlight>(), result.parentHighlights)
     }
 
-    // What:     `@Test fun unfiledGroupIsNotAFolderResult()` checks that the root-level group is not a folder result.
-    // Why:      The `Unfiled` group is a container for root-level tracks, not a folder the user can open.
+    // What:     `@Test fun letterFolderOfLooseTracksIsNotAFolderResult()` checks that a loose track's
+    //           letter folder is not a folder result.
+    // Why:      A virtual letter folder holds loose tracks, not a folder the user can open, so a
+    //           query matching its letter returns only the loose track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("unfiled not folder", () =>
-    //   expect(searchLibrary("unf", lib, true)).toEqual({ kind: "noMatch", query: "unf" }));
+    // test("letter folder not a folder result", () =>
+    //   expect(itemsOf(searchLibrary("a", library("Adele.flac"), true))).toHaveLength(1));
     // ```
     /** Verifies a virtual letter folder does not appear as a folder result even when its letter matches. */
     @Test

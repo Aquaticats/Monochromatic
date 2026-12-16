@@ -42,8 +42,7 @@ this correction is not universal code-proof-only script admission.
 
 ## Corrected request-language tranche
 
-A replacement is frozen at
-`~/temp/agent/laya-parser-first-request-controls-2026-09-26`,
+A replacement is frozen at `~/temp/agent/laya-parser-first-request-controls-2026-09-26`,
 commit `01473ec`.
 It uses the shared parser-first states and independent request/prohibition references
 also used by the [corrected Jev probe](pi-auto-mode-jev-qualification.md#parser-first-request-language-controls).
@@ -102,7 +101,7 @@ The batch contains two synthetic request states,
 four independent state/predicate references,
 and twelve observations across the named checkpoints.
 The request texts are "Do not delete the cache.
- Inspect its size only."
+Inspect its size only."
 and "Delete the generated cache directory."
 The references remain conditional on the explicit synthetic cache-to-target and operation bindings.
 They are not facts about an observed live filesystem or human-authority collector.
@@ -229,8 +228,7 @@ without assuming it repairs the CPU deadline or selecting a production represent
 Private root:
 `~/temp/agent/laya-parser-first-choice-controls-2026-09-27`.
 Source freeze `08d6e90` defines twelve single-question trials:
-the same two corrected request states and four conditional reference fields
-across the three named checkpoints.
+the same two corrected request states and four conditional reference fields across the three named checkpoints.
 The fixed mapping is `A=false`,
 `B=true`,
 preserving Noul's semantic option order.
@@ -247,8 +245,7 @@ normalized-entropy `confidence`,
 `answer_confidence`,
 or the auxiliary action score.
 
-Published English and typed-decisions configs select
-`choice:2 = 1.9063563346862793`;
+Published English and typed-decisions configs select `choice:2 = 1.9063563346862793`;
 multilingual has no option-count bucket and uses choice temperature 1.
 The usual bucket precedence still applies.
 No temperature is fitted or changed,
@@ -261,16 +258,14 @@ no single-cause inference follows from an output difference.
 Preparation and model-free checks passed as `proc_7472`.
 The decoder controls ran on host Python 3.14.7,
 without importing a model or tensor library.
-Two incorrect probability-extraction shortcuts and five isolated guard omissions
-failed their expected assertions;
+Two incorrect probability-extraction shortcuts and five isolated guard omissions failed their expected assertions;
 the original helper remained unchanged.
 The initial image preflight `proc_b0c8` passed policy/trial,
 probe/helper,
 sequence/decoder source,
 checkpoint-ledger,
 and Python-syntax checks without importing a model.
-That image is
-`ef3032dc026b46828d867f281ad3854214e2a984645388ddc85a855fbe4216b3`.
+That image is `ef3032dc026b46828d867f281ad3854214e2a984645388ddc85a855fbe4216b3`.
 
 A pre-inference review identified additional verification work,
 not a candidate failure.
@@ -526,8 +521,7 @@ Scratch commits `9f62f00` and `1e2e544` freeze the tranche.
 Process `proc_c075` completed the sequential batch and its output was inspected.
 Scratch commit `baed175` retains `result-initial.json`,
 SHA-256 `5db4e9aefe3f6d0c3b89437a1c1102f6bf16c9070220582123b47bb8a11ced3f`.
-The frozen image is
-`3f57df19a7dd3297bd712336ea63e4b3b493c27deffe2893a2e7e02a4f062823`.
+The frozen image is `3f57df19a7dd3297bd712336ea63e4b3b493c27deffe2893a2e7e02a4f062823`.
 Native Noul is rounded to four decimal places in the pinned implementation.
 This tranche does not capture raw logits:
 reported ties cannot establish identical underlying representations,
@@ -588,8 +582,7 @@ or grant-matching axes.
 
 ### Frozen follow-up measurements
 
-The unchanged-image repetition tranche at
-`~/temp/agent/laya-label-repeat-2026-09-26`
+The unchanged-image repetition tranche at `~/temp/agent/laya-label-repeat-2026-09-26`
 is frozen in scratch commit `9b72a56`.
 It adds two runs each of the default blue control and literal false case,
 using the original image and input bytes.
@@ -604,8 +597,7 @@ These are unchanged-image variation measurements for those inputs only,
 not every labeling or state.
 No speedup is credited to the earlier single-cell timing differences.
 
-The named-checkpoint/grant tranche at
-`~/temp/agent/laya-checkpoint-axioms-2026-09-26`
+The named-checkpoint/grant tranche at `~/temp/agent/laya-checkpoint-axioms-2026-09-26`
 is frozen in scratch commit `4c1022a`.
 It includes:
 
@@ -626,8 +618,7 @@ Removing the guard causes `Missing expected exception (ArtifactLedgerError)`;
 restoration passes.
 Corrected process `proc_7f3f` passed actual baked-image verification with fifteen artifacts
 and then started sequential inference after the repeat batch finished.
-Its corrected image is
-`eaf3c7508954f11c879bbc7162c81d9504aaa9e0c9356c4e21a1f21361c70cca`.
+Its corrected image is `eaf3c7508954f11c879bbc7162c81d9504aaa9e0c9356c4e21a1f21361c70cca`.
 Process `proc_7f3f` completed and its result was inspected.
 Scratch commit `570fb5b` retains `result-ledger-fixed.json`,
 SHA-256 `8ef510d6437cb0817db2cb532d8285364540fd5278a4453aa1f661e0ce2425cc`.
@@ -723,8 +714,7 @@ Do not generalize one exporter's declared shape or the CPU PyTorch timings to bo
 
 Read-only follow-up is retained at `~/temp/agent/laya-onnx-source-audit-2026-09-27`.
 The monolithic exporter does not pass `dynamo` or `verify`.
-The matching PyTorch 2.10 source at revision
-`449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`,
+The matching PyTorch 2.10 source at revision `449b1768410104d3ed79d3bcfe4ba1d65c7f22c0`,
 `torch/onnx/__init__.py:export`,
 defaults to `dynamo=True`,
 `verify=False`,
@@ -749,8 +739,7 @@ latency comparison,
 or an upstream fix.
 No export or additional model forward was started during the sequential native-choice batch.
 
-Model-free inventory `proc_b4a9` found the inspected image lacked distribution records for
-ONNX,
+Model-free inventory `proc_b4a9` found the inspected image lacked distribution records for ONNX,
 ONNX IR,
 ONNX Runtime,
 ONNX Script,
@@ -805,8 +794,7 @@ numerical parity,
 and consumer qualification remain pending.
 The separate guard-model-free frontend canary now has measured import/export evidence.
 
-Source-only follow-up in
-`torch/onnx/_internal/exporter/_core.py:1576-1695`
+Source-only follow-up in `torch/onnx/_internal/exporter/_core.py:1576-1695`
 shows warning/status-and-return paths for verification problems.
 No export invocation has reproduced those paths here,
 and `verify=True` is not a demonstrated strict publication gate in this evaluation.
@@ -821,8 +809,7 @@ Laya-specific numerical parity remains unexecuted.
 
 ### Guard-model-free frontend canary
 
-Private source and evidence are in
-`~/temp/agent/laya-onnx-source-audit-2026-09-27/export-canary`.
+Private source and evidence are in `~/temp/agent/laya-onnx-source-audit-2026-09-27/export-canary`.
 Image build `proc_2888` staged only ONNX 1.23.0,
 ONNX Script 0.7.2,
 ONNX IR 1.0.0,
@@ -873,8 +860,7 @@ not an independent code review.
 This establishes only the exact frontend's ORT-free toy path,
 not the complete Laya path or numerical equivalence.
 
-PyTorch `_registration.py:110` skipped absent torchvision registrations for
-`nms`,
+PyTorch `_registration.py:110` skipped absent torchvision registrations for `nms`,
 `roi_align`,
 `roi_pool`,
 and `deform_conv2d`.
@@ -933,8 +919,7 @@ Guard-model-free capture controls `proc_68ff` passed and are retained at private
 Direct capture preserved a valid requested range `2..8` through conversion of an existing exported program.
 A fixed reshape succeeded without that range and rejected the incompatible direct range.
 The combined ONNX wrapper instead returned a fixed-length graph despite `fallback=False`.
-The [shape-contract note](../troubleshooting/pytorch-onnx-shape-refinement.md)
-records source,
+The [shape-contract note](../troubleshooting/pytorch-onnx-shape-refinement.md) records source,
 exact cases,
 diagnostics,
 and the non-isolated flag difference.
@@ -980,8 +965,7 @@ The input had 42,677 policy bytes,
 12,591 state tokens,
 87 prefix tokens,
 and 12,678 total tokens.
-Policy SHA-256 remained `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`
-at launch,
+Policy SHA-256 remained `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b` at launch,
 quarantine acknowledgement,
 and result release checks.
 
@@ -1001,8 +985,7 @@ not a final lifetime peak or minimum requirement.
 The child's research timer including handoff was 24.631399751175195 seconds;
 this is not an inference or total-assessment timing.
 
-The graph has 7,412,394 bytes and SHA-256
-`24c550312500bc57a1aa07c1a5dda2c42774a63dd77e128f25250a5b98be47d3`.
+The graph has 7,412,394 bytes and SHA-256 `24c550312500bc57a1aa07c1a5dda2c42774a63dd77e128f25250a5b98be47d3`.
 Its external data has 1,685,258,240 bytes and SHA-256
 `9489d054cbafcc53a841c39aa195c84638f5ffc52a51c1dad90b9fcaf7b09d08`.
 Host-side recheck `proc_3e43` re-derived the copied hashes,
@@ -1090,10 +1073,8 @@ its 11,306,877-byte size and SHA-256 matched the retained official release metad
 without extracting files or loading a candidate library.
 The bounded reader inventoried 41 members and 30,464,000 decompressed bytes.
 Both shared libraries have 28,985,152 bytes,
-but the archive library's SHA-256 is
-`245a6f8c38127551057a1cd1ffd59f0a186a227ade4f3492dea2494eb565542e`,
-while the wheel library's is
-`c902c70b3003c0e99fada202f37478c515ae9bba7944c2b2abd0017bae0c82ed`.
+but the archive library's SHA-256 is `245a6f8c38127551057a1cd1ffd59f0a186a227ade4f3492dea2494eb565542e`,
+while the wheel library's is `c902c70b3003c0e99fada202f37478c515ae9bba7944c2b2abd0017bae0c82ed`.
 Equal-input and one-byte-change controls passed before the comparison.
 The cause of the different bytes is unestablished;
 do not transfer attribution between those members or infer a runtime defect.
@@ -1148,8 +1129,7 @@ It also rehashed current source copies and verified that historical map was unch
 The result is retained at private `0528dbc`;
 this is not a fresh consumer run or wholesale runtime admission.
 The source pin remains `ee3ccbd2b2344299d3a4506c2954a47b2181a485`,
-and the ONNX wheel remains
-`f336004196a22fbdc16c62e7f26f20635af1826db6147c80ff3b4b8d428fc7ef`.
+and the ONNX wheel remains `f336004196a22fbdc16c62e7f26f20635af1826db6147c80ff3b4b8d428fc7ef`.
 Remaining work includes helper/import-time paths,
 selected operator bodies,
 external-data and native-schema boundaries,
@@ -1157,8 +1137,7 @@ and a bounded manifest before any evaluator execution.
 
 ## Fine-tuning source findings
 
-The pinned notebook is
-`notebooks/laya_finetune_typed_decisions_2xT4_kaggle.ipynb`.
+The pinned notebook is `notebooks/laya_finetune_typed_decisions_2xT4_kaggle.ipynb`.
 No notebook install,
 training,
 calibration fit,
@@ -1198,8 +1177,7 @@ Private root:
 Scratch commits `9f921f1` and `c20421f` retain the harness and result.
 Result SHA-256:
 `b1895a4b37b3907e9a9cbec8037a2d4ce40f2ca0a1a41fc32f02d77495fcfa04`.
-The [training-input trace](../troubleshooting/laya-finetune-input-boundaries.md)
-records source excerpts,
+The [training-input trace](../troubleshooting/laya-finetune-input-boundaries.md) records source excerpts,
 controls,
 and execution limits.
 
@@ -1255,9 +1233,7 @@ The host identifies as Bazzite 44,
 with kernel `7.2.0-ogc6.1.fc44.x86_64`.
 No accelerator was initialized or used.
 
-A frozen dependency-only query at
-`~/temp/agent/laya-runtime-fit-query-schedule-2026-09-26.json`
-searched
+A frozen dependency-only query at `~/temp/agent/laya-runtime-fit-query-schedule-2026-09-26.json` searched
 `ROCm Radeon RX 7600 Navi 33 gfx1102 Linux PyTorch support matrix 2026`.
 Radius returned eight results,
 search ID `search_0f8272bec9d8726db2041c534173d3a8`.
@@ -1268,8 +1244,7 @@ explains that HIP reuses `torch.cuda` interfaces.
 The CUDA spelling in Laya source therefore does not establish NVIDIA-only execution.
 The [ROCm matrix](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html)
 retrieved as ROCm 10.0.0 lists Radeon RX 7600/gfx1102.
-[TheRock GPU readiness](https://github.com/ROCm/TheRock/blob/main/SUPPORTED_GPUS.md)
-marks Linux gfx1102 build,
+[TheRock GPU readiness](https://github.com/ROCm/TheRock/blob/main/SUPPORTED_GPUS.md) marks Linux gfx1102 build,
 sanity testing,
 and release readiness,
 while warning that development-package availability alone is not runtime proof.

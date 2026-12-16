@@ -1,0 +1,1182 @@
+# Routing of 11 open issues that carry a `blockedBy:` label
+
+Unapproved and non-final.
+The owner declares completion.
+
+What was done and checked:
+each issue was read whole with its comments,
+the code path of `main` it speaks of was read at `origin/main` `1fa27a3f5b`,
+every branch an issue names was measured with plain `git` (on `origin`,
+its tip,
+the date of its last commit,
+how many commits `main` has that it lacks,
+`git merge-tree --write-tree --name-only --no-messages origin/main origin/<branch>`,
+and how many of the files the branch added exist on `main`),
+and each verdict is one of `DONE`,
+`PART`,
+`ROUND`,
+`SENTENCE`,
+`BLOCKED`,
+`GONE`.
+What is open is said in each section.
+Written 2026-12-02T07:08:23-05:00.
+The measurements behind every line are in `keep/measurements.md`.
+
+## Counts by verdict
+
+- `ROUND`:
+  five (6446,
+  6445,
+  6441,
+  6439, 6435)
+- `BLOCKED`:
+  one (6440)
+- `PART`:
+  one (6431)
+- `SENTENCE`:
+  two (6429, 6427)
+- `GONE`:
+  two (6428, 6426)
+- `DONE`:
+  none
+
+Eleven issues,
+eleven verdicts.
+
+## What the labels say today
+
+Every issue in this list carries `blockedBy:zfs-route`.
+That label names the owner's hold of 2026-11-18 (`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`,
+"Status"),
+and the same record ends with a reading of 2026-11-29,
+open to the owner's veto,
+that the hold no longer binds work outside the ZFS route.
+So `blockedBy:zfs-route` is no reason for `BLOCKED` on any of these eleven,
+and none of them is blocked by it in this table.
+
+No issue in this list carries `blockedBy:<issue>`.
+One carries `blockedBy:owner-decision` (6428),
+and that question is answered and recorded on `main`
+(`package/git-policy/cli/SPEC.md:7743`,
+"The removal guard leaves out the command's own chain of parents (2026-11-14,
+answered by 18:19-05:00)":
+the owner chose "Skip own parent chain").
+
+One issue is `BLOCKED` on an owner decision that no label in this list names (6440).
+
+---
+
+#6446 | ROUND | main still builds with plain cargo and a run met old code
+
+**Read.**
+Issue 6446 and its comments (no comments).
+It asks that the branch `fix/git-policy-cli-build-that-says-finished-leaves-the-binary-of-the-sources-in-front-of-it` be reviewed and merged,
+with its troubleshooting record.
+
+**What `main` does today.**
+`package/git-policy/cli/mise.toml:106` still runs `cargo build --locked --offline --bins` for `native:build`,
+and `:109` the same with `--release`.
+There is no `bin/native-build-fresh.ts` anywhere on `main`
+(`git ls-tree -r --name-only origin/main | grep native-build-fresh` printed nothing),
+so the task reports Cargo's own success and never checks what stands at `target/debug/`.
+A worktree still arrives holding the source checkout's ignored state,
+`target/` included:
+`package/git-policy/cli/SPEC.md:1864` says the ignored files of a new worktree are the source's
+as of the instant its snapshot was taken.
+
+**Has a real run met it.**
+Yes,
+by an author's report that the issue quotes and repeats as a second occurrence:
+"the build task said 'Finished' in 0.34 s while the program at `target/debug/` was one of 2026-11-11 without a string
+its sources hold,
+so a run through it measured old code".
+No date and no command are recorded with that report,
+and no run reproduced it against `main`;
+what the branch's own control proves is the mechanism,
+with the real Cargo.
+
+**What is lost.**
+Evidence,
+not files:
+a run that builds through this task in a worktree can measure or test code that is not its own,
+and says `Finished` while it does.
+The cost of mending it is the clean plus a rebuild,
+measured by the author on 2026-11-16 as 0.21 s of clean and 22.06 s of build,
+against 1 m 51 s from an empty folder.
+
+**Verdict:
+`ROUND`.**
+Smallest change:
+bring the branch up to `main`,
+not build it again.
+The branch is 3 commits and 8 files,
+and its only conflict with `origin/main` is `package/git-policy/cli/mise.toml`,
+so a rebase has one file to settle and 2,408 lines and sixteen controls already written.
+Building it again on `main` means writing `bin/native-build-fresh.ts` and its tests from nothing.
+Files it would touch on `main`:
+`package/git-policy/cli/bin/native-build-fresh.ts` and its unit test (new),
+`package/git-policy/cli/mise.toml`,
+and `package/git-policy/cli/doc/troubleshooting/cargo-fresh-build-leaves-another-checkouts-program.md` (new).
+
+Controls that would hold it,
+and be red first:
+a control that plants a `target/debug/monochromatic-git-policy-cli` from other sources and runs the task,
+expecting the program at the path to hold a string only these sources have
+(the branch's sixteenth case uses the real Cargo);
+and a control that runs the task where no program stands at the path,
+expecting the task's own refusal naming both directories.
+Both run in the crate's own fixtures with the real Cargo and need no mount and no rented machine.
+
+Branch of this issue:
+
+- `fix/git-policy-cli-build-that-says-finished-leaves-the-binary-of-the-sources-in-front-of-it`,
+  tip `4d20120f3a`,
+  2026-11-16T08:33:26-05:00,
+  3 commits ahead,
+  14,495 commits of `main` missing,
+  dry merge conflicts in 1 path (`package/git-policy/cli/mise.toml`),
+  none of its added files on `main`.
+  Absent from `main`.
+
+---
+#6445 | ROUND | a drawn shadow is past the sweep's bound for up to an hour
+
+**Read.**
+Issue 6445 and its comments (no comments).
+It names three branches,
+asks that the newest be reviewed and merged,
+and that the span of a drawn tree's lifetime be measured and proposed as the owner answered.
+
+**What `main` does today.**
+`package/git-policy/cli/src/native/shadow/shadow_drawn.rs:407` (`nothing_holds`) judges a drawn tree by
+`metadata.modified()` alone,
+against `nothing_holds_after()` at `:433`,
+which is `SCRATCH_TREE_ABANDONED_AFTER` (`package/git-policy/cli/src/native/landing/service_scratch_abandonment.rs:54`,
+two hours).
+The draw is one `rename` of a pool member (`shadow_drawn.rs:247`),
+which sets no time on the tree,
+and the pool sweeps only unfinished fills (`shadow_pool_sweeps.rs:216`),
+so a finished member can stand longer than two hours and is then past the bound the instant it is drawn.
+The command that holds the tree renews it only after the hand-out,
+and the first renewal is `SCRATCH_REFRESH_EVERY` later
+(`service_scratch_renewal.rs:77`,
+whose thread wakes on `received_timeout(every)` at `:87`):
+a twenty-fourth of the scratch stale age
+(`foundation/scratch_location.rs:81`,
+`:90`),
+which is 24 h (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs:79`),
+so one hour.
+The window between a draw and the first renewal is therefore up to an hour,
+not microseconds.
+
+**Has a real run met it.**
+A review reproduced it with a real service and a real repository,
+on the branches below,
+and the issue says the same of a forward clock step of more than the renewal's margin:
+"A forward step of the clock of more than the renewal's margin,
+as time synchronisation gives after a suspend,
+did the same to a tree a live commit was building in".
+It was not rerun against `main`;
+`main`'s state is the code quoted above.
+
+**What is lost.**
+A commit fails (Git in the vanished tree exits 128) and can be made again,
+and the person's worktree is untouched.
+Nothing made cannot be made again.
+What is lost is the promise the wrapper makes that a commit never fails this way,
+and the retry's time.
+
+**Verdict:
+`ROUND`.**
+Smallest change,
+and it is smaller than either branch:
+renew the drawn tree at the moment it is drawn
+(one `utimensat` on the drawn path in `draw`,
+or `ScratchRenewal` touching once when it starts),
+and give a commit whose shadow vanishes under it one retry in another tree.
+Building the branches again is the larger route:
+their answer is a claim step through the removal
+(41,
+33 and 48 commits,
+conflicting in 25,
+24 and 26 paths),
+and it needs the lifetime's span measured first,
+which the owner left to the author (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:126`).
+Files it would touch on `main`:
+`shadow/shadow_drawn.rs`,
+`landing/service_scratch_renewal.rs`,
+and the commit path that takes a drawn tree
+(`service/service_client_shadow_hand_out.rs`).
+
+Controls,
+red first:
+a control that plants a pool member whose folder is older than the bound,
+draws it,
+runs `sweep_drawn`,
+and expects the tree to survive;
+and a control that removes a handed tree under a committing command and expects the commit to be built again in
+another tree and to succeed.
+Both use the crate's own fixtures:
+a folder with an old modification time needs no mount and no rented machine.
+
+Branches of this issue,
+each measured on 2026-12-02:
+
+- `fix/git-policy-cli-drawn-shadow-tree-handed-to-a-commit-is-never-removed-by-the-sweep-for-its-age`,
+  tip `8b2efb00b4`,
+  2026-11-16T12:31:53-05:00,
+  41 commits ahead,
+  14,471 commits of `main` it lacks,
+  dry merge conflicts in 25 paths,
+  none of its added files on `main`.
+  Absent from `main`.
+- `integrate/git-policy-cli-pass-57-a-commit-never-lands-a-tree-other-than-the-one-asked-for`,
+  tip `fe26edc9cb`,
+  2026-11-16T01:49:39-05:00,
+  33 ahead,
+  14,495 of `main` missing,
+  conflicts in 24 paths,
+  absent.
+- `fix/git-policy-cli-commit-built-from-a-drawn-shadow-tree-holds-what-real-git-would-commit-during-a-stopped-revert`,
+  tip `3822c44c2f`,
+  2026-11-16T17:07:36-05:00,
+  48 ahead,
+  14,426 missing,
+  conflicts in 26 paths,
+  absent.
+  Issue 6380 names this one;
+  it does not name the other two.
+
+---
+#6441 | ROUND | main still ages a worktree by its folder's birth time
+
+**Read.**
+Issue 6441 and its comments (no comments).
+It asks that the branch
+`fix/git-policy-cli-landed-worktree-made-as-a-snapshot-is-not-kept-because-of-a-process-older-than-it` be merged,
+after one check that the defect still applies on the route the wrapper takes now.
+
+**What `main` does today.**
+`package/git-policy/cli/src/native/worktree/worktree_removal_second_look.rs:161` passes `age_of(worktree)` to
+`process_working_inside`,
+and `age_of` at `:322` reads `statx` with `STATX_BTIME` on the worktree's own folder.
+So a worktree's age is still the birth time of its directory,
+exactly as the issue describes.
+
+**Has a real run met it.**
+Yes,
+on 2026-11-13,
+with the notice the sweep printed:
+"process 5289 belongs to this account,
+hides its working folder,
+and nothing shows it started before this worktree was made",
+where the registration was born at 20:16:28 and the folder carried 2026-11-08 03:33:27,
+and thirteen of fourteen worktrees registered that evening carried that one birth time to the millisecond.
+164 worktrees stood at the time.
+The reading was not confirmed by a controlled run.
+
+**What is lost.**
+Disk and time:
+a landed worktree is kept for ever with its build tree,
+1.5 to 8 GiB each,
+on a machine whose build volume has filled twice.
+No data is lost.
+
+**Verdict:
+`ROUND`,
+with one measurement first.**
+The round's first step is the issue's own:
+show,
+on a worktree made the way the wrapper makes one today
+(the clone and snapshot rungs are on `main`,
+`src/native/worktree_clone_*`),
+whether the folder's birth time is the source's or the add's.
+If it is the source's,
+build the change again on `main` rather than bring the branch up:
+the branch is 4 commits but conflicts in the very four files the change lives in
+(`worktree_process_inside.rs`,
+`worktree_removal_second_look.rs` and their tests),
+and the made-time source has to be chosen against the clone route main did not have on 2026-11-16.
+Files it would touch:
+`worktree/worktree_removal_second_look.rs`,
+`worktree/worktree_process_inside.rs` and their tests.
+
+Controls,
+red first:
+the branch's own control `da90cd499f` judges a landed worktree made as a snapshot by when the worktree was made,
+and it needs a btrfs subvolume snapshot
+(`fs_btrfs_test_support::btrfs_fixture`),
+so a machine with a btrfs volume:
+a rented machine,
+or a container given one.
+A second control,
+which the crate's fixtures can hold,
+is that a folder whose birth time is earlier than the worktree's registration does not keep the worktree.
+
+Branch of this issue:
+
+- `fix/git-policy-cli-landed-worktree-made-as-a-snapshot-is-not-kept-because-of-a-process-older-than-it`,
+  tip `cd1becbe05`,
+  2026-11-16T09:46:42-05:00,
+  4 commits ahead,
+  14,494 commits of `main` missing,
+  dry merge conflicts in 4 paths,
+  none of its added files on `main`.
+  Absent from `main`.
+  Issue 6387 mentions it as "about other defects";
+  no open issue names this defect.
+
+---
+#6440 | BLOCKED | the owner's cleanup questions decide whether this removal stays at all
+
+**Read.**
+Issue 6440 and its comments (no comments).
+It asks that
+`feat/cargo-shadow-cli-removes-by-itself-the-build-folders-of-old-toolchains-by-size-and-last-modified-time`
+be reviewed and merged,
+that cargo-shadow be released,
+and that `toolchain:update` carry it.
+
+**What `main` does today.**
+The cleaner decides about one build tree at a time and has no notion of a toolchain's folder
+(`package/cargo-shadow/cli/src/lean_age_plan.rs` has no toolchain step;
+`lean_build_trees.rs:113` names the shape of one tree,
+`<base>/toolchain/<toolchain>/<xx>/<hex>`,
+and the pass reads one at a time),
+its grace and idle bars are seven days (`lean_policy.rs:83`,
+`:88`),
+and it reads free space only to report it (`lean_run_report.rs:30`),
+never to decide an order.
+So the branch's mechanism is absent from `main`,
+and the state the issue describes holds:
+on 2026-11-13 two passes judged 60,400 and 62,259 trees and kept every one,
+while `toolchain/nightly-2026-11-10`,
+`-11`,
+`-12` and `-13` held 1,090,
+885,
+583 and 107 GiB.
+
+**Has a real run met it.**
+The state was measured on 2026-11-13 (`btrfs filesystem du --summarize`,
+and the two passes' own counts).
+The removal the branch adds was reviewed twice;
+no run has exercised the branch against a full volume.
+
+**What is lost.**
+The build volume fills,
+and a run that meets a full volume loses its build.
+That is what happened twice on this machine.
+
+**Verdict:
+`BLOCKED`,
+on the owner.**
+The ground moved after the issue was filed.
+On 2026-11-28 the owner answered "Suspend,
+propose it in lean (Recommended)"
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:2499`,
+"The 24-hour rule is suspended,
+and age-based removal is to be proposed inside the cleanup tool"),
+and `doc/handover/questions-for-the-owner.md:1759`
+("The thirteen questions of the cleanup's removal by age") carries the questions that now decide this:
+"Two questions block a first build:
+five,
+what 'not built for a day' reads,
+and six,
+whether a file's status-change time floors it",
+and "One question must be answered before the cleanup service is switched on,
+whether or not the proposal is built:
+two,
+whether the tree pass keeps the rule that removes a whole tree once its dated nightly is one no checkout pins.
+The service is disabled."
+Question one of that page,
+"What goes with a unit",
+offers A,
+one build unit,
+against B,
+a whole tree,
+and the branch's own mechanism sits on that fork;
+its three bounds were approved on 2026-11-15
+(`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:53`,
+"cargo-shadow's cleanup limits (296 GiB free,
+six hours,
+thirty minutes,
+pinned toolchains included when old)").
+A round cannot settle which of those the owner wants.
+What would unblock it:
+the owner's answers to questions one,
+two,
+five and six of that page,
+and a release whose dry run meets the condition the owner set for switching the service on
+(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
+same section).
+
+Branch of this issue:
+
+- `feat/cargo-shadow-cli-removes-by-itself-the-build-folders-of-old-toolchains-by-size-and-last-modified-time`,
+  tip `b4984b5749`,
+  2026-11-16T05:56:49-05:00,
+  6 commits ahead,
+  14,495 commits of `main` missing,
+  dry merge conflicts in 6 paths (`cli.rs`,
+  `lean_command.rs`,
+  `lean_keyed_folder.rs`,
+  `lean_run.rs` and two test files),
+  none of its added files on `main`.
+  Absent from `main`.
+
+---
+#6439 | ROUND | a degraded run ends 0 on main though the owner asked 69
+
+**Read.**
+Issue 6439 and its comments (no comments).
+It asks that `fix/cargo-shadow-cli-test-task-ends-with-a-status-of-its-own-when-it-skipped-tests` be merged.
+
+**What `main` does today.**
+`package/cargo-shadow/cli/mise.toml:209` ends the task with `return reported.status === null ? 1 : reported.status`,
+which is the second run's status,
+so a degraded run that passed ends 0;
+`package/cargo-shadow/cli/README.md:4459` still prints "this run is a degraded run:
+it is no evidence for the tests named above",
+and no 69 appears in either file.
+
+**Has a real run met it.**
+Yes:
+the README's own measurement of 2026-11-14 in a scope without `Delegate=yes`,
+exit status 0,
+which the issue quotes.
+The branch's author also ran the real suite:
+with a user manager 872 of 872 passed at status 0,
+without one 805 of 805 at status 69 with 67 left out.
+
+**What is lost.**
+Nothing that cannot be made again:
+a session or script that reads only the status reads a degraded run as green,
+which the project's rule forbids ("A green test run counts only when its output contains the expected suite and test
+names").
+The owner has already answered,
+on 2026-11-15:
+"cargo-shadow's test task on a machine with no user service manager:
+'Its own non-zero status (Recommended)'" (`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:59`).
+
+**Verdict:
+`ROUND`.**
+Smallest change:
+bring the branch up.
+It is one commit and two files
+(`package/cargo-shadow/cli/mise.toml`,
+`package/cargo-shadow/cli/README.md`),
+with ten controls and 77 lines of README already written;
+its dry merge conflicts in exactly those two files because both moved since 2026-11-16,
+so the work is settling two files,
+against writing the endings,
+the status and the ten controls again.
+
+Controls,
+red first,
+and they are the branch's own:
+a run that leaves tests out and passes them all must end 69 and print the closing line that names 69;
+a run that leaves tests out and fails one must still end with nextest's 100;
+and a run with a user manager must end 0.
+They run in the crate's fixtures with the task's own stand-ins and need no mount and no rented machine.
+
+Branch of this issue:
+
+- `fix/cargo-shadow-cli-test-task-ends-with-a-status-of-its-own-when-it-skipped-tests`,
+  tip `f7cd9eb264`,
+  2026-11-16T04:13:33-05:00,
+  1 commit ahead,
+  14,495 commits of `main` missing,
+  dry merge conflicts in 2 paths,
+  none of its added files on `main`.
+  Absent from `main`.
+
+---
+#6435 | ROUND | the gate image still compiles with pacman's rust
+
+**Read.**
+Issue 6435 and its comments (no comments).
+It asks that `fix/git-policy-cli-every-build-uses-the-dated-nightly-the-lock-names` be reviewed and merged,
+that one whole gate pass with it,
+that issue 1829 be closed against it,
+and that `doc/planning/rust-nightly-always-latest.md` stop saying the gates do not use the lock's nightly.
+
+**What `main` does today.**
+`package/git-policy/cli/native-test-base.Containerfile:41` still installs pacman's `rust` in the base image's package
+list,
+`.github/workflows/cargo-publish.yml:157` and `:158` (and the same pair at `:513`,
+`:895`,
+`:1021`,
+`:1157`,
+`:1516`,
+`:1871`,
+`:2236`,
+`:2574`,
+`:2917`,
+`:3047`,
+`:3174`,
+`:3302`) still run `rustup toolchain install nightly` with no date,
+there is no `.github/actions/rust-toolchain-setup` on `main`
+(`ls .github/actions/` prints four other names),
+and `doc/planning/rust-nightly-always-latest.md:116` still says "The container gates do not use the lock's nightly."
+The rented gate installer does take the lock's releases (`bin/native-rented-gate-prepare.ts:13`),
+so part of the goal holds on that route and the container gate is the one still behind.
+
+**Has a real run met it.**
+Yes:
+shown on 2026-11-15,
+both gate images carried `rustc 1.99.1` and `git version 2.56.1` from pacman,
+so a gate run built with neither the lock's nightly (`nightly-2026-11-15` that day) nor the compiler the host tasks use,
+and the log of a gate names no compiler.
+
+**What is lost.**
+Evidence:
+a gate result says nothing about the compiler the releases are built with,
+and a release is built by whatever nightly is newest that hour.
+The owner chose otherwise on 2026-11-15:
+"Everything nightly.
+... And the lock's nightly is always the latest nightly anyway."
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:143`),
+whose record says host tasks,
+the container gate and the release workflow all build with the lock's nightly.
+
+**Verdict:
+`ROUND`.**
+Smallest change:
+bring the branch up.
+It is 4 commits and 20 files,
+with six conflicted paths against `main`
+(`package/git-policy/cli/README.md`,
+`bin/native-test-base.ts`,
+its unit test,
+`mise.toml`,
+`native-test-base.Containerfile`,
+`package/monorepo-task/core-exec/src/testing.ts`).
+Building it again means writing the action,
+the sixteen workflow jobs,
+the gate image's toolchain argument and the guard again,
+so the rebase is the smaller of the two.
+
+Controls that would hold it,
+red first:
+`test:git-image` prints the compiler's own version line and it is the lock's nightly's,
+which the branch's own run showed as `rustc 1.102.0-nightly`;
+and a workflow that types its own toolchain name fails the guard in `monorepo-task-core-exec`.
+The first needs the gate image built,
+so it runs where images are built (the gate's own container host or a rented machine),
+and the second is a TypeScript unit test of the guard with the crate's fixtures.
+
+Branch of this issue:
+
+- `fix/git-policy-cli-every-build-uses-the-dated-nightly-the-lock-names`,
+  tip `0cc8c3ea99`,
+  2026-11-16T01:02:06-05:00,
+  4 commits ahead,
+  14,579 commits of `main` missing,
+  dry merge conflicts in 6 paths,
+  none of its added files on `main`.
+  Absent from `main`.
+
+---
+#6431 | PART | main retires the link and leaves the launcher and its record
+
+**Read.**
+Issue 6431 and its comments (no comments).
+It asks that two `mpm-shadow` branches be reviewed and merged,
+or closed with a reason.
+
+**What `main` does today.**
+The link half holds on `main` and held before the issue was filed:
+`package/mpm-shadow/cli/src/toolchain/postinstall_links.rs:268` (`reconcile`) retires every recorded link the lock no
+longer declares,
+added by `5b7213a46a` on 2026-11-04 as
+"install removes a postinstall link it made earlier once the lock no longer declares it",
+and `package/mpm-shadow/cli/README.md:3344` ("Postinstall links the lock no longer declares") states it.
+The launcher half is absent:
+no file on `main` retires a launcher and its `<name>.launch` record of a name the lock no longer declares
+(`git ls-tree -r --name-only origin/main | grep stale_launchers` printed nothing;
+`rg -n "no longer declares" package/mpm-shadow/cli/src/` finds only the postinstall record and the manager installs).
+
+**Has a real run met it.**
+No dated run is recorded.
+What the issue reports of the branches are reviews,
+six of them finding the next thing in the same place,
+and no run met the state on `main`.
+
+**What is lost.**
+Nothing a person made:
+a stale launcher keeps running a tool the lock no longer declares,
+and the person removes it by hand.
+The one consequence the issue names that stops work,
+a `git commit` through a postinstall link ending with status 2,
+is the link half,
+which `main` retires.
+
+**Verdict:
+`PART`.**
+What holds:
+the retirement of a recorded link the lock no longer declares.
+What is left:
+the retirement of a launcher and its record,
+and the rest is a `SENTENCE`,
+not a round:
+nobody has met it and it loses nothing.
+The one sentence,
+for `package/mpm-shadow/cli/README.md`,
+under the heading "Postinstall links the lock no longer declares":
+"A launcher and its `.launch` record of a name the lock no longer declares are left where they are,
+and a person removes them by hand."
+Its branch is 39 commits and 5,355 lines with five review findings unanswered and the owner's lock-wait answer
+("Wait up to ten seconds,
+then refuse (Recommended)",
+`doc/decision/mpm-shadow-and-cargo-shadow-owner-answers-2026-11-15.md:46`) not kept by its `Option<Guard>`,
+so merging it would be a round the sentence does not need.
+
+Branches of this issue:
+
+- `fix/mpm-shadow-cli-stale-launchers-each-removal-proves-the-entry-it-removes`,
+  tip `0b83194a4a`,
+  2026-11-15T14:44:06-05:00,
+  39 commits ahead,
+  14,777 commits of `main` missing,
+  dry merge conflicts in 18 paths,
+  one of its 11 added files on `main`.
+  Absent from `main`.
+- `fix/mpm-shadow-cli-install-leaves-no-launcher-record-or-link-of-a-name-its-lock-no-longer-declares`,
+  tip `68bc782526`,
+  2026-11-14T21:48:27-05:00,
+  23 commits ahead,
+  15,069 commits of `main` missing,
+  dry merge conflicts in 11 paths,
+  none of its 11 added files on `main`.
+  Its link half is the one `main` did another way;
+  its launcher half is absent.
+
+---
+#6429 | SENTENCE | nobody met it and the branches stay on origin as records
+
+**Read.**
+Issue 6429 and its comments (no comments).
+It lists 21 finished work branches of 2026-11-04 to 2026-11-12,
+in eight topics,
+and asks that each be compared with `main` and with the later branch of its topic,
+then merged,
+rebased or deleted with a reason.
+
+**What `main` does today.**
+For every branch,
+the file set it added is mostly not on `main`,
+and every branch conflicts with `main` by a dry merge.
+Where a topic landed,
+it landed through an integration pass and not through these tips:
+the trash hand-over branch added 211 files of which 206 are on `main`;
+`integrate/git-policy-cli-pass-29-commit-forms-git-refuses-and-landing-never-waits-behind-slow-work`
+(`2d3d754c7d`) has 6 of its 8 added files on `main` and `git cherry` shows one of its commits already present;
+`fix/git-policy-cli-commit-is-made-when-the-service-stops-reading-or-answering` was superseded as a whole by the owner's
+"Fail with a clear message" of 2026-11-12,
+and `main` now holds the words for a service that stopped reading or answering
+(`package/git-policy/cli/src/native/landing/service_messages_of_a_service_that_stopped.rs`).
+
+**Has a real run met it.**
+No. The issue is a disposition question,
+not a defect;
+nothing in it says a run met a state.
+Issue 6298,
+which the issue names,
+reports a later occurrence of the removal-while-linking class,
+and that is the one place a run met something in this list.
+
+**What is lost.**
+Nothing today:
+a branch is its own record and every one of these stands on `origin`.
+What would be lost is a record,
+if one were deleted without saying where its work went.
+
+**Verdict:
+`SENTENCE`.**
+One sentence,
+for `package/git-policy/cli/README.md`,
+under a heading for the branches the wrapper effort kept:
+"The finished work branches of 2026-11-04 to 2026-11-12 that `main` does not hold are kept on `origin` as records of the
+work they did,
+and none of them is to be merged."
+The driver's two branches belong in `package/pi-shared/subagent-driver/README.md`,
+under the section that holds the owner's answer on 429 retries:
+"`fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429` and `feat/pi-shared-subagent-driver-run-management` are
+kept on `origin` as records,
+and the owner's rule is that 429 retries are Pi's native retry's to make."
+The deletion of a tip is a `SENTENCE` too,
+and it must say where the work went,
+so no deletion is asked for here.
+
+Branches of this issue,
+each measured on 2026-12-02
+(commits ahead of `main`,
+commits of `main` it lacks,
+conflicted paths in a dry merge,
+and files it added that are on `main`):
+
+- `fix/git-policy-cli-review-findings-worktree-trash-hand-over-round-231` (9 ahead,
+  16,731 missing,
+  33 conflicts,
+  206/211)
+- `perf/git-policy-cli-worktree-add-clean-check-index-install-and-pruning-made-cheaper` (5,
+  16,610,
+  9,
+  1/2)
+- `fix/git-policy-cli-review-findings-gate-and-install-scripts-round-210-findings` (6,
+  16,605,
+  9,
+  2/3)
+- `fix/git-policy-cli-review-findings-vendored-clone-exemption-keeps-the-save-first-guard` (5,
+  16,734,
+  45,
+  0/3)
+- `fix/git-policy-cli-review-findings-clean-saves-every-nested-repository` (3,
+  16,730,
+  18,
+  0/0)
+- `fix/git-policy-cli-discarding-commands-guard-every-file-they-overwrite-or-delete` (22,
+  16,457,
+  81,
+  0/15)
+- `fix/git-policy-cli-clean-inside-a-shell-alias-is-measured-where-git-runs-it` (3,
+  17,384,
+  30,
+  0/2)
+- `fix/git-policy-cli-review-findings-lfs-output-masks-every-secret` (4,
+  16,730,
+  60,
+  0/2),
+  and the owner overturned its choice,
+  so it cannot go anywhere as it stands
+- `fix/git-policy-cli-second-merge-while-one-is-part-way-and-a-merge-step-that-never-ends` (10,
+  16,457,
+  57,
+  0/6)
+- `fix/git-policy-cli-fast-forward-merge-and-pull-carry-what-a-diverged-merge-carries` (7,
+  16,457,
+  18,
+  0/2)
+- `fix/git-policy-cli-tracking-repair-second-pass-shown-through-the-wrapper-and-the-held-record-gaps` (9,
+  16,593,
+  36,
+  0/0)
+- `fix/git-policy-cli-review-findings-tracking-repair-moves-only-tracking-references` (4,
+  16,730,
+  6,
+  0/0)
+- `fix/git-policy-cli-review-findings-a-delivered-matching-push-is-not-called-failed` (5,
+  16,730,
+  12,
+  0/0)
+- `fix/git-policy-cli-worktree-removal-finishes-while-its-dependencies-are-being-linked` (11,
+  16,732,
+  27,
+  0/5)
+- `fix/git-policy-cli-removal-while-linking-brought-onto-main-with-controls-that-can-fail` (15,
+  16,597,
+  60,
+  0/8)
+- `fix/git-policy-cli-commit-records-the-bytes-git-records-and-refuses-what-git-refuses` (22,
+  17,388,
+  63,
+  0/5),
+  of which `main` has parts another way
+- `fix/git-policy-cli-commit-options-end-of-options-and-abbreviated-only` (13,
+  17,388,
+  30,
+  0/2)
+- `fix/git-policy-cli-kimi-findings-commit-message-options-round-210-findings` (6,
+  17,388,
+  9,
+  0/1)
+- `fix/git-policy-cli-commit-is-made-when-the-service-stops-reading-or-answering` (2,
+  16,600,
+  57,
+  0/5),
+  superseded
+- `fix/pi-shared-subagent-driver-runs-survive-a-concurrency-429` (5,
+  18,107,
+  45,
+  0/5)
+- `feat/pi-shared-subagent-driver-run-management` (5,
+  18,116,
+  21,
+  0/34)
+
+---
+#6428 | GONE | main refuses and records all four states another way
+
+**Read.**
+Issue 6428 and its comments (no comments).
+It names two pairs of branches and a controls branch,
+and it carries `blockedBy:owner-decision` for one question:
+what a removal does from inside a user namespace where other processes cannot be read.
+
+**What `main` does today.**
+Every state the issue asks a branch to mend is on `main`,
+reached another way:
+
+- A typed removal refuses a worktree a process works in.
+  `package/git-policy/cli/SPEC.md:7754`:
+  "The guard that refuses to remove a worktree a process works in leaves out the
+  wrapper's own process and each of its parents,
+  and no other process";
+  the process table a removal reads is `worktree/worktree_remove_hand_over_service_removal.rs:82`.
+- The guard decides which worktree Git would remove the way Git's `find_worktree` does:
+  `worktree/worktree_remove_registry.rs:1`,
+  whose header is that rule.
+- A nested worktree's own edit is not deleted with its parent:
+  `worktree/worktree_remove_when_every_condition_holds.rs:331` refuses to give Git any tree that holds a subvolume or a
+  mount point this program did not make,
+  "because Git's own removal ... unlinks the files of a nested worktree before the kernel can refuse anything".
+- The ignored files a person wrote are protected by keeping the worktree,
+  not by logging each one:
+  `worktree/worktree_landed_ignored_files.rs:1` and `SPEC.md:3965`,
+  which prove every ignored file the worktree holds is one the merge's worktree also holds,
+  and `SPEC.md` has the kept worktree named once in `monochromatic-git-policy-cli/kept-worktree-notices`.
+- A renamed subvolume of a handed-over removal is never left with no owner:
+  `worktree/worktree_removal_leaving_that_outlives_its_record.rs`,
+  added by `fe6be8cc1b` on 2026-11-14 as "a renamed subvolume no record names is deleted by the next command",
+  with `worktree_removal_leavings_a_command_queues_again.rs`.
+- The `leavings-reported/` folder the issue speaks of is gone from `main`:
+  `git ls-tree -r --name-only origin/main | grep -c leavings-reported` printed 0.
+- The owner's question is answered and recorded:
+  `SPEC.md:7743`,
+  "The removal guard leaves out the command's own chain of parents (2026-11-14,
+  answered by 18:19-05:00)",
+  and `:7754` is the answer,
+  "Skip own parent chain".
+
+**Has a real run met it.**
+The reviews reproduced the branch states with the built wrapper on real btrfs fixtures;
+no run has met any of them on `main`,
+because `main` no longer has them.
+
+**What is lost.**
+Nothing now,
+for the four states the issue names.
+
+**Verdict:
+`GONE`.**
+The closing comment is `keep/closing-comments/6428.md`.
+
+Branches of this issue:
+
+- `fix/git-policy-cli-removal-refuses-a-worktree-a-process-works-in-and-logs-each-ignored-file-it-deletes`,
+  tip `5db8e64c00`,
+  2026-11-15T06:26:31-05:00,
+  33 commits ahead,
+  14,901 commits of `main` missing,
+  dry merge conflicts in 73 paths,
+  none of its 9 added files on `main`.
+- `integrate/git-policy-cli-pass-41-removal-refuses-a-worktree-a-process-works-in`,
+  tip `c878269337`,
+  2026-11-14T17:38:42-05:00,
+  40 ahead,
+  15,244 missing,
+  conflicts in 43,
+  0/9.
+- `fix/git-policy-cli-renamed-subvolume-of-a-removal-handed-over-is-never-left-with-no-owner`,
+  tip `6195681670`,
+  2026-11-16T14:26:15-05:00,
+  17 ahead,
+  14,469 missing,
+  conflicts in 24,
+  0/7.
+- `fix/git-policy-cli-renamed-subvolume-of-a-removal-says-true-words-about-its-attempts-and-its-scan-costs-nothing-per-entry`,
+  tip `5d4e355e36`,
+  2026-11-16T18:31:01-05:00,
+  22 ahead,
+  14,387 missing,
+  conflicts in 27,
+  0/7.
+- `fix/git-policy-cli-settle-command-controls-pass-whatever-other-wrapper-programs-run-on-the-machine`,
+  tip `b60102dea9`,
+  2026-11-16T07:14:57-05:00,
+  5 ahead,
+  14,494 missing,
+  conflicts in 9,
+  0/0.
+
+---
+#6427 | SENTENCE | the machinery moved and only a SPEC sentence is missing
+
+**Read.**
+Issue 6427 and its comment of 2026-11-24T01:46:02Z (the `85a9f8523f` comment).
+It carries eight tips in its section titles and a ninth in the comment,
+asks that each be reviewed once more and merged
+when it meets the owner's merge bar,
+that each "main too" item be filed,
+and that `SPEC.md` state the accepted gap.
+
+**What `main` does today.**
+Every tip is absent from `main` and every one conflicts with it by a dry merge,
+and the areas have been split and re-answered since:
+
+- The copy owner's own words:
+  `SPEC.md:7856` now says of a pending journal "one the platform cannot report on is not proven dead,
+  so its item is kept",
+  which is the answer the branch's review asked for,
+  and the modules moved into `worktree_copying/`
+  (`worktree_copying/worktree_copy_journal.rs`,
+  `worktree_copying/worktree_copy_owed_copy_*.rs`).
+- The unreadable process table:
+  `worktree/worktree_process_inside.rs` now judges a process whose working folder cannot be
+  read by its mount table and namespace,
+  and names the mount that covers the path in each table
+  (its header,
+  "A process of this account whose working folder cannot be read is judged by two reads").
+- The held-push holder and the lock holders:
+  `push/` and `lock/` were rewritten around `auto_push_reconcile_*` and a
+  birth identity (`worktree_copying/worktree_copy_owner.rs:25`).
+- The SPEC gap sentence is still not on `main`:
+  `rg -n "older than the worktree|hidden process|accepted gap" package/git-policy/cli/SPEC.md` printed nothing,
+  while the gap is recorded in `doc/planning/git-policy-cli-cleans-up-after-its-own-worktrees.md:533`
+  ("A hidden process older than the worktree can open a file in it later").
+
+**Has a real run met it.**
+No. Every finding in this issue comes from a review or a reading;
+the issue says so itself of the copy owner's (`by reading`) and of the rest.
+
+**What is lost.**
+Nothing today.
+The one durable gap is documentation:
+the accepted gap is not where a person reading `SPEC.md` would meet it.
+
+**Verdict:
+`SENTENCE`.**
+One sentence,
+for `package/git-policy/cli/SPEC.md`,
+under the heading "The removal guard leaves out the command's own chain of parents" (line 7743),
+or a heading of its own beside it:
+"A process older than the worktree that hides its working folder is taken to hold nothing there,
+and a file it opened in the worktree can then be removed under it."
+The branch that already holds the sentence is
+`docs/git-policy-cli-spec-states-how-the-automatic-worktree-removal-reads-processes-and-the-gap-it-accepts`
+(tip `323260fa9c`),
+2 commits ahead and conflicting in 6 paths;
+replaying those two commits is the cheapest way to say it,
+and writing the two sentences is the alternative.
+The closing comment is `keep/closing-comments/6427.md`.
+
+Tips of this issue:
+
+- `eaacf58e50` (copy owner),
+  2026-11-16T18:42:41-05:00,
+  21 ahead,
+  14,381 missing,
+  conflicts in 87,
+  0/2.
+- `5d4e355e36` (renamed subvolume),
+  2026-11-16T18:31:01-05:00,
+  22 ahead,
+  14,387 missing,
+  conflicts in 27,
+  0/7.
+- `dfea0fd4a9` (unreadable process table),
+  2026-11-16T14:45:52-05:00,
+  7 ahead,
+  14,474 missing,
+  conflicts in 15,
+  0/0.
+- `4ebfded328` (prewarm of a new worktree),
+  2026-11-18T22:39:18-05:00,
+  48 ahead,
+  14,174 missing,
+  conflicts in 44,
+  0/11.
+- `01fef72be1` (total bound on an add),
+  2026-11-16T13:39:33-05:00,
+  4 ahead,
+  14,491 missing,
+  conflicts in 21,
+  0/4.
+- `0746af9337` (lock holders),
+  2026-11-16T13:49:49-05:00,
+  39 ahead,
+  14,437 missing,
+  conflicts in 53,
+  1/11.
+- `d953d42ee1` (clean proof of a worktree),
+  2026-11-16T13:52:26-05:00,
+  5 ahead,
+  14,492 missing,
+  conflicts in 9,
+  0/6.
+- `930d3c6c62` (held-push holder),
+  2026-11-16T18:01:00-05:00,
+  20 ahead,
+  14,388 missing,
+  conflicts in 30,
+  0/0.
+- `85a9f8523f` (the add's Cargo repair,
+  in the comment),
+  2026-11-15T20:16:45-05:00,
+  43 ahead,
+  14,633 missing,
+  conflicts in 44,
+  0/10,
+  and `main` now keeps a person's displaced lock bytes and exchanges rather than writing over
+  (`repair/package_repair_cargo_lock_never_replacing.rs`).
+- `323260fa9c` (the SPEC sentence),
+  2026-11-15T21:10:47-05:00,
+  2 ahead,
+  14,636 missing,
+  conflicts in 6,
+  0/0.
+
+---
+#6426 | GONE | main re-implemented all five areas with its own files
+
+**Read.**
+Issue 6426 and its comment of 2026-11-24T01:45:53Z.
+It carries five tips in its section titles and nine more in the comment,
+asks that each be reviewed once more as a gate or short review and merged when it meets the bar,
+and that each "main too" item be filed once checked against current `main`.
+
+**What `main` does today.**
+Every tip is absent from `main` and conflicts with it by a dry merge,
+and each area the tips mend has its own code on `main`,
+written after them:
+
+- A push of a branch that is not checked out:
+  `push/auto_push_reconcile_branch_move.rs:1` moves a named branch to the
+  published merge through a value a control can play a switch inside,
+  and `push/auto_push_destination.rs:147` says "a push of a branch that is not checked out names both sides".
+  The file the issue names,
+  `auto_push_branch_move_repairs.rs`,
+  is not on `main`
+  (`git ls-tree -r --name-only origin/main | grep auto_push_branch_move` printed nothing).
+- The relink wake:
+  `repair/package_repair_relink*.rs`,
+  a family of ten files including `package_repair_relink_hand_over.rs` and `package_repair_relink_notice.rs`.
+- The landing that never waits:
+  `landing/service_commit_rebuild_ceiling.rs`,
+  `landing/scan_awaited_under_a_ceiling.rs`,
+  `landing/service_claim_watch_note_within_a_ceiling.rs`,
+  in a module of 370 files.
+- A retiring service that ends within a bound:
+  `service/service_provision_host_and_manager.rs:75` sets `RETIREMENT_WAIT` to ten seconds,
+  and the drain is documented as a control's tool that no commit path waits on
+  (`landing/service_durable_the_background_sync_thread.rs:252`).
+- A stopped push whose sweep is recorded:
+  `push/stop_of_a_push_and_sweep_of_its_locks.rs` and `push/sweeping_the_locks_a_stopped_step_left.rs`,
+  with the words for a stopped service in `landing/service_messages_of_a_service_that_stopped.rs`.
+
+**Has a real run met it.**
+The reviews reproduced the branch states with the built wrapper on 2026-11-14 to 2026-11-16,
+and those files are gone from `main`;
+no run has met any of them on `main`.
+
+**What is lost.**
+Nothing now for the five areas the tips mend.
+
+**Verdict:
+`GONE`.**
+The closing comment is `keep/closing-comments/6426.md`.
+What I could not settle by reading,
+and what would settle it:
+whether every finding of the issue's five sections is impossible on `main` today.
+`main`'s landing module alone is 370 files,
+and I read the ceilings and the retirement wait rather than each path.
+What would settle it:
+a short review of `main`'s landing,
+push and stop paths against the issue's finding list,
+by a reviewer who reads the files whole.
+
+Tips of this issue:
+
+- `52701f4a5b` (push of a branch not checked out),
+  2026-11-16T19:14:36-05:00,
+  73 ahead,
+  14,377 missing,
+  conflicts in 57,
+  0/10.
+- `a38c6dbcc7` (the earlier push branch),
+  2026-11-16T16:03:11-05:00,
+  67 ahead,
+  14,412 missing,
+  conflicts in 57,
+  0/10.
+- `ad03d5c8cf` (push retry keeps its plan),
+  2026-11-16T11:02:17-05:00,
+  3 ahead,
+  14,494 missing,
+  conflicts in 36,
+  0/3.
+- `b5353bf258` (push reads its gate records within a ceiling),
+  2026-11-16T11:04:58-05:00,
+  4 ahead,
+  14,494 missing,
+  conflicts in 3,
+  0/2.
+- `a2f64e8f36` (wake of the relink),
+  2026-11-16T17:17:07-05:00,
+  8 ahead,
+  14,426 missing,
+  conflicts in 57,
+  0/6.
+- `d12acf3d2a` (landing never waits),
+  2026-11-16T17:55:41-05:00,
+  77 ahead,
+  14,388 missing,
+  conflicts in 192,
+  0/8.
+- `de9bb8c909` (the earlier landing branch),
+  2026-11-14T20:37:10-05:00,
+  24 ahead,
+  15,158 missing,
+  conflicts in 96,
+  0/7.
+- `2d3d754c7d` (pass 29),
+  2026-11-14T02:43:28-05:00,
+  13 ahead,
+  15,630 missing,
+  conflicts in 57,
+  6/8.
+- `5ca7b7cc9c` (pass 34),
+  2026-11-14T03:15:18-05:00,
+  15 ahead,
+  15,609 missing,
+  conflicts in 54,
+  0/3.
+- `bba41f27d6` (the read of a repository's location ends within a ceiling),
+  2026-11-16T07:49:16-05:00,
+  6 ahead,
+  14,494 missing,
+  conflicts in 17,
+  0/3.
+- `874425487f` (the wrapper never waits on its own standard error),
+  2026-11-16T06:24:29-05:00,
+  2 ahead,
+  15,565 missing,
+  conflicts in 9,
+  0/0.
+- `bdcdbca2d6` (retiring service ends within a bound),
+  2026-11-16T18:16:02-05:00,
+  17 ahead,
+  14,494 missing,
+  conflicts in 57,
+  0/5.
+- `f350db8065` (the drain-ceiling branch,
+  to be set aside once `bdcdbca2d6` merges),
+  2026-11-16T10:38:10-05:00,
+  1 ahead,
+  14,494 missing,
+  conflicts in 3,
+  0/0.
+- `44647d7aa6` (stopped push),
+  2026-11-16T18:26:17-05:00,
+  27 ahead,
+  14,382 missing,
+  conflicts in 42,
+  0/2.
+
+---
+
+## Seen on the way
+
+- `package/git-policy/cli/mise.toml` and `package/cargo-shadow/cli/README.md` both moved under the branches of 6439
+  and 6435,
+  so a rebase of those tips is not mechanical and needs a person to read the two files.

@@ -1,0 +1,17 @@
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec yf-i1 -- sudo --non-interactive -- sh /mnt/shared/facts.sh
+== hostname
+mvm-yf-i1
+== release
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+VERSION_ID="24.04"
+== kernel
+6.8.0-136-generic
+== cpus and memory
+2
+MemTotal:        7937936 kB
+MemAvailable:    7504164 kB
+== processor
+model name	: AMD EPYC-Milan Processor
+cat: /sys/module/zfs/version: No such file or directory
+== openzfs
+[//package/mvm/cli:run] ERROR task failed

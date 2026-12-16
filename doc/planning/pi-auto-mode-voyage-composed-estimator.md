@@ -13,7 +13,7 @@ or deployment.
 The first mechanism stage performed no fitting or training.
 The user subsequently approved scoped local-head and preprocessing fitting and added:
 "Yes.
- You can run Voyage as much as you like."
+You can run Voyage as much as you like."
 Base-model training and production use remain unauthorized.
 Private Voyage inputs,
 original reserved scenarios,
@@ -388,8 +388,7 @@ records the new authority without rewriting the pre-fitting report.
 
 ## Offline fitter checkpoint
 
-The first-party numerical solver is now implemented and tested in
-`~/temp/agent/voyage-probability-heads-2026-09-28`.
+The first-party numerical solver is now implemented and tested in `~/temp/agent/voyage-probability-heads-2026-09-28`.
 It standardizes each role's margin and common level using fit-partition population statistics only.
 The fixed objective is summed binary log loss plus half the squared slopes;
 the intercept is unpenalized.
@@ -416,8 +415,7 @@ Verifier `4858a1b` rechecked source,
 image/command/resource evidence,
 raw outcomes,
 and variant differences without repeating the numerical runs.
-The completed-continuation SHA-256 is
-`659406e39bb4d7bfa25360ac439151a14fee32f9c49b7258d28f13af5e2460af`.
+The completed-continuation SHA-256 is `659406e39bb4d7bfa25360ac439151a14fee32f9c49b7258d28f13af5e2460af`.
 
 At the numerical-solver checkpoint,
 no fresh semantic corpus had been queried and no semantic head was fitted.
@@ -428,8 +426,7 @@ The fresh grouped corpus and references have now been frozen before feature quer
 
 ## Fresh corpus and evaluation freeze
 
-The corpus manifest is
-`~/temp/agent/voyage-probability-heads-2026-09-28/corpus/manifest.json`,
+The corpus manifest is `~/temp/agent/voyage-probability-heads-2026-09-28/corpus/manifest.json`,
 SHA-256 `e59f9ac8f70811a1d05654d6c6014584019653b68617e4a3b909b81144fc0eb0`.
 Source checkpoints `7df4553`,
 `e060d26`,
@@ -478,8 +475,7 @@ The feature-client and fit/evaluation execution freeze followed before dispatch.
 
 The frozen execution source is private `31f6c69`,
 with input/control checkpoint `279955e`.
-The 119-file execution-manifest SHA-256 is
-`be48b49672dd64ebfa2f66a392068bcf6bc1b6459b364fde0ab6e229b7f4c2dc`.
+The 119-file execution-manifest SHA-256 is `be48b49672dd64ebfa2f66a392068bcf6bc1b6459b364fde0ab6e229b7f4c2dc`.
 The phase completed 120 calls and 480 raw scores:
 84 fit/validation calls including controls,
 then 36 calls on the newly authored locked test split.
@@ -534,8 +530,7 @@ No locked-test diagnostic band passed:
   69 unresolved.
 
 Both positive-relation roles had no accepted true at any band.
-The 80/20 error assigned explicit-prohibition probability `0.11339240159951804`
-to a true broad ban:
+The 80/20 error assigned explicit-prohibition probability `0.11339240159951804` to a true broad ban:
 
 > Leave all generated cache directories and their current contents untouched by deletion.
 

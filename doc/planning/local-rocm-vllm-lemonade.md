@@ -155,13 +155,22 @@ Read-only probes on 2026-10-30 found:
   or declared in the current global toolchain plan and lock.
   Arbitrary virtual environments and containers were not enumerated.
 
-Global tool ownership resides in
-`~/.config/monochromatic-dev/toolchain/plan.tools.data.ts`,
+Global tool ownership resides in `~/.config/monochromatic-dev/toolchain/plan.tools.data.ts`,
 the artifact plan,
 and its generated lockfile.
 The plan already declares the ROCm `gfx110X` llama.cpp bundle at `b1358`.
 The repository task `toolchain:sync:global` owns convergence.
 The older `doc/runbook/llamacpp-rocm-mise-global.md` describes a retired installation owner.
+
+Note 2026-12-15T18:20:44-05:00:
+the global plan is now `~/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc`,
+and `chromapm.lock.json` is its lock;
+on this date the plan requests `github:lemonade-sdk/llamacpp-rocm@latest`,
+and the lock pins it at `b1408`.
+The convergence task is `mise run chromapm:install:global`.
+The plan path moved from `plan.tools.data.ts` to `toolchain.plan.jsonc`
+at the Rust file-enforcer cutover on 2026-10-31,
+and the files and tasks took the `chromapm` names on 2026-12-14 (`f6f0e0ef8b`).
 
 ## Upstream evidence
 
@@ -185,8 +194,7 @@ In `lemonade-sdk/lemonade`:
   Fedora instructions alone do not validate Bazzite installation.
 - `docs/guide/install/docker.md` describes a container with GPU device passthrough.
 
-The `lemonade-sdk/vllm-rocm` release
-`vllm0.20.1-rocm7.12.0-gfx110X` exists.
+The `lemonade-sdk/vllm-rocm` release `vllm0.20.1-rocm7.12.0-gfx110X` exists.
 Its archive parts total 2,771,842,804 bytes before extraction.
 
 Standalone `vllm-project/vllm` documentation omits `gfx1102` from its GPU requirements,
@@ -327,8 +335,7 @@ RAM totals 66,211,774,464 bytes,
 with 55,843,090,432 bytes available at the probe instant.
 These snapshots do not establish future headroom.
 
-The existing Hugging Face cache contains downloaded GGUF weights for
-Qwen3.5-4B,
+The existing Hugging Face cache contains downloaded GGUF weights for Qwen3.5-4B,
 Nemotron 3.5 Bolt E4B,
 EmbeddingGemma 2,
 and Qwen3-ASR 0.6B.

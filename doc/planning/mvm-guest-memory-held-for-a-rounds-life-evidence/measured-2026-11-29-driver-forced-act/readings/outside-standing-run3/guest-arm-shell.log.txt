@@ -1,0 +1,46 @@
+guest-step-started 2026-11-30T07:53:52+00:00
+active
+== the artifact the guest holds: <hex>
+
+running 1 test
+FORCEDACT guest=mvm-yd-o2 kernel=6.8.0-136-generic zfs=zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+HOLDER-ENTER pid=141539 ppid=141531 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141539 sid=141539 pid=141539 errno=File exists (os error 17)
+FORCEDACT phase=path-holder-asked control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10082
+HOLDER-ENTER pid=141608 ppid=141600 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141608 sid=141608 pid=141608 errno=File exists (os error 17)
+FORCEDACT phase=path-holder-killed control=refused end=killed unmount=accepted destroy=gone caller-job=alive ms=20082
+HOLDER-ENTER pid=141693 ppid=141682 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141693 sid=141693 pid=141693 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way8-systemd-shape parent=shared way-eight=true mount=394 holders-copy=gone hosts-copy=stays holder=alive unmount=accepted destroy=gone caller-job=alive ms=92
+HOLDER-ENTER pid=141705 ppid=141697 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141705 sid=141705 pid=141705 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way8-peer-sent-to-way7 way-eight=false outside=the-host route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed unmount=accepted destroy=gone caller-job=alive ms=270
+HOLDER-ENTER pid=141717 ppid=141709 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141717 sid=141717 pid=141717 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way7-repaired parent-before=private way-eight=false route=slave-move-and-unmount parent-after=private holders-copy=gone hosts-copy=stays directory=removed mount=394 unmount=accepted destroy=gone caller-job=alive ms=87
+HOLDER-ENTER pid=141729 ppid=141721 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141729 sid=141729 pid=141729 errno=File exists (os error 17)
+FORCEDACT phase=namespace-way7-shared parent-before=slave way-eight=false route=slave-move-and-unmount parent-after=slave holders-copy=gone hosts-copy=stays directory=removed mount=394 unmount=accepted destroy=gone caller-job=alive ms=84
+HOLDER-ENTER pid=141741 ppid=141733 pgid=141447 sid=141444
+HOLDER-AFTER setsid=141741 sid=141741 pid=141741 errno=File exists (os error 17)
+FORCEDACT phase=locked-holder-refused owner=another way8=holder-locked way7=holder-locked holders-copy=stays hosts-copy=stays unmount-after=accepted destroy-after=gone caller-job=alive ms=289
+FORCEDACT phase=taskless-namespace-unlistable listns=ENOSYS refusal=holder-unendable ending=enter-and-take-the-copy-out caller-job=alive ms=43
+FORCEDACT phase=locked-holder-stopped-through-its-unit manager=running owner=another unit=forced-act-holder.service way8=holder-locked way8-said=umount2: the copy at the handle's dentry way7=holder-structural way7-said=mkdirat: way 7's directory in the checkout holders-copy=stays stop-wait=a-value stopped=forced-act-holder.service stopped-namespace=mnt:[4026532363] namespace-after=gone tasks-after=gone hosts-copy=stays unmount-after=accepted destroy-after=gone checkout-after=unmounted caller-job=alive ms=629
+FORCEDACT phase=other-account-task-ended account=another control=refused end=exited-after-the-ask unmount=accepted destroy=gone caller-job=alive ms=10101
+FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10081
+
+thread 'worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (141479) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:820:5:
+the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10081
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests ... FAILED
+
+failures:
+
+failures:
+    worktree_clone_forced_removal::the_forced_act_guest_arms::the_forced_act_guest_arm_tests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11637 filtered out; finished in 51.92s
+
+DONE=1

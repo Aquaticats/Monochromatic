@@ -1,0 +1,8 @@
+[info] [2026-12-02T03:45:57.102Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-12-02T03:45:59.222Z] [mvm] [ovhCreate] the size named outright, made as typed, is c3-16-flex (8 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.307985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is DE1
+[info] [2026-12-02T03:45:59.222Z] [mvm] [ovhCreate] creating mvm-ue-r2 (flavor c3-16-flex, image Fedora 44) in DE1
+[info] [2026-12-02T03:46:07.251Z] [mvm] [waitUntilRunning] instance ue-r2 is BUILD
+[info] [2026-12-02T03:47:15.915Z] [mvm] [ovhCreate] instance ue-r2 is running at <an address>; waiting for SSH as fedora
+[info] [2026-12-02T03:47:28.700Z] [mvm] [ovhCreate] VM ue-r2 is ready at <an address> as fedora. Connect with: mvm --backend ovh shell ue-r2
+create exit=0
+pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms.sh -> /home/fedora/arms.sh in VM ue-r2

@@ -109,8 +109,7 @@ Kill points 1 to 6 are in the wrapper,
 
 1.  Before the private index exists:
     nothing.
-    The scratch directory is written under the wrapper's own scratch root and swept by age
-    by a later command,
+    The scratch directory is written under the wrapper's own scratch root and swept by age by a later command,
     so a kill here leaves a directory the sweep takes,
     not a record.
 2.  Private index built,
@@ -166,8 +165,7 @@ Kill points 1 to 6 are in the wrapper,
     the state recovery exists for.
     `settle` (`landing/service_land_finish.rs:229`) replays the index update only while the live index file is
     still the file the landing saw (`landing/service_land_start.rs:15`,
-    `gate_of` at
-    `landing/service_land_finish.rs:204`).
+    `gate_of` at `landing/service_land_finish.rs:204`).
     Index installed but `indexed` not yet recorded:
     the witness differs,
     so the replay is skipped,
@@ -182,8 +180,7 @@ Kill points 1 to 6 are in the wrapper,
 11. Done,
     before the answer:
     the client resends,
-    and the new instance answers `Landed{already}` from
-    `landed_commits` (`service/service_journal.rs:578`),
+    and the new instance answers `Landed{already}` from `landed_commits` (`service/service_journal.rs:578`),
     which reads every `<seq>.done`.
 
 ## Waits and their ceilings
@@ -196,8 +193,7 @@ Every value is in `service/wait_ceilings.rs` with its measurement or owner decis
   plus `SHORT_EXTRA_WAIT`,
   7 seconds,
   for a request the service says is inside its branch write (`:553`).
-  At the ceiling the request is withdrawn on a second connection and the withdrawal is waited for
-  `WITHDRAW_CEILING`,
+  At the ceiling the request is withdrawn on a second connection and the withdrawal is waited for `WITHDRAW_CEILING`,
   10 minutes (`:345`,
   `service/service_client.rs:315`).
   A service that has not started is waited for `START_CEILING`,
@@ -213,8 +209,7 @@ Every value is in `service/wait_ceilings.rs` with its measurement or owner decis
   A dead owner ends it at once;
   a holder that proves nothing is waited for like a live one.
 - The index update after the branch moved:
-  `RECONCILE_LOCK_CEILING` (`:327`)
-  plus five tries 100 milliseconds apart (`landing/service_land_follow.rs:62`).
+  `RECONCILE_LOCK_CEILING` (`:327`) plus five tries 100 milliseconds apart (`landing/service_land_follow.rs:62`).
 - Each Git step:
   `PLUMBING_STEP_CEILING`,
   2 minutes (`:378`),
@@ -249,8 +244,7 @@ the branch write,
 `git update-ref --stdin`,
 is `StepBound::Unbounded` on the landing thread
 (`transaction/transaction_git_step_bounds.rs:97`),
-recorded from the owner's 2026-11-04 answer "Never cut a branch write (Recommended)"
-(`service/service_busy.rs:12`).
+recorded from the owner's 2026-11-04 answer "Never cut a branch write (Recommended)" (`service/service_busy.rs:12`).
 The same option's stated cost is that a write that never returns keeps the service busy and
 later commits end at their own ceilings (`service/service_busy.rs:16`).
 The wrapper's rule "nothing should ever wait forever or indefinitely" therefore holds for the person
@@ -289,24 +283,20 @@ or ends at its ceiling.
   boot or PID namespace.
   Removing it would need the process identity this design deliberately avoids.
 - A mutex over the pending bytes of one journald line (`service/journald_native.rs:403`):
-  the rest of an unfinished line and the write that finishes it are one critical section of one
-  non-blocking write.
+  the rest of an unfinished line and the write that finishes it are one critical section of one non-blocking write.
   Nothing waits for the journal.
 - Two process-wide timing ledgers,
-  `transaction/transaction_step_durations.rs:80` and
-  `commit/commit_index_builds.rs:72`:
+  `transaction/transaction_step_durations.rs:80` and `commit/commit_index_builds.rs:72`:
   a mutex around a vector that one thread drains.
   These are the only locks I would call removable,
-  and only with a proof that the recording thread is
-  the draining thread;
+  and only with a proof that the recording thread is the draining thread;
   the landing's blocking jobs do not prove it today.
 - The landing's sync queue,
   the busy record and the claim renewal use no lock:
   exclusive creation,
   a `RENAME_NOREPLACE` publish (`service/service_busy.rs:37`),
   a rename,
-  and per-claim
-  atomics with a channel.
+  and per-claim atomics with a channel.
 
 The wrapper takes no lock of its own for a commit,
 and the hook lock of the earlier design is retired
@@ -321,8 +311,7 @@ and the hook lock of the earlier design is retired
   Nothing is shared mutably between the queue and the landing.
 - Two worktrees of one repository:
   one service each,
-  separate journals under
-  `$XDG_STATE_HOME/monochromatic-git-policy-cli/service/<instance>`
+  separate journals under `$XDG_STATE_HOME/monochromatic-git-policy-cli/service/<instance>`
   (`service/service_units/monochromatic-git-policy-cli@.service`),
   separate indices,
   and per-worktree refs for the scratch reference.
@@ -330,35 +319,27 @@ and the hook lock of the earlier design is retired
   below.
 - A commit and a forwarded index writer (`git add`,
   `git reset`):
-  the writer waits for the service's hold
-  on the index on an event watch with its own ceiling,
+  the writer waits for the service's hold on the index on an event watch with its own ceiling,
   and the landing waits for a foreign holder the same way.
 - A commit and a program that bypasses the wrapper:
   both take `index.lock`,
-  and the branch move is a
-  compare-and-swap against the tip the landing read,
-  so a bypassing commit makes the batch rebuild instead of
-  overwriting it.
+  and the branch move is a compare-and-swap against the tip the landing read,
+  so a bypassing commit makes the batch rebuild instead of overwriting it.
 - A commit and `git worktree add` or a branch switch in the same worktree:
   `still_checked_out` is asked
   before the lock and again under it (`landing/service_land.rs:253`,
   `:365`),
-  and the landing answers
-  `BranchMoved` for the whole batch with nothing changed.
+  and the landing answers `BranchMoved` for the whole batch with nothing changed.
 - This release's service and an earlier release's helper for the same worktree,
-  which the design admits can
-  overlap:
+  which the design admits can overlap:
   both write the same index,
   and both go through `index.lock`,
-  so their branch move and index install
-  cannot interleave.
+  so their branch move and index install cannot interleave.
   This release never reclaims an earlier release's lock
   (`landing/service_index_reclaim.rs:183`),
-  so the older lock ends the wait at the ceiling with a notice
-  naming the file to remove.
+  so the older lock ends the wait at the ceiling with a notice naming the file to remove.
 - Two services numbering batches in one journal:
-  the number is claimed by exclusive creation and a number with
-  an intent,
+  the number is claimed by exclusive creation and a number with an intent,
   a done record or a scratch record is skipped (`service/service_journal.rs:173`).
 - The common kept ref `refs/cli-git/kept/<number>` is not per worktree,
   so two worktrees can collide on it;
@@ -370,15 +351,12 @@ and the hook lock of the earlier design is retired
 
 Controls:
 one sidecar test file added beside `landing/service_land.rs` with the module line,
-run with
-`mise exec -- cargo nextest run --locked --offline --lib -- audit_tests --nocapture`,
+run with `mise exec -- cargo nextest run --locked --offline --lib -- audit_tests --nocapture`,
 then both changes removed.
 They used the existing fixtures (`landing/service_land_tests.rs`,
-`world` and
-`request`) and one seam,
+`world` and `request`) and one seam,
 `crate::service_fault::hooks::fail_at("build-index")`,
-which is the seam
-`land_with_failed_index` already uses to leave a landed batch open.
+which is the seam `land_with_failed_index` already uses to leave a landed batch open.
 
 ### An unreadable open intent is deleted, and the index it alone owed is never updated
 
@@ -392,12 +370,10 @@ the index shows after recovery: "D  one.txt\n?? one.txt"
 ```
 
 The batch landed with its index update owed,
-the intent file was then replaced by text this build cannot
-parse,
+the intent file was then replaced by text this build cannot parse,
 and recovery removed it without a report.
 The index is exactly as it was,
-so the file the landed
-commit holds is a staged deletion.
+so the file the landed commit holds is a staged deletion.
 
 ### A batch whose index file was written meanwhile is finished, and the index keeps the staged deletion
 
@@ -413,8 +389,7 @@ git status says: "D  one.txt\nA  other.txt\n?? one.txt"
 
 The one notice is a service log line.
 The batch is finished,
-and the index still shows `one.txt` as a staged
-deletion of a file the landed commit added.
+and the index still shows `one.txt` as a staged deletion of a file the landed commit added.
 
 ### A dropped batch keeps its commit on a ref nothing reads again
 
@@ -435,8 +410,7 @@ MERGE_MSG is still there: true
 ```
 
 Called with a `Cleanup` whose scratch directory does not exist,
-`remove_conclusion_state` answers success and
-removes nothing.
+`remove_conclusion_state` answers success and removes nothing.
 
 ## Findings ranked by what they risk losing
 
@@ -459,8 +433,7 @@ Sequence:
 
 1.  A commit lands:
     the branch moves,
-    and the index update is owed because a step after the move did not
-    finish (the batch stays open,
+    and the index update is owed because a step after the move did not finish (the batch stays open,
     as reproduction 1 and 2 show).
 2.  The intent is written by one release and read by another,
     or is damaged,
@@ -487,11 +460,9 @@ The same loss hides the cleanup and the request identities,
 so a resend of that request lands a second commit.
 
 The owner rule this touches is the design's own recovery contract,
-which the decision record states as
-"recovery handles every prepared,
+which the decision record states as "recovery handles every prepared,
 reserved,
-or landing transaction"
-(`doc/decision/cli-git-concurrent-commits.md`,
+or landing transaction" (`doc/decision/cli-git-concurrent-commits.md`,
 "Recovery and compatibility").
 A file that is deleted rather than reported is not handled.
 
@@ -500,11 +471,9 @@ not a decided change):
 never delete an open record that cannot be read.
 Leave it,
 report it once per service start with its path and batch number,
-and let
-`doctor` count it,
+and let `doctor` count it,
 so a person can delete it or open it;
-and write a format marker into the intent so a later
-release refuses rather than misreads one.
+and write a format marker into the intent so a later release refuses rather than misreads one.
 
 ### 2. A recovery that finds the index written meanwhile finishes the batch and keeps the staged deletion
 
@@ -515,14 +484,12 @@ The reasoning is sound for the case it was written for,
 which is to avoid resetting what another program staged.
 What it does not do is tell the person,
 in the command they are running,
-that the index now contradicts the
-commit that landed.
+that the index now contradicts the commit that landed.
 
 Sequence:
 
 1.  A commit lands and the index update is owed (a step after the branch move failed,
-    or the service was killed
-    between the branch move and the index install).
+    or the service was killed between the branch move and the index install).
 2.  Before any landing runs again,
     some program writes the index:
     a person's `git add`,
@@ -530,12 +497,10 @@ Sequence:
     or a `git status` that refreshed its stat data.
 3.  The next landing in that worktree settles the open batch,
     finds the witness different,
-    writes one service log
-    line,
+    writes one service log line,
     and marks the batch done.
 4.  The index still describes the state before the commit,
-    so the commit's added paths are staged deletions and
-    its changed paths are staged as their old content.
+    so the commit's added paths are staged deletions and its changed paths are staged as their old content.
 
 Wrong result:
 the next plain `git commit` in that worktree records the revert of the commit that just landed,
@@ -544,8 +509,7 @@ Reproduced (second block above).
 
 The alternative was rejected for a good reason,
 stated in the code:
-a reset would discard staging that is not
-the landing's.
+a reset would discard staging that is not the landing's.
 What is missing is the telling,
 and a durable record.
 
@@ -569,8 +533,7 @@ Sequence:
 2.  The wrapper is killed,
     or its terminal is closed,
     or its standard error pipe breaks,
-    any of which the
-    repository's rules count as normal on this machine (`AGENTS.md`,
+    any of which the repository's rules count as normal on this machine (`AGENTS.md`,
     rule `NHP`).
 3.  No push record is written and no wake is sent,
     so the commit stays local.
@@ -593,10 +556,8 @@ which is the common end of a session.
 
 The decision record states the promise this breaks:
 "Pushes are single-flight per branch.
-A landed commit joins an in-flight push covering its OID or pushes the
-branch tip itself,
-and exits only once the remote contains its OID"
-(`doc/decision/cli-git-concurrent-commits.md`,
+A landed commit joins an in-flight push covering its OID or pushes the branch tip itself,
+and exits only once the remote contains its OID" (`doc/decision/cli-git-concurrent-commits.md`,
 "Auto-push").
 
 Read from the code only:
@@ -612,8 +573,7 @@ The push record needs the landed commit,
 which is not known before the landing;
 so instead write one pending "push after landing" record that names the request identity and the branch,
 and let the service resolve it against the journal when the batch ends.
-Then a wrapper that dies anywhere after
-the request cannot lose the push,
+Then a wrapper that dies anywhere after the request cannot lose the push,
 and the record is idempotent by identity like a work item.
 
 ### 4. A conclusion's cleanup is dropped when the client's scratch directory is gone
@@ -653,8 +613,7 @@ the worktree keeps `MERGE_HEAD`,
 `AUTO_MERGE`,
 `MERGE_RR` and `sequencer/`
 after the commit that concluded the merge,
-so the next `git commit` in that worktree concludes the merge a
-second time,
+so the next `git commit` in that worktree concludes the merge a second time,
 adding the merged commit as a parent it already has,
 and `git status` says a merge is in progress.
 Reproduced at the mechanism (fourth block above):
@@ -697,14 +656,11 @@ Sequence:
 
 Wrong result:
 the repository keeps one reference per dropped batch forever,
-because a reference keeps its
-commits alive against `git gc`;
+because a reference keeps its commits alive against `git gc`;
 the line that says where the commit is goes to the service journal,
-not to any
-command's terminal;
+not to any command's terminal;
 and the kept commit is a duplicate of one that did land.
-On a worktree with many killed
-commands the ref namespace and the object store grow without bound,
+On a worktree with many killed commands the ref namespace and the object store grow without bound,
 and a `git push --mirror` from this build would carry them
 (the owner's later pick to leave wrapper refs out of a mirror push is recorded in
 `doc/handover/cli-git-rust-implementation.md`,
@@ -715,10 +671,8 @@ and is not in `main`).
 Suggested fix (a suggestion):
 make the kept ref a decision,
 not an always.
-Keep it only when the commit is not
-reachable from the branch the client will land on,
-and have `doctor` list kept refs older than a bound with the
-command that removes them.
+Keep it only when the commit is not reachable from the branch the client will land on,
+and have `doctor` list kept refs older than a bound with the command that removes them.
 
 ## What I checked and found sound
 
@@ -732,16 +686,13 @@ command that removes them.
   to decide
   (`service/service_journal.rs:94`,
   `recovery_for`),
-  and treats "no answer from Git" as "keep the batch open"
-  (`landing/service_land_finish.rs:499`,
+  and treats "no answer from Git" as "keep the batch open" (`landing/service_land_finish.rs:499`,
   `current_value`).
 - A batch killed after the branch move is finished without landing twice:
   `mark_indexed` is written while the lock is still held (`landing/service_index_hold.rs:288`),
-  so a restart
-  never replays an installation over what was staged after the lock was given up.
+  so a restart never replays an installation over what was staged after the lock was given up.
 - The index install is one rename of a file built beside the live index,
-  with the old index readable
-  throughout,
+  with the old index readable throughout,
   and the copy being installed is flushed first unless the in-process update already did
   (`landing/service_index_hold.rs:283`).
 - The lock's release order is right:
@@ -751,23 +702,19 @@ command that removes them.
   remove the lock.
   A kill anywhere in it leaves a lock that names a dead process,
   which the next attempt reclaims,
-  and never an
-  installed index that is unlocked and replayable.
+  and never an installed index that is unlocked and replayable.
 - Reclaiming a stale lock cannot remove a live one:
   the reclaimer opens the file,
-  judges the marker from that
-  open file,
+  judges the marker from that open file,
   takes its place in the claim chain,
-  then checks that the name still names that file before
-  unlinking (`landing/service_index_reclaim.rs:117`).
+  then checks that the name still names that file before unlinking (`landing/service_index_reclaim.rs:117`).
   The claim chain passes over a dead claimer and never waits
   for one.
   A live holder is never removed;
   a foreign or earlier-release file is named,
   not removed.
 - Batch numbers cannot be reused while any record of them survives:
-  a number is taken by exclusive creation and
-  skipped when an intent,
+  a number is taken by exclusive creation and skipped when an intent,
   a done record or a scratch record exists (`service/service_journal.rs:135`,
   `:173`).
 - Two worktrees of one repository cannot move the same branch:
@@ -781,22 +728,19 @@ command that removes them.
   landed before its withdrawal or dropped and never landed (`service/service_server.rs:377` to `:395`).
 - The client never lands twice for one identity:
   the same identity is resent,
-  and the service answers a repeat
-  from `landed`,
+  and the service answers a repeat from `landed`,
   from the journal's done records,
   or as a repeat inside one batch
   (`service/service_server_land_group.rs:230`).
 - A stuck branch write cannot lose the commit:
   the write is not ended,
-  the scratch ref holds the objects until
-  the write returns,
+  the scratch ref holds the objects until the write returns,
   and the clients behind it are told what it is stuck in and end at their own ceilings.
 - The work queue needs no lock:
   a claim is a rename under a name that carries a generation and a clock reading,
   a renewal is a rename of that exact name,
   and a settlement is a rename of that exact name,
-  so a takeover and
-  a settlement cannot both happen (`landing/work_item.rs:597`,
+  so a takeover and a settlement cannot both happen (`landing/work_item.rs:597`,
   `landing/service_claim_renewal.rs:407`).
 - Two writers in one worktree of the same branch are impossible by construction:
   one systemd unit per worktree,
@@ -824,23 +768,18 @@ command that removes them.
 - Whether a `git status` refreshes the index often enough to be the trigger of finding 2 on a worktree with no
   stat work to do.
   I proved the gate leaves the index as it is when the index differs,
-  and used `git add` in the
-  reproduction;
+  and used `git add` in the reproduction;
   which ordinary commands write the index in a given worktree was not measured.
 - Whether the kept refs of finding 5 are ever removed by a command outside this package's sources;
-  I searched
-  this crate only,
+  I searched this crate only,
   and `doctor` does not mention them.
-- Whether the earlier release's helper and this release's service can both land for one worktree in a shipped
-  state,
+- Whether the earlier release's helper and this release's service can both land for one worktree in a shipped state,
   and what their two journals would then say.
-  The code admits the overlap and both serialize on
-  `index.lock`;
+  The code admits the overlap and both serialize on `index.lock`;
   no test covers the pair.
 - How long a worktree's queue is stalled by a stuck branch write in practice;
   the timing logs contain no such
   case (`service/wait_ceilings.rs:94` records the four commits that met a lock that never went,
   not a write).
-- The behavior of these paths on a repository on a network filesystem where `renameat2` and hard links are
-  refused:
+- The behavior of these paths on a repository on a network filesystem where `renameat2` and hard links are refused:
   `service/service_busy.rs` documents a checked rename for that case and I did not exercise it.

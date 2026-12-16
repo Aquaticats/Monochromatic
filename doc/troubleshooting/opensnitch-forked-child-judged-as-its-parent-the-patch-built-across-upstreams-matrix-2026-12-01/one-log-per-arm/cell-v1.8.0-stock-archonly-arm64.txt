@@ -1,0 +1,33 @@
+tag      v1.8.0
+variant  stock
+cell     archonly-arm64
+cwd      /home/ubuntu/xp/work/v1.8.0-stock/ebpf_prog
+command  make KERNEL_VER=6.0 KERNEL_DIR=/home/ubuntu/xp/kern/a-aarch64/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-aarch64/linux-6.0 ARCH=arm64
+----
+[...]
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x0' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x1' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x2' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x0' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x1' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x2' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x0' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x1' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x2' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x0' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x1' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x2' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x0' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x1' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x2' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x0' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x1' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x2' in asm
+/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:266:1: error: unknown register name 'x0' in asm
+[...]
+  242 |         register unsigned long x0 asm ("x0") = (unsigned long)ptr;      \
+      |                                        ^
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+20 errors generated.
+make: *** [Makefile:67: opensnitch-dns.bc] Error 1
+exit 2

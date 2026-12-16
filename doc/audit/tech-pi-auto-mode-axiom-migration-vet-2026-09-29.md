@@ -107,8 +107,7 @@ remains unchanged under its original fingerprint.
 Task #16 closed only specification and collection admission.
 Actual SDK source-view cases and collector adapter checks are retained as bounded evidence,
 not human-origin or production qualification.
-Current policy SHA-256 remains
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`;
+Current policy SHA-256 remains `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`;
 studies using the previous policy remain historical-only for current-policy admission.
 Jev through LLM Gateway remains the approved qualification direction.
 No new model batch,
@@ -122,13 +121,13 @@ or reserved-scenario release follows from this choice.
 
 The incumbent approval writer appends `user-approve` after `ctx.ui.select` returns `Allow`.
 Pi RPC correlates UI responses with pending request IDs;
- correlation alone is not human origin.
+correlation alone is not human origin.
 The existing ask-user-question owner authenticates a detached helper channel with a per-request token
 and reads its answer workspace after editor completion.
 Its model-visible result contains answer/status/path data,
- not an original approval-scope witness.
+not an original approval-scope witness.
 These are inspected source paths,
- not completed new runtime qualification.
+not completed new runtime qualification.
 
 ## Existing helper return-path result
 
@@ -157,10 +156,8 @@ fetch,
 external model call,
 human approval,
 or production change was created.
-The corrected execution freeze is
-`fd7663a91ecc399586814705b4da95b78ff5aeed9cdad15ece4f3b9d7592381b`.
-Evidence is retained in the private consumer repository under
-`contract/human-origin/helper-correlated/`.
+The corrected execution freeze is `fd7663a91ecc399586814705b4da95b78ff5aeed9cdad15ece4f3b9d7592381b`.
+Evidence is retained in the private consumer repository under `contract/human-origin/helper-correlated/`.
 Keep the owned preparation-anchor failure and the frozen but unexecuted socket-close predecessor.
 Neither is an upstream defect claim or permission to replay its constructor.
 
@@ -253,8 +250,7 @@ No production helper was changed.
 
 The unlaunched `live-held-confirmation/` freeze remains preserved and is forbidden for dispatch.
 The fresh `live-clean-confirmation/` intake `proc_d89c` and freeze `proc_fd3d` passed.
-Its executed helper SHA-256 is
-`9028bedacb0be9dddf90ca41a07339f6c15eb8252c51e9055a38901601354f46`,
+Its executed helper SHA-256 is `9028bedacb0be9dddf90ca41a07339f6c15eb8252c51e9055a38901601354f46`,
 including the separately disclosed canonical final LF.
 It binds the successful private helper controls,
 uses restrictive umask `077`,

@@ -170,16 +170,31 @@ export function buildCommitRequest({
  Only this refusal is worth another send on the new head; a refusal for any other reason, such as a missing permission
  or a rule of the branch, would be repeated.
 
+ GitHub also answers with both object names, as in run 49092326033.
+ Match that form only when it names the head this send expected.
+ The caller asks GitHub for the live head again before comparing the release inputs.
+
  @param body - JSON text printed by `gh api graphql`
 
- @returns true when an error of the answer carries GitHub's words for a stale expected head
+ @param expectedHeadOid - commit sent as the mutation's precondition
+
+ @returns true when GitHub refused the expected head
 
  @example
  ```ts
- isStaleHeadRefusal('{"errors":[{"message":"Expected branch to point to \\"a\\" but it did not."}]}');
+ isStaleHeadRefusal({
+   body: '{"errors":[{"message":"Expected branch to point to the requested head."}]}',
+   expectedHeadOid: 'a'.repeat(objectNameLength),
+ });
  ```
  */
-export function isStaleHeadRefusal(body: string): boolean {
+export function isStaleHeadRefusal({
+  body,
+  expectedHeadOid,
+}: {
+  readonly body: string;
+  readonly expectedHeadOid: string;
+}): boolean {
   /**
    Parsed answer.
    */
@@ -188,7 +203,23 @@ export function isStaleHeadRefusal(body: string): boolean {
     return false;
   return graphqlErrorMessages(answer.value)
     .some(function isStale(message) {
-      return message.includes(staleHeadMessage);
+      if (message.includes(staleHeadMessage))
+        return true;
+      /**
+       GitHub puts the current object name immediately after these words.
+       */
+      const prefix = 'is at ';
+      /**
+       Candidate only. Check the complete message before treating this as a stale branch.
+       */
+      const actual = message.slice(
+        prefix.length,
+        prefix.length + objectNameLength,
+      );
+      return (actual !== expectedHeadOid)
+        && isObjectName(actual)
+        && isObjectName(expectedHeadOid)
+        && (message === `${prefix}${actual} but expected ${expectedHeadOid}`);
     });
 }
 

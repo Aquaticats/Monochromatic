@@ -73,7 +73,7 @@ await describe({
       fn: async () => {
         for (const [source, expected,] of [
           ['v = """\na"b"""\n', String.raw`"""a"b"""`,],
-          ['v = """\na\\\"""b"""\n', String.raw`"""a\"\"\"b"""`,],
+          ['v = """\na\\"""b"""\n', String.raw`"""a\"\"\"b"""`,],
         ] as const) {
           const edit = parseTomlEdit({ source, },);
           const node = tomlGetNode({ edit, path: ['v',], },);

@@ -21,8 +21,7 @@ after the 40-round producer calibration landed.
 
 ### The seating
 
-`editorModelIds` and `refinerModelIds` are now
-`hf:moonshotai/Kimi-K3`,
+`editorModelIds` and `refinerModelIds` are now `hf:moonshotai/Kimi-K3`,
 `hf:Qwen/Qwen3.8-27B`,
 `gemma-4-26b-a4b-it`.
 `hf:zai-org/GLM-5.2` left both seats and `qwen3.8-max` was not given one.
@@ -30,8 +29,7 @@ The whole standing,
 both raw and availability-adjusted,
 the Mann-Whitney proof that `qwen3.8-max`'s top headline is survivorship,
 and the reason the same table must NOT be used to move a checker seat,
-are in `doc/decision/translation-repair-multi-provider.md`
-under "The forty-round pass seats the writers,
+are in `doc/decision/translation-repair-multi-provider.md` under "The forty-round pass seats the writers,
 2026-08-24".
 
 Two reach checks ran before the swap,
@@ -50,8 +48,7 @@ and Hyper-served:
 
 Structured output was checked too,
 because these seats emit schema-guarded JSON:
-across 937 completed streams in the calibration
-there was exactly ONE schema mismatch,
+across 937 completed streams in the calibration there was exactly ONE schema mismatch,
 and it was `qwen3.8-max`'s.
 `gemma-4-26b-a4b-it` had none.
 
@@ -104,8 +101,7 @@ in 601.84s:
     DONE processed=0 of pending=1; artifacts=0/92 elapsed=600008ms
 
 `attempts.json` read `{"MocaKawai": 2}`,
-so the second attempt happened inside the SAME invocation
-against the same `sha256-tree-v1:38a0fcb...` digest.
+so the second attempt happened inside the SAME invocation against the same `sha256-tree-v1:38a0fcb...` digest.
 That is the whole of what `#196` said was untested.
 
 THE RE-ATTEMPT REALLY DID START FURTHER ALONG,
@@ -134,8 +130,7 @@ so the queue correctly dropped the entry.
 
 Every component behaved as designed and the run explained none of it,
 while five minutes looks like a perfectly reasonable ceiling to set.
-`capOutlastsOneCall` and `capTooTightNote` now catch it and print
-`CAP TOO TIGHT` naming both numbers.
+`capOutlastsOneCall` and `capTooTightNote` now catch it and print `CAP TOO TIGHT` naming both numbers.
 
 WARNED RATHER THAN REFUSED,
 deliberately:
@@ -192,8 +187,7 @@ editor and checker rounds IN SEQUENCE,
 and each round is bounded by `RUN_PER_CALL_TIMEOUT_MS` at 360_000 on its own.
 
 THE `CAP TOO TIGHT` FLOOR IS THEREFORE NECESSARY BUT NOT SUFFICIENT.
-One exchange is a provable lower bound and it is the honest one to assert
-without a measurement.
+One exchange is a provable lower bound and it is the honest one to assert without a measurement.
 The practical floor is a whole round sequence,
 and 15 minutes is under it.
 The production ceiling of 420 minutes is nowhere near either floor,
@@ -267,8 +261,7 @@ The entry's cache directory holds ZERO records after settlement,
 having held ten a few minutes earlier.
 That is the first of the two counterintuitive cases `entry-reattempt.ts` carries a test for:
 a settled entry discards its cache on the way out,
-so settlement has to be an INPUT to the re-attempt verdict
-rather than inferred from a count that just fell to zero.
+so settlement has to be an INPUT to the re-attempt verdict rather than inferred from a count that just fell to zero.
 Inferring it would have read this run as an entry that lost everything it had.
 
 #### What is proved, and the one thing that is not

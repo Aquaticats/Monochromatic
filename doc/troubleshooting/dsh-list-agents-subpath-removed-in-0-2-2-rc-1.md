@@ -199,8 +199,7 @@ The same upgrade also moved two pins that the repository holds,
 recorded here because the failures were found together.
 
 - The catalog in `pnpm-workspace.yaml` pinned the `@deepseek-ai/dsh-*` family at 0.2.1-rc.5.
-  Moving them to 0.2.2-rc.1 alone failed `mise run prepare:pnpm:install` on
-  `unmet peer @deepseek-ai/cordis`,
+  Moving them to 0.2.2-rc.1 alone failed `mise run prepare:pnpm:install` on `unmet peer @deepseek-ai/cordis`,
   installed 4.0.5 and wanted `~4.1.0`.
   Pinning `@deepseek-ai/cordis` to 4.1.0 cleared it.
   `npm view @deepseek-ai/cordis` shows 4.1.0 as the `latest` tag,

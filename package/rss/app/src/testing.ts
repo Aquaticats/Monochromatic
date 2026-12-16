@@ -28,6 +28,33 @@ export { getSortedFeeds, } from './feed.ts';
 export { itemToFeed, } from './html-item.ts';
 
 /**
+ Feed link normalization shared by the renderer, ignore filter, and client.
+
+ @internal
+ */
+export {
+  FALLBACK_FEED_LINK,
+  normalizeFeedLink,
+} from './link.ts';
+
+/**
+ Ignore-list record parsing and the rendered feed body.
+
+ @internal
+ */
+export {
+  parseIgnoredItems,
+  parseIgnoredLinks,
+} from './ignore.ts';
+
+/**
+ The rendered feed body with its ignore-list filter.
+
+ @internal
+ */
+export { getIndexHtmlBody, } from './html.ts';
+
+/**
  The ignore endpoint, whose request-body contract rejects a bad body before it
  reaches disk.
 

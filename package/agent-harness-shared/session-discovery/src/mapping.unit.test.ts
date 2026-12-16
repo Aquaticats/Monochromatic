@@ -7,7 +7,7 @@ import {
   readByPidDir,
   readPidMapping,
   SESSION_NOT_FOUND,
-} from './index.ts';
+} from '../dist/final/node/index.mjs';
 import {
   BY_PID_DIR,
   fakeIo,

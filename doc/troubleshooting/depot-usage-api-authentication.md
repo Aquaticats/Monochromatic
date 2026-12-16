@@ -46,8 +46,7 @@ This client code explains the successful command's authentication path.
 The usage endpoint's server authorization implementation was not inspected;
 the rejection response is the evidence for its token requirement.
 
-The [official SDK reference][sdk] documents `GetUsage` as a usage read
-with mandatory `startAt` and `endAt` timestamps.
+The [official SDK reference][sdk] documents `GetUsage` as a usage read with mandatory `startAt` and `endAt` timestamps.
 It does not make organization listing a test of usage authorization.
 
 ## Verification
@@ -65,8 +64,7 @@ The probe completed by `2026-10-15 21:30:41 UTC`.
 
 ### Operations that failed
 
-- `GetUsage` with the existing user token returned `unauthenticated`
-  with the exact message in `Symptom`.
+- `GetUsage` with the existing user token returned `unauthenticated` with the exact message in `Symptom`.
 - The requested usage interval was `2026-10-01T00:00:00Z` to `2026-10-15T21:00:00Z`.
   No usage data was returned for that interval.
 
@@ -109,8 +107,7 @@ remaining allowances,
 current usage or charges,
 or configured spending controls.
 
-The [account documentation][account] places plan and billing information
-in the dashboard's `Billing & usage` page.
+The [account documentation][account] places plan and billing information in the dashboard's `Billing & usage` page.
 That page was not inspected.
 An aggregate USD 200 hard spending cap therefore remains unverified.
 

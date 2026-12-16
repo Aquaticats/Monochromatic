@@ -1,98 +1,74 @@
 //! cpal output (macOS CoreAudio / Windows WASAPI):
-//!  the thin cross-platform-audio
-//! boundary,
+//!  the thin cross-platform-audio boundary,
 //!  the non-Linux counterpart to `output_pipewire.rs`.
-//!  It exposes the
-//! SAME `Output` surface the engine already drives (`Output::new`,
+//!  It exposes the SAME `Output` surface the engine already drives (`Output::new`,
 //! `Output::reconfigure`,
 //!  `Output::set_playing`),
-//!  so nothing outside this file
-//! changes between platforms.
+//!  so nothing outside this file changes between platforms.
 //!
 //! Mental model for a TypeScript reader:
-//!  cpal is a small Rust library that
-//! talks to the operating system's audio engine (CoreAudio on macOS,
-//!  WASAPI on
-//! Windows,
+//!  cpal is a small Rust library that talks to the operating system's audio engine (CoreAudio on macOS,
+//!  WASAPI on Windows,
 //!  both reached through one cpal API).
-//!  We pick the default output
-//! device,
-//!  and per track we open an
-//! output "stream" at that track's sample rate.
-//!  cpal calls a callback on a
-//! realtime thread whenever the speakers need more samples;
-//!  that callback
-//! copies samples out of a lock-free queue (the ring buffer) into the buffer
-//! cpal hands us.
+//!  We pick the default output device,
+//!  and per track we open an output "stream" at that track's sample rate.
+//!  cpal calls a callback on a realtime thread whenever the speakers need more samples;
+//!  that callback copies samples out of a lock-free queue (the ring buffer) into the buffer cpal hands us.
 //!  We give the WRITE end of that queue back to the engine,
-//!  just
-//! like the PipeWire backend does.
+//!  just like the PipeWire backend does.
 //!
 //! Unlike the PipeWire path,
-//!  the bytes cpal hands us are ALREADY `f32` (it asks
-//! us for the sample type),
-//!  so there is no little-endian byte conversion and no
-//! scratch buffer:
+//!  the bytes cpal hands us are ALREADY `f32` (it asks us for the sample type),
+//!  so there is no little-endian byte conversion and no scratch buffer:
 //!  we pop straight into cpal's buffer.
 //!
-//! `cpal::Stream` is `!Send` on both macOS and Windows (it keeps a
-//! non-thread-safe handle),
-//!  so
-//! `Output` is created,
+//! `cpal::Stream` is `!Send` on both macOS and Windows (it keeps a non-thread-safe handle),
+//!  so `Output` is created,
 //!  used,
-//!  and dropped entirely on the engine's controller
-//! thread;
+//!  and dropped entirely on the engine's controller thread;
 //!  only the realtime callback runs elsewhere,
-//!  and it touches only the
-//! ring-buffer consumer it was given.
+//!  and it touches only the ring-buffer consumer it was given.
 //!  Stopping is automatic:
-//!  dropping the
-//! `Stream` (on reconfigure,
+//!  dropping the `Stream` (on reconfigure,
 //!  or when `Output` drops) stops and disposes it,
-//!  so
-//! no manual `Drop` impl is needed (the PipeWire path needed one only to order
-//! its background-loop teardown).
+//!  so no manual `Drop` impl is needed (the PipeWire path needed one only to order its background-loop teardown).
 
 /// What:
 ///      `use std::sync::atomic::{AtomicBool, Ordering};`.
 ///  `AtomicBool` is a `bool`
 ///           that can be read/written from multiple threads WITHOUT a lock (the hardware
 ///           makes the access indivisible).
-///  `Ordering` says how strictly the access is
-///           ordered against other memory operations;
+///  `Ordering` says how strictly the access is ordered against other memory operations;
 ///  siblings range from `Relaxed`
 ///           (loosest) to `SeqCst` (strictest).
 /// Why:
-///       The engine thread flips a "playing" flag and the realtime audio callback
-///           reads it;
+///       The engine thread flips a "playing" flag and the realtime audio callback reads it;
 ///  a plain `bool` shared across threads is undefined behaviour,
-///  so it
-///           must be atomic.
+///  so it must be atomic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// let playing = false; // a cross-thread boolean flag
 /// ```
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 
 /// What:
 ///      `use std::sync::Arc;`.
-///  `Arc<T>` is an ATOMICALLY reference-counted shared
-///           pointer:
+///  `Arc<T>` is an ATOMICALLY reference-counted shared pointer:
 ///  cloning bumps a thread-safe counter,
 ///  and the inner `T` is freed
 ///           when the last clone drops.
 ///  Sibling:
 ///  `Rc<T>`,
-///  the same idea but NOT
-///           thread-safe (single-thread only).
+///  the same idea but NOT thread-safe (single-thread only).
 /// Why:
 ///       One `AtomicBool` must live in two places at once (the `Output` on the engine
 ///           thread and the realtime callback on cpal's thread);
-///  `Arc` lets both hold a
-///           clone of one shared cell.
-///  `Rc` would not compile because the cell crosses a
-///           thread boundary.
+///  `Arc` lets both hold a clone of one shared cell.
+///  `Rc` would not compile because the cell crosses a thread boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,14 +79,11 @@ use std::sync::Arc;
 /// What:
 ///      `use std::thread::Thread;`.
 ///  `Thread` is a cheap,
-///  cloneable HANDLE to a
-///           running thread (it wraps an internal `Arc`).
-///  We only ever call `.unpark()`
-///           on it.
+///  cloneable HANDLE to a running thread (it wraps an internal `Arc`).
+///  We only ever call `.unpark()` on it.
 ///  Sibling you might expect:
 ///  `JoinHandle`,
-///  which OWNS the thread and can
-///           wait for it;
+///  which OWNS the thread and can wait for it;
 ///  `Thread` is just a wake-able handle.
 /// Why:
 ///       The realtime audio callback holds one so it can wake (`unpark`) the engine
@@ -128,38 +101,35 @@ use std::thread::Thread;
 ///  These are TRAITS
 ///           (interfaces):
 ///  importing them brings their methods into scope.
-///  `HostTrait`
-///           gives `default_output_device`;
+///  `HostTrait` gives `default_output_device`;
 ///  `DeviceTrait` gives `build_output_stream`;
 ///           `StreamTrait` gives `play`.
-///  In Rust a trait's methods are callable only when
-///           the trait is in scope.
+///  In Rust a trait's methods are callable only when the trait is in scope.
 /// Why:
 ///       We call all three method families below,
-///  so all three traits must be imported
-///           even though we never name the trait types directly.
+///  so all three traits must be imported even though we never name the trait types directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // no equivalent: TS methods don't need their interface imported to be callable
 /// ```
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::traits::{
+    DeviceTrait,
+    HostTrait,
+    StreamTrait,
+};
 
 /// What:
 ///      `use cpal::{BufferSize, StreamConfig};`.
-///  `StreamConfig` is the struct
-///           describing a stream (channel count,
+///  `StreamConfig` is the struct describing a stream (channel count,
 ///  sample rate,
 ///  buffer size).
-///  `BufferSize`
-///           is an enum:
+///  `BufferSize` is an enum:
 ///  `Default` (let the OS audio engine pick) or `Fixed(n)`.
-///  The
-///           sample rate is a plain `u32`:
+///  The sample rate is a plain `u32`:
 ///  cpal 0.18 made `SampleRate` a `u32` TYPE ALIAS
 ///           (cpal 0.15 had a `SampleRate(u32)` newtype),
-///  so it is neither imported nor
-///           wrapped anymore.
+///  so it is neither imported nor wrapped anymore.
 /// Why:
 ///       We build one `StreamConfig` per track to open the output stream at that
 ///           track's native rate and channel count.
@@ -168,12 +138,14 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 /// ```ts
 /// import { BufferSize, StreamConfig } from "cpal";
 /// ```
-use cpal::{BufferSize, StreamConfig};
+use cpal::{
+    BufferSize,
+    StreamConfig,
+};
 
 /// What:
 ///      `use ringbuf::traits::{Consumer, Split};`.
-///  These TRAITS bring methods into
-///           scope:
+///  These TRAITS bring methods into scope:
 ///  `Split::split` (cut a ring buffer into a producer and a consumer half)
 ///           and `Consumer::pop_slice` (drain samples out).
 /// Why:
@@ -183,29 +155,31 @@ use cpal::{BufferSize, StreamConfig};
 /// ```ts
 /// // no equivalent: importing interfaces to unlock .split()/.popSlice()
 /// ```
-use ringbuf::traits::{Consumer, Split};
+use ringbuf::traits::{
+    Consumer,
+    Split,
+};
 
 /// What:
 ///      `use ringbuf::{HeapProd, HeapRb};`.
-///  `HeapRb<T>` is a heap-allocated ring
-///           buffer;
+///  `HeapRb<T>` is a heap-allocated ring buffer;
 ///  `.split()` yields a `HeapProd<T>` (write end) and a `HeapCons<T>`
 ///           (read end).
-///  We only NAME the producer and the buffer here (the consumer is
-///           inferred),
+///  We only NAME the producer and the buffer here (the consumer is inferred),
 ///  so the consumer type is not imported.
-///  Both halves can live on
-///           different threads (single-producer,
+///  Both halves can live on different threads (single-producer,
 ///  single-consumer).
 /// Why:
-///       A lock-free hand-off of samples from the decode thread to the realtime audio
-///           thread.
+///       A lock-free hand-off of samples from the decode thread to the realtime audio thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // a fixed-size lock-free queue split into a writer and a reader
 /// ```
-use ringbuf::{HeapProd, HeapRb};
+use ringbuf::{
+    HeapProd,
+    HeapRb,
+};
 
 /// What:
 ///      `use crate::error::PlayerError;`.
@@ -247,28 +221,22 @@ pub const FILL_FRAMES_FLOOR: usize = 2_048;
 ///  Fields:
 ///           - `device: cpal::Device`.
 ///  The default output device,
-///  OWNED and kept so each
-///             `reconfigure` can build a fresh stream on it.
+///  OWNED and kept so each `reconfigure` can build a fresh stream on it.
 ///           - `stream: Option<cpal::Stream>`.
 ///  The current output stream,
 ///  or `None`
 ///             before the first track.
-///  `Option<T>` is Rust's "value or nothing" (it has
-///             no `null`);
+///  `Option<T>` is Rust's "value or nothing" (it has no `null`);
 ///  sibling `Some(x)` carries a value.
 ///           - `playing: Arc<AtomicBool>`.
 ///  The MASTER play/pause flag,
-///  cloned into each
-///             new stream's callback so the flag survives track changes.
+///  cloned into each new stream's callback so the flag survives track changes.
 ///           - `worker: Thread`.
 ///  The engine worker's thread handle,
-///  cloned into each
-///             callback so it can `unpark()` the worker on drain.
+///  cloned into each callback so it can `unpark()` the worker on drain.
 /// Why:
-///       Mirrors the PipeWire `Output` field-for-field in PURPOSE so the engine sees
-///           one identical type.
-///  `cpal::Device`/`Stream` replace the PipeWire
-///           core/context/loop because cpal manages those internally.
+///       Mirrors the PipeWire `Output` field-for-field in PURPOSE so the engine sees one identical type.
+///  `cpal::Device`/`Stream` replace the PipeWire core/context/loop because cpal manages those internally.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,16 +246,13 @@ pub struct Output {
     /// What:
     ///      `device: cpal::Device`.
     ///  The chosen output device (speakers/DAC),
-    ///  owned by
-    ///           this struct.
+    ///  owned by this struct.
     ///  Sibling you might expect:
     ///  a borrowed `&Device`,
-    ///  but we OWN
-    ///           it so it outlives every stream we build.
+    ///  but we OWN it so it outlives every stream we build.
     /// Why:
     ///       `build_output_stream` is a method on the device;
-    ///  keeping it lets per-track
-    ///           `reconfigure` reopen a stream without re-querying.
+    ///  keeping it lets per-track `reconfigure` reopen a stream without re-querying.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -298,10 +263,8 @@ pub struct Output {
     ///      `stream: Option<cpal::Stream>`.
     ///  The live stream,
     ///  or `None`.
-    ///  Dropping the
-    ///           `Stream` stops audio,
-    ///  so replacing this field is how we tear a track's
-    ///           stream down.
+    ///  Dropping the `Stream` stops audio,
+    ///  so replacing this field is how we tear a track's stream down.
     /// Why:
     ///       Recreated per track at that track's native rate/channels.
     ///
@@ -314,8 +277,7 @@ pub struct Output {
     ///      `playing: Arc<AtomicBool>`.
     ///  The shared play/pause flag (master copy).
     ///           `set_playing` writes it from the engine thread;
-    ///  each callback reads a
-    ///           clone.
+    ///  each callback reads a clone.
     /// Why:
     ///       One shared cell keeps engine and audio thread in sync across track changes.
     ///
@@ -327,8 +289,7 @@ pub struct Output {
     /// What:
     ///      `worker: Thread`.
     ///  The engine worker's thread handle,
-    ///  kept so each new
-    ///           stream's callback (built in `reconfigure`) gets a clone.
+    ///  kept so each new stream's callback (built in `reconfigure`) gets a clone.
     /// Why:
     ///       The callback uses it to `unpark()` the worker when the ring buffer drains,
     ///           so the worker refills the freed space.
@@ -354,19 +315,14 @@ pub struct Output {
 impl Output {
     /// What:
     ///      `pub fn new(worker: Thread) -> Result<Output, PlayerError>`.
-    ///  Pick the
-    ///           default output device and build a silent (stream-less) `Output`.
-    ///  `worker`
-    ///           is the engine worker's thread handle,
-    ///  taken by value (the caller hands us
-    ///           its own clone).
-    ///  `Result<T, E>` is Rust's typed success-or-failure (no
-    ///           exceptions);
+    ///  Pick the default output device and build a silent (stream-less) `Output`.
+    ///  `worker` is the engine worker's thread handle,
+    ///  taken by value (the caller hands us its own clone).
+    ///  `Result<T, E>` is Rust's typed success-or-failure (no exceptions);
     ///  siblings `Ok(T)` and `Err(E)`.
     /// Why:
     ///       One-time setup;
-    ///  we keep `worker` so per-track callbacks can wake the
-    ///           worker on drain.
+    ///  we keep `worker` so per-track callbacks can wake the worker on drain.
     ///  Matches the PipeWire `new` signature exactly.
     ///
     /// In TS you'd write (pseudocode):
@@ -432,27 +388,21 @@ impl Output {
             stream: None,
             playing,
             worker,
-        })
+        });
     }
 
     /// What:
     ///      `pub fn reconfigure(&mut self, rate: u32, channels: u16, capacity_frames: usize) -> Result<HeapProd<f32>, PlayerError>`.
     ///           `&mut self` is an exclusive borrow (we mutate the stream field).
-    ///  Tear down
-    ///           any existing stream and open a fresh one at the given native
-    ///           `rate`/`channels`,
+    ///  Tear down any existing stream and open a fresh one at the given native `rate`/`channels`,
     ///  with a ring buffer holding `capacity_frames` frames.
     ///           Returns the WRITE half of that buffer.
-    ///  `usize` is the pointer-wide
-    ///           unsigned integer used for sizes/counts (siblings `u32`/`u64`);
-    ///  `u16` is
-    ///           the small channel count the decoder reports.
+    ///  `usize` is the pointer-wide unsigned integer used for sizes/counts (siblings `u32`/`u64`);
+    ///  `u16` is the small channel count the decoder reports.
     /// Why:
     ///       Per-track native rate:
-    ///  each track gets its own stream and a fresh empty
-    ///           buffer so no stale audio leaks across.
-    ///  Identical signature to the PipeWire
-    ///           backend.
+    ///  each track gets its own stream and a fresh empty buffer so no stale audio leaks across.
+    ///  Identical signature to the PipeWire backend.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -744,25 +694,26 @@ impl Output {
         // ```ts
         // return producer;
         // ```
-        return Ok(producer)
+        return Ok(producer);
     }
 
     /// What:
     ///      `pub fn set_playing(&self, on: bool)`.
     ///  Flip the shared pause/play flag.
-    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need
-    ///           exclusive access;
+    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need exclusive access;
     ///  the cell handles concurrent writes.
     /// Why:
-    ///       The engine calls this on pause/play so the realtime callback reacts
-    ///           immediately.
+    ///       The engine calls this on pause/play so the realtime callback reacts immediately.
     ///  Identical to the PipeWire backend's method.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// setPlaying(on: boolean): void { Atomics.store(playingFlag, 0, on ? 1 : 0); }
     /// ```
-    pub fn set_playing(&self, on: bool) {
+    pub fn set_playing(
+        &self,
+        on: bool,
+    ) {
         // What:     `self.playing.store(on, Ordering::Relaxed);`. The atomic WRITE: store
         //           `on` into the shared flag. `Relaxed` matches the loose ordering used by
         //           the callback's `.load` (a lone flag needs no stronger guarantee).
@@ -788,7 +739,11 @@ impl Output {
     /// ```ts
     /// setDraining(_on: boolean): void {}
     /// ```
-    pub fn set_draining(&self, _on: bool) {}
+    pub fn set_draining(
+        &self,
+        _on: bool,
+    ) {
+    }
 
     /// What:
     ///      `pub fn meter_snapshot(&self) -> MeterSnapshot`.

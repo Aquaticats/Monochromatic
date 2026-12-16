@@ -17,6 +17,7 @@ import {
   stopRemindersDecision,
 } from './index.ts';
 import {
+  admittedGapLead,
   dismissalLead,
   questionLead,
   uncertaintyLead,
@@ -291,6 +292,93 @@ await describe({
           },
         },),
         it({
+          name: "explains an admitted gap with the shared lead and what it wants",
+          fn: async () => {
+            const output = stopRemindersDecision({
+              event: stopEvent({ last_assistant_message: "I have not rerun those.", },),
+              forcedContinuationAllowed: false,
+            },);
+
+            expect(output.decision,).toBe("block",);
+            expect(output.reason,).toContain(admittedGapLead(),);
+            expect(output.reason,).toContain('"i have not rerun"',);
+            expect(output.reason,).not.toContain("uncertain language",);
+            expect(output.reason,).toContain("Run the check now, or say in the reply that it was skipped on purpose and why.",);
+          },
+        },),
+        it({
+          name: "raises no second admitted-gap phrase after the family reminder in the same turn",
+          fn: async () => {
+            const output = stopRemindersDecision({
+              event: stopEvent({
+                stop_hook_active: true,
+                last_assistant_message: "I did not run the suites a second time.",
+              },),
+              forcedContinuationAllowed: false,
+              transcriptLines: [HUMAN_LINE, feedbackLine(admittedGapLead(),),],
+            },);
+
+            expect(output,).toEqual({},);
+          },
+        }),
+        it({
+          name: "raises the admitted-gap family again after a new human turn",
+          fn: async () => {
+            const output = stopRemindersDecision({
+              event: stopEvent({
+                stop_hook_active: true,
+                last_assistant_message: "I did not run the suites a second time.",
+              },),
+              forcedContinuationAllowed: false,
+              transcriptLines: [feedbackLine(admittedGapLead(),), HUMAN_LINE, '{"type":"assistant"}',],
+            },);
+
+            expect(output.decision,).toBe("block",);
+            expect(output.reason,).toContain(admittedGapLead(),);
+          },
+        }),
+        it({
+          name: "still raises a hedge after an admitted-gap family reminder in the same turn",
+          fn: async () => {
+            const output = stopRemindersDecision({
+              event: stopEvent({ stop_hook_active: true, last_assistant_message: "This probably works.", },),
+              forcedContinuationAllowed: false,
+              transcriptLines: [HUMAN_LINE, feedbackLine(admittedGapLead(),),],
+            },);
+
+            expect(output.decision,).toBe("block",);
+            expect(output.reason,).toContain("uncertain language",);
+            expect(output.reason,).toContain("probably",);
+          },
+        }),
+        it({
+          name: "still raises an admitted gap after a hedge reminder in the same turn",
+          fn: async () => {
+            const output = stopRemindersDecision({
+              event: stopEvent({ stop_hook_active: true, last_assistant_message: "I have not rerun those.", },),
+              forcedContinuationAllowed: false,
+              transcriptLines: [HUMAN_LINE, feedbackLine(uncertaintyLead("probably",),),],
+            },);
+
+            expect(output.decision,).toBe("block",);
+            expect(output.reason,).toContain(admittedGapLead(),);
+            expect(output.reason,).not.toContain("uncertain language",);
+          },
+        }),
+        it({
+          name: "allows an admitted gap whose own line cites its reason",
+          fn: async () => {
+            const output = stopRemindersDecision({
+              event: stopEvent({
+                last_assistant_message: "I did not rerun the suites; pi-as-subagent/SKILL.md says to read the writer's results.",
+              },),
+              forcedContinuationAllowed: false,
+            },);
+
+            expect(output,).toEqual({},);
+          },
+        }),
+        it({
           name: "yields precedence to a trailing question instead of contradicting it",
           fn: async () => {
             const output = stopRemindersDecision({
@@ -303,7 +391,7 @@ await describe({
           },
         },),
         it({
-          name: "wires the handler through to the opt-in switch, with the Luna check off",
+          name: "wires the handler through to the opt-in switch, with the model check off",
           fn: async () => {
             // The environment is injected, so the test neither races the others by mutating the
             // process nor reaches the gateway; the built-bundle suite drives the real process.

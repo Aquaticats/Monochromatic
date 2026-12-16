@@ -3,14 +3,12 @@
 //!
 //! What:
 //! `TrackMeasure` holds one track's length and peak,
-//! and the functions here turn a cached
-//! decision or a file header into that record,
+//! and the functions here turn a cached decision or a file header into that record,
 //! format the peak,
 //! and fill the template fields.
 //! Why:
 //! the template engine reads `len` and `peak` from `TrackFields`,
-//! and the rows show only exact
-//! peaks,
+//! and the rows show only exact peaks,
 //! so the rule lives in one pure module that the window glue calls.
 
 /// Imports the map type that looks measures up by path.
@@ -20,14 +18,21 @@ use std::path::PathBuf;
 
 /// Imports the cached decision,
 /// the peak kind and the peak conversion that a measure is read from.
-use truepeak_core::{Decision, PeakKind, peak_dbtp};
+use truepeak_core::{
+    Decision,
+    PeakKind,
+    peak_dbtp,
+};
 
 /// Imports the fields that a measure fills in for the templates.
 use crate::template_model::TrackFields;
 
 /// The in-place writer and the page lookup,
 /// kept in a sibling file to keep this one short.
-pub use crate::track_measure_page::{apply_measures, lookup_for_positions};
+pub use crate::track_measure_page::{
+    apply_measures,
+    lookup_for_positions,
+};
 
 /// What:
 ///      `const PEAK_UNIT: &str = "dBTP";`.
@@ -146,8 +151,7 @@ fn valid_duration(secs: f64) -> Option<f64> {
 ///  Builds the measure of a track from its cached decision.
 /// Why:
 ///       The decision holds the decoded length and the linear peak,
-/// and the exact flag tells a full
-///  scan from a sampled estimate.
+/// and the exact flag tells a full scan from a sampled estimate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,7 +177,7 @@ pub fn measure_from_decision(decision: &Decision) -> TrackMeasure {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const measureFromDuration = (secs: number | null): TrackMeasure => ({ durationSecs: secs, peakDbtp: null, peakExact: false });
+/// const measureFromDuration = (secs: number | null): TrackMeasure => ({ durationSecs: secs === null ? null : validDuration(secs), peakDbtp: null, peakExact: false });
 /// ```
 pub fn measure_from_duration(duration_secs: Option<f64>) -> TrackMeasure {
     return TrackMeasure {
@@ -246,7 +250,10 @@ pub fn exact_peak_text(measure: Option<&TrackMeasure>) -> Option<String> {
 /// ```ts
 /// const fieldsWithMeasure = (f: TrackFields, m: TrackMeasure | null) => ({ ...f, len: m?.durationSecs ?? null, peak: exactPeakText(m) });
 /// ```
-pub fn fields_with_measure(fields: TrackFields, measure: Option<&TrackMeasure>) -> TrackFields {
+pub fn fields_with_measure(
+    fields: TrackFields,
+    measure: Option<&TrackMeasure>,
+) -> TrackFields {
     let len: Option<f64> = match measure {
         Some(found) => found.duration_secs,
         None => None,
@@ -263,8 +270,7 @@ pub fn fields_with_measure(fields: TrackFields, measure: Option<&TrackMeasure>) 
 ///  Returns a new map where each updated path holds its newest measure.
 /// Why:
 ///       Updates arrive in batches and replace the earlier value of the same path,
-/// and the caller
-///  keeps the previous map unchanged.
+/// and the caller keeps the previous map unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,7 +280,8 @@ pub fn merge_measures(
     current: &HashMap<PathBuf, TrackMeasure>,
     updates: &[(PathBuf, TrackMeasure)],
 ) -> HashMap<PathBuf, TrackMeasure> {
-    let mut merged: HashMap<PathBuf, TrackMeasure> = HashMap::with_capacity(current.len() + updates.len());
+    let mut merged: HashMap<PathBuf, TrackMeasure> =
+        HashMap::with_capacity(current.len() + updates.len());
     for (path, measure) in current {
         merged.insert(path.clone(), *measure);
     }
@@ -289,8 +296,7 @@ pub fn merge_measures(
 ///  Keys each known measure by the display name of its queue entry.
 /// Why:
 ///       The rows and the template fields are built from display names,
-/// and the queue pairs each name
-///  with its absolute path at the same position.
+/// and the queue pairs each name with its absolute path at the same position.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

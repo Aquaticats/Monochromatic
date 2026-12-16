@@ -44,8 +44,7 @@ hypotheses,
 findings,
 rejected paths,
 or next action changes.
-Detailed evidence belongs in
-`doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
+Detailed evidence belongs in `doc/audit/tech-cli-git-parser-migration-to-cac-vet-2026-08-14-a48b54e2.md`.
 The unqualified same-day report is the superseded broader-scope record and must not receive new evidence.
 
 ## User request
@@ -92,13 +91,11 @@ A later explicit adoption request is required before implementation or a decisio
   (moved on 2026-10-13 with the TypeScript wrapper:
   now `package/git-policy/cli/src/native/invocation/management_arguments.rs`)
   describes a repository-owned management-command grammar
-  that replaced
-  the `@optique/core` facade.
+  that replaced the `@optique/core` facade.
 - `package/git-policy/cli/src/parser/argv.ts`
   (moved on 2026-10-13 with the TypeScript wrapper:
   now `package/git-policy/cli/src/native/command/command_options.rs`)
-  describes a repository-owned Git argv region parser that replaced
-  `@optique/core` option parsing.
+  describes a repository-owned Git argv region parser that replaced `@optique/core` option parsing.
 - Several source comments still use Optique terminology.
   These comments are historical signals,
   not evidence that Optique remains installed.
@@ -120,8 +117,7 @@ A later explicit adoption request is required before implementation or a decisio
 
 The assessment follows `.agents/skills/choosing-technology/SKILL.md` at commit
 `a05818ad70a40e5769a36de669697ba109891b31`,
-SHA-256
-`393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
+SHA-256 `393eb68c5b2b2f7b16c8f7f90c100fb8be43eefa4501511360cd0572e4ae8087`.
 
 CAC is an inspectable open-source local technology.
 The applicable overlays are:
@@ -150,8 +146,7 @@ The measured source map at baseline is:
 
 - `package/git-policy/cli/src/parse-global-options.ts`
   (moved on 2026-10-13 with the TypeScript wrapper:
-  now `package/git-policy/cli/src/native/invocation/global_arguments.rs`)
-  locates the real Git subcommand,
+  now `package/git-policy/cli/src/native/invocation/global_arguments.rs`) locates the real Git subcommand,
   applies ordered `-C` semantics,
   and preserves global help and version short-circuits.
 - `package/git-policy/cli/src/management-parser.ts`
@@ -293,47 +288,45 @@ No soft score can offset a hard-gate failure.
   release,
   and package-artifact changes would migration introduce?
 - Does CAC's TypeScript surface preserve cli-git's static command
-  and option guarantees under this repository's compiler and
-  declaration settings?
+  and option guarantees under this repository's compiler and declaration settings?
 - Does a migration delete more repository-owned parser complexity than the adapter and compatibility code it adds?
 - Which current tests establish replacement parity,
   and which consumer-boundary fixtures are missing?
 
 ## Assessment sequence
 
-1. Inventory every parser entry point,
-   caller,
-   behavior branch,
-   test,
-   and public diagnostic contract in `package/git-policy/cli/`.
-2. Freeze hard constraints and equal-weight soft criteria from measured repository evidence.
-3. Freeze and run the CAC-only discovery query schedule.
-4. Screen CAC through license,
-   provenance,
-   security,
-   platform,
-   source,
-   maintenance,
-   and auditability gates.
-   Use the incumbent only for replacement parity.
-5. Clone serious external candidates under private `~/temp/agent/` paths and inspect the consumed source paths.
-6. Validate finalists equally,
-   then exercise relevant cli-git boundaries in secret-free disposable fixtures.
-7. Score validated finalists,
-   run sensitivity checks,
-   and publish pros,
-   cons,
-   a complete ranking,
-   and either a recommendation or an explicit no-recommendation result.
-8. Synchronize this handover after each material evidence phase and complete the CAC-only vet report before concluding.
+1.  Inventory every parser entry point,
+    caller,
+    behavior branch,
+    test,
+    and public diagnostic contract in `package/git-policy/cli/`.
+2.  Freeze hard constraints and equal-weight soft criteria from measured repository evidence.
+3.  Freeze and run the CAC-only discovery query schedule.
+4.  Screen CAC through license,
+    provenance,
+    security,
+    platform,
+    source,
+    maintenance,
+    and auditability gates.
+    Use the incumbent only for replacement parity.
+5.  Clone serious external candidates under private `~/temp/agent/` paths and inspect the consumed source paths.
+6.  Validate finalists equally,
+    then exercise relevant cli-git boundaries in secret-free disposable fixtures.
+7.  Score validated finalists,
+    run sensitivity checks,
+    and publish pros,
+    cons,
+    a complete ranking,
+    and either a recommendation or an explicit no-recommendation result.
+8.  Synchronize this handover after each material evidence phase and complete the CAC-only vet report before concluding.
 
 ## Evidence log
 
 ### 2026-08-14 initial checkpoint
 
 The first repository read changes the framing from "replace Optique with CAC" to "compare CAC
-with the current owned parser
-set."
+with the current owned parser set."
 The package manifest shows Optique has already been removed.
 The key practicality threshold is therefore net simplification with strict behavioral parity,
 not removal of an installed framework.
@@ -380,8 +373,7 @@ as parity.
 ### 2026-08-14 CAC-only scope checkpoint
 
 The user excluded every other external CLI parser technology from this session.
-The active compatibility fingerprint is
-`a48b54e274b6d6bda3057027fbcc2ced424ea8c0a00b03a2ce868425a534f986`.
+The active compatibility fingerprint is `a48b54e274b6d6bda3057027fbcc2ced424ea8c0a00b03a2ce868425a534f986`.
 The original unqualified vet report is superseded because its fingerprint included broad alternative discovery.
 CAC integration shapes may still be compared with each other,
 and current owned behavior remains the required parity baseline.
@@ -489,8 +481,7 @@ lint,
 and all seventeen Vitest cases.
 The test phase reported seventeen passes and no failures.
 The rebuilt 19,503-byte ESM and 4,871-byte declaration files matched the published npm artifact byte-for-byte.
-Their SHA-256 hashes are
-`01af40eab1e1de3d543e740fa73c0095ce188c752300dd25d90ef0cd32a5d7c9` and
+Their SHA-256 hashes are `01af40eab1e1de3d543e740fa73c0095ce188c752300dd25d90ef0cd32a5d7c9` and
 `25265ad103164bfc85707531963d66c59b84a230e3551cf5bc336166a74ae93c`.
 
 The dependency fetch used the frozen lockfile with all lifecycle scripts disabled.
@@ -499,8 +490,7 @@ The numeric-preservation patch then failed its four exact-value assertions befor
 The durable diagnosis,
 patch,
 workaround catalog,
-and upstream comment draft are in
-`doc/troubleshooting/cac-option-value-coercion.md`.
+and upstream comment draft are in `doc/troubleshooting/cac-option-value-coercion.md`.
 
 ### 2026-08-14 production integration checkpoint
 
@@ -566,18 +556,15 @@ so the audit does not infer one universal startup cost.
 ### 2026-08-14 terminal runtime checkpoint
 
 The exact Node 22.18.0 lower-bound probe ended the surviving management-only shape.
-Official image digest
-`sha256:0d130e2ee18e88e1561375276daced6bff032539200173f2daf48c2e33f38ff5`
+Official image digest `sha256:0d130e2ee18e88e1561375276daced6bff032539200173f2daf48c2e33f38ff5`
 rejected both unchanged and CAC-integrated built artifacts on retained `await using` syntax.
 A source-level candidate probe separately failed because shared logger code calls absent `Error.isError`.
 Node 24 release notes identify both language and API surfaces as Node 24 additions.
 
 This defect predates CAC,
-but the frozen hard gate applies to the resulting package range
-`^22.18.0 || >=24.11.0`.
+but the frozen hard gate applies to the resulting package range `^22.18.0 || >=24.11.0`.
 The management-only shape therefore is not a validated finalist.
-The durable diagnosis and remediation paths are in
-`doc/troubleshooting/cli-git-node-22-runtime-contract.md`.
+The durable diagnosis and remediation paths are in `doc/troubleshooting/cli-git-node-22-runtime-contract.md`.
 
 No CAC shape is scored:
 Git-region and complete replacement fail argv fidelity,

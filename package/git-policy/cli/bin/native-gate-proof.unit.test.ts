@@ -13,11 +13,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  defaultContainerLimits,
   diskWeightArguments,
   lowestDiskWeight,
+  memoryBytes,
   runLimitArguments,
 } from './container-limits.ts';
+import { bytesPerMebibyte, } from './native-gate-container-cgroup-memory.ts';
+import { gateContainerLimits, } from './native-gate-container-limits.ts';
 import {
   gatePassedRecord,
   passingGateEvidence,
@@ -34,24 +36,25 @@ const image = 'a'.repeat(64);
 const otherImage = 'b'.repeat(64);
 
 /**
- Container arguments of a gate run at the defaults, as the gate's manifest records them.
+ Container arguments of a gate run, as the gate's manifest records them.
  */
 const gateLimits = [
   '--rm',
   '--init',
   '--network=none',
   ...runLimitArguments({
-    limits: defaultContainerLimits,
+    limits: gateContainerLimits,
     withPidsLimit: true,
   }),
 ];
 
 /**
- Limits of a campaign that is as large as the gate run.
+ Limits of a campaign that is as large as the gate run, derived from the gate's own so a bound the gate gains changes
+ this fixture with it.
  */
 const campaignLimits = {
-  memory: '2g',
-  pidsLimit: 512,
+  memory: gateContainerLimits.memory,
+  pidsLimit: gateContainerLimits.pidsLimit,
 };
 
 /**
@@ -387,18 +390,25 @@ await describe({
               },
             });
             /**
+             The gate's own memory bound as a count of mebibytes, which the first campaign below states in that unit.
+             */
+            const gateMebibytes = `${String(Math.round(memoryBytes(gateContainerLimits.memory) / bytesPerMebibyte))}m`;
+            /**
              Campaigns with the gate's memory in another unit, and with more of both.
              */
             const campaigns = [
               {
-                memory: '2048m',
-                pidsLimit: 512,
+                memory: gateMebibytes,
+                pidsLimit: gateContainerLimits.pidsLimit,
               },
               {
-                memory: '4g',
-                pidsLimit: 1_024,
+                memory: gateContainerLimits.memory,
+                pidsLimit: gateContainerLimits.pidsLimit
+                  * 2,
               },
             ];
+            // The first campaign's memory is the gate's in another unit, and that is the whole point of the case.
+            expect(memoryBytes(gateMebibytes)).toBe(memoryBytes(gateContainerLimits.memory));
             /**
              What each campaign finds.
              */

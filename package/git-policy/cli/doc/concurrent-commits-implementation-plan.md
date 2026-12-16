@@ -18,17 +18,14 @@ the transaction this plan maps (owner and landing locks,
 registry,
 recovery,
 replay,
-the reservation) was deleted
-in step 4d of the resident commit service (`doc/planning/cli-git-resident-service.md`,
+the reservation) was deleted in step 4d of the resident commit service (`doc/planning/cli-git-resident-service.md`,
 "Step 4d,
 part 2");
-every commit now
-lands through that service,
+every commit now lands through that service,
 and `SPEC.md`,
 "Commit protocol",
 states what a commit does.
-The plan stays as the record of
-the design the service replaced.
+The plan stays as the record of the design the service replaced.
 
 Code map for issue #571,
 written 2026-09-25 against branch `feat/cli-git-concurrent-commits` at `d322d083e`
@@ -52,7 +49,7 @@ and "Final behavior versus this plan" lists every place where the implementation
 Line references use `path:line` relative to `package/git-policy/cli/`
 and point at the first line of the named declaration at `d322d083e`;
 the "Owners today" sections describe that revision,
- not the implemented code.
+not the implemented code.
 
 ## Final behavior versus this plan
 
@@ -117,8 +114,7 @@ as a pack kept with a `.keep` file,
 
 `runCommitTransaction` returns without committing when no policy patch changed the candidate
 (`src/policy-engine/commit-transaction.ts:356`).
-`runCliGit` then forwards the transformed native `git commit`
-through `runGitWithWorktreeCopy` (`src/bin.ts:340`).
+`runCliGit` then forwards the transformed native `git commit` through `runGitWithWorktreeCopy` (`src/bin.ts:340`).
 Native explicit-path commits keep `index.lock` on disk through every commit hook and the editor,
 so the common clean commit is the collision path from issue #560.
 Parallel preparation therefore has to cover every non-dry-run commit,
@@ -126,7 +122,7 @@ not only the autofix path.
 That adds private-index work to every commit,
 so the lifecycle latency baseline has to be re-measured
 (`perf/lifecycle-latency-2026-07-16.json`,
- "Performance gates" in `README.md`).
+"Performance gates" in `README.md`).
 
 ### Startup recovery blocks every invocation while an owner lives
 
@@ -144,7 +140,7 @@ For linked worktrees and bare repositories,
 (`src/worktree-copy/lifecycle.ts:181`),
 acquired with a bounded wait of 100 attempts 10 ms apart
 (`src/worktree-copy/journal-lock.ts:25`,
- `src/worktree-copy/journal-lock.ts:467`).
+`src/worktree-copy/journal-lock.ts:467`).
 Nested wrapper calls from hooks pass through only with the inherited `CLI_GIT_WORKTREE_COPY_LEASE`.
 Concurrent commits in linked worktrees therefore collide on this lock today,
 and hook Git calls made during private preparation carry no lease.
@@ -178,8 +174,7 @@ so recovery must search the target ref's reflog for the nonce.
 ### Recovery removes only locks it can prove it owns
 
 `assertOwnedLock` (`src/policy-engine/commit-transaction-recovery-validation.ts:323`) plus `rm(lockPath)`
-(`src/policy-engine/commit-transaction-recovery.ts:364`)
-delete a lock whose device and inode the journal recorded.
+(`src/policy-engine/commit-transaction-recovery.ts:364`) delete a lock whose device and inode the journal recorded.
 The decision's "cli-git never deletes a lock" covers foreign locks;
 the plan keeps owned-lock cleanup and states the distinction in `SPEC.md`.
 
@@ -187,8 +182,8 @@ the plan keeps owned-lock cleanup and states the distinction in `SPEC.md`.
 
 The planning evidence says `repository-policy` calls `readFile` and spawns Git.
 Measured with `rg` for `node:`,
- `nano-spawn`,
- and `process.env` under `src/optional/`:
+`nano-spawn`,
+and `process.env` under `src/optional/`:
 only `bump-dependents-worktree.ts` does,
 and neither `forbiddenRootContext` (`src/optional/repository-policy/index.ts:114`)
 nor `dependentVersionBump` (`src/optional/repository-policy/dependent-version-bump-policy.ts:247`) imports it;
@@ -360,8 +355,7 @@ is in `SPEC.md` "Transaction directory and journal";
 the private admin dir became the shadow repository under `<git-common-dir>/cli-git/shadow/`.
 
 State files keep today's exclusive-create writes (`writePrivateFile`,
- `src/trust/registry-io.ts:374`)
-rather than rewriting one journal,
+`src/trust/registry-io.ts:374`) rather than rewriting one journal,
 so a crash leaves the newest complete state readable.
 
 `preparing.json` records:
@@ -372,10 +366,10 @@ preparation base (`GitObjectId` or unborn),
 symbolic `HEAD` target (ref name or detached),
 target ref for compare-and-swap,
 conclusion kind (none,
- amend,
- merge,
- cherry-pick,
- revert),
+amend,
+merge,
+cherry-pick,
+revert),
 repository root,
 real index path,
 reflog nonce,
@@ -405,8 +399,7 @@ added-path and selected-worktree records.
   then apply today's decision tree
   (not landed,
   landed without index,
-  index installed)
-  using the landing record's snapshots,
+  index installed) using the landing record's snapshots,
   a reflog search for the nonce on the target ref,
   and owned-lock cleanup.
 - Empty or malformed transaction directories keep failing closed with the path named,
@@ -467,8 +460,7 @@ added-path and selected-worktree records.
 - Real commit:
   `concludeCommitTransaction` (`src/policy-engine/commit-transaction-conclusion.ts:71`)
   and `executePreparedCommit` (`src/policy-engine/commit-transaction-finalize.ts:60`),
-  which runs Git with `GIT_INDEX_FILE` and `GIT_REFLOG_ACTION` (`:84`)
-  and verifies the landed tree (`:122`).
+  which runs Git with `GIT_INDEX_FILE` and `GIT_REFLOG_ACTION` (`:84`) and verifies the landed tree (`:122`).
 - Commit argv parsing:
   `parseCommitRegion` and `CommitRegion` (`src/parser/commit.ts:212`,
    `:117`);
@@ -557,7 +549,7 @@ and whose `objects/info/alternates` names the real object store;
 no `refs/cli-git/` ref exists
 (`SPEC.md` "Private preparation";
 decision "Private `HEAD` shape:
- shadow repository with alternates").
+shadow repository with alternates").
 The rejected options follow as planned.
 
 #### Option B: symbolic `HEAD` to the pending ref
@@ -616,13 +608,11 @@ nothing new ships in the tarball.
 - The program restores the caller's `GIT_CONFIG_PARAMETERS`,
   sets `GIT_WORK_TREE` to the absolute worktree root,
   skips user-disabled events,
-  and runs
-  `git -c hook.<event>.enabled=true -c core.hooksPath=<original> hook run --ignore-missing <event> -- <args>`,
+  and runs `git -c hook.<event>.enabled=true -c core.hooksPath=<original> hook run --ignore-missing <event> -- <args>`,
   propagating the exit status.
 - It also exports a preparation lease variable
   (named alongside `WORKTREE_COPY_LEASE_ENV`,
-   `src/worktree-copy/journal-lock.ts:35`)
-  so nested wrapper invocations from hooks skip startup recovery,
+   `src/worktree-copy/journal-lock.ts:35`) so nested wrapper invocations from hooks skip startup recovery,
   hook-lock acquisition,
   and landing,
   and so their index-lock waits target the private index.
@@ -665,8 +655,7 @@ nothing new ships in the tarball.
 - Per-worktree state the admin dir lacks:
   sequencer continuation after a private conclusion needs the native cleanup
   (removal of `CHERRY_PICK_HEAD`,
-  advancing `sequencer/todo`)
-  replayed into the real Git directory at landing.
+  advancing `sequencer/todo`) replayed into the real Git directory at landing.
   The prototype proved it:
   conclusions prepared in the shadow produced commits byte-identical to native,
   and landing reproduces native cleanup
@@ -706,8 +695,7 @@ nothing new ships in the tarball.
 - Added-path completion:
   `installAddedWorktreeFiles` (`src/policy-engine/commit-transaction-added-paths.ts`).
 - Post-commit policies:
-  `runPostCommitLifecycle` (`src/policy-engine/post-commit-lifecycle.ts:99`)
-  with injectable `resolveLandedCommitOid`.
+  `runPostCommitLifecycle` (`src/policy-engine/post-commit-lifecycle.ts:99`) with injectable `resolveLandedCommitOid`.
 - Core findings:
   `createCoreFindingEvent` and `CoreFindingEvent` (`src/policy-engine/events.ts:455`,
    `:188`).
@@ -792,8 +780,7 @@ The plan as written:
 - `git merge-tree --write-tree --name-only -z --merge-base=<base> <current> <prepared>`;
   exit `1` means conflict even though a tree ID prints,
   exit above `1` is an engine failure.
-- `git commit-tree <tree> -p <current> -F <raw message file>` with
-  `GIT_AUTHOR_NAME`,
+- `git commit-tree <tree> -p <current> -F <raw message file>` with `GIT_AUTHOR_NAME`,
   `GIT_AUTHOR_EMAIL`,
   `GIT_AUTHOR_DATE`,
   and the committer triple from the prepared commit,
@@ -841,8 +828,7 @@ The plan as written:
    as `SPEC.md` now states):
   `commit-replayed` (`fromBase`,
   `onto`,
-  `oid`)
-  and `landing-race-lost` (`attempt`,
+  `oid`) and `landing-race-lost` (`attempt`,
   `winningOid`).
 - New core codes:
   `concurrent-commit/replay-conflict`,
@@ -990,8 +976,7 @@ and passes the set of policies to re-run.
 - Built-ins:
   `final-newline` reads only candidate bytes and can declare `{ external: [] }`;
   the four command policies read Git state outside the context
-  (for example `src/policy-engine/branch-worktree-remote-guess.ts:57`)
-  and stay `'unrestricted'`.
+  (for example `src/policy-engine/branch-worktree-remote-guess.ts:57`) and stay `'unrestricted'`.
 
 ### Tests and fixtures
 
@@ -1043,8 +1028,7 @@ and passes the set of policies to re-run.
   `CliGitConfig` and `CliGitConfigInput` (`src/api/config-types.ts:86`,
    `:114`).
 - Runtime threading:
-  `resolveRuntimeConfig` (`src/trust/runtime-config.ts`)
-  and policy option assembly in `runCliGit` (`src/bin.ts:225`).
+  `resolveRuntimeConfig` (`src/trust/runtime-config.ts`) and policy option assembly in `runCliGit` (`src/bin.ts:225`).
 
 ### Seam
 

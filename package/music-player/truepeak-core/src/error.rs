@@ -1,24 +1,18 @@
 //! The single error type the fallible source methods return.
 //!
 //! Platform adapters wrap their own decoder errors (the desktop and Android crates
-//! each have a `PlayerError`) into this crate-owned type at the `TruePeakSource`
-//! boundary,
+//! each have a `PlayerError`) into this crate-owned type at the `TruePeakSource` boundary,
 //!  so the shared core never names a platform error.
-//!  The repo throws typed
-//! errors rather than returning codes or `null`,
-//!  so this is a small custom enum that
-//! implements `Display` and `std::error::Error`.
+//!  The repo throws typed errors rather than returning codes or `null`,
+//!  so this is a small custom enum that implements `Display` and `std::error::Error`.
 
 /// What:
 ///      `use std::fmt;`.
 ///  The formatting module,
-///  for `fmt::Formatter`/`fmt::Result`
-///           used by the `Display` impl.
+///  for `fmt::Formatter`/`fmt::Result` used by the `Display` impl.
 ///  Sibling:
-///  importing `std::fmt::Display`
-///           directly;
-///  we import the module so both the trait path and the helper
-///           types read consistently.
+///  importing `std::fmt::Display` directly;
+///  we import the module so both the trait path and the helper types read consistently.
 /// Why:
 ///       `Display` renders a human-readable message for logs and `Error`.
 ///
@@ -30,20 +24,16 @@ use std::fmt;
 
 /// What:
 ///      `pub enum TruePeakError { ... }`.
-///  A sum type (tagged union) naming each
-///           way a decoded-audio source can fail.
-///  `#[derive(Debug, Clone,
-///           PartialEq, Eq)]` auto-generates debug printing,
+///  A sum type (tagged union) naming each way a decoded-audio source can fail.
+///  `#[derive(Debug, Clone, PartialEq, Eq)]` auto-generates debug printing,
 ///  value cloning,
-///  and
-///           equality (handy for asserting an exact error in tests).
+///  and equality (handy for asserting an exact error in tests).
 ///  Sibling shape:
 ///           a struct with an error-kind field;
 ///  an enum keeps each cause distinct.
 /// Why:
 ///       Callers get one typed error to match on,
-///  and the source methods never
-///           panic on a decode or seek failure;
+///  and the source methods never panic on a decode or seek failure;
 ///  they return one of these instead.
 ///
 /// In TS you'd write (pseudocode):
@@ -56,10 +46,8 @@ use std::fmt;
 pub enum TruePeakError {
     /// What:
     ///      `Decode { message: String }`.
-    ///  A variant carrying an owned `String`
-    ///           describing a decode failure.
-    ///  `String` (sibling `&str`) because the
-    ///           message is built from a platform error and must outlive that error.
+    ///  A variant carrying an owned `String` describing a decode failure.
+    ///  `String` (sibling `&str`) because the message is built from a platform error and must outlive that error.
     /// Why:
     ///       `next_chunk` failed to produce the next block of samples.
     ///
@@ -82,10 +70,8 @@ pub enum TruePeakError {
     },
     /// What:
     ///      `Seek { message: String }`.
-    ///  A variant carrying an owned `String`
-    ///           describing a seek failure.
-    ///  `String` (sibling `&str`) for the same
-    ///           outlive reason as `Decode`.
+    ///  A variant carrying an owned `String` describing a seek failure.
+    ///  `String` (sibling `&str`) for the same outlive reason as `Decode`.
     /// Why:
     ///       `seek_to_frame` could not land at the requested frame.
     ///
@@ -110,8 +96,7 @@ pub enum TruePeakError {
 
 /// What:
 ///      `impl fmt::Display for TruePeakError { ... }`.
-///  Renders the error as a
-///           one-line human message.
+///  Renders the error as a one-line human message.
 /// Why:
 ///       `Display` is what logs surface and what the `Error` impl below builds on.
 ///
@@ -123,8 +108,7 @@ impl fmt::Display for TruePeakError {
     /// What:
     ///      `fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result`.
     ///           Write a sentence for each variant into the formatter.
-    ///  `&self` borrows
-    ///           the error read-only;
+    ///  `&self` borrows the error read-only;
     ///  `fmt::Result` is `Result<(), fmt::Error>`.
     /// Why:
     ///       Each variant interpolates its own message.
@@ -133,7 +117,10 @@ impl fmt::Display for TruePeakError {
     /// ```ts
     /// toString(): string { ... }
     /// ```
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         // What:     `match self { ... }`. Branch on the variant; no arm is discarded.
         //           `Self::Decode { message }` binds the inner string by reference.
         // Why:      Each variant carries a different message to render.
@@ -151,7 +138,9 @@ impl fmt::Display for TruePeakError {
             // ```ts
             // return `true-peak decode failed: ${message}`;
             // ```
-            Self::Decode { message } => return write!(formatter, "true-peak decode failed: {message}"),
+            Self::Decode {
+                message,
+            } => return write!(formatter, "true-peak decode failed: {message}"),
             // What:     `Self::Seek { message } => write!(...)`. Same shape for seeks.
             // Why:      Surface the seek cause.
             //
@@ -159,15 +148,16 @@ impl fmt::Display for TruePeakError {
             // ```ts
             // return `true-peak seek failed: ${message}`;
             // ```
-            Self::Seek { message } => return write!(formatter, "true-peak seek failed: {message}"),
+            Self::Seek {
+                message,
+            } => return write!(formatter, "true-peak seek failed: {message}"),
         }
     }
 }
 
 /// What:
 ///      `impl std::error::Error for TruePeakError {}`.
-///  An empty impl opting the
-///           type into the standard error trait (default methods suffice).
+///  An empty impl opting the type into the standard error trait (default methods suffice).
 /// Why:
 ///       Lets `TruePeakError` participate in `?` propagation and generic std
 ///           error reporting the way any standard error does.
@@ -180,8 +170,7 @@ impl std::error::Error for TruePeakError {}
 
 /// What:
 ///      `#[cfg(test)] #[path = "error_tests.rs"] mod tests;`.
-///  Test-only submodule
-///           in the sibling file `error_tests.rs`,
+///  Test-only submodule in the sibling file `error_tests.rs`,
 ///  gated to test builds.
 /// Why:
 ///       Keep this file to production code;

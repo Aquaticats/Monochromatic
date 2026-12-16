@@ -65,8 +65,7 @@ named for that subject and listed here.
 - [Translation repair history 2026-08-12 to 2026-08-15: the naturalness eligibility filter and the verse rule wording](translation-repair-history-2026-08-12-to-15-naturalness-eligibility-filter-and-verse-rule-wording.md):
   The naturalness lane refusing most wrapped prose because its filter treated every newline as a hard break,
   the measured replacement rule,
-  and the verse sentence given to the editor that described the translation
-  instead of the original.
+  and the verse sentence given to the editor that described the translation instead of the original.
   Sections:
   - [The naturalness lane was refusing four fifths of the prose it exists to read](translation-repair-history-2026-08-12-to-15-naturalness-eligibility-filter-and-verse-rule-wording.md#the-naturalness-lane-was-refusing-four-fifths-of-the-prose-it-exists-to-read)
   - [The verse rule described the wrong side of the pair](translation-repair-history-2026-08-12-to-15-naturalness-eligibility-filter-and-verse-rule-wording.md#the-verse-rule-described-the-wrong-side-of-the-pair)

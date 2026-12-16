@@ -1,0 +1,164 @@
+run findings (every rule): 34623
+rule findings: 34365
+files with a finding of the rule: 274
+severity:   34365  error
+
+by top folder (findings, files):
+  30189   168  doc
+   4098   104  package
+     78     2  .agents
+
+by package (findings, files):
+  30189   168  doc
+   3114    42  package/linter/monochromatic-lint
+    528     5  package/pi-plugin/rate-limit-fallback
+     78     2  .agents
+     76     6  package/browser-selector/desktop-app
+     59     7  package/cpu-temperature/cli
+     56     1  package/agent-harness-shared/shell-command-analyzer
+     54     1  package/garage-file-sync/linux-client
+     27     5  package/file-enforcer/core-rust
+     24     1  package/pi-plugin/guardrail
+     20     5  package/search-shadow/cli
+     19     5  package/git-policy/cli.fuzz
+     18     1  package/claude-code-plugin/guardrail
+     11     1  package/agent-harness-shared/qwen-token-plan-individual-listing
+     10     1  package/file-enforcer/cli
+      8     1  package/dependency-catalog/cli-cube
+      8     1  package/music-player/desktop-app
+      7     1  package/vmsync/cli
+      6     1  package/dsh-plugin/neuralwatt
+      6     2  package/dsh-plugin/qwen-token-plan-individual
+      6     1  package/vm-builder/cli
+      6     1  package/wg/cli-quicker
+      5     1  package/agent-harness-shared/text-scan
+      4     1  package/config/oxlint
+      4     1  package/dependency-catalog/cli-tighten
+      3     1  package/agent-harness-shared/truncate
+      3     1  package/jsonc-edit/core-ts
+      3     1  package/ssg/aquati.cat
+      2     1  package/const/core
+      2     1  package/kv-store/core
+      2     1  package/mutation-test/cli
+      2     1  package/pnpm-shadow/cli
+      1     1  package/agent-harness-shared/neuralwatt-listing
+      1     1  package/ide/app
+      1     1  package/linter/monochromatic-lint-closure
+      1     1  package/monorepo-task/core-exec
+      1     1  package/pi-plugin/bash-poke
+
+by kind (findings, files):
+  33854   212  Markdown (.md)
+    511    62  Rust doc comments (.rs)
+
+files whose findings outnumber a tenth of their lines: 95
+(for comparison) more than a quarter: 72; more than a half: 36
+
+ten largest files by findings:
+   3491  of   2257 lines  154.7%  doc/planning/cli-git-zfs-staging-under-cache-design.md
+   3135  of   2282 lines  137.4%  doc/planning/cli-git-zfs-start-probe-design.md
+   2871  of   2258 lines  127.1%  doc/planning/cli-git-zfs-worktree-design-proposal.md
+   2817  of   4401 lines  64.0%  doc/planning/cli-git-zfs-runtime-layout-checker-design.md
+   2302  of   2845 lines  80.9%  doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md
+   1783  of   2453 lines  72.7%  doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md
+   1676  of   1935 lines  86.6%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md
+    964  of   1895 lines  50.9%  doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18-discovery-records.md
+    938  of   1323 lines  70.9%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/onchange.md
+    866  of   1100 lines  78.7%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md
+
+files above a tenth of their lines:
+   3491  of   2257 lines  154.7%  doc/planning/cli-git-zfs-staging-under-cache-design.md
+   3135  of   2282 lines  137.4%  doc/planning/cli-git-zfs-start-probe-design.md
+   2871  of   2258 lines  127.1%  doc/planning/cli-git-zfs-worktree-design-proposal.md
+   2817  of   4401 lines  64.0%  doc/planning/cli-git-zfs-runtime-layout-checker-design.md
+   2302  of   2845 lines  80.9%  doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md
+   1783  of   2453 lines  72.7%  doc/planning/cli-git-typed-network-command-next-step-at-a-new-host-key-design.md
+   1676  of   1935 lines  86.6%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md
+    964  of   1895 lines  50.9%  doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18-discovery-records.md
+    938  of   1323 lines  70.9%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/onchange.md
+    866  of   1100 lines  78.7%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md
+    774  of   1016 lines  76.2%  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read-third-2026-11-28/review.md
+    684  of   1090 lines  62.8%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchman.md
+    671  of    628 lines  106.8%  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read/review.md
+    658  of    683 lines  96.3%  doc/planning/cli-git-zfs-clones-mounted-under-the-checkout.md
+    655  of    937 lines  69.9%  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read-second-2026-11-28/review.md
+    590  of    527 lines  112.0%  doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18.md
+    559  of   1031 lines  54.2%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/directory-watcher-runtime-validation.md
+    549  of    574 lines  95.6%  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read-fourth-2026-11-28/review.md
+    537  of    527 lines  101.9%  doc/planning/cli-git-zfs-worktree.md
+    447  of    932 lines  48.0%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/directory-watcher.md
+    390  of    839 lines  46.5%  doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/modd.md
+    365  of    385 lines  94.8%  doc/audit/qwen-token-plan-individual-model-facts-2026-11-11.md
+    319  of    298 lines  107.0%  doc/planning/cli-git-zfs-checkout-dataset-and-pnpm.md
+    302  of    338 lines  89.3%  package/pi-plugin/rate-limit-fallback/doc/hybrid-native-virtual-model-prototype.md
+    194  of    528 lines  36.7%  doc/planning/git-policy-cli-btrfs-transaction-waits.md
+    174  of    745 lines  23.4%  doc/planning/garage-bisync-run-on-file-change.md
+    172  of    223 lines  77.1%  package/pi-plugin/rate-limit-fallback/doc/captures.md
+    138  of    823 lines  16.8%  doc/troubleshooting/pi-codemode-abort-crashes-pi-on-an-open-read.md
+    122  of    219 lines  55.7%  doc/troubleshooting/cli-git-one-git-child-of-a-commit-takes-seconds.md
+    102  of    332 lines  30.7%  doc/troubleshooting/git-policy-cli-commit-index-span-control-counts-another-tests-spans.md
+    100  of    210 lines  47.6%  doc/research/node-permission-default-with-npm.md
+     94  of    200 lines  47.0%  doc/troubleshooting/firefox-xdg-profiles-legacy-test-directory.md
+     94  of    256 lines  36.7%  doc/troubleshooting/keepassxc-state-lock-native-messaging-stall.md
+     88  of    230 lines  38.3%  doc/troubleshooting/systemd-tmpfiles-home-temp-recursive-clean.md
+     84  of    182 lines  46.2%  doc/troubleshooting/dolphin-file-drag-helium-plain-read.md
+     84  of     70 lines  120.0%  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/gate-read-third-2026-11-28/probes/own-findings-written-before-reading-the-earlier-reads.md
+     77  of     89 lines  86.5%  doc/troubleshooting/rootless-podman-traffic-reaches-opensnitch-as-pasta.md
+     75  of    212 lines  35.4%  doc/troubleshooting/ab-download-manager-xwayland-and-mpv-native-wayland.md
+     75  of    171 lines  43.9%  doc/troubleshooting/helium-geolocation-never-allow-embedded-reprompt.md
+     74  of    718 lines  10.3%  .agents/skills/pi-as-subagent/SKILL.md
+     72  of    180 lines  40.0%  doc/troubleshooting/keepassxc-database-atomic-save-tempfile.md
+     70  of    200 lines  35.0%  doc/troubleshooting/firefox-backup-documents-archive-replacement.md
+     68  of    313 lines  21.7%  doc/planning/cli-git-worktree-add-cost-of-its-trash.md
+     68  of    659 lines  10.3%  doc/planning/qwen-token-plan-individual-provider.md
+     67  of    179 lines  37.4%  doc/troubleshooting/spectacle-screenshot-drag-helium-tempfile.md
+     65  of    183 lines  35.5%  doc/troubleshooting/pdeathsig-is-cleared-by-a-confined-exec.md
+     64  of    191 lines  33.5%  doc/troubleshooting/update-desktop-database-user-cache-tempfiles.md
+     62  of    109 lines  56.9%  doc/troubleshooting/pi-run-starts-that-ended-without-a-run-2026-11-26.md
+     62  of    192 lines  32.3%  doc/troubleshooting/via-webhid-hidraw-uaccess.md
+     61  of    489 lines  12.5%  doc/planning/cli-git-clone-rung-dirty-shapes-on-btrfs-measured.md
+     61  of    116 lines  52.6%  doc/research/linux-cpu-temperature-target.md
+     59  of     82 lines  72.0%  doc/decision/cli-git-alpha-46-release-pass-four-answers.md
+     57  of    175 lines  32.6%  doc/troubleshooting/dsh-0-2-2-rc-3-web-startup.md
+     56  of    163 lines  34.4%  doc/troubleshooting/shelly-browsers-bin-package-root-check.md
+     54  of    119 lines  45.4%  doc/planning/browser-selector.md
+     54  of    136 lines  39.7%  doc/planning/cli-git-owed-copy-off-other-commands-path.md
+     54  of    171 lines  31.6%  package/garage-file-sync/linux-client/README.md
+     53  of     63 lines  84.1%  doc/planning/dsh-web-rc3-recovery.md
+     52  of     61 lines  85.2%  doc/decision/cli-git-zfs-clone-inherits-legacy-from-the-container.md
+     47  of     61 lines  77.0%  doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md
+     42  of    116 lines  36.2%  doc/decision/garage-file-sync-change-watcher.md
+     39  of     37 lines  105.4%  doc/decision/cli-git-zfs-delegation-forbids-allow.md
+     38  of    134 lines  28.4%  doc/troubleshooting/browser-selector-install-shell-command-missing.md
+     37  of     99 lines  37.4%  doc/troubleshooting/fastmail-helium-plasma-defaults.md
+     37  of     20 lines  185.0%  package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/issue/issue-6643.md
+     32  of    171 lines  18.7%  doc/troubleshooting/cargo-binstall-maki.md
+     32  of     82 lines  39.0%  doc/troubleshooting/git-policy-cli-control-windows-taken-in-two-orders.md
+     31  of    176 lines  17.6%  doc/troubleshooting/git-policy-cli-interactive-selection-control-reads-the-run-terminal.md
+     29  of    249 lines  11.6%  doc/troubleshooting/cachyos-image-package-and-tool-differences.md
+     29  of     91 lines  31.9%  doc/troubleshooting/git-policy-cli-controls-that-name-one-fixture-folder.md
+     29  of    120 lines  24.2%  doc/troubleshooting/pnpm-node-launcher-fallback.md
+     26  of     74 lines  35.1%  doc/decision/cli-git-alpha-47-release-pass-two-removal-answers.md
+     26  of     98 lines  26.5%  doc/troubleshooting/git-policy-cli-two-heartbeat-controls-share-one-manager-switch.md
+     25  of     39 lines  64.1%  doc/decision/mvm-guests-report-free-pages.md
+     24  of    185 lines  13.0%  doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md
+     24  of     70 lines  34.3%  doc/research/installed-media-player-repeat.md
+     24  of     94 lines  25.5%  doc/troubleshooting/daily-update-pinned-catalog-row-blocks-a-floor.md
+     23  of    159 lines  14.5%  doc/troubleshooting/pnpm-global-codex-update.md
+     22  of     79 lines  27.8%  package/cpu-temperature/cli/README.md
+     21  of    190 lines  11.1%  doc/planning/cli-git-notice-of-a-stopped-step-keeps-promising-a-stop.md
+     20  of    164 lines  12.2%  doc/planning/cli-git-zfs-private-propagation-guest-measurements.md
+     19  of     65 lines  29.2%  doc/troubleshooting/cli-git-arbitrary-bytes-in-messages-paths-and-ref-names.md
+     19  of    127 lines  15.0%  doc/troubleshooting/plasma-overwrites-environment-d-path.md
+     18  of     55 lines  32.7%  doc/troubleshooting/git-policy-cli-supervisor-kill-registry-fails-a-threaded-run.md
+     18  of    163 lines  11.0%  doc/troubleshooting/helium-webgl-vulkan-drdc-wayland.md
+     18  of     33 lines  54.5%  package/pi-plugin/rate-limit-fallback/doc/lint/sequential-awaits.md
+     17  of    103 lines  16.5%  doc/troubleshooting/intellij-lsp4ij-harper-missing-executable.md
+     15  of     40 lines  37.5%  doc/decision/rust-files-keep-the-300-line-budget-after-the-vertical-reformat.md
+     13  of    111 lines  11.7%  doc/troubleshooting/a-cgroup-does-not-count-a-member-that-has-exited.md
+      9  of     83 lines  10.8%  doc/decision/cli-git-typed-network-command-next-step-at-a-new-host-key.md
+      9  of     42 lines  21.4%  doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md
+      7  of     35 lines  20.0%  doc/decision/cli-git-strace-controls-fail-unless-the-absence-is-acknowledged.md
+      7  of     35 lines  20.0%  doc/decision/cli-git-test-only-switches-compiled-out-of-release.md
+      7  of     55 lines  12.7%  doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md
+      7  of     23 lines  30.4%  doc/troubleshooting/nested-firefox-xdg-image-loaders.md

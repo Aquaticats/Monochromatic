@@ -3,8 +3,7 @@
 //!
 //! `UnplayableNotifier` is the handle the app keeps.
 //! `report` and `shutdown` only post a message to a dedicated thread,
-//! so a slow or missing notification service can
-//! never block the engine thread that reports the files or the window.
+//! so a slow or missing notification service can never block the engine thread that reports the files or the window.
 //! That thread owns its own session bus connection,
 //! made on the first report that has something new to say,
 //! so a library with no broken file costs no connection.
@@ -17,8 +16,7 @@
 //!   Later reports try again,
 //!   because a service that was not up yet at launch may be up at the next report.
 //! - The analysis indicator (D107) has its own thread and connection with its own failure rule,
-//!   so a failure of one
-//!   never disables the other.
+//!   so a failure of one never disables the other.
 //!
 //! Off Linux the handle exists and does nothing;
 //! macOS and Windows have no notification code yet (D122).
@@ -28,10 +26,17 @@
 use std::path::PathBuf;
 /// Imports the channel ends and the module through which the worker takes its inputs.
 #[cfg(target_os = "linux")]
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+    Sender,
+};
 /// Imports the shared ownership and lock types that let every clone of the notifier reach one worker.
 #[cfg(target_os = "linux")]
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Imports the handle through which the last notifier clone joins the worker thread.
 #[cfg(target_os = "linux")]
 use std::thread::JoinHandle;
@@ -44,7 +49,10 @@ use zbus::Connection;
 use crate::analysis_notification::Identity;
 /// Imports the ledger of told files and the notice that the worker sends.
 #[cfg(target_os = "linux")]
-use crate::unplayable_notification_logic::{Ledger, Notice};
+use crate::unplayable_notification_logic::{
+    Ledger,
+    Notice,
+};
 
 /// What:
 /// `UnplayableConfig` is everything the notifier thread needs.
@@ -97,8 +105,7 @@ enum Input {
 /// `Shared` is the part of the handle every clone points at.
 /// Why:
 /// the last clone to go away drops the only sender,
-/// which ends the thread after it has handled the reports
-/// already posted;
+/// which ends the thread after it has handled the reports already posted;
 /// `Drop` cannot run per clone,
 /// and a destructor must not block on the bus.
 #[cfg(target_os = "linux")]
@@ -173,7 +180,10 @@ impl UnplayableNotifier {
         };
         tracing::debug!("unplayable notifier started");
         return UnplayableNotifier {
-            shared: Arc::new(Shared { sender, thread: Mutex::new(thread) }),
+            shared: Arc::new(Shared {
+                sender,
+                thread: Mutex::new(thread),
+            }),
         };
     }
 
@@ -183,9 +193,20 @@ impl UnplayableNotifier {
     /// Why:
     /// this is called on the engine thread for every report,
     /// so it only copies the paths and posts a message.
-    pub fn report(&self, paths: &[PathBuf]) {
-        if self.shared.sender.send(Input::Report(paths.to_vec())).is_err() {
-            tracing::debug!(files = paths.len(), "unplayable report dropped: the notifier thread has stopped");
+    pub fn report(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        if self
+            .shared
+            .sender
+            .send(Input::Report(paths.to_vec()))
+            .is_err()
+        {
+            tracing::debug!(
+                files = paths.len(),
+                "unplayable report dropped: the notifier thread has stopped"
+            );
         }
     }
 
@@ -194,8 +215,7 @@ impl UnplayableNotifier {
     /// and waits for it.
     /// Why:
     /// a report posted just before the app closes should still reach the desktop;
-    /// the wait is bounded by the
-    /// method timeout of the one call that may be in flight.
+    /// the wait is bounded by the method timeout of the one call that may be in flight.
     pub fn shutdown(&self) {
         if self.shared.sender.send(Input::Stop).is_err() {
             tracing::debug!("unplayable notifier thread already stopped at shutdown");
@@ -226,7 +246,10 @@ impl Worker {
     /// Why:
     /// one wait point;
     /// reports are handled in the order they were posted.
-    fn run(mut self, receiver: &Receiver<Input>) {
+    fn run(
+        mut self,
+        receiver: &Receiver<Input>,
+    ) {
         tracing::debug!("unplayable notifier thread running");
         loop {
             match receiver.recv() {
@@ -243,7 +266,10 @@ impl Worker {
     /// Why:
     /// a failed post is logged once and nothing else is shown;
     /// the row mark is the fallback.
-    fn handle(&mut self, paths: &[PathBuf]) {
+    fn handle(
+        &mut self,
+        paths: &[PathBuf],
+    ) {
         let Some(notice) = self.ledger.admit(paths) else {
             return;
         };
@@ -257,7 +283,10 @@ impl Worker {
     /// making the connection on first use.
     /// Why:
     /// a failed connection is dropped from the state so the next report tries again.
-    fn deliver(&mut self, notice: &Notice) -> zbus::Result<()> {
+    fn deliver(
+        &mut self,
+        notice: &Notice,
+    ) -> zbus::Result<()> {
         let connection = match self.connection.as_ref() {
             Some(existing) => existing.clone(),
             None => {
@@ -275,7 +304,10 @@ impl Worker {
     /// `warn_once` logs the first failure as a warning and later ones as debug lines.
     /// Why:
     /// a desktop with no notification service would otherwise repeat the same warning for every report.
-    fn warn_once(&mut self, error: &zbus::Error) {
+    fn warn_once(
+        &mut self,
+        error: &zbus::Error,
+    ) {
         if self.warned {
             tracing::debug!(error = %error, "unplayable-file notification could not be posted again");
             return;
@@ -293,8 +325,7 @@ impl Worker {
 /// `UnplayableNotifier` off Linux is a handle that does nothing.
 /// Why:
 /// macOS and Windows have no notification code yet (D122),
-/// and the app code that holds the handle stays the same
-/// on every platform;
+/// and the app code that holds the handle stays the same on every platform;
 /// the row mark is all they show.
 #[cfg(not(target_os = "linux"))]
 #[derive(Clone)]
@@ -315,7 +346,11 @@ impl UnplayableNotifier {
     /// `report` does nothing.
     /// Why:
     /// there is no notification off Linux yet.
-    pub fn report(&self, _paths: &[std::path::PathBuf]) {}
+    pub fn report(
+        &self,
+        _paths: &[std::path::PathBuf],
+    ) {
+    }
 
     /// What:
     /// `shutdown` does nothing.

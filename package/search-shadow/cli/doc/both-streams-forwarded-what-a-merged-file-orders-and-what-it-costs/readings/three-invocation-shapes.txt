@@ -1,0 +1,12 @@
+Running as unit: run-p2570365-i27664087.scope; invocation ID: 9e15c60edc264d0f8b72cc530a3314cf
+measured_at=2026-11-30T21:26:49-05:00
+refused_directories=64 folder_names=4 digits
+tool=find shape=typed bytes=2432 bytes_per_refused_directory=38.000 first_line=[find: ‘./0051’: Permission denied]
+tool=find shape=absolute bytes=3008 bytes_per_refused_directory=47.000 first_line=[/usr/bin/find: ‘./0051’: Permission denied]
+tool=find shape=shadow bytes=2432 bytes_per_refused_directory=38.000 first_line=[find: ‘./0051’: Permission denied]
+tool=grep shape=typed bytes=2048 bytes_per_refused_directory=32.000 first_line=[grep: ./0051: Permission denied]
+tool=grep shape=absolute bytes=2624 bytes_per_refused_directory=41.000 first_line=[/usr/bin/grep: ./0051: Permission denied]
+tool=grep shape=shadow bytes=2048 bytes_per_refused_directory=32.000 first_line=[grep: ./0051: Permission denied]
+tool=rg shape=typed bytes=4992 bytes_per_refused_directory=78.000 first_line=[rg: ./0051: IO error for operation on ./0051: Permission denied (os error 13)]
+tool=rg shape=absolute bytes=4992 bytes_per_refused_directory=78.000 first_line=[rg: ./0051: IO error for operation on ./0051: Permission denied (os error 13)]
+tool=rg shape=shadow bytes=4992 bytes_per_refused_directory=78.000 first_line=[rg: ./0051: IO error for operation on ./0051: Permission denied (os error 13)]

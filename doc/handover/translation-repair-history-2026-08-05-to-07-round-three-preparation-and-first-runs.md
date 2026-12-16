@@ -24,13 +24,11 @@ and the stop condition in the index applies.
 ### Round three preparation
 
 Round two ARCHIVED to `round-two-archive/` inside the runs dir,
-mirroring the
-existing `round-one-archive/` layout:
+mirroring the existing `round-one-archive/` layout:
 `artifacts/`,
 `attempts.json`,
 `slice-cache/` moved,
-and `gate-verdict.md` plus
-`grading-sheet.md` COPIED so the seed-named originals stay where
+and `gate-verdict.md` plus `grading-sheet.md` COPIED so the seed-named originals stay where
 `resolveSheetPath` protects them from being clobbered.
 A fresh empty `artifacts/` was created in their place.
 
@@ -45,13 +43,10 @@ hard cap 3h per entry.
 `DEFAULT_SAMPLE_SEED` advanced to `milestone-three-precision-round-three`.
 A new seed does NOT guarantee no already-graded issue is redrawn;
 what mostly changes is the population,
-since round three draws from artifacts
-produced by a fresh pass and issue ids are content-derived.
+since round three draws from artifacts produced by a fresh pass and issue ids are content-derived.
 
-`sentinel-probe` now reports accepted issues counted by repair disposition and
-how many issues were refined,
-so a real-model probe can tell a run that records
-provenance from one that does not.
+`sentinel-probe` now reports accepted issues counted by repair disposition and how many issues were refined,
+so a real-model probe can tell a run that records provenance from one that does not.
 That check is the one unit tests cannot do.
 
 ### Round three run policy (user decision, 2026-08-06)
@@ -78,8 +73,7 @@ recorded because it recurs every round:
   so the confidence interval is unchanged;
   what rises is clustering,
   since issues from one page share a translator and an error style.
-- `band-order.ts` interleaves bands round-robin and documents reaching
-  ten per band at about thirty entries,
+- `band-order.ts` interleaves bands round-robin and documents reaching ten per band at about thirty entries,
   so fifteen entries lands about five per band by construction.
   A plain artifact count is therefore a correct stop condition;
   no band-aware check is needed.
@@ -95,8 +89,7 @@ Changing run config mid-run would not affect the running process anyway.
 
 ### Task 48 tooling, built while the pass ran
 
-`grade-sheet-read.ts` (`parseGradedSheet`) and
-`grade-agreement.ts` (`scoreGradeAgreement`,
+`grade-sheet-read.ts` (`parseGradedSheet`) and `grade-agreement.ts` (`scoreGradeAgreement`,
 `scoreGradedPrecision`).
 
 The parsing rules come from the two sheets the user has ACTUALLY graded,
@@ -112,8 +105,7 @@ which are in different formats and neither of which anyone specified:
     and `### 7. grade: [Y, <rationale>]`.
 -   both rounds:
     answers that are NO verdict,
-    such as `[Not enough context to grade]` and
-    `[Not sure which tense is best here...]`.
+    such as `[Not enough context to grade]` and `[Not sure which tense is best here...]`.
 
 A verdict letter counts as a verdict only when a delimiter follows it.
 `Not enough context to grade` begins with `N`,
@@ -128,24 +120,21 @@ This was decided rather than asked,
 because the user's own stated plan determines it:
 showing the agent's grade would anchor the human toward agreeing,
 and the same sheet produces the milestone gate number,
-so the calibration would be bought by corrupting the measurement it calibrates
-against.
+so the calibration would be bought by corrupting the measurement it calibrates against.
 Nothing is lost,
 because the agreed plan only starts FILTERING items a round later.
 
 ### Provenance verified in a live run
 
 The first slice the round-three pass persisted
-(`slice-cache/AmbeR_the_anpa/a821a954...json`) carries
-`repairRegions` with one real region
+(`slice-cache/AmbeR_the_anpa/a821a954...json`) carries `repairRegions` with one real region
 (envelope id,
 one issue served,
 14 characters replaced by 12),
 `accuracyPatchSelected: true`,
 `refined: false`,
 and that issue in `resolvedIssueIds`.
-The slice cache is what made this checkable in minutes rather than after a whole
-entry:
+The slice cache is what made this checkable in minutes rather than after a whole entry:
 it serializes `ChunkRepairOutcome` after EVERY finished slice,
 so provenance is inspectable long before the first artifact lands.
 Use it that way next time instead of gating a long run behind a probe entry.
@@ -153,8 +142,7 @@ Use it that way next time instead of gating a long run behind a probe entry.
 ### Grading arithmetic is now reproducible from the sheets
 
 `mise run //package/module/translation-repair:score-agreement -- --sheet <abs path>` (moved on 2026-10-18 to
-`//package/translation-repair/probe:score-agreement`)
-reads a graded sheet and prints the numbers,
+`//package/translation-repair/probe:score-agreement`) reads a graded sheet and prints the numbers,
 so a verdict no longer depends on counting by hand.
 Pass an ABSOLUTE path:
 mise runs the task with the package directory as cwd,
@@ -194,20 +182,17 @@ Output carries counts and sheet POSITIONS only,
 never a quote,
 a claim,
 or a grader's rationale,
-so it is safe to paste into a verdict or a message
-even though the sheets hold unlicensed corpus text.
+so it is safe to paste into a verdict or a message even though the sheets hold unlicensed corpus text.
 
 ### Policy change: land certainly-good pipeline fixes immediately (user, 2026-08-06)
 
 User instruction,
 verbatim intent:
-land all certainly-good pipeline changes immediately and restart the runs as
-many times as needed;
+land all certainly-good pipeline changes immediately and restart the runs as many times as needed;
 there is no need to save tokens on this provider.
 
 This REVERSES the sequencing used earlier in the session,
-where pipeline fixes were held so the round-three measurement would run against
-frozen code.
+where pipeline fixes were held so the round-three measurement would run against frozen code.
 Restarting is cheap;
 measuring a pipeline you already know is wrong is not.
 
@@ -227,18 +212,15 @@ NOT landed under it,
 because each is a design choice rather than a defect with one right answer:
 
 -    Task 53's REBUILD half.
-    Renaming `regressionCount` and `changedCharCount` to what they measure is
-    safe;
-    building the measurements their names promise changes what selection ranks
-    by and needs a decision.
+    Renaming `regressionCount` and `changedCharCount` to what they measure is safe;
+    building the measurements their names promise changes what selection ranks by and needs a decision.
 -    Task 31,
      judge crosscheck.
     A new stage with its own cost and failure modes.
 -    Task 54.
     Purely additive telemetry,
      so it is safe,
-     but it was not needed to unblock
-    the run and can land beside 53's rename.
+     but it was not needed to unblock the run and can land beside 53's rename.
 
 ### Round three, run 002
 
@@ -308,8 +290,7 @@ so a rejected candidate left no trace of how it was judged.
 The new field records them and decides nothing.
 `SLICE_CACHE_VERSION` went 2 -> 3 for the shape change.
 
-The served-issue derivation moved to `chunk-measure.ts` as
-`selectCreditableIssues`,
+The served-issue derivation moved to `chunk-measure.ts` as `selectCreditableIssues`,
 because adding the telemetry pushed `repair-chunk.ts` to 301 lines.
 Splitting rather than raising the budget,
 as MXL requires;
@@ -331,8 +312,7 @@ worth keeping:
 stop the pass,
 CONFIRM no `corpus-pass` process survives
 (`ps --no-headers -eo pid,args | rg corpus-pass | rg --invert-match 'rg |pgrep'`,
-since a bare `pgrep --full` matches its own command line and reads as a false
-positive),
+since a bare `pgrep --full` matches its own command line and reads as a false positive),
 delete the slice cache,
 then start the next numbered log.
 Deleting the cache is belt and braces now that the key covers run shape,

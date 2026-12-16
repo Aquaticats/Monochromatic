@@ -1,0 +1,6 @@
+[info] [2026-11-30T08:45:53.678Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T08:45:55.266Z] [mvm] [ovhCreate] the size named outright, made as typed, is c3-32-flex (16 vCPUs, 32000 MiB (31.25 GiB) of memory, which OVHcloud lists as 32 GiB, 50 GB of disk), 0.599985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <masked-region>
+[info] [2026-11-30T08:45:55.266Z] [mvm] [ovhCreate] creating mvm-yu-out-3 (flavor c3-32-flex, image Ubuntu 24.04) in <masked-region>
+[info] [2026-11-30T08:46:00.569Z] [mvm] [waitUntilRunning] instance yu-out-3 is BUILD
+[info] [2026-11-30T08:46:41.119Z] [mvm] [ovhCreate] instance yu-out-3 is running at <masked-ipv4>; waiting for SSH as ubuntu
+[info] [2026-11-30T08:47:00.486Z] [mvm] [ovhCreate] VM yu-out-3 is ready at <masked-ipv4> as ubuntu. Connect with: mvm --backend ovh shell yu-out-3

@@ -5,16 +5,13 @@
 The Pixel 9 Pro Fold emulator needed verifiable TalkBack evidence for a Compose design.
 Three ordinary automation surfaces were insufficient:
 
-- `adb shell input touchscreen swipe ...` did not reliably advance TalkBack accessibility
-  focus.
+- `adb shell input touchscreen swipe ...` did not reliably advance TalkBack accessibility focus.
 - `uiautomator dump` exposed Compose names and roles but not TalkBack's spoken sentence.
 - `adb logcat` showed Google TTS synthesis requests but not the synthesized text.
 
 Hardware Tab and arrow events could move keyboard focus,
- but TalkBack's `Display speech
-output` overlay remained on its preceding utterance.
- Those probes could not prove the
-screen-reader announcement or traversal order.
+but TalkBack's `Display speech output` overlay remained on its preceding utterance.
+Those probes could not prove the screen-reader announcement or traversal order.
 
 The working composition is:
 
@@ -26,20 +23,15 @@ The working composition is:
 ## Root cause
 
 The failed probes addressed different evidence layers.
- UI Automator serializes the
-application accessibility tree;
- it is not TalkBack's output surface.
- TTS log lines prove synthesis
-occurred but do not preserve utterance text.
- Guest-shell input did not reproduce a physical
-TalkBack navigation gesture in this emulator session.
- No stronger claim about the guest input
+UI Automator serializes the application accessibility tree;
+it is not TalkBack's output surface.
+TTS log lines prove synthesis occurred but do not preserve utterance text.
+Guest-shell input did not reproduce a physical TalkBack navigation gesture in this emulator session.
+No stronger claim about the guest input
 implementation is needed because the emulator exposes a dedicated host controller.
 
-The installed emulator ships its controller contract at
-`$ANDROID_SDK_ROOT/emulator/lib/emulator_controller.proto`.
- Lines 173 to 180 define
-`sendTouch` as host-scheduled touch input and state that coordinates are scaled to display
+The installed emulator ships its controller contract at `$ANDROID_SDK_ROOT/emulator/lib/emulator_controller.proto`.
+Lines 173 to 180 define `sendTouch` as host-scheduled touch input and state that coordinates are scaled to display
 resolution:
 
 ```protobuf
@@ -49,20 +41,16 @@ rpc sendTouch(TouchEvent) returns (google.protobuf.Empty) {}
 ```
 
 The same shipped file's lines 974 to 1064 define physical x/y coordinates,
- a stable contact
-identifier,
- nonzero pressure while touching,
- zero pressure on release,
- and the target display.
+a stable contact identifier,
+nonzero pressure while touching,
+zero pressure on release,
+and the target display.
 That is enough to construct a real swipe without guest-shell input.
- The upstream contract is
-also published as
-`platform/tools/base/emulator/proto/emulator_controller.proto`.
+The upstream contract is also published as `platform/tools/base/emulator/proto/emulator_controller.proto`.
 
-TalkBack's public source at commit
-`229212fdf5842191d0a93fc95d9ca1423b346866` confirms the visible output is its actual
+TalkBack's public source at commit `229212fdf5842191d0a93fc95d9ca1423b346866` confirms the visible output is its actual
 speech pipeline,
- not a separate debug transcript.
+not a separate debug transcript.
 `talkback/src/main/java/com/google/android/accessibility/talkback/TalkBackService.java:2990-2996`
 reads the `pref_tts_overlay` setting into the pipeline:
 
@@ -85,10 +73,8 @@ if (ttsOverlay != null) {
 }
 ```
 
-The preference is a normal two-state setting in
-`talkback/src/main/res/xml/preferences.xml:54-59`,
- titled `Display speech output` by
-`talkback/src/main/res/values/strings.xml:1061`.
+The preference is a normal two-state setting in `talkback/src/main/res/xml/preferences.xml:54-59`,
+titled `Display speech output` by `talkback/src/main/res/values/strings.xml:1061`.
 
 ## Verification
 
@@ -111,8 +97,7 @@ emulator -avd Pixel_9_Pro_Fold -port 5564 -grpc 8554 \
   -no-snapshot-save -no-audio -gpu host
 ```
 
-The Python client used `grpc.insecure_channel("127.0.0.1:8554")` and the generic unary
-method path:
+The Python client used `grpc.insecure_channel("127.0.0.1:8554")` and the generic unary method path:
 
 ```python
 send_touch = channel.unary_unary(
@@ -123,25 +108,20 @@ send_touch = channel.unary_unary(
 ```
 
 Each swipe sent several `TouchEvent` messages with one contact,
- increasing x coordinates,
+increasing x coordinates,
 and pressure 1024,
- followed by the same identifier at pressure zero.
- A full runnable copy
-was used from `/home/user/temp/agent/emulator-grpc-swipe.py`.
+followed by the same identifier at pressure zero.
+A full runnable copy was used from `/home/user/temp/agent/emulator-grpc-swipe.py`.
 
 ### Working catalog
 
-- gRPC right swipe advanced TalkBack from `Folders` to `Open` and displayed
-  `Open. Button`.
-- Seventy sequential gRPC swipes produced a complete ordered transcript for the accepted
-  100% layout.
+- gRPC right swipe advanced TalkBack from `Folders` to `Open` and displayed `Open. Button`.
+- Seventy sequential gRPC swipes produced a complete ordered transcript for the accepted 100% layout.
 - TalkBack exposed the current row as
-  `Current track. Another Xronixle. 4:35 · −1.2 dBTP. Button` after the state-description
-  correction.
+  `Current track. Another Xronixle. 4:35 · −1.2 dBTP. Button` after the state-description correction.
 - The repaired mode group announced `1 of 4` through `4 of 4` at 85%,
   100%,
-  and
-  150%.
+  and 150%.
 - Opaque screenshots retained the green TalkBack focus rectangle and visible speech text.
 
 ### Failing catalog
@@ -153,19 +133,16 @@ was used from `/home/user/temp/agent/emulator-grpc-swipe.py`.
 
 ## Folded-cover positive-control gap
 
-The later disposable `Fold_No_Hardware_Probe` Search baseline used the
-same installed emulator and TalkBack versions,
+The later disposable `Fold_No_Hardware_Probe` Search baseline used the same installed emulator and TalkBack versions,
 font scale `2.0`,
 and no keyboard input.
 The inner physical-swipe path advanced actual TalkBack focus and speech.
 On the folded 1080 × 2424px cover,
-UI Automator showed the Search controls and an overlay showed
-“Back to player.
- Button”,
+UI Automator showed the Search controls and an overlay showed “Back to player.
+Button”,
 but the swipe path was not validated.
 
-The shipped controller schema at
-`emulator/lib/emulator_controller.proto:1061-1063` defines the target:
+The shipped controller schema at `emulator/lib/emulator_controller.proto:1061-1063` defines the target:
 
 ```protobuf
 // The display device where the touch event occurred.
@@ -174,19 +151,14 @@ int32 display = 2;
 ```
 
 The helper had defaulted to display `0`.
-Encoding a host `TouchEvent.display = 1` also left the shown cover Back
-focus unchanged in the sampled probe.
+Encoding a host `TouchEvent.display = 1` also left the shown cover Back focus unchanged in the sampled probe.
 The controller's `getDisplayConfigurations` reported its main
-2076 × 2152 configuration while Android's active cover logical display
-was `0`.
-A guest `input touchscreen -d 0 swipe` did not move the shown focus
-either.
-There was no positive control establishing that any sampled cover path
-could advance TalkBack focus.
+2076 × 2152 configuration while Android's active cover logical display was `0`.
+A guest `input touchscreen -d 0 swipe` did not move the shown focus either.
+There was no positive control establishing that any sampled cover path could advance TalkBack focus.
 Repeated OCR of app text is therefore **not** a cover speech transcript.
 The exact controller-to-folded-display mapping remains unresolved;
-these null probes establish neither a cover traversal order nor an
-upstream defect or inability.
+these null probes establish neither a cover traversal order nor an upstream defect or inability.
 
 The bounded Search observations and inspected inner witnesses live at
 `package/music-player/design/evidence/search-talkback-native-baseline.md`.
@@ -198,80 +170,65 @@ No additional keyboard or original-AVD experiment was performed.
 ### Use emulator gRPC touch on loopback
 
 Start the emulator with `-grpc 8554` and send down,
- move,
- and release events through
-`sendTouch`.
- Tradeoffs:
- the emulator must be restarted to add the controller port;
- an
-unauthenticated controller is acceptable only on loopback in a private local session.
- Use
-JWT authorization for any non-loopback exposure.
+move,
+and release events through `sendTouch`.
+Tradeoffs:
+the emulator must be restarted to add the controller port;
+an unauthenticated controller is acceptable only on loopback in a private local session.
+Use JWT authorization for any non-loopback exposure.
 
 ### Enable TalkBack display speech output
 
 Open TalkBack settings and enable `Display speech output` before capture.
- Disable usage
-hints when the core announcement must remain visible instead of being replaced by the later
-usage hint.
- Tradeoff:
- the overlay covers lower screen content,
- so it is evidence of speech and
-focus,
- not a clean visual-design raster.
- Keep separate clean captures for pixel review.
+Disable usage hints when the core announcement must remain visible instead of being replaced by the later usage hint.
+Tradeoff:
+the overlay covers lower screen content,
+so it is evidence of speech and focus,
+not a clean visual-design raster.
+Keep separate clean captures for pixel review.
 
 ### Keep UI Automator as structural evidence
 
 Use XML for names,
- roles,
- bounds,
- and full text that may be visually ellipsized.
- Use the
-TalkBack overlay for actual spoken order.
- Tradeoff:
- both artifacts are required because
-neither alone proves the other layer.
+roles,
+bounds,
+and full text that may be visually ellipsized.
+Use the TalkBack overlay for actual spoken order.
+Tradeoff:
+both artifacts are required because neither alone proves the other layer.
 
 ## What does not work
 
 - Increasing guest swipe distance or changing swipe duration did not make
   `adb shell input` a reliable TalkBack navigation source.
-- Keyboard Tab and DPAD probes exercised hardware focus rather than proving TalkBack swipe
-  traversal.
+- Keyboard Tab and DPAD probes exercised hardware focus rather than proving TalkBack swipe traversal.
 - TTS log filtering proved engine activity but did not expose utterance text.
 - A custom accessibility service would log its own interpretation,
-  not production TalkBack's
-  speech,
+  not production TalkBack's speech,
   so it was not used as substitute evidence.
 
 ## Upstream filing decision
 
 1.  **Is it really upstream's fault?**
      No.
-    The emulator gRPC controller and TalkBack speech
-    overlay both work as documented.
+    The emulator gRPC controller and TalkBack speech overlay both work as documented.
     Guest input,
     UI Automator,
-    and logcat answer different
-    questions.
+    and logcat answer different questions.
 2.  **Can upstream fix it?**
      Not applicable because no upstream defect is established.
 3.  **Are they supporting this use case?**
      The emulator explicitly supports host touch injection,
     and TalkBack explicitly supports visible speech output.
 4.  **Would the repositories welcome our contribution?**
-     Not evaluated because no defect or
-    missing source behavior remains.
+     Not evaluated because no defect or missing source behavior remains.
 5.  **Will they likely fix it?**
      Not applicable.
 6.  **Have we prototyped a minimal fix?**
      No upstream fix is needed;
-    the verified composition is
-    entirely at the consumer boundary.
+    the verified composition is entirely at the consumer boundary.
 
 No matching exemption exists under `.out-of-scope/`.
- Searches did not identify an issue
+Searches did not identify an issue
 whose resolution would add evidence beyond this working composition.
- There is no upstream
-issue or comment to file.
+There is no upstream issue or comment to file.

@@ -399,6 +399,14 @@ object LibraryRoot {
         return uri
     }
 
+    /**
+     * Reads the saved root's preferences file in full on the calling thread, so a later main-thread read finds it
+     * in memory.
+     */
+    fun warmUp(context: Context) {
+        Log.i(ROOT_TAG, "warm-up read ${prefs(context).all.size} saved values")
+    }
+
     // What:     `fun clear(context: Context) { ... }` declares a function named `clear` taking one
     //           `Context` and returning `Unit` (void). `context: Context` is the app handle used to
     //           reach the settings store.
@@ -410,11 +418,6 @@ object LibraryRoot {
     // ```ts
     // function clear(context: Context): void { ... }
     // ```
-    /** Reads the saved root's file in full, off the main thread, so a later main-thread read finds it in memory. */
-    fun warmUp(context: Context) {
-        Log.i(ROOT_TAG, "warm-up read ${prefs(context).all.size} saved values")
-    }
-
     /**
      * Defines clear behavior for this music-player component; the TypeScript-oriented notes above explain its
      * call shape and effects.

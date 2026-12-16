@@ -6,8 +6,7 @@
 
 ## Symptom
 
-Adding detekt version `2.0.0-alpha.5` rule-test support
-with a plain Gradle dependency
+Adding detekt version `2.0.0-alpha.5` rule-test support with a plain Gradle dependency
 fails during `testRuntimeClasspath` resolution:
 
 ```text
@@ -44,11 +43,9 @@ dependencies {
 
 The source inspected was `detekt/detekt` tag `v2.0.0-alpha.5`,
 commit `9c6ced63392cb451b7091dda25a9653875d275b6`,
-cloned from `https://github.com/detekt/detekt.git`
-into `/tmp/agent/detekt-alpha5-1781814037`.
+cloned from `https://github.com/detekt/detekt.git` into `/tmp/agent/detekt-alpha5-1781814037`.
 
-`detekt-test` publishes a runtime dependency
-on `detekt-api` test fixtures.
+`detekt-test` publishes a runtime dependency on `detekt-api` test fixtures.
 The source line is:
 
 ```text
@@ -60,8 +57,7 @@ The source line is:
 implementation(testFixtures(projects.detektApi))
 ```
 
-The published Gradle module metadata turns that project test-fixture dependency
-into a requested capability.
+The published Gradle module metadata turns that project test-fixture dependency into a requested capability.
 The local Gradle cache copy for the published artifact has `requestedCapabilities` at this path:
 
 ```text
@@ -96,8 +92,7 @@ The source line is:
 testFixturesApi(libs.kotlin.compiler)
 ```
 
-But the same build file removes the test-fixture API and runtime variants
-from the Java component.
+But the same build file removes the test-fixture API and runtime variants from the Java component.
 The relevant source range is:
 
 ```text
@@ -143,15 +138,12 @@ Version under test:
 
 Failing catalog:
 
-- Plain `testImplementation("dev.detekt:detekt-test:2.0.0-alpha.5")` fails
-  `mise run //package/linter/kotlin:test`
-  during `:testRuntimeClasspath` resolution
-  with the `detekt-api-test-fixtures` no-matching-variant error quoted above.
+- Plain `testImplementation("dev.detekt:detekt-test:2.0.0-alpha.5")` fails `mise run //package/linter/kotlin:test`
+  during `:testRuntimeClasspath` resolution with the `detekt-api-test-fixtures` no-matching-variant error quoted above.
 
 Working catalog:
 
-- Current `package/linter/kotlin/build.gradle.kts` excludes `dev.detekt:detekt-api`
-  from `detekt-test`
+- Current `package/linter/kotlin/build.gradle.kts` excludes `dev.detekt:detekt-api` from `detekt-test`
   and adds `testImplementation("dev.detekt:detekt-api:$detektVersion")` explicitly.
 - `mise run //package/linter/kotlin:test` passed after the workaround:
 
@@ -359,9 +351,7 @@ than avoiding the metadata workaround.
 - Adding only `testRuntimeOnly("dev.detekt:detekt-api:2.0.0-alpha.5")` does not help
   when `detekt-test` still contributes the bad requested capability.
   Gradle fails before the normal API jar can satisfy the fixture capability.
-- Excluding `detekt-api` from `detekt-test`
-  without adding the normal `detekt-api` jar back
-  breaks test compilation.
+- Excluding `detekt-api` from `detekt-test` without adding the normal `detekt-api` jar back breaks test compilation.
   The tests then cannot access `dev.detekt.api.Rule`,
   `Finding`,
   or `Config`.

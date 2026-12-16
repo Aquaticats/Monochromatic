@@ -202,8 +202,7 @@ Read in full:
 the page is publishable as it stands.
 One wrap nit,
 not a page defect:
-the per-slice wrap broke `August 4,
-2024` after the date's comma,
+the per-slice wrap broke `August 4, 2024` after the date's comma,
 which Markdown rejoins on render.
 
 SS3B_0016:

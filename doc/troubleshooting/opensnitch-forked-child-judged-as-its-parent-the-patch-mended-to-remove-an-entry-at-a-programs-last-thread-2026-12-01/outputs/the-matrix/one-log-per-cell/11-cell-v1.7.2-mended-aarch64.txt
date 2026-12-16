@@ -1,0 +1,44 @@
+rm -f opensnitch-dns.o opensnitch-procs.o opensnitch.o
+ref      v1.7.2
+variant  mended
+cell     aarch64
+cwd      /root/threadtable/work/matrix/v1.7.2-mended/ebpf_prog
+command  make KERNEL_DIR=/root/threadtable/kern/a-aarch64/linux-6.0 KERNEL_HEADERS=/root/threadtable/kern/a-aarch64/linux-6.0 ARCH=arm64 KERNEL_ARCH=aarch64 CC=clang --target=aarch64-linux-gnu
+----
+clang --target=aarch64-linux-gnu -I. -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/ -I/root/threadtable/kern/a-aarch64/linux-6.0/include -include /root/threadtable/kern/a-aarch64/linux-6.0/include/linux/kconfig.h -I/root/threadtable/kern/a-aarch64/linux-6.0/include -I/root/threadtable/kern/a-aarch64/linux-6.0/include/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/include/generated/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_arm64 -Wno-compare-distinct-pointer-types  -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch-dns.c
+llc -march=bpf -mcpu=generic -filetype=obj -o opensnitch-dns.o opensnitch-dns.bc
+clang --target=aarch64-linux-gnu -I. -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/ -I/root/threadtable/kern/a-aarch64/linux-6.0/include -include /root/threadtable/kern/a-aarch64/linux-6.0/include/linux/kconfig.h -I/root/threadtable/kern/a-aarch64/linux-6.0/include -I/root/threadtable/kern/a-aarch64/linux-6.0/include/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/include/generated/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_arm64 -Wno-compare-distinct-pointer-types  -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch-procs.c
+llc -march=bpf -mcpu=generic -filetype=obj -o opensnitch-procs.o opensnitch-procs.bc
+clang --target=aarch64-linux-gnu -I. -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/ -I/root/threadtable/kern/a-aarch64/linux-6.0/include -include /root/threadtable/kern/a-aarch64/linux-6.0/include/linux/kconfig.h -I/root/threadtable/kern/a-aarch64/linux-6.0/include -I/root/threadtable/kern/a-aarch64/linux-6.0/include/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/include/generated/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/arch/arm64/include/generated/uapi -I/root/threadtable/kern/a-aarch64/linux-6.0/tools/testing/selftests/bpf/ -D__KERNEL__ -D__BPF_TRACING__ -Wno-unused-value -Wno-pointer-sign -D__TARGET_ARCH_arm64 -Wno-compare-distinct-pointer-types  -Wunused -Wno-unused-value -Wno-gnu-variable-sized-type-not-at-end -Wno-address-of-packed-member -Wno-tautological-compare -Wno-unknown-warning-option -fno-stack-protector -g -O2 -emit-llvm -c opensnitch.c
+In file included from opensnitch.c:6:
+In file included from /root/threadtable/kern/a-aarch64/linux-6.0/include/net/udp_tunnel.h:5:
+In file included from /root/threadtable/kern/a-aarch64/linux-6.0/include/net/ip_tunnels.h:19:
+In file included from /root/threadtable/kern/a-aarch64/linux-6.0/include/net/dst_cache.h:8:
+/root/threadtable/kern/a-aarch64/linux-6.0/include/net/ip6_fib.h:269:10: warning: default initialization of an object of type 'typeof (f6i->expires)' (aka 'const unsigned long') leaves the object uninitialized [-Wdefault-const-init-var-unsafe]
+  269 |                 return time_after(jiffies, f6i->expires);
+      |                        ^
+/root/threadtable/kern/a-aarch64/linux-6.0/include/linux/jiffies.h:106:3: note: expanded from macro 'time_after'
+  106 |          typecheck(unsigned long, b) && \
+      |          ^
+/root/threadtable/kern/a-aarch64/linux-6.0/include/linux/typecheck.h:11:12: note: expanded from macro 'typecheck'
+   11 |         typeof(x) __dummy2; \
+      |                   ^
+In file included from opensnitch.c:6:
+In file included from /root/threadtable/kern/a-aarch64/linux-6.0/include/net/udp_tunnel.h:6:
+In file included from /root/threadtable/kern/a-aarch64/linux-6.0/include/net/udp.h:26:
+/root/threadtable/kern/a-aarch64/linux-6.0/include/net/ip.h:453:14: warning: default initialization of an object of type 'typeof (rt->dst.expires)' (aka 'const unsigned long') leaves the object uninitialized [-Wdefault-const-init-var-unsafe]
+  453 |                 if (mtu && time_before(jiffies, rt->dst.expires))
+      |                            ^
+/root/threadtable/kern/a-aarch64/linux-6.0/include/linux/jiffies.h:108:26: note: expanded from macro 'time_before'
+  108 | #define time_before(a,b)        time_after(b,a)
+      |                                 ^
+/root/threadtable/kern/a-aarch64/linux-6.0/include/linux/jiffies.h:105:3: note: expanded from macro 'time_after'
+  105 |         (typecheck(unsigned long, a) && \
+      |          ^
+/root/threadtable/kern/a-aarch64/linux-6.0/include/linux/typecheck.h:11:12: note: expanded from macro 'typecheck'
+   11 |         typeof(x) __dummy2; \
+      |                   ^
+2 warnings generated.
+llc -march=bpf -mcpu=generic -filetype=obj -o opensnitch.o opensnitch.bc
+rm opensnitch-procs.bc opensnitch.bc opensnitch-dns.bc
+exit 0

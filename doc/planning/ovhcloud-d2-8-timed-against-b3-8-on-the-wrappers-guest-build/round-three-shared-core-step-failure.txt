@@ -1,0 +1,29 @@
+# The driver's own bound stopped this arm's build twice, and what was done instead
+
+Round three, the shared-core machine.
+The driver's `run` step exited status 1 after 2,357 s, with the same words as round two:
+
+```text
+# the driver's standard error, as this host kept it
+GuestDriverError: mvm exec exited 124; see guest-crate-build.log
+```
+
+`124` is the guest's own `timeout`, which the driver sizes from `CRATE_BUILD_TIMEOUT_MS`
+(2,400,000 ms) and `GUEST_TIMEOUT_MARGIN_SECONDS` (60): the build was stopped at 2,340 s.
+
+The guest's own build log said where it was:
+
+```text
+# inside the guest, the last two lines of /root/lock-build.log before the stop
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.54 (/opt/git-policy-cli-lock/package/git-policy/cli)
+```
+
+272 `Compiling` lines, and the last write 882 s before the stop: the crate itself had been
+compiling for about 15 min when the bound came. No out-of-memory kill and the swap file was
+untouched.
+
+The same build from the same pushed tarball was then restarted by hand in the same guest, with
+the driver's own cargo line and a bound of its own, and its end is recorded in
+`second-build-times.txt` beside this file. The driver's own pool and arm commands then ran in
+that guest, and the arm's own lines are in `second-arm-summary.txt`.

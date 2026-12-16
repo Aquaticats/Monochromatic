@@ -1,9 +1,7 @@
 //! Reads that no write notification asked for do not show a save in progress.
-//!  A displayed file outside
-//! the project has no watch at all,
+//!  A displayed file outside the project has no watch at all,
 //!  so no notification of the save ever arrives;
-//!  the test asks for the
-//! reread a new watch,
+//!  the test asks for the reread a new watch,
 //!  a newly displayed file,
 //!  or a full reread after lost events asks for,
 //!  mid-save.
@@ -11,9 +9,18 @@
 /// Shipped window setup shared with the watch tests.
 use super::watch_tests::open;
 /// The slow-writer helpers and texts of the write-wait tests.
-use super::write_wait_tests::{NEW, OLD, PAUSE, until_text, watch_texts};
+use super::write_wait_tests::{
+    NEW,
+    OLD,
+    PAUSE,
+    until_text,
+    watch_texts,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
-use crate::native::waiting_tests::{NAVIGATION_UNREACHED, Waiting};
+use crate::native::waiting_tests::{
+    NAVIGATION_UNREACHED,
+    Waiting,
+};
 /// The kind of change the navigation records for a reread no write was seen behind.
 use ide_app::change_watch::SourceChange;
 /// The quiet period a save must stay under for the assertion to apply.
@@ -32,14 +39,19 @@ use slint::ComponentHandle;
 /// const handle = openSync(path, 'w'); /* wait */ writeSync(handle, text); closeSync(handle);
 /// ```
 use std::{
-    fs::{self, OpenOptions},
+    fs::{
+        self,
+        OpenOptions,
+    },
     io::Write,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// A save in progress when a reread with no write behind it is asked for is shown only when finished.
-/// A trial in which the test thread itself stalled until the save outlasted the quiet period proves
-/// nothing,
+/// A trial in which the test thread itself stalled until the save outlasted the quiet period proves nothing,
 ///  so up to five trials run until one did not stall.
 #[test]
 fn reads_no_notification_asked_for_do_not_show_a_save_in_progress() {

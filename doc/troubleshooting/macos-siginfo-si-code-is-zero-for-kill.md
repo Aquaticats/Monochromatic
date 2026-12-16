@@ -3,8 +3,7 @@
 ## Symptom
 
 The cli-git signal relay forwards a signal to its Git child only when `si_code` says a process sent it,
-because a
-terminal interrupt already reaches Git through the foreground process group.
+because a terminal interrupt already reaches Git through the foreground process group.
 On macOS the relay never forwarded `kill` or a signal from a forked child,
 and three `signal_relay` tests failed
 (`signal_during_start_is_relayed_after_the_child_starts`,
@@ -27,8 +26,7 @@ lines 325 and 326):
 ```
 
 A handler installed with `SA_SIGINFO` read `si_code` 0 for `kill` from the process itself and from a forked child,
-and
-`si_pid` was set in both cases.
+and `si_pid` was set in both cases.
 A Ctrl-C written to a pseudo-terminal master was recorded the same way in the original measurement (recorded 2026-10-31T23:52:16-04:00),
 so `si_code` cannot tell a terminal sender from a process sender on this platform.
 Only the first two cases were re-run for this write-up;

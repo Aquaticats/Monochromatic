@@ -1,24 +1,19 @@
 //! A log writer that never makes the logging thread wait for the log output.
 //!
 //! Every formatted record is handed to one writer thread over a queue,
-//!  and only that thread
-//! writes to the output.
+//!  and only that thread writes to the output.
 //!  A reader that stops reading the output,
 //!  or a disk that stalls an append
 //! for seconds,
 //!  then blocks the writer thread and nothing else:
-//!  the interface thread keeps
-//! drawing and handling input.
+//!  the interface thread keeps drawing and handling input.
 //!
 //! The queue holds at most a fixed number of bytes.
-//!  A record that does not fit is dropped and
-//! counted,
+//!  A record that does not fit is dropped and counted,
 //!  never waited for.
 //!  The next record that does fit carries the count,
-//!  and the writer
-//! thread writes one warning line with it right before that record,
-//!  so the gap is visible where
-//! it happened.
+//!  and the writer thread writes one warning line with it right before that record,
+//!  so the gap is visible where it happened.
 //!  At a clean exit,
 //!  [`LogFlush`] waits a bounded time for the queue to be written.
 
@@ -26,8 +21,7 @@
 ///  `Write` is the trait of byte outputs (files,
 ///  pipes,
 ///  standard error);
-///  `io::Result` is a
-///       success value or an operating-system error.
+///  `io::Result` is a success value or an operating-system error.
 /// Why:
 ///  The writer thread writes to any output,
 ///  and the logging side presents itself as one.
@@ -36,25 +30,30 @@
 /// ```ts
 /// interface Write { write(bytes: Uint8Array): number; flush(): void; }
 /// ```
-use std::io::{self, Write};
+use std::io::{
+    self,
+    Write,
+};
 /// What:
 ///  `Arc` is a thread-safe shared pointer;
-///  `Mutex` guards a value that several threads
-///       change;
+///  `Mutex` guards a value that several threads change;
 ///  `mpsc` is a multi-producer,
 ///  single-consumer queue between threads.
 /// Why:
 ///  The loss count is shared by every logging thread and the writer thread,
-///  and records
-///      cross from any thread to the one writer thread.
+///  and records cross from any thread to the one writer thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const queue: Message[] = []; // shared between workers
 /// ```
 use std::sync::{
-    Arc, Mutex,
-    atomic::{AtomicUsize, Ordering},
+    Arc,
+    Mutex,
+    atomic::{
+        AtomicUsize,
+        Ordering,
+    },
     mpsc,
 };
 /// What:
@@ -68,17 +67,18 @@ use std::sync::{
 /// ```ts
 /// const writer = new Worker('log-writer');
 /// ```
-use std::{thread, time::Duration};
+use std::{
+    thread,
+    time::Duration,
+};
 /// What:
 ///  `FormatTime` writes a timestamp;
 ///  `SystemTime` is the clock the log's other lines use;
 ///       `Writer` is the text sink a timestamp is written into;
-///  `MakeWriter` is how the log
-///       subscriber obtains a writer for each record.
+///  `MakeWriter` is how the log subscriber obtains a writer for each record.
 /// Why:
 ///  The loss warning carries the same timestamp format as every other line,
-///  and the queue
-///      plugs into the subscriber as its output.
+///  and the queue plugs into the subscriber as its output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,19 +87,20 @@ use std::{thread, time::Duration};
 use tracing_subscriber::fmt::{
     MakeWriter,
     format::Writer,
-    time::{FormatTime, SystemTime},
+    time::{
+        FormatTime,
+        SystemTime,
+    },
 };
 
 /// Bytes of formatted records that may wait for the output at once.
 ///  A burst of debug records fits;
 /// a stalled output fills it within seconds at the most detailed level,
-///  and from then on new
-/// records are counted as lost instead of growing memory without bound.
+///  and from then on new records are counted as lost instead of growing memory without bound.
 pub const QUEUE_BUDGET: usize = 8 * 1024 * 1024;
 
 /// Longest wait at a clean exit for the queued records to reach the output.
-///  An output that
-/// accepts nothing for this long keeps whatever is still queued;
+///  An output that accepts nothing for this long keeps whatever is still queued;
 ///  the exit is not held up longer.
 pub const FLUSH_GRACE: Duration = Duration::from_secs(1);
 
@@ -107,8 +108,7 @@ pub const FLUSH_GRACE: Duration = Duration::from_secs(1);
 ///  Records that were not written:
 ///  how many,
 ///  and how many bytes.
-///  `u64` is an unsigned
-///       64-bit integer (siblings:
+///  `u64` is an unsigned 64-bit integer (siblings:
 ///  `u32`,
 ///  `usize`);
 ///  a count over a long session needs the range.
@@ -171,8 +171,7 @@ impl Shared {
     /// What:
     ///  Add to the loss count.
     ///  `&self` borrows the shared state;
-    ///  the lock is held only for
-    ///       the addition.
+    ///  the lock is held only for the addition.
     /// Why:
     ///  Several threads may drop records at the same moment.
     ///
@@ -180,7 +179,10 @@ impl Shared {
     /// ```ts
     /// lose(loss: Loss) { this.lost.records += loss.records; this.lost.bytes += loss.bytes; }
     /// ```
-    fn lose(&self, loss: Loss) {
+    fn lose(
+        &self,
+        loss: Loss,
+    ) {
         // `lock()` returns `Err` only when a thread panicked while holding it; the count is still usable.
         let mut lost = match self.lost.lock() {
             Ok(guard) => guard,
@@ -192,8 +194,7 @@ impl Shared {
 
     /// What:
     ///  Take the loss count and reset it.
-    ///  `std::mem::take` returns the value and leaves the
-    ///       type's default (zero) in its place.
+    ///  `std::mem::take` returns the value and leaves the type's default (zero) in its place.
     /// Why:
     ///  Each loss is reported once.
     ///
@@ -213,8 +214,7 @@ impl Shared {
 /// What:
 ///  The log subscriber's output:
 ///  hands every record to the writer thread.
-///  `Clone` copies
-///       the queue's sending end and the shared pointer.
+///  `Clone` copies the queue's sending end and the shared pointer.
 /// Why:
 ///  Logging from any thread costs one queue push and never waits for the output.
 ///
@@ -234,8 +234,7 @@ pub struct BackgroundWriter {
 impl BackgroundWriter {
     /// What:
     ///  Queue one record,
-    ///  or count it as lost when the queue is full or the writer thread is
-    ///       gone.
+    ///  or count it as lost when the queue is full or the writer thread is gone.
     ///  `bytes.to_vec()` copies the borrowed bytes into an owned list.
     /// Why:
     ///  The caller is any logging thread,
@@ -246,7 +245,10 @@ impl BackgroundWriter {
     /// ```ts
     /// enqueue(bytes: Uint8Array) { if (queued + bytes.length > budget) { lose(bytes); return; } queue.push({ bytes, lostBefore: takeLoss() }); }
     /// ```
-    fn enqueue(&self, bytes: &[u8]) {
+    fn enqueue(
+        &self,
+        bytes: &[u8],
+    ) {
         let size = bytes.len();
         // `fetch_add` adds and returns the earlier value in one step, so two threads never both
         // see room for the same bytes.
@@ -284,8 +286,7 @@ impl BackgroundWriter {
 /// What:
 ///  The writer handed out for one record.
 ///  `'owner` is a lifetime:
-///  the record writer only
-///       borrows the background writer and cannot outlive it.
+///  the record writer only borrows the background writer and cannot outlive it.
 /// Why:
 ///  The log subscriber asks for a writer per record and writes the whole record through it.
 ///
@@ -302,7 +303,10 @@ pub struct RecordWriter<'owner> {
 impl Write for RecordWriter<'_> {
     /// Queue the bytes;
     ///  claiming them all keeps the subscriber from splitting the record.
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> io::Result<usize> {
         self.owner.enqueue(bytes);
         return Ok(bytes.len());
     }
@@ -322,14 +326,15 @@ impl<'owner> MakeWriter<'owner> for BackgroundWriter {
 
     /// Lend this background writer to one record.
     fn make_writer(&'owner self) -> Self::Writer {
-        return RecordWriter { owner: self };
+        return RecordWriter {
+            owner: self,
+        };
     }
 }
 
 /// What:
 ///  Kept alive until a clean exit;
-///  dropping it waits up to its grace for the queue to be
-///       written.
+///  dropping it waits up to its grace for the queue to be written.
 ///  `impl Drop` below runs that wait.
 /// Why:
 ///  Records written just before exit,
@@ -383,7 +388,10 @@ impl Drop for LogFlush {
 /// ```ts
 /// function report(output: Write, loss: Loss): boolean { if (loss.records === 0) return true; return tryWrite(output, line(loss)); }
 /// ```
-fn report<O: Write>(output: &mut O, loss: Loss) -> bool {
+fn report<O: Write>(
+    output: &mut O,
+    loss: Loss,
+) -> bool {
     if loss.records == 0 {
         return true;
     }
@@ -404,8 +412,7 @@ fn report<O: Write>(output: &mut O, loss: Loss) -> bool {
 ///  write each record in order,
 ///  mark gaps,
 ///  answer flushes.
-///  The loop
-///       ends when every sending end is gone.
+///  The loop ends when every sending end is gone.
 /// Why:
 ///  Only this thread ever waits for the output.
 ///
@@ -413,7 +420,11 @@ fn report<O: Write>(output: &mut O, loss: Loss) -> bool {
 /// ```ts
 /// for await (const message of queue) { if (message.kind === 'record') { report(output, message.lostBefore); output.write(message.bytes); } else { output.flush(); message.done(); } }
 /// ```
-fn drain<O: Write>(receiver: &mpsc::Receiver<Message>, output: &mut O, shared: &Shared) {
+fn drain<O: Write>(
+    receiver: &mpsc::Receiver<Message>,
+    output: &mut O,
+    shared: &Shared,
+) {
     // `iter()` yields messages until the queue is closed.
     for message in receiver.iter() {
         match message {
@@ -456,7 +467,7 @@ fn drain<O: Write>(receiver: &mpsc::Receiver<Message>, output: &mut O, shared: &
 /// function background(output: Write): [BackgroundWriter, LogFlush]
 /// ```
 pub fn background<O: Write + Send + 'static>(
-    output: O,
+    output: O
 ) -> io::Result<(BackgroundWriter, LogFlush)> {
     return background_with(output, QUEUE_BUDGET, FLUSH_GRACE);
 }
@@ -501,7 +512,10 @@ pub fn background_with<O: Write + Send + 'static>(
         sender: sender.clone(),
         shared,
     };
-    let flush = LogFlush { sender, grace };
+    let flush = LogFlush {
+        sender,
+        grace,
+    };
     return Ok((writer, flush));
 }
 

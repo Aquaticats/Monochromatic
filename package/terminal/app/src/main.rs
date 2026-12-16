@@ -1,34 +1,25 @@
 //! Thin Slint binary for the libghostty-vt terminal prototype.
 
 /// What:
-///      `mod stderr_filter;` declares a binary-local Rust module from
-///           `src/stderr_filter.rs`.
+///      `mod stderr_filter;` declares a binary-local Rust module from `src/stderr_filter.rs`.
 /// Why:
 ///       Process stderr filtering is an app-shell concern,
 ///  not terminal library API.
 mod stderr_filter;
 
 /// What:
-///      `mod slint_generated { ... }` creates a private namespace around
-///           Rust emitted by Slint.
-///  The lint attribute applies only inside that
-///           namespace,
-///  while package-owned Rust remains under the manifest's
-///           denied `implicit_return` and shadow lints.
+///      `mod slint_generated { ... }` creates a private namespace around Rust emitted by Slint.
+///  The lint attribute applies only inside that namespace,
+///  while package-owned Rust remains under the manifest's denied `implicit_return` and shadow lints.
 /// Why:
-///       Slint 1.17 emits tail-expression returns and rebinds generated
-///           helpers (`self_rc`,
+///       Slint 1.17 emits tail-expression returns and rebinds generated helpers (`self_rc`,
 ///  `_self`,
 ///  `the_struct`,
 ///  ...) over each other.
-///  Its
-///           generated header already exempts several Clippy groups but not these
-///           restriction lints,
-///  so this boundary carries the exemption until Slint
-///           includes them itself.
+///  Its generated header already exempts several Clippy groups but not these restriction lints,
+///  so this boundary carries the exemption until Slint includes them itself.
 /// Gotcha:
-///    The direct attribute on `slint::include_modules!()` is ignored by
-///           rustc;
+///    The direct attribute on `slint::include_modules!()` is ignored by rustc;
 ///  a module boundary is required for the lint level to apply.
 ///
 /// In TS you'd write (pseudocode):
@@ -58,14 +49,11 @@ mod slint_generated {
 use slint_generated::*;
 
 /// What:
-///      `use anyhow::Result;` imports `anyhow`'s one-parameter
-///           application error result alias.
-///  Sibling typed results name their
-///           exact error type,
+///      `use anyhow::Result;` imports `anyhow`'s one-parameter application error result alias.
+///  Sibling typed results name their exact error type,
 ///  for example `Result<T, slint::PlatformError>`.
 /// Why:
-///       The binary and callbacks propagate several unrelated error types
-///           through one user-facing error channel.
+///       The binary and callbacks propagate several unrelated error types through one user-facing error channel.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,11 +62,9 @@ use slint_generated::*;
 use anyhow::Result;
 
 /// What:
-///      `use std::cell::RefCell;` imports a single-thread interior-mutability
-///           wrapper.
+///      `use std::cell::RefCell;` imports a single-thread interior-mutability wrapper.
 ///  Sibling `Cell` handles `Copy` values only;
-///  `Mutex` is for
-///           cross-thread mutation.
+///  `Mutex` is for cross-thread mutation.
 /// Why:
 ///       Slint callbacks share one engine and mutate it on the UI thread.
 ///
@@ -90,8 +76,7 @@ use std::cell::RefCell;
 
 /// What:
 ///      `use std::rc::Rc;` imports single-thread reference counting.
-///  Sibling
-///           `Arc` is atomic and thread-safe but unnecessary on the UI thread.
+///  Sibling `Arc` is atomic and thread-safe but unnecessary on the UI thread.
 /// Why:
 ///       Multiple Slint callbacks need to share the same `RefCell` engine.
 ///
@@ -102,8 +87,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 /// What:
-///      `use std::sync::mpsc` imports Rust's multi-producer single-consumer
-///           channel module.
+///      `use std::sync::mpsc` imports Rust's multi-producer single-consumer channel module.
 ///  The sibling `sync_channel` variant adds backpressure.
 /// Why:
 ///       The PTY reader thread sends byte events to the Slint UI thread.
@@ -116,8 +100,7 @@ use std::sync::mpsc;
 
 /// What:
 ///      `use std::time::Duration;` imports a time-span type.
-///  Sibling integer
-///           milliseconds would be less explicit at timer call sites.
+///  Sibling integer milliseconds would be less explicit at timer call sites.
 /// Why:
 ///       The Slint timer needs a typed polling interval.
 ///
@@ -128,8 +111,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 /// What:
-///      `use i_slint_backend_winit::Backend;` imports Slint's winit backend
-///           builder type.
+///      `use i_slint_backend_winit::Backend;` imports Slint's winit backend builder type.
 /// Why:
 ///       The app installs a window-attributes hook for the Wayland app id.
 ///
@@ -140,11 +122,9 @@ use std::time::Duration;
 use i_slint_backend_winit::Backend;
 
 /// What:
-///      `use slint::{Color, ComponentHandle, SharedString, VecModel};` imports
-///           Slint runtime helpers.
+///      `use slint::{Color, ComponentHandle, SharedString, VecModel};` imports Slint runtime helpers.
 ///  `Color` maps to `.slint color`;
-///  `VecModel`
-///           backs array properties.
+///  `VecModel` backs array properties.
 /// Why:
 ///       Rust converts engine snapshots into Slint properties.
 ///
@@ -152,7 +132,14 @@ use i_slint_backend_winit::Backend;
 /// ```ts
 /// import { Color, VecModel } from "slint";
 /// ```
-use slint::{Color, ComponentHandle, SharedString, Timer, TimerMode, VecModel};
+use slint::{
+    Color,
+    ComponentHandle,
+    SharedString,
+    Timer,
+    TimerMode,
+    VecModel,
+};
 
 /// What:
 ///      `use terminal_app::{...};` imports this package's library modules.
@@ -165,32 +152,38 @@ use slint::{Color, ComponentHandle, SharedString, Timer, TimerMode, VecModel};
 /// import { encodeTerminalKey, TerminalEngine, PtySession, ViewportGeometry } from "terminal-app";
 /// ```
 use terminal_app::{
-    engine::{TerminalEngine, ViewportGeometry},
+    engine::{
+        TerminalEngine,
+        ViewportGeometry,
+    },
     input::encode_terminal_key,
     launcher,
-    pty::{PtyEvent, PtySession},
-    render::{Rgb, TerminalSnapshot},
+    pty::{
+        PtyEvent,
+        PtySession,
+    },
+    render::{
+        Rgb,
+        TerminalSnapshot,
+    },
 };
 
 /// What:
-///      `const MAX_SCROLLBACK_ROWS: usize = 10_000;` declares a row-count
-///           constant.
+///      `const MAX_SCROLLBACK_ROWS: usize = 10_000;` declares a row-count constant.
 ///  `usize` is chosen over `u32` because Ghostty returns `usize`.
 /// Why:
 ///       Demo content can keep history while avoiding unbounded scrollback.
 const MAX_SCROLLBACK_ROWS: usize = 10_000;
 
 /// What:
-///      `const OUTPUT_POLL_INTERVAL_MS: u64 = 16;` declares the PTY output
-///           polling interval.
+///      `const OUTPUT_POLL_INTERVAL_MS: u64 = 16;` declares the PTY output polling interval.
 ///  `u64` is what `Duration::from_millis` expects.
 /// Why:
 ///       Around 60Hz keeps prompt/output latency low without busy waiting.
 const OUTPUT_POLL_INTERVAL_MS: u64 = 16;
 
 /// What:
-///      `fn install_backend() -> Result<()>` builds and installs the explicit
-///           Slint platform backend,
+///      `fn install_backend() -> Result<()>` builds and installs the explicit Slint platform backend,
 ///  returning `anyhow::Error` on failure.
 /// Why:
 ///       The Wayland app id must be stamped before the window is created.
@@ -238,19 +231,18 @@ fn install_backend() -> Result<()> {
         .expect("no Slint platform should already be set");
     // What:     `Ok(())` returns success from a unit-returning `Result`.
     // Why:      The platform is installed.
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
-///      `fn color_from_rgb(rgb: Rgb) -> Color` converts this crate's color
-///           record into Slint's runtime color value.
+///      `fn color_from_rgb(rgb: Rgb) -> Color` converts this crate's color record into Slint's runtime color value.
 /// Why:
 ///       Generated Slint structs expect `slint::Color` fields.
 fn color_from_rgb(rgb: Rgb) -> Color {
     // What:     `Color::from_rgb_u8(...)` constructs a Slint color from 8-bit
     //           channels. `::` calls an associated function.
     // Why:      Both Ghostty and Slint use byte RGB for this path.
-    return Color::from_rgb_u8(rgb.red, rgb.green, rgb.blue)
+    return Color::from_rgb_u8(rgb.red, rgb.green, rgb.blue);
 }
 
 /// What:
@@ -273,7 +265,7 @@ fn to_slint_cell(cell: &terminal_app::render::TerminalCell) -> TerminalCell {
         italic: cell.italic,
         inverse: cell.inverse,
         underline: cell.underline,
-    }
+    };
 }
 
 /// What:
@@ -281,7 +273,10 @@ fn to_slint_cell(cell: &terminal_app::render::TerminalCell) -> TerminalCell {
 ///           the Slint window and consumes one owned engine snapshot.
 /// Why:
 ///       One function updates every UI property derived from a render frame.
-fn apply_snapshot(app: &AppWindow, snapshot: TerminalSnapshot) {
+fn apply_snapshot(
+    app: &AppWindow,
+    snapshot: TerminalSnapshot,
+) {
     // What:     `let cells: Vec<TerminalCell> = ...collect()` maps engine cells to
     //           generated Slint cells and gathers them into a vector.
     // Why:      Slint array properties are backed by Rust models.
@@ -316,8 +311,7 @@ fn apply_snapshot(app: &AppWindow, snapshot: TerminalSnapshot) {
 }
 
 /// What:
-///      `fn refresh_from_scroll(...) -> Result<()>` handles one Slint
-///           pixel-scroll notification,
+///      `fn refresh_from_scroll(...) -> Result<()>` handles one Slint pixel-scroll notification,
 ///  returning `anyhow::Error` on failure.
 /// Why:
 ///       It keeps callback bodies short and testable by inspection.
@@ -342,7 +336,7 @@ fn refresh_from_scroll(
     // Why:      Avoid nested mutable borrows if Slint emits another notification.
     drop(engine);
     apply_snapshot(app, snapshot);
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
@@ -360,12 +354,8 @@ fn refresh_from_resize(
     cell_width_px: f32,
     cell_height_px: f32,
 ) -> Result<()> {
-    let geometry = ViewportGeometry::from_pixels(
-        width_px,
-        height_px,
-        cell_width_px,
-        cell_height_px,
-    );
+    let geometry =
+        ViewportGeometry::from_pixels(width_px, height_px, cell_width_px, cell_height_px);
     let mut engine = engine_cell.borrow_mut();
     engine.resize(geometry)?;
     pty.borrow().resize(geometry)?;
@@ -374,7 +364,7 @@ fn refresh_from_resize(
     let snapshot = engine.snapshot(mapping)?;
     drop(engine);
     apply_snapshot(app, snapshot);
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
@@ -382,8 +372,7 @@ fn refresh_from_resize(
 ///           events and refreshes the Slint model through `anyhow`.
 /// Why:
 ///       The background reader cannot touch `TerminalEngine`,
-///  so the UI thread
-///           feeds Ghostty from this timer callback.
+///  so the UI thread feeds Ghostty from this timer callback.
 fn refresh_from_pty_events(
     app: &AppWindow,
     engine_cell: &Rc<RefCell<TerminalEngine>>,
@@ -457,7 +446,7 @@ fn refresh_from_pty_events(
     }
     // What:     `Ok(())` returns success.
     // Why:      All ready PTY events were handled.
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
@@ -481,15 +470,17 @@ fn write_terminal_key(
     }
     // What:     `Ok(())` returns success.
     // Why:      The key was either written or intentionally ignored.
-    return Ok(())
+    return Ok(());
 }
 
 /// What:
-///      `fn log_callback_error(context: &str, error: anyhow::Error)` logs
-///           fallible callback work to stderr.
+///      `fn log_callback_error(context: &str, error: anyhow::Error)` logs fallible callback work to stderr.
 /// Why:
 ///       Slint callbacks cannot return errors to the event loop.
-fn log_callback_error(context: &str, error: anyhow::Error) {
+fn log_callback_error(
+    context: &str,
+    error: anyhow::Error,
+) {
     // What:     `tracing::error!(...)` emits a structured error event to the subscriber.
     // Why:      Prototype failures should be visible when launched from a terminal.
     tracing::error!(context, error = %error, "callback error");
@@ -548,9 +539,10 @@ fn main() -> Result<()> {
     let scroll_engine = Rc::clone(&shared_engine);
     app.on_scroll_changed(move |pixel_scroll| {
         if let Some(window) = weak_for_scroll.upgrade()
-            && let Err(error) = refresh_from_scroll(&window, &scroll_engine, pixel_scroll) {
-                log_callback_error("scroll refresh failed", error);
-            }
+            && let Err(error) = refresh_from_scroll(&window, &scroll_engine, pixel_scroll)
+        {
+            log_callback_error("scroll refresh failed", error);
+        }
     });
 
     let weak_for_resize = app.as_weak();
@@ -566,9 +558,10 @@ fn main() -> Result<()> {
                 height_px,
                 cell_width_px,
                 cell_height_px,
-            ) {
-                log_callback_error("resize refresh failed", error);
-            }
+            )
+        {
+            log_callback_error("resize refresh failed", error);
+        }
     });
 
     let key_pty = Rc::clone(&shared_pty);
@@ -586,13 +579,14 @@ fn main() -> Result<()> {
         Duration::from_millis(OUTPUT_POLL_INTERVAL_MS),
         move || {
             if let Some(window) = weak_for_output.upgrade()
-                && let Err(error) = refresh_from_pty_events(&window, &output_engine, &pty_receiver) {
-                    log_callback_error("PTY output refresh failed", error);
-                }
+                && let Err(error) = refresh_from_pty_events(&window, &output_engine, &pty_receiver)
+            {
+                log_callback_error("PTY output refresh failed", error);
+            }
         },
     );
 
     app.run()?;
     output_timer.stop();
-    return Ok(())
+    return Ok(());
 }

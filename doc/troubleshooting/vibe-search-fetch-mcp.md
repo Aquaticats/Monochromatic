@@ -4,8 +4,7 @@
 
 The repository's search/fetch MCP server
 (`package/search-fetch/mcp`,
-bin `search-fetch-mcp`)
-registered as a stdio server under the name `search-fetch`,
+bin `search-fetch-mcp`) registered as a stdio server under the name `search-fetch`,
 every Mistral Vibe session opens with:
 
 ```text
@@ -17,8 +16,7 @@ the built-in `connector_web_search` connectors keep working,
 so the failure is easy to miss as a warning line.
 
 Reproduced on 2026-10-31 with Mistral Vibe 3.0.4
-and a fresh `vibe -p` one-shot session
-run from this repository.
+and a fresh `vibe -p` one-shot session run from this repository.
 
 ## Root cause
 
@@ -28,8 +26,7 @@ from the server's refusal to the surfaced warning:
 1.  This server implements MCP revision `2026-07-28` exclusively
     and answers the legacy `initialize` handshake with JSON-RPC `-32601`
     (`package/mcp/stdio/src/server-response.ts:188`,
-    the same diagnostic recorded for Codex in
-    `doc/troubleshooting/codex-search-fetch-mcp.md`):
+    the same diagnostic recorded for Codex in `doc/troubleshooting/codex-search-fetch-mcp.md`):
 
     ```text
     Method not found: initialize. This server implements MCP revision 2026-07-28,
@@ -40,8 +37,7 @@ from the server's refusal to the surfaced warning:
 2.  Vibe's Unified Harness stdio path opens a raw SDK `ClientSession`
     and calls the handshake method directly
     (`_StdioConnection.open`,
-    installed with the `mistralai_vibe_local_harness` package of the
-    `mistral-vibe` 3.0.4 uv tool,
+    installed with the `mistralai_vibe_local_harness` package of the `mistral-vibe` 3.0.4 uv tool,
     and upstream at
     <https://github.com/mistralai/mistral-vibe/blob/338ad4bf0f73c4dd879d667cf7ab011555ae1751/harness/runtimes/python/python/mistralai_vibe_local_harness/vibe/_mcp_transport.py#L275-L284>,
     line numbers confirmed against that commit):
@@ -63,8 +59,7 @@ from the server's refusal to the surfaced warning:
     (`vibe/core/tools/mcp/tools.py:236`),
     so both Vibe surfaces are handshake-era.
 
-3.  `ClientSession.initialize()` in the vendored `mcp` 2.3.0 SDK
-    sends only the legacy handshake
+3.  `ClientSession.initialize()` in the vendored `mcp` 2.3.0 SDK sends only the legacy handshake
     (`mcp/client/session.py:651`,
     `LATEST_HANDSHAKE_VERSION` inside the installed uv tool's site-packages),
     so the server's `-32601` raises out of the call.
@@ -77,8 +72,7 @@ from the server's refusal to the surfaced warning:
     the harness uses the raw `ClientSession`,
     so the probe never runs.
 
-5.  The raised `-32601` is translated by `_translate_failure`
-    into `MCPRuntimeFailure("mcp_transport_failed", ...)`
+5.  The raised `-32601` is translated by `_translate_failure` into `MCPRuntimeFailure("mcp_transport_failed", ...)`
     (`_mcp_transport.py:475`),
     which the app server projects as the warning quoted in the Symptom
     (`vibe/app_server/_unified_harness_backend_adapter.py:5585`).
@@ -89,11 +83,8 @@ Versions under test:
 
 - `vibe --version` reports `3.0.4`;
   `vibe --check-upgrade` on 2026-10-31 reports it is the latest.
-- The uv tool at
-  `/var/home/user/.local/share/uv/tools/mistral-vibe`
-  vendors `mcp` 2.3.0 and `mcp_types` 2.3.0.
-- The server artifact was rebuilt with
-  `mise run //package/search-fetch/mcp:build`
+- The uv tool at `/var/home/user/.local/share/uv/tools/mistral-vibe` vendors `mcp` 2.3.0 and `mcp_types` 2.3.0.
+- The server artifact was rebuilt with `mise run //package/search-fetch/mcp:build`
   before registration,
   because commits through 2026-10-29 postdated the previous build.
 
@@ -143,17 +134,14 @@ Catalogs:
   per `doc/troubleshooting/codex-search-fetch-mcp.md`).
 - Works:
   hosts that probe `server/discover`,
-  verified for this artifact by the scripted client recorded in
-  `doc/planning/search-fetch-mcp-server.md`,
-  for Claude Code by
-  `doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`,
+  verified for this artifact by the scripted client recorded in `doc/planning/search-fetch-mcp-server.md`,
+  for Claude Code by `doc/troubleshooting/claude-code-mcp-protocol-negotiation.md`,
   and for Codex with its modern feature enabled.
 
 ## Verified workarounds
 
 Disposition:
-the registration was removed with `vibe mcp remove search-fetch`
-on 2026-10-31 by user decision,
+the registration was removed with `vibe mcp remove search-fetch` on 2026-10-31 by user decision,
 so Vibe sessions carry no trace of the server;
 the mechanisms below are the verified options for a future re-registration.
 
@@ -165,46 +153,39 @@ the mechanisms below are the verified options for a future re-registration.
   and no wasted `node` spawn,
   verified 2026-10-31.
   Tradeoffs:
-  the server stays inert in every Vibe session until Vibe speaks
-  revision `2026-07-28`,
+  the server stays inert in every Vibe session until Vibe speaks revision `2026-07-28`,
   and re-enabling means editing the config again
   or using `/mcp`,
   so this only parks the registration,
   it does not deliver the tools.
-- Let Vibe's built-in `connector_web_search` connectors cover search
-  inside Vibe sessions.
+- Let Vibe's built-in `connector_web_search` connectors cover search inside Vibe sessions.
   Tradeoffs:
   that surface does not share this repository's provider chain
   (DeepSeek first with Exa and Linkup fallback,
   `gh` routing for mapped GitHub URLs,
   the global blocklist),
   so results and rejections differ from the shared core,
-  and any prompt guidance written against the shared tools'
-  behavior does not carry over.
+  and any prompt guidance written against the shared tools' behavior does not carry over.
   Measured on 2026-10-31,
   the built-in surface also loses on top-hit authority,
   page content,
   and Cloudflare-blocked SPA fetches;
   the accepted route around the gap is a one-shot CLI client
   plus a plugin skill,
-  recorded with the full evidence in
-  `doc/planning/vibe-search-fetch-wiring.md`.
+  recorded with the full evidence in `doc/planning/vibe-search-fetch-wiring.md`.
 
 ## What does not work
 
 - A per-server protocol or revision knob:
-  the user-managed `[[mcp_servers]]` fields are
-  `prompt`,
+  the user-managed `[[mcp_servers]]` fields are `prompt`,
   `sampling_enabled`,
   `disabled`,
-  `disabled_tools`
-  only,
+  `disabled_tools` only,
   so the handshake cannot be configured away.
 - Upgrading Vibe:
   3.0.4 is the newest release as of 2026-10-31.
 - Reaching the SDK's auto-negotiation by configuration:
-  `negotiate_auto` is only invoked inside the higher-level
-  `connect()` helper,
+  `negotiate_auto` is only invoked inside the higher-level `connect()` helper,
   which no Vibe code path uses.
 
 ## Upstream filing decision
@@ -218,14 +199,12 @@ The six constraints:
     yes,
     a capability gap.
     The current MCP revision is `2026-07-28`
-    (recorded with its versioning evidence in
-    `doc/handover/mcp-stdio-2026-07-28.md`),
+    (recorded with its versioning evidence in `doc/handover/mcp-stdio-2026-07-28.md`),
     and Vibe's client speaks handshake revisions only.
 2.  Upstream can fix it:
     yes.
     The minimal fix is to call the vendored SDK's `negotiate_auto`
-    (or probe `server/discover` then fall back)
-    instead of `session.initialize()` at
+    (or probe `server/discover` then fall back) instead of `session.initialize()` at
     `_mcp_transport.py:275` and `vibe/core/tools/mcp/tools.py:236`;
     the SDK they already vendor ships the helper.
 3.  Supporting the use case:
@@ -244,8 +223,7 @@ The six constraints:
     not run.
     This repository already decided,
     with the price known,
-    to keep the server modern-only and to decline both a legacy
-    fallback and patching clients
+    to keep the server modern-only and to decline both a legacy fallback and patching clients
     (`doc/handover/mcp-stdio-2026-07-28.md`,
     scope decision re-affirmed once the cost was known).
     An upstream filing asks Mistral to modernize their client,
@@ -287,5 +265,4 @@ working.
 Filing puts a real person's account in front of strangers,
 so the decision belongs to the user alone;
 the draft above is not a recommendation,
-and the tracker and policy checks in constraints 4 and 5
-must run first.
+and the tracker and policy checks in constraints 4 and 5 must run first.

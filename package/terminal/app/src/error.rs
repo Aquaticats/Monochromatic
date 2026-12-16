@@ -23,10 +23,8 @@ use std::fmt;
 #[derive(Debug)]
 /// What:
 ///      `pub enum TerminalError` declares a public tagged union.
-///  The sibling
-///           shape would be a `struct` for one fixed record,
-///  but this can grow
-///           named variants as more engine error sources appear.
+///  The sibling shape would be a `struct` for one fixed record,
+///  but this can grow named variants as more engine error sources appear.
 /// Why:
 ///       The engine currently wraps libghostty-vt errors and keeps room for
 ///           future PTY or renderer errors without changing callers.
@@ -37,8 +35,7 @@ use std::fmt;
 /// ```
 pub enum TerminalError {
     /// What:
-    ///      `Ghostty(libghostty_vt::Error)` is an enum variant that wraps one
-    ///           libghostty-vt error value.
+    ///      `Ghostty(libghostty_vt::Error)` is an enum variant that wraps one libghostty-vt error value.
     ///  `::` is Rust's path separator.
     /// Why:
     ///       Keep the upstream error available as the source.
@@ -50,15 +47,11 @@ pub enum TerminalError {
     Ghostty(
         /// What:
         ///      `libghostty_vt::Error` is the single,
-        ///  unnamed `.0` field of this
-        ///           tuple variant:
-        ///  the owned upstream error value from the
-        ///           libghostty-vt crate.
+        ///  unnamed `.0` field of this tuple variant:
+        ///  the owned upstream error value from the libghostty-vt crate.
         ///  `::` is Rust's path separator,
-        ///  naming the
-        ///           `Error` type inside the `libghostty_vt` crate.
-        ///  Sibling shape would
-        ///           be a type-erased `anyhow::Error`.
+        ///  naming the `Error` type inside the `libghostty_vt` crate.
+        ///  Sibling shape would be a type-erased `anyhow::Error`.
         /// Why:
         ///       Keep the concrete `libghostty_vt::Error` (not `anyhow::Error`)
         ///           so the `source()` method can hand the real upstream error back to
@@ -73,8 +66,7 @@ pub enum TerminalError {
 }
 
 /// What:
-///      `impl fmt::Display for TerminalError` teaches Rust how to print the
-///           error for humans.
+///      `impl fmt::Display for TerminalError` teaches Rust how to print the error for humans.
 ///  The sibling trait is `Debug`,
 ///  generated above.
 /// Why:
@@ -86,12 +78,10 @@ pub enum TerminalError {
 /// ```
 impl fmt::Display for TerminalError {
     /// What:
-    ///      `fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result`
-    ///           is the required formatting method.
+    ///      `fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result` is the required formatting method.
     ///  `&self` borrows the error;
     ///           `&mut` lends the output formatter mutably;
-    ///  `'_` lets Rust infer a
-    ///           short lifetime.
+    ///  `'_` lets Rust infer a short lifetime.
     /// Why:
     ///       The formatter is where the human-readable message is written.
     ///
@@ -101,7 +91,10 @@ impl fmt::Display for TerminalError {
     ///   return `libghostty-vt error: ${error.source}`;
     /// }
     /// ```
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         // What:     `match self` branches on the enum variant by borrowing `self`.
         // Why:      Each variant can print its own message.
         //
@@ -118,14 +111,15 @@ impl fmt::Display for TerminalError {
             // ```ts
             // return `libghostty-vt error: ${source}`;
             // ```
-            TerminalError::Ghostty(source) => return write!(formatter, "libghostty-vt error: {source}"),
+            TerminalError::Ghostty(source) => {
+                return write!(formatter, "libghostty-vt error: {source}");
+            }
         }
     }
 }
 
 /// What:
-///      `impl std::error::Error for TerminalError` marks the enum as a real
-///           Rust error type.
+///      `impl std::error::Error for TerminalError` marks the enum as a real Rust error type.
 ///  The sibling trait is `Display`,
 ///  implemented above.
 /// Why:
@@ -139,8 +133,7 @@ impl std::error::Error for TerminalError {
     /// What:
     ///      `fn source(&self) -> Option<&(dyn std::error::Error + 'static)>`
     ///           returns a borrowed nested error if one exists.
-    ///  `Option` is Rust's
-    ///           `value | null`;
+    ///  `Option` is Rust's `value | null`;
     ///  `dyn` means trait object.
     /// Why:
     ///       Error reporters can show the libghostty-vt cause chain.
@@ -173,10 +166,8 @@ impl std::error::Error for TerminalError {
 }
 
 /// What:
-///      `impl From<libghostty_vt::Error> for TerminalError` defines an
-///           automatic conversion.
-///  The sibling manual path is calling the enum
-///           variant directly.
+///      `impl From<libghostty_vt::Error> for TerminalError` defines an automatic conversion.
+///  The sibling manual path is calling the enum variant directly.
 /// Why:
 ///       Engine methods can use `?` on libghostty-vt results.
 ///
@@ -205,6 +196,6 @@ impl From<libghostty_vt::Error> for TerminalError {
         // ```ts
         // return { kind: "ghostty", source };
         // ```
-        return TerminalError::Ghostty(source)
+        return TerminalError::Ghostty(source);
     }
 }

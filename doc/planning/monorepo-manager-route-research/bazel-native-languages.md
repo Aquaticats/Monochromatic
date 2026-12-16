@@ -1,5 +1,11 @@
 # Bazel 9 native design: Rust, Zig, Kotlin, and Android
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 ## Status and method
 
 - Status:
@@ -240,8 +246,7 @@ which changes compiled Slint UI output that the ElementHandle tests rely on `[V]
    plus a binary matrix
    (`x86_64`/`aarch64` gnu and musl,
   two macOS,
-  `x86_64-pc-windows-msvc`)
-   built with plain `cargo build --release --target` `[V]`.
+  `x86_64-pc-windows-msvc`) built with plain `cargo build --release --target` `[V]`.
 - Lockfile census
    (`scratchpad/lock-census.ts` over the 19 `Cargo.lock` files):
    3,616 external package entries in total,
@@ -301,11 +306,9 @@ The repository's 19 independent workspaces collide with the splicer:
 - Cross-island path dependencies become generated local crates inside the consuming hub
    (`SourceAnnotation::Path`,
   `crate_universe/src/context/crate_context.rs:822-824`) `[V]`.
-  A hand-written first-party `rust_library` for `rust-linter-core` would take `ra_ap_syntax`
-   from its own hub,
+  A hand-written first-party `rust_library` for `rust-linter-core` would take `ra_ap_syntax` from its own hub,
    while `rust-linter` would take it from the linter hub,
-   producing two distinct `ra_ap_syntax` crates in one link and a type mismatch
-   on `SyntaxNode` `[I]`.
+   producing two distinct `ra_ap_syntax` crates in one link and a type mismatch on `SyntaxNode` `[I]`.
   The same shape applies to `truepeak-core` shared by desktop,
   Android,
   and bench.
@@ -315,7 +318,7 @@ The repository's 19 independent workspaces collide with the splicer:
    so path crates rendered inside a hub lose Clippy coverage unless also defined first-party `[I]`.
 
 Three designs survive,
- each with a structural cost:
+each with a structural cost:
 
 - Option A,
   one `from_cargo` hub per island:
@@ -346,9 +349,9 @@ Three designs survive,
    which publishing still requires.
 
 Recommendation within this design:
- Option B,
- because type identity and single compilation are correctness and cache properties,
- while lockfile divergence can be checked by a repository test comparing resolved versions `[I]`.
+Option B,
+because type identity and single compilation are correctness and cache properties,
+while lockfile divergence can be checked by a repository test comparing resolved versions `[I]`.
 
 ### Bazel: Cargo features that need explicit translation
 
@@ -386,8 +389,7 @@ Recommendation within this design:
 - Unsupported directive:
    `rustc-link-arg-bin`,
   `rustc-link-arg-bins`,
-  and `rustc-cdylib-link-arg`
-   print "build script returned unsupported directive" and are dropped
+  and `rustc-cdylib-link-arg` print "build script returned unsupported directive" and are dropped
    (`cargo_build_script_runner/lib.rs:101-110`) `[V]`.
   `package/terminal/app/build.rs` depends on `rustc-link-arg-bin` for its rpath,
    so the flag moves to the `rust_binary` target `[I]`.
@@ -437,12 +439,10 @@ Recommendation within this design:
    which suits `forbidden-strings/tests/integration.rs:29` and `linter/rust/tests/integration.rs:46`.
   Compile-time `CARGO_MANIFEST_DIR` is `${pwd}/<package>` (`rustc.bzl:1135`) `[V]`,
    a sandbox path at compile time,
-   so `env!("CARGO_MANIFEST_DIR")` fixture lookups in
-   `linter/rust/tests/integration.rs:57`,
+   so `env!("CARGO_MANIFEST_DIR")` fixture lookups in `linter/rust/tests/integration.rs:57`,
   `:206`,
    `file-manager-gtk-sticky/tests/wayland_boundary.rs:21`,
-   and `music-player/desktop-app/src/engine_tests.rs:98`
-   need runfiles lookups `[I]`.
+   and `music-player/desktop-app/src/engine_tests.rs:98` need runfiles lookups `[I]`.
 
 ### Bazel: Clippy
 
@@ -451,8 +451,7 @@ Recommendation within this design:
    the root `clippy.toml` fits.
 - `[lints.clippy]` is read with `extract_cargo_lints`
    (`cargo/private/cargo_lints.bzl`,
-  exported at `cargo/defs.bzl:34`)
-   wired through `lint_config` (`rust/private/rust.bzl:814`,
+  exported at `cargo/defs.bzl:34`) wired through `lint_config` (`rust/private/rust.bzl:814`,
   consumed at `rust/private/clippy.bzl:143-149`) `[V]`.
   Because all 19 tables are identical,
    one global `clippy_flag` set is equivalent `[I]`.
@@ -482,8 +481,7 @@ Recommendation within this design:
 
 - rules_rust has no fuzzing rule (`rg --ignore-case fuzz` over `*.bzl` and docs found only a lint group name) `[V]`.
 - rules_fuzzing:
-  "The rule library currently provides support for C++ and Java fuzz tests"
-   (`rules_fuzzing/README.md:7`) `[V]`.
+  "The rule library currently provides support for C++ and Java fuzz tests" (`rules_fuzzing/README.md:7`) `[V]`.
 - Design:
    keep `cargo fuzz` outside Bazel,
    or write a repository rule set:
@@ -501,8 +499,7 @@ Recommendation within this design:
 - The commit gate and file-enforcer call the release binary by Cargo path.
   Under Bazel the path becomes a `bazel run` or a copied output.
   One Bazel server "can handle at most one invocation at a time;
-   further concurrent invocations will either block or fail-fast"
-   (`bazel/docs/run/client-server.mdx:12-14`) `[V]`,
+   further concurrent invocations will either block or fail-fast" (`bazel/docs/run/client-server.mdx:12-14`) `[V]`,
    so a commit hook calling `bazel run` waits behind any running watch build `[I]`.
 
 ## 2. Repository-owned Rust lint
@@ -525,8 +522,7 @@ Recommendation within this design:
    `rust-linter.toml` discovered by walking up from the working directory;
    no `rust-linter.toml` exists in the repository today `[V]`.
 - Invocation:
-   each package's `lint:rust` runs
-   `cargo run --quiet --manifest-path ../../linter/rust/Cargo.toml -- .`,
+   each package's `lint:rust` runs `cargo run --quiet --manifest-path ../../linter/rust/Cargo.toml -- .`,
    walking the package directory with the gitignore-aware `ignore` crate;
    the root `lint:rust` fans out per package (`mise.toml:900-908`) `[V]`.
   Every fanout child builds the linter through the same `package/linter/rust/target` `[I]`.
@@ -613,8 +609,7 @@ Recommendation within this design:
       and `zig build` writes `.zig-cache` into its working directory `[I]`.
   4.  Put the Zig toolchain on `PATH` for the build script,
       since `build.rs` calls `Command::new("zig")` and `tools` are not added to `PATH` by name
-      (`cargo_build_script.bzl:846-850` documents only "Tools required by the build script")
-      `[V]` for the attribute,
+      (`cargo_build_script.bzl:846-850` documents only "Tools required by the build script") `[V]` for the attribute,
       `[I]` for `PATH`.
   5.  Wrap the produced shared library in `cc_import` and give `monochromatic-terminal`
       the rpath link option dropped from `build.rs` `[I]`.
@@ -793,8 +788,7 @@ and `mise.toml` `[V]`:
    pure-logic tests fit `kt_jvm_test` (default runner `BazelTestRunner`,
    `rules_kotlin/kotlin/internal/jvm/jvm.bzl:415`) `[V]`;
    `OklchColorTest` (deleted 2026-10-13;
-  `DeckColorTest` and `PlayerThemeTest` need the same)
-   needs Compose classes from an AAR,
+  `DeckColorTest` and `PlayerThemeTest` need the same) needs Compose classes from an AAR,
    so it goes to `android_local_test` with Robolectric or a JVM test with `android.jar` on the classpath `[I]`.
   rules_android issues #169 ("android_local_test tests are very fragile") and #560 are open `[V]`.
 - Instrumentation tests:
@@ -819,8 +813,7 @@ and `mise.toml` `[V]`:
    no rules_android integration;
    issue #321 ("Feature Request:
   Android Lint Tool Integration") is open,
-   and its latest comment reports a lint CLI wrapper with project XML descriptors
-   averaging "7-10mins" `[V]`.
+   and its latest comment reports a lint CLI wrapper with project XML descriptors averaging "7-10mins" `[V]`.
 - Emulator:
    `hermetic_android_toolchains` can download emulator and system images
    (`README.md`,
@@ -990,8 +983,7 @@ Ordered by how directly each one could disqualify the Bazel route or force a red
     - Why:
        the owner's device tests (`NativeBridgeTest`,
       `RustEngineTest`,
-      `PeakSweepWorkerTest`)
-       become `bazel run` scripts outside `bazel test`,
+      `PeakSweepWorkerTest`) become `bazel run` scripts outside `bazel test`,
        and the documentation contradiction is itself the kind of confusion trigger that excluded Bazel in the vet `[I]`.
 3.  Android Lint has no Bazel integration.
     - Evidence:
@@ -1026,8 +1018,7 @@ Ordered by how directly each one could disqualify the Bazel route or force a red
       Compose,
       AAR,
       manifest-merge,
-      and Rust-JNI combination this app needs
-       has no single upstream example that exercises it together `[I]`,
+      and Rust-JNI combination this app needs has no single upstream example that exercises it together `[I]`,
        so a failure surfaces only after the port.
 6.  Ghostty's Zig build is a networked foreign build system inside a Cargo build script.
     - Evidence:
@@ -1061,8 +1052,7 @@ Ordered by how directly each one could disqualify the Bazel route or force a red
       DRM,
       Qt (`cxx-qt-build` via `qmake6`),
       fontconfig,
-      and libclang
-       are host-provided today `[V]`.
+      and libclang are host-provided today `[V]`.
     - Why:
        after an `rpm-ostree` upgrade of those libraries,
        Bazel's action keys are unchanged and cached `-sys` outputs are reused `[I]`,

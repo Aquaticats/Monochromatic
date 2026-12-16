@@ -13,8 +13,7 @@ so effects that live in hooks are silently missing from the image.
 
 Build step:
 `RUN pacman --sync --refresh --sysupgrade --noconfirm --needed postgresql`,
-image
-`docker.io/cachyos/cachyos:latest` (pacman v7.1.0,
+image `docker.io/cachyos/cachyos:latest` (pacman v7.1.0,
 libalpm v16.0.1),
 rootless podman 5.8.7.
 The transaction output ends with:

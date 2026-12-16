@@ -1,0 +1,19 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1        48G  4.3G   44G  10% /
+/dev/sda1        48G  4.3G   44G  10% /
+               total        used        free      shared  buff/cache   available
+Mem:        32089144      879880    28114768        1072     3564080    31209264
+Swap:              0           0           0
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<masked-uuid>
+               total        used        free      shared  buff/cache   available
+Mem:        32089144      885556    28108272        1072     3564900    31203588
+Swap:        6291452           0     6291452
+build-start 2026-11-30T05:03:17+00:00
+build-end 2026-11-30T05:05:36+00:00
+   Compiling zbus_macros v6.5.0
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/git-policy-cli-lock/package/linter/monochromatic-lint)
+   Compiling zbus v6.5.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 2m 18s
+DONE=0

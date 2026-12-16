@@ -1,0 +1,163 @@
+//! What:
+//!  The check one forwarded command makes in its repository's folder of unanswered requests,
+//!  before the child Git starts:
+//!  one `stat` when nothing waits,
+//!  and the receipt read that removes an entry a pass has answered.
+//! Why:
+//!  The account's clone-local nudge has to be asked for on the command path the person already runs,
+//!  and a command whose repository holds no entry must pay almost nothing,
+//!  which is the cheap negative the record owes
+//!  (`doc/planning/cli-git-zfs-lost-last-event-triggers-design.md`,
+//!  "What a command pays,
+//! in each case").
+//!  Every failure on this path is silent and changes no status:
+//!  a command that cannot write its `.git` leaves the trigger unavailable for its own repository,
+//!  and the next trigger or `doctor` recovers the clone.
+//!  Linux enables `zfs-lost-event-nudge` by default.
+//!  Without it the command still retires requests answered by a receipt.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! checkBeforeACommand(commonDir); // one stat, or the receipt read
+//! ```
+
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_request_entry::RequestEntry;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_folder::UnansweredRequests;
+use std::path::Path;
+
+// What: The checks this thread has made, counted for the controls that prove the forwarded path makes one.
+// Why:  A control that proves the check ran judges a count of its own command, and the test runner runs several
+//       controls at once in one process, so the counter is the thread's rather than the process's (`AGENTS.md`'s
+//       `QIV`; `layout_folder_links::counted_work` is the same shape for the linter's cost controls). The command's
+//       check is made on the command's own thread, so a thread-local counter sees it, and no test-only statement
+//       above it may be documented as an item: rustdoc does not generate documentation for a macro invocation.
+#[cfg(test)]
+thread_local! {
+    /// The checks this thread made.
+    static CHECKS_THIS_THREAD_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+///  How many checks this thread has made,
+///  for the controls that prove a command makes one.
+/// Why:
+///   A count read before and after one command is that command's checks,
+///  and no other control of the run can move it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checksThisThreadMade(): number;
+/// ```
+#[cfg(test)]
+pub(crate) fn checks_this_thread_made() -> usize {
+    return CHECKS_THIS_THREAD_MADE.with(|count| return count.get());
+}
+
+/// What:
+///  Check this repository's folder once,
+///  for one forwarded command.
+/// Why:
+///   A repository whose layout the wrapper declined names no common directory,
+///  so a command there reads nothing at all,
+///  and every other command pays the folder's one `stat`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = UnansweredRequests.inTheCommonDir(commonDir);
+/// if (!folder.stands()) return; // one stat
+/// checkAt(folder, ReceiptsFolder.live());
+/// ```
+pub fn check_before_a_command(
+    common_dir: Option<&Path>,
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))] mut offer: impl FnMut(
+        String,
+        String,
+    ),
+) {
+    let Some(where_the_git_directory_is) = common_dir else {
+        return;
+    };
+    // What: The one place a command's check is counted, so a control can prove the forwarded path made it.
+    // Why:  a command whose layout the wrapper declined returns above and counts nothing, which is the arm that
+    //       proves the count is the check's and not the command's.
+    #[cfg(test)]
+    CHECKS_THIS_THREAD_MADE.with(|count| return count.set(count.get() + 1));
+    let folder: UnansweredRequests =
+        UnansweredRequests::in_the_common_dir(where_the_git_directory_is);
+    check_with_receipts(
+        &folder,
+        &ReceiptsFolder::live(),
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        &mut offer,
+    );
+}
+
+/// What:
+///  The check itself,
+///  against the folder and the receipts a caller names.
+/// Why:
+///   A control hands in a fixture folder and its own receipts folder,
+///  so the same reads are exercised without a repository's `.git` or `/run`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [name, entry] of folder.theEntries())
+///   if (answered(receipts, entry)) folder.removeAnswered(entry);
+/// ```
+fn check_with_receipts(
+    folder: &UnansweredRequests,
+    receipts: &ReceiptsFolder,
+    #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))] offer: &mut dyn FnMut(
+        String,
+        String,
+    ),
+) {
+    if !folder.stands() {
+        return;
+    }
+    for (name, entry) in folder.the_entries() {
+        if the_receipt_answers(receipts, &entry) {
+            folder.remove_answered(&entry);
+            continue;
+        }
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        super::unanswered_requests_nudge::ask_for_a_nudge(folder, name, &entry, offer);
+        #[cfg(not(all(target_os = "linux", feature = "zfs-lost-event-nudge")))]
+        let _no_nudge_in_this_build = name;
+    }
+}
+
+/// Whether the clone's receipt answers one entry:
+/// the same nonce and the same operation,
+/// which is the pair the wait itself compares before it acts.
+pub(super) fn the_receipt_answers(
+    receipts: &ReceiptsFolder,
+    entry: &RequestEntry,
+) -> bool {
+    let Ok(Some(receipt)) = receipts.read(entry.guid) else {
+        // A folder that is not there, a receipt root did not write and a file this reader refuses are all
+        // the same answer here: nothing has answered the entry, and the command says nothing about it.
+        return false;
+    };
+    return receipt.nonce == entry.nonce && receipt.operation == entry.operation;
+}
+
+/// A control that only examines the receipt must never send anything to an account's live service.
+#[cfg(test)]
+fn check_at(
+    folder: &UnansweredRequests,
+    receipts: &ReceiptsFolder,
+) {
+    check_with_receipts(
+        folder,
+        receipts,
+        #[cfg(all(target_os = "linux", feature = "zfs-lost-event-nudge"))]
+        &mut |_, _| panic!("a build without measured gaps cannot deliver a request"),
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "unanswered_requests_before_a_command_tests.rs"]
+mod tests;

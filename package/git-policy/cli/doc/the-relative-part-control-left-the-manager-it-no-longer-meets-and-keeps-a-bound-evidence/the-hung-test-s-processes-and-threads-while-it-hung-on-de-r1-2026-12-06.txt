@@ -1,0 +1,134 @@
+===== 1. the fixture the hung test left
+  15899   15856 Sl       212 cargo-nextest   /home/ubuntu/.cargo/bin/cargo-nextest nextest run --locked --offline --test native_binary --features test-only-switches --no-fail-fast long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part
+  22936   15899 Sl        98 native_binary-c /home/ubuntu/git-policy-cli-rented/target/debug/build/monochromatic-git-policy-cli/ce2a46853b42044b/out/native_binary-ce2a46853b42044b --exact long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet --nocapture
+  22957   22936 Sl        97 monochromatic-g /home/ubuntu/git-policy-cli-rented/target/debug/monochromatic-git-policy-cli monochromatic-git-policy-cli service run --journal /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part/journal --path /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock --instance <masked 32-hex>
+  22983       1 Ssl       97 monochromatic-g /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part/wrapper/monochromatic-git-policy-cli monochromatic-git-policy-cli service run --abstract monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex> --journal /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part/home/.local/state/monochromatic-git-policy-cli/service/<masked 32-hex> --git /usr/bin/git --instance <masked 32-hex>
+
+===== 2. the fixture folders
+
+===== 3. the holders of a relative-part spelling
+/home/ubuntu/temp/agent/relative-part-22936
+
+===== 4. the commit of a repository the hung test made
+
+===== 5. the unix sockets that listen
+Netid State  Recv-Q Send-Q                                                                                            Local Address:Port  Peer Address:PortProcess                                    
+u_str LISTEN 0      4096                                                                                  /run/lxd-installer.socket 5783             * 0                                              
+u_str LISTEN 0      4096                                                                                          /run/snapd.socket 5785             * 0                                              
+u_str LISTEN 0      4096                                                                                     /run/snapd-snap.socket 5787             * 0                                              
+u_str LISTEN 0      4096                                                                                         /run/uuidd/request 5793             * 0                                              
+u_dgr UNCONN 0      0                                                                                                             * 36919            * 0    users:(("monochromatic-g",pid=22957,fd=3))
+u_dgr UNCONN 0      0                                                                                 /run/user/1000/systemd/notify 7816             * 0                                              
+u_str LISTEN 0      4096                                                                             /run/user/1000/systemd/private 7819             * 0                                              
+u_str LISTEN 0      4096                                                                                         /run/user/1000/bus 7827             * 0                                              
+u_str LISTEN 0      4096                                                                             /run/user/1000/gnupg/S.dirmngr 7828             * 0                                              
+u_str LISTEN 0      4096                                                                   /run/user/1000/gnupg/S.gpg-agent.browser 7830             * 0                                              
+u_str LISTEN 0      4096                                                                     /run/user/1000/gnupg/S.gpg-agent.extra 7832             * 0                                              
+u_str LISTEN 0      4096                                                                           /run/user/1000/gnupg/S.gpg-agent 7834             * 0                                              
+u_str LISTEN 0      4096                                                                             /run/user/1000/gnupg/S.keyboxd 7836             * 0                                              
+u_str LISTEN 0      4096                                                                           /run/user/1000/pk-debconf-socket 7837             * 0                                              
+u_str LISTEN 0      4096                                                                  /run/user/1000/snapd-session-agent.socket 7839             * 0                                              
+u_str LISTEN 0      4096                                                                       /run/user/1000/gnupg/S.gpg-agent.ssh 7847             * 0                                              
+u_str LISTEN 0      4096                                                                                       /run/systemd/private 17843            * 0                                              
+u_str LISTEN 0      4096                                                                    /run/systemd/journal/io.systemd.journal 16189            * 0                                              
+u_str LISTEN 0      4096                                                                  /home/ubuntu/temp/agent/rtd4317e/rt-0/bus 35568            * 0    users:(("native_binary-c",pid=22936,fd=3))
+u_str LISTEN 0      4096   /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock 36922            * 0    users:(("monochromatic-g",pid=22957,fd=6))
+u_dgr UNCONN 0      0                                                                                                             * 14278            * 0                                              
+u_str LISTEN 0      4096                                                                    /run/systemd/resolve/io.systemd.Resolve 16284            * 0                                              
+u_str LISTEN 0      4096                                                            /run/systemd/resolve/io.systemd.Resolve.Monitor 16285            * 0                                              
+u_str LISTEN 0      4096                                                                 /run/systemd/userdb/io.systemd.DynamicUser 8408             * 0                                              
+u_str LISTEN 0      4096                                                                         /run/systemd/io.systemd.ManagedOOM 8409             * 0                                              
+u_str LISTEN 0      4096                                                                                   /run/lvm/lvmpolld.socket 8424             * 0                                              
+u_dgr UNCONN 0      0                                                                                   /run/systemd/journal/syslog 8427             * 0                                              
+u_str LISTEN 0      4096                                                                                 /run/systemd/fsck.progress 8429             * 0                                              
+u_str LISTEN 0      4096                                                                                /run/systemd/journal/stdout 8435             * 0                                              
+u_seq LISTEN 0      4096                                                                                          /run/udev/control 8439             * 0                                              
+u_str LISTEN 0      4096                                                                             /run/systemd/io.systemd.sysext 6377             * 0                                              
+u_dgr UNCONN 0      0                                                                                                             * 37966            * 0    users:(("monochromatic-g",pid=22983,fd=3))
+u_str LISTEN 0      4096                                                                                /run/dbus/system_bus_socket 5780             * 0                                              
+u_str LISTEN 0      4096                                                                      @/org/kernel/linux/storage/multipathd 8426             * 0                                              
+u_str LISTEN 0      4096                       @monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex> 37969            * 0    users:(("monochromatic-g",pid=22983,fd=6))
+u_str LISTEN 0      4096                                                                               @ISCSIADM_ABSTRACT_NAMESPACE 5782             * 0                                              
+
+===== 6. every thread of every hung nextest or test process, with what it waits on
+-- pid 15853 comm=sudo state=S
+   tid 15853 comm=sudo wchan=0
+-- pid 15854 comm=runuser state=S
+   tid 15854 comm=runuser wchan=0
+-- pid 15855 comm=timeout state=S
+   tid 15855 comm=timeout wchan=sigsuspend stack_first=
+-- pid 15856 comm=sh state=S
+   tid 15856 comm=sh wchan=do_wait stack_first=
+-- pid 15898 comm=sh state=S
+   tid 15898 comm=sh wchan=do_wait stack_first=
+-- pid 15899 comm=cargo-nextest state=S
+   tid 15899 comm=cargo-nextest wchan=futex_wait_queue stack_first=
+   tid 22928 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22929 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22930 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22931 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22932 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22933 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22934 comm=nextest-runner- wchan=ep_poll stack_first=
+   tid 22935 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+-- pid 22936 comm=native_binary-c state=S
+   tid 22936 comm=native_binary-c wchan=futex_wait_queue stack_first=
+   tid 22937 comm=long_runtime_di wchan=futex_wait_queue stack_first=
+   tid 22941 comm=binary-supervis wchan=hrtimer_nanosleep stack_first=
+   tid 22954 comm=long_runtime_di wchan=__skb_wait_for_more_packets stack_first=
+   tid 22955 comm=long_runtime_di wchan=pipe_read stack_first=
+   tid 22956 comm=long_runtime_di wchan=futex_wait_queue stack_first=
+-- pid 15853 comm=sudo state=S
+   tid 15853 comm=sudo wchan=0
+-- pid 15854 comm=runuser state=S
+   tid 15854 comm=runuser wchan=0
+-- pid 15855 comm=timeout state=S
+   tid 15855 comm=timeout wchan=sigsuspend stack_first=
+-- pid 15856 comm=sh state=S
+   tid 15856 comm=sh wchan=do_wait stack_first=
+-- pid 15898 comm=sh state=S
+   tid 15898 comm=sh wchan=do_wait stack_first=
+-- pid 15899 comm=cargo-nextest state=S
+   tid 15899 comm=cargo-nextest wchan=futex_wait_queue stack_first=
+   tid 22928 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22929 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22930 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22931 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22932 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22933 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+   tid 22934 comm=nextest-runner- wchan=ep_poll stack_first=
+   tid 22935 comm=nextest-runner- wchan=futex_wait_queue stack_first=
+
+===== 7. the process tree of the hung run
+-- children of 15853
+15854 
+-- children of 15854
+15855 
+-- children of 15855
+15856 
+-- children of 15856
+15898 15899 
+-- children of 15898
+24261 
+-- children of 15899
+
+-- children of 22936
+
+===== 8. what the service the fixture holds looks like
+-- pid 22936 cwd=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli args=/home/ubuntu/git-policy-cli-rented/target/debug/build/monochromatic-git-policy-cli/ce2a46853b42044b/out/native_binary-ce2a46853b42044b --exact long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet --nocapture 
+-- its open unix sockets:
+lrwx------ 1 ubuntu ubuntu 64 Dec  6 14:27 3 -> socket:[35568]
+-- pid 22957 cwd=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli args=/home/ubuntu/git-policy-cli-rented/target/debug/monochromatic-git-policy-cli monochromatic-git-policy-cli service run --journal /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part/journal --path /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock --instance <masked 32-hex> 
+-- its open unix sockets:
+lrwx------ 1 ubuntu ubuntu 64 Dec  6 14:27 3 -> socket:[36919]
+lrwx------ 1 ubuntu ubuntu 64 Dec  6 14:27 6 -> socket:[36922]
+-- pid 22983 cwd=/ args=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part/wrapper/monochromatic-git-policy-cli monochromatic-git-policy-cli service run --abstract monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex> --journal /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part/home/.local/state/monochromatic-git-policy-cli/service/<masked 32-hex> --git /usr/bin/git --instance <masked 32-hex> 
+-- its open unix sockets:
+lrwx------ 1 ubuntu ubuntu 64 Dec  6 14:26 3 -> socket:[37966]
+lrwx------ 1 ubuntu ubuntu 64 Dec  6 14:26 6 -> socket:[37969]
+
+===== 9. the directories of the runtime the spelling names
+-- /home/ubuntu/btrfs-fixtures/process-*/native-binary-*/rt*/
+ls: cannot access '/home/ubuntu/btrfs-fixtures/process-*/native-binary-*/rt*/': No such file or directory
+ls: cannot access '/home/ubuntu/btrfs-fixtures/process-*/native-binary-*/rt*//monochromatic-git-policy-cli': No such file or directory
+PROBE-DONE

@@ -43,8 +43,7 @@ unless an author writes a contract that means something narrower than what made 
 
 -   `const callableArgs = args as RunCallableArgs;`
 
-The body then destructures `callableArgs` into `value` and `fn1` through `fn10` and invokes the step
-functions.
+The body then destructures `callableArgs` into `value` and `fn1` through `fn10` and invokes the step functions.
 `runPipe` writes nothing.
 
 Before the provenance resolver followed runtime-transparent forms,
@@ -65,8 +64,7 @@ The task recorded two.
 Neither is quite right as stated,
 and the evidence points at a third reading.
 
-Hypothesis (b) said bodyless overloads compute no effects and agreed only while the implementation
-computed nothing.
+Hypothesis (b) said bodyless overloads compute no effects and agreed only while the implementation computed nothing.
 True as far as it goes,
 but it frames the fix as making bodyless overloads compute more,
 which they cannot:
@@ -106,8 +104,7 @@ an implementation's summary seeds `mutated` from `directMutated` and `invoked` f
 both measured from the body,
 and consults no authored contract while doing it.
 Read in `direct-bodyless-summary.ts`:
-an overload's summary seeds `mutated` from authored contract blocks and never touches `invoked` at
-all.
+an overload's summary seeds `mutated` from authored contract blocks and never touches `invoked` at all.
 
 So no authored form exists that puts a parameter into `invoked`.
 Any callable whose body invokes something reached through a parameter therefore disagrees with its
@@ -128,16 +125,15 @@ found in the same whole-repo sweep that closed task #15.
 
 The mechanism is `invoked`,
 shown by a pair rather than by an argument.
-`invokedStepOverload` in `readonly-overload-invalid.ts` declares one bodyless overload with no
-contract,
+`invokedStepOverload` in `readonly-overload-invalid.ts` declares one bodyless overload with no contract,
 and its implementation destructures a callable out of its parameter and calls it.
 It writes nothing.
 It was reported.
 `invokedStepPlain` has the identical body with no overloads,
 and was silent.
 Same effect,
- same summary,
- different comparison.
+same summary,
+different comparison.
 That places the disagreement in the check.
 
 ## What landed
@@ -158,8 +154,7 @@ Measured after:
     The other nine are pre-existing opacity reports naming `steps.slice` and supplied callbacks.
 
 Nothing is lost from the analysis.
-The invoked capability is still recorded on the implementation's summary and still propagates to
-callers,
+The invoked capability is still recorded on the implementation's summary and still propagates to callers,
 so a caller passing mutable state into an overloaded higher-order callable is still refused an offer.
 What stopped is reading that capability as a contract a signature failed to state.
 

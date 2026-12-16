@@ -1,0 +1,85 @@
+== linger state now, read as root
+root==== date
+2026-12-02T03:05:52+00:00
+==== linger and state of this account now
+==== sessions now
+86 1000 ubuntu - - active no -
+==== the manager's own unit
+MainPID=151347
+ControlGroup=/user.slice/user-1000.slice/user@1000.service
+ActiveState=active
+SubState=running
+==== the units of this account's manager now
+inactive
+==== the clock's last line, which says when the work stopped
+13 /home/ubuntu/ud-clock.txt
+2026-12-02T03:04:21+00:00
+2026-12-02T03:04:22+00:00
+2026-12-02T03:04:23+00:00
+==== the journal about this account's manager since the begin phase
+the background sync of 1 records of a landing took 0 ms at_ms=1796180651607
+answered request="<invocation id>" branch="refs/heads/master" outcome=landed batch=1796180651584188 repository="/home/ubuntu/ud-service-scene/repo" size=1 position=1 queued_behind=0 read_ms=0 queued_ms=0 settle_ms=0 lock_wait_ms=4 lock_stage_ms=0 lock_stage_kind=cold lock_place_ms=0 lock_setup_ms=0 lock_after_ms=0 lock_hold_ms=6 reads_ms=1 objects_ms=15 journal_ms=0 ref_ms=5 index_update_ms=0 attempts=1 landing_ms=26 reads_config_ms=0 reads_branch_ms=0 reads_parents_ms=0 reads_changed_ms=0 reads_content_ms=0 reads_witness_ms=0 reads_conclusion_ms=0 reads_owed_ms=0 reads_follow_ms=0 syncs_waited=0 syncs_queued=7 sync_held_ms=0 syncs="intent-file=queued;intent-dir=queued;lock-marker=queued;index-dir=queued;indexed-file=queued;indexed-dir=queued;journal-dir=queued" answer_ms=0 total_ms=28 quiet_ms=12.229 quiet_steps="git config=12.229;git fast-import=11.509;git rev-parse=5.997;git update-ref=4.511" steps="git config@0+12;git fast-import@1+14;git rev-parse@13+6;git update-ref@22+4" steps_dropped=0 at_ms=1796180651611
+the background sync of 6 records of a landing took 8 ms at_ms=1796180651613
+pushed branch="refs/heads/master" oid=72b4f1a4dd354066e39dd8aad392afb993400b1d items=1 outcome=skipped push_ms=0 at_ms=1796180651622
+rules warmed repository="/home/ubuntu/ud-service-scene/repo" warm_ms=17 at_ms=1796180651629
+kept references: 0 pruned of 0, 0 bytes held before and 0 after at_ms=1796180651641
+automatic maintenance ran maintenance_ms=20 at_ms=1796180651641
+Starting ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh...
+Started ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh.
+Activating special unit exit.target...
+Stopped target default.target - Main User Target.
+Stopping dbus.service - D-Bus User Message Bus...
+Stopping monochromatic-git-policy-cli@<digest>.service - Commit service of one worktree for the git wrapper...
+exiting reason=signal-15 uptime_ms=12484 at_ms=1796180664066
+Stopping ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh...
+Stopped dbus.service - D-Bus User Message Bus.
+Stopped ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh.
+Removed slice session.slice - User Core Session Slice.
+Stopped monochromatic-git-policy-cli@<digest>.service - Commit service of one worktree for the git wrapper.
+Stopped target basic.target - Basic System.
+Stopped target paths.target - Paths.
+Stopped target sockets.target - Sockets.
+Stopped target timers.target - Timers.
+Stopped launchpadlib-cache-clean.timer - Clean up old files in the Launchpadlib cache.
+Closed dbus.socket - D-Bus User Message Bus Socket.
+Closed dirmngr.socket - GnuPG network certificate management daemon.
+Closed gpg-agent-browser.socket - GnuPG cryptographic agent and passphrase cache (access for web browsers).
+Closed gpg-agent-extra.socket - GnuPG cryptographic agent and passphrase cache (restricted).
+Stopping gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation)...
+Closed gpg-agent.socket - GnuPG cryptographic agent and passphrase cache.
+Closed keyboxd.socket - GnuPG public key management service.
+Closed monochromatic-git-policy-cli@<digest>.socket - Commit service socket of one worktree for the git wrapper.
+Removed slice app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice - Slice /app/monochromatic-git-policy-cli.
+Closed pk-debconf-helper.socket - debconf communication socket.
+Closed snapd.session-agent.socket - REST API socket for snapd user session agent.
+Closed gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation).
+Removed slice app.slice - User Application Slice.
+Reached target shutdown.target - Shutdown.
+Finished systemd-exit.service - Exit the Session.
+Reached target exit.target - Exit the Session.
+Queued start job for default target default.target.
+Created slice app.slice - User Application Slice.
+Started launchpadlib-cache-clean.timer - Clean up old files in the Launchpadlib cache.
+Reached target paths.target - Paths.
+Reached target timers.target - Timers.
+Starting dbus.socket - D-Bus User Message Bus Socket...
+Listening on dirmngr.socket - GnuPG network certificate management daemon.
+Listening on gpg-agent-browser.socket - GnuPG cryptographic agent and passphrase cache (access for web browsers).
+Listening on gpg-agent-extra.socket - GnuPG cryptographic agent and passphrase cache (restricted).
+Starting gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation)...
+Listening on gpg-agent.socket - GnuPG cryptographic agent and passphrase cache.
+Listening on keyboxd.socket - GnuPG public key management service.
+Listening on pk-debconf-helper.socket - debconf communication socket.
+Listening on snapd.session-agent.socket - REST API socket for snapd user session agent.
+Listening on dbus.socket - D-Bus User Message Bus Socket.
+Listening on gpg-agent-ssh.socket - GnuPG cryptographic agent (ssh-agent emulation).
+Reached target sockets.target - Sockets.
+Reached target basic.target - Basic System.
+Reached target default.target - Main User Target.
+Startup finished in 131ms.
+==== the journal about the commit service's units since the begin phase
+Failed to add filter for units: No data available
+==== the journal about the standing-in unit since the begin phase
+==== the journal about the session's ending, as the system manager wrote it
+==== date
+2026-12-02T03:05:53+00:00

@@ -13,14 +13,14 @@ Do not apply the historical patch merely because the terminal-name allowlist lac
 ## Historical failure and workaround
 
 In OdyTTY,
- pressing **Shift+Enter** at the Claude Code prompt submits the message instead of inserting a newline,
+pressing **Shift+Enter** at the Claude Code prompt submits the message instead of inserting a newline,
 and `/terminal-setup` refuses with `Terminal setup cannot be run from odytty.`.
 Root cause:
- Claude Code sends the Kitty keyboard protocol enable sequence (`\x1b[>1u`) only when the terminal it
+Claude Code sends the Kitty keyboard protocol enable sequence (`\x1b[>1u`) only when the terminal it
 detects is on a hardcoded allowlist inside its binary;
- for unknown terminals detection returns `TERM_PROGRAM` verbatim (`odytty`),
- which is not on the list,
- so OdyTTY keeps encoding **Shift+Enter** as a plain carriage return.
+for unknown terminals detection returns `TERM_PROGRAM` verbatim (`odytty`),
+which is not on the list,
+so OdyTTY keeps encoding **Shift+Enter** as a plain carriage return.
 Claude Code's input decoder parses the CSI-u sequence `\x1b[13;2u` (Shift+Enter) unconditionally,
 and OdyTTY honors the protocol push
 (its own shell integration emits `\x1b[>1u` around prompts),
@@ -28,25 +28,25 @@ so adding `"odytty"` to the allowlist is the whole fix.
 This runbook patches the allowlist with `tweakcc`.
 
 What this proves:
- after the procedure,
- **Shift+Enter** inserts a newline in the Claude Code input box,
- **Enter** still submits,
- and **Ctrl+C** still cancels
+after the procedure,
+**Shift+Enter** inserts a newline in the Claude Code input box,
+**Enter** still submits,
+and **Ctrl+C** still cancels
 (the enabled mode is disambiguate-only,
- Kitty protocol flag 1).
+Kitty protocol flag 1).
 
 Bridges tried,
- so this is not an unconsidered handoff:
- the patch itself is fully scriptable and an agent verified and applied it end to end,
- but every Claude Code auto-update replaces the patched binary,
- and the running session keeps pre-patch code in memory,
- so the operator must reapply and restart after updates.
+so this is not an unconsidered handoff:
+the patch itself is fully scriptable and an agent verified and applied it end to end,
+but every Claude Code auto-update replaces the patched binary,
+and the running session keeps pre-patch code in memory,
+so the operator must reapply and restart after updates.
 Rejected alternatives:
- OdyTTY `keybinds` remap terminal-UI actions only and cannot send text to the PTY;
- OdyTTY `shell_key_enhancement = on` is prompt-scoped and popped before any command runs,
- so it never covers Claude Code;
- spoofing `TERM_PROGRAM=tmux` would enable the push but misidentifies the terminal for every other
- feature keyed off terminal detection.
+OdyTTY `keybinds` remap terminal-UI actions only and cannot send text to the PTY;
+OdyTTY `shell_key_enhancement = on` is prompt-scoped and popped before any command runs,
+so it never covers Claude Code;
+spoofing `TERM_PROGRAM=tmux` would enable the push but misidentifies the terminal for every other
+feature keyed off terminal detection.
 
 Verified on Claude Code 2.1.215 (native binary install) with OdyTTY 0.9.1 (AppImage) via `tweakcc`,
 2026-07-20.
@@ -91,8 +91,7 @@ TODO
 
     Expected:
      exactly one line;
-     on 2.1.215 it is
-    `["iTerm.app","kitty","WezTerm","ghostty","tmux","windows-terminal","WarpTerminal"]`.
+     on 2.1.215 it is `["iTerm.app","kitty","WezTerm","ghostty","tmux","windows-terminal","WarpTerminal"]`.
     If the line already starts with `["odytty",`,
      the patch is present;
      skip to What to check.

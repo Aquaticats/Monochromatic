@@ -1,0 +1,158 @@
+cell c5-way-back-stale-lock
+run at 2026-11-30T19:42:59-05:00
+container: docker.io/cachyos/cachyos-v4:latest, --cpus=2 --memory=3g --pids-limit=1024 --blkio-weight=10, a real systemd
+the design's files are the ones under the-designs-files/, copied in unchanged; the device and the
+carrier are the fixtures the other cells use, and the stand-in nmcli is the-fixtures/stand-in-nmcli
+
+=== the container's package set-up, which is part of the record of the versions that ran
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+Server = https://no.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://nl.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://ca.mirror.cx/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.zyner.org/mirror/cachyos/repo/$arch_v4/$repo
+Server = https://at.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.mergedcloud.de/cachyos/repo/$arch_v4/$repo
+Server = https://us-mnz.soulharsh007.dev/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://cdn.lansing2600.org/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.nju.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirrors.ustc.edu.cn/cachyos/repo/$arch_v4/$repo
+Server = https://mirror.allthingslinux.org/cachyos/repo/$arch_v4/$repo
+Server = https://cachyos.next-works.it/repo/$arch_v4/$repo
+Server = https://cachyos-mirror.m1k.cloud/repo/$arch_v4/$repo
+Server = https://mirror.limda.net/cachy/repo/$arch_v4/$repo
+Server = https://cachyos.doridian.net/repo/$arch_v4/$repo
+Server = https://mirror.hb9hil.org/cachyos/repo/$arch_v4/$repo
+Server = https://archlinux.gay/cachy/repo/$arch_v4/$repo
+Server = https://mirror.jura12.ru/repo/$arch_v4/$repo
+Server = https://mirror.cachy-arch.ru/cachyos/repo/$arch_v4/$repo
+Server = https://wan.metrosg.ru/cachyos/repo/$arch_v4/$repo
+iwd 3.12-2.1
+networkmanager 1.58.1-3
+ell 0.83-1.1
+
+=== what this run is
+arm: stale-lock
+the script that runs: /root/iwd-alone/way-back, copied from the-designs-files/way-back
+coreutils: mv (GNU coreutils) 9.12
+  wpa_supplicant
+  zeromq
+15M	total
+the copies hold 18 package files and set: gpm set: libdaemon set: libmm-glib set: libndp set: libnewt set: libnm set: libpgm set: libsodium set: libteam set: mobile-broadband-provider-info set: networkmanager set: nspr set: nss set: pcre set: pcsclite set: slang set: wpa_supplicant set: zeromq 
+(3/4) Arming ConditionNeedsUpdate...
+(4/4) Reloading system bus configuration...
+NetworkManager program after the removal: none
+
+=== the lock a crash or a power cut leaves: the file, and no pacman process
+-rw-r--r-- 1 root root 52 Dec  1 00:43 /var/lib/pacman/db.lck
+pgrep -x pacman: no process
+
+=== the way back with --packages-only, which is the reinstall and nothing else
+way-back: NetworkManager is not installed; installing it and the libraries it needs
+way-back: no pacman process holds /var/lib/pacman/db.lck, so the lock a crash left is removed
+warning: gpm-1.20.7.r38.ge82d1a6-7.1 is up to date -- reinstalling
+warning: libdaemon-0.14-6.3 is up to date -- reinstalling
+warning: libmm-glib-1.24.2-2.1 is up to date -- reinstalling
+warning: libndp-1.9-1.2 is up to date -- reinstalling
+warning: libnewt-0.52.25-2.1 is up to date -- reinstalling
+warning: libnm-1.58.1-3 is up to date -- reinstalling
+warning: libpgm-5.3.128-4.1 is up to date -- reinstalling
+warning: libsodium-1.0.22-1.1 is up to date -- reinstalling
+warning: libteam-1.32-3.1 is up to date -- reinstalling
+warning: mobile-broadband-provider-info-20261111-1 is up to date -- reinstalling
+warning: nspr-4.41-1.1 is up to date -- reinstalling
+warning: nss-3.134-1.1 is up to date -- reinstalling
+warning: pcre-8.45-5.1 is up to date -- reinstalling
+warning: pcsclite-2.5.4-1.1 is up to date -- reinstalling
+warning: slang-2.3.3-4.1 is up to date -- reinstalling
+warning: zeromq-4.3.5-3.1 is up to date -- reinstalling
+loading packages...
+resolving dependencies...
+looking for conflicting packages...
+
+Package (18)                    Old Version              New Version              Net Change
+
+gpm                             1.20.7.r38.ge82d1a6-7.1  1.20.7.r38.ge82d1a6-7.1    0.00 MiB
+libdaemon                       0.14-6.3                 0.14-6.3                   0.00 MiB
+libmm-glib                      1.24.2-2.1               1.24.2-2.1                 0.00 MiB
+libndp                          1.9-1.2                  1.9-1.2                    0.00 MiB
+libnewt                         0.52.25-2.1              0.52.25-2.1                0.00 MiB
+libnm                           1.58.1-3                 1.58.1-3                   0.00 MiB
+libpgm                          5.3.128-4.1              5.3.128-4.1                0.00 MiB
+libsodium                       1.0.22-1.1               1.0.22-1.1                 0.00 MiB
+libteam                         1.32-3.1                 1.32-3.1                   0.00 MiB
+mobile-broadband-provider-info  20261111-1               20261111-1                 0.00 MiB
+networkmanager                                           1.58.1-3                  18.09 MiB
+nspr                            4.41-1.1                 4.41-1.1                   0.00 MiB
+nss                             3.134-1.1                3.134-1.1                  0.00 MiB
+pcre                            8.45-5.1                 8.45-5.1                   0.00 MiB
+pcsclite                        2.5.4-1.1                2.5.4-1.1                  0.00 MiB
+slang                           2.3.3-4.1                2.3.3-4.1                  0.00 MiB
+wpa_supplicant                                           2:2.12-2.1                10.41 MiB
+zeromq                          4.3.5-3.1                4.3.5-3.1                  0.00 MiB
+
+Total Installed Size:  63.63 MiB
+Net Upgrade Size:      28.51 MiB
+
+:: Proceed with installation? [Y/n] 
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+reinstalling gpm...
+reinstalling libdaemon...
+reinstalling libmm-glib...
+reinstalling libndp...
+reinstalling pcre...
+reinstalling slang...
+reinstalling libnewt...
+reinstalling nspr...
+reinstalling nss...
+reinstalling libnm...
+reinstalling libpgm...
+reinstalling libsodium...
+reinstalling zeromq...
+reinstalling libteam...
+reinstalling mobile-broadband-provider-info...
+reinstalling pcsclite...
+installing wpa_supplicant...
+installing networkmanager...
+Optional dependencies for networkmanager
+    bluez: Bluetooth support
+    dhcpcd: alternative DHCP client
+    dnsmasq: connection sharing
+    firewalld: firewall support
+    iptables: connection sharing [installed]
+    iwd: wpa_supplicant alternative [installed]
+    libnvme: NBFT support
+    modemmanager: cellular network support
+    nftables: connection sharing [installed]
+    openresolv: alternative resolv.conf manager
+    pacrunner: PAC proxy support
+    polkit: let non-root users control networking [installed]
+    ppp: dialup connection support
+:: Running post-transaction hooks...
+(1/7) Creating system user accounts...
+Failed to connect to audit log, ignoring: Invalid argument
+(2/7) Reloading system manager configuration...
+(3/7) Enqueuing marked services...
+(4/7) Reloading device manager configuration...
+  Skipped: Device manager is not running.
+(5/7) Arming ConditionNeedsUpdate...
+(6/7) Reloading system bus configuration...
+(7/7) Updating the info directory file...
+way-back: installed networkmanager 1.58.1-3 wpa_supplicant 2:2.12-2.1 
+the way back answered 0
+
+=== what the machine holds afterwards
+NetworkManager program: /usr/sbin/NetworkManager
+  networkmanager 1.58.1-3
+  wpa_supplicant 2:2.12-2.1
+the copies folder holds 18 package files
+the lock file: gone
+pgrep -x pacman: no process
+
+the cell ended with status 0

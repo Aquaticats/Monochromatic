@@ -14,8 +14,7 @@ Machine-readable ledger:
 The executable dispatch gate is part of work item 4,
 the weekly native matrix.
 This document and the ledger define the reservation,
-fallback and accounting rules that gate
-enforces.
+fallback and accounting rules that gate enforces.
 
 ## Active plan and allowance source
 
@@ -43,15 +42,13 @@ The operator remains responsible for the configured settings and for the storage
 
 ## Fallback matrix
 
-A Depot reservation that does not fit falls back to free public GitHub when a qualified equivalent
-exists.
+A Depot reservation that does not fit falls back to free public GitHub when a qualified equivalent exists.
 It is marked incomplete when no equivalent exists.
 
 Public GitHub equivalents exist for:
 
 - ordinary Linux,
-  Windows and
-  Mac validation;
+  Windows and Mac validation;
 - single-architecture Docker builds;
 - cache and test reporting.
 
@@ -80,8 +77,7 @@ The ledger records each attempt with:
 - status and actual dollars when known;
 - recovery or retry relationship through the shared allocation identity.
 
-Attempts sharing an allocation identity are counted once by taking the maximum meter and
-reservation per identity.
+Attempts sharing an allocation identity are counted once by taking the maximum meter and reservation per identity.
 Cancelled attempts do not consume an allowance.
 One recovery attempt is reserved together with its original attempt,
 not added as a second independent allocation.
@@ -118,12 +114,16 @@ Executed on 2026-10-19 against `.github/workflows/admission-gate.yml`:
 The storage and recovery cases are specified and implemented in the gate rules,
 but they were not dispatched as separate scenarios.
 They remain part of the first weekly matrix acceptance.
-The gate evidence is in
-[the admission gate evidence](../audit/depot-admission-gate-2026-10-19.evidence.json).
+The gate evidence is in [the admission gate evidence](../audit/depot-admission-gate-2026-10-19.evidence.json).
 The gate scenarios did not create paid allocations.
 
 The first weekly native matrix did.
 Its two attempts are recorded in the ledger.
+
+Note 2026-12-15T18:20:52-05:00:
+the ledger later grew the same day to thirteen attempts across twelve allocations,
+as `## Current state` and `doc/planning/depot-admission-ledger.json` record today;
+the two-attempt figure was true when this section was written in `eedccaa1af`.
 
 ## Current state
 

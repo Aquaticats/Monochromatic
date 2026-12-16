@@ -53,6 +53,98 @@ export async function readTextOrEmpty(file: string,): Promise<string> {
 }
 
 /**
+ Finds the first line of a file's text that starts with a prefix, and answers what follows that prefix on it.
+
+ This is how the package reads a named field out of a kernel file without a regular expression, so no pattern is compiled per
+ pass and no input can be made to backtrack.
+
+ @param text - contents of the file
+
+ @param prefix - text the line starts with, such as `MemTotal:`
+
+ @returns what follows the prefix on the first matching line, with the line's spacing trimmed, or {@link ABSENT} when no line
+ starts with it
+
+ @example
+ ```ts
+ textAfterLinePrefix({ text: 'MemTotal:       67108864 kB\n', prefix: 'MemTotal:', },); // '67108864 kB'
+ ```
+ */
+export function textAfterLinePrefix({
+  text,
+  prefix,
+}: Readonly<{
+  text: string;
+  prefix: string;
+}>,): string {
+  for (const line of text.split('\n',)) {
+    if (!line.startsWith(prefix,)) continue;
+    return line.slice(prefix.length,)
+      .trim();
+  }
+  return ABSENT;
+}
+
+/**
+ Code point of the character `0`, the first of the ten ASCII digits.
+ */
+const ASCII_ZERO_CODE = '0'.codePointAt(0,) ?? 0;
+
+/**
+ Code point of the character `9`, the last of the ten ASCII digits.
+ */
+const ASCII_NINE_CODE = '9'.codePointAt(0,) ?? 0;
+
+/**
+ Tells whether a text is one or more digits and nothing else, the shape a process directory's name has.
+
+ @param text - text to test
+
+ @returns whether every character is an ASCII digit and the text is not empty
+
+ @example
+ ```ts
+ isAllDigits('4242',); // true
+ isAllDigits('42x2',); // false
+ ```
+ */
+export function isAllDigits(text: string,): boolean {
+  if (text === '') return false;
+  for (const character of text) {
+    /**
+     Code of this character, which is a digit only inside the ASCII range.
+     */
+    const code = character.codePointAt(0,) ?? 0;
+    if ((code < ASCII_ZERO_CODE) || (code > ASCII_NINE_CODE)) return false;
+  }
+  return true;
+}
+
+/**
+ Reads the first space-separated field of a text, which is the number a kernel file puts first on a line.
+
+ @param text - text whose first field to read
+
+ @returns the first field, or {@link ABSENT} when the text holds none
+
+ @example
+ ```ts
+ firstFieldOf('67108864 kB',); // '67108864'
+ ```
+ */
+export function firstFieldOf(text: string,): string {
+  /**
+   The text's fields, without the spacing between them.
+   */
+  const fields = text.trim()
+    .split(' ',)
+    .filter(function isNotEmpty(field,): boolean {
+      return field !== '';
+    },);
+  return fields[0] ?? ABSENT;
+}
+
+/**
  Tells whether a path exists, so a cgroup directory that Claude Code has not created yet is told apart from one
  that exists without the files a pass needs.
 

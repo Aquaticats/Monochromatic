@@ -189,7 +189,7 @@ fn get_new_expression_type<'a>(
 
 The mutation reporter then reports every immediate `.add()` on `InitType::Set` and every immediate `.set()` on
 `InitType::Map`,
- after checking only mutation-call argument shape.
+after checking only mutation-call argument shape.
 It has no access to whether the constructor argument was an array literal or an arbitrary iterable.
 `crates/oxc_linter/src/rules/unicorn/no_immediate_mutation.rs:221-244`:
 
@@ -329,12 +329,11 @@ mapFromArray.set("b", 2);
 
 ### Replace the upstream rule with a project rule
 
-Repo commit `079cef1aa` disables `unicorn/no-immediate-mutation` and adds
-`no-restricted-syntax/no-immediate-mutation`.
+Repo commit `079cef1aa` disables `unicorn/no-immediate-mutation` and adds `no-restricted-syntax/no-immediate-mutation`.
 The replacement still reports array,
- object,
- `Object.assign`,
- Set from an array literal,
+object,
+`Object.assign`,
+Set from an array literal,
 and Map from an array literal.
 It allows Set and Map clone-plus-mutate patterns when folding would require a temporary spread array.
 
@@ -552,56 +551,49 @@ gh search prs --repo oxc-project/oxc "no-immediate-mutation Set.add Map.set spre
 Those searches returned no matching issue or pull request.
 Broader searches for `unicorn/no-immediate-mutation` found the implementation PR `#17118`,
 the release PR `#17260`,
- the rule-tracking PR `#15989`,
- and broad umbrella issue `#684`,
+the rule-tracking PR `#15989`,
+and broad umbrella issue `#684`,
 but no issue about Set or Map clone-plus-mutate exceptions.
 
 ### Constraint check
 
 **Is it really upstream's fault?
-**
-Yes.
+** Yes.
 The diagnostic is emitted by oxlint's built-in rule,
 and the source classifies Set and Map constructors without considering constructor argument shape.
 
 **Can upstream fix it?
-**
-Yes.
+** Yes.
 The Rust prototype records whether folding would require a spread temp and keeps existing array-literal reports.
 
 **Are they supporting this use case?
-**
-Soft yes.
+** Soft yes.
 The rule explicitly supports Set and Map mutation shapes,
 and the requested exception stays within that same rule surface.
 The docs do not state that avoiding an intermediate iterable allocation is a non-goal.
 
 **Would the repo welcome our contribution?
-**
-Yes with care.
+** Yes with care.
 `CONTRIBUTING.md` says,
- "We welcome and appreciate any form of contributions.
-"
-It also requires AI usage disclosure,
+"We welcome and appreciate any form of contributions.
+" It also requires AI usage disclosure,
 contributor responsibility for AI-generated issues or PRs,
 and reviewed,
- tested content.
+tested content.
 The linter bug template exists at `.github/ISSUE_TEMPLATE/linter_bug_report.yaml` and asks for version,
 command,
- config,
- and reproduction.
+config,
+and reproduction.
 
 **Will they likely fix it?
-**
-Soft yes.
+** Soft yes.
 No duplicate or maintainer rejection was found.
 The rule is already implemented upstream and listed in the linter area.
 The docs say an auto-fix is planned but not implemented,
 which shows continued rule maintenance.
 
 **Have we prototyped a minimal fix compatible with their architecture?
-**
-Yes.
+** Yes.
 The prototype patch changes one Rust rule file,
 adds pass cases to the existing test vector,
 and passes the targeted upstream test command.

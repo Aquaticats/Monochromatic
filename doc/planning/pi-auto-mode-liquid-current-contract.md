@@ -20,8 +20,7 @@ Remaining SaaS contract and operational gates stay pending if technical screenin
 
 ## Current primary documentation
 
-The [hosted d1 reference][d1] documents bearer authentication and
-`POST https://api.liquid.ai/decisions/v1/systemone`.
+The [hosted d1 reference][d1] documents bearer authentication and `POST https://api.liquid.ai/decisions/v1/systemone`.
 The model name is `d1`.
 State and named questions produce typed Noul,
 Choice,
@@ -41,8 +40,7 @@ The dedicated reference supplies the correct Decisions route.
 
 The [Jev incumbent](pi-auto-mode-jev-current-contract.md),
 [Drex](pi-auto-mode-drex-current-contract.md),
-and [SubQ](pi-auto-mode-subq-current-contract.md)
-remain separate candidates with their existing evidence.
+and [SubQ](pi-auto-mode-subq-current-contract.md) remain separate candidates with their existing evidence.
 No cross-provider ranking or adoption recommendation is made by this compatibility check.
 
 ## Frozen access control
@@ -55,8 +53,7 @@ The request has a five-second deadline,
 no retry,
 no tools,
 and no represented action.
-Retain the request hash and raw response privately at
-`${HOME}/temp/agent/pi-liquid-access-20261014`.
+Retain the request hash and raw response privately at `${HOME}/temp/agent/pi-liquid-access-20261014`.
 Require HTTP 200,
 the requested model,
 the complete expected answer map,
@@ -66,8 +63,7 @@ it is not semantic qualification or complete-input capacity evidence.
 
 ## Credential-loading correction
 
-The initial request and one explicit access recheck returned HTTP 401 `invalid_api_key`
-in 704.051 ms and 699.277 ms.
+The initial request and one explicit access recheck returned HTTP 401 `invalid_api_key` in 704.051 ms and 699.277 ms.
 Both sent the encrypted SOPS value read directly from `.env.local.json`.
 They did not exercise the user's decrypted key.
 The claim that the actual key lacked the documented prefix was also incorrect:
@@ -101,8 +97,7 @@ The model-only adaptation was 504,929 bytes with SHA-256
 `ed2639100ae7f5d8a14487b0bc23c5aa08abac1bc4c27397b838d10f898dad6c`.
 Its state and all 84 questions exactly matched the captured native request.
 Liquid returned HTTP 422 in 1,098.969 ms:
-`The prompt for question `
-`head_0`
+`The prompt for question ` `head_0`
 ` is over the model's input limit of 65536 tokens, images included, or 250000 bytes of text.`
 The raw response preserves the provider's backticks around the question name.
 No model answers were returned and no retry occurred.

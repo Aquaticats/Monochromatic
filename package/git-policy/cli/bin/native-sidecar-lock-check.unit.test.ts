@@ -21,9 +21,11 @@ import {
   miseTaskOf,
   refusalLine,
   sidecarDirectories,
+  sidecarLockProblems,
   staleDependencies,
   type SidecarLockProblem,
 } from './native-sidecar-lock-check.ts';
+import { runCommand } from './native-verification-process.ts';
 
 /**
  Private scratch parent outside the repository, whose backing device is known.
@@ -107,6 +109,69 @@ async function packageWith({
 await describe({
   name: 'the sidecar lock check',
   children: [
+    it({
+      name: 'requires normal and build packages while leaving direct and feature-enabled test helpers to the subject',
+      fn: async () => {
+        await using tree = await scratchTree({ name: 'sidecar-test-features-', });
+        const manifests = [
+          ['helper', ''],
+          ['builder', ''],
+          [
+            'shared',
+            '[features]\nchecks = ["dep:helper"]\n[dependencies]\nhelper = { path = "../helper", optional = true }',
+          ],
+          [
+            'cli',
+            [
+              '[dependencies]',
+              'shared = { path = "../shared" }',
+              '[build-dependencies]',
+              'builder = { path = "../builder" }',
+              '[dev-dependencies]',
+              'shared = { path = "../shared", features = ["checks"] }',
+              'helper = { path = "../helper" }',
+            ].join('\n'),
+          ],
+          ['cli.fuzz', '[dependencies]\ncli = { path = "../cli" }'],
+          ['cli.bench', ''],
+        ] as const;
+        await Promise.all(manifests.map(async function makeCrate([folder, dependencies]) {
+          const directory = join(tree.path, folder,);
+          await mkdir(directory,);
+          const name = folder.replace('.', '-',);
+          const manifest = [
+            '[workspace]',
+            '[package]',
+            `name = "${name}"`,
+            'version = "0.1.0"',
+            'edition = "2024"',
+            '[lib]',
+            'path = "lib.rs"',
+            dependencies,
+            '',
+          ].join('\n');
+          await Promise.all([
+            writeFile(join(directory, 'Cargo.toml',), manifest,),
+            writeFile(join(directory, 'lib.rs',), '',),
+          ]);
+        }));
+        await Promise.all(['cli', 'cli.fuzz', 'cli.bench',].map(async function generate(folder) {
+          await runCommand({
+            command: 'cargo',
+            args: ['generate-lockfile', '--offline',],
+            cwd: join(tree.path, folder,),
+            capture: true,
+          });
+        }));
+        const problems = await sidecarLockProblems({ packageDirectory: join(tree.path, 'cli',), });
+        expect(problems.map(function nameOf(problem) {
+          return problem.sidecar;
+        })).toEqual(['cli.bench',]);
+        expect(problems[0]?.stale.map(function required(entry) {
+          return entry.name;
+        })).toEqual(['builder', 'cli', 'shared',]);
+      },
+    }),
     describe({
       name: lockedPackages.name,
       children: [

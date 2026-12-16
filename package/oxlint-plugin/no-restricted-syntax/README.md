@@ -3,8 +3,7 @@
 Oxlint JS plugin implementing `no-restricted-syntax` rules
 that oxlint does not support natively.
 
-Oxlint lacks ESLint's `no-restricted-syntax` rule because it requires
-a full AST selector engine.
+Oxlint lacks ESLint's `no-restricted-syntax` rule because it requires a full AST selector engine.
 This plugin provides individual rules for each banned syntax pattern instead.
 
 ## Rules
@@ -30,6 +29,9 @@ This plugin provides individual rules for each banned syntax pattern instead.
    rejects generic identifiers,
    absence labels,
    and repeated low-information phrases
+- **no-main-wrapper**:
+   bans a `main()` a script declares only to call it at the end,
+   in favor of running the statements at file level with top-level `await`
 - **catch-binding**:
    bans `catch {}`;
    bind the caught value with `catch (error) {}` or another named binding
@@ -63,8 +65,7 @@ This plugin provides individual rules for each banned syntax pattern instead.
    Ranked fixes are `foo?: T` for optional object properties or fields,
   local guard and early return,
    `nonNullishOrThrow`,
-   a domain-specific `unique symbol` sentinel for the exact
-  absence condition or distinct non-empty domain value,
+   a domain-specific `unique symbol` sentinel for the exact absence condition or distinct non-empty domain value,
    and a scoped disable for genuine external API mirrors.
 - **no-optional-escape**:
    bans every other statically-detectable type-level fake-optional encoding (`| void`,
@@ -131,7 +132,7 @@ This rule keeps every upstream check and applies fixes only where the rewrite pr
   `Promise.all([...x])`,
   `Array.from([...x])`,
   and `Object.fromEntries([...x])` drop the spread;
-  `for…of` and `yield*` are reported without a fix,
+  `for...of` and `yield*` are reported without a fix,
   because a loop that changes its source may need the snapshot;
 - copies of values syntax proves fresh,
   such as `[...Array.from(x)]`,
@@ -157,8 +158,7 @@ Spreads of methods shared by arrays and other receivers
 `toSpliced`,
 `with`,
 `split`,
-and `reduce` with an array accumulator)
-use progressive enhancement:
+and `reduce` with an array accumulator) use progressive enhancement:
 
 - where the TypeScript 7 semantic bridge from `@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type`
   proves the value is an array,
@@ -191,22 +191,22 @@ Design record:
 Widening a type to `T | undefined` skirts that setting instead of fixing the underlying problem;
 it lets `undefined` flow into a typed position the optional-property machinery was meant to keep absent.
 Pivoting the same slot to `T | null` is not a fix;
- it is the identical nullish escape with a different keyword.
+it is the identical nullish escape with a different keyword.
 The rule flags any `TSUnionType` with a `TSUndefinedKeyword` or `TSNullKeyword` member:
 `T | undefined`,
- `undefined | T`,
- `T | null`,
- `null | T`,
- and either nullish keyword anywhere in a union,
+`undefined | T`,
+`T | null`,
+`null | T`,
+and either nullish keyword anywhere in a union,
 including nested forms such as `Promise<T | null>` and `Array<T | undefined>`.
 
 This rule owns only `null` and `undefined` union members.
 The sibling `no-optional-escape` rule owns `| void`,
- tuple encodings,
- `Partial<T>`,
+tuple encodings,
+`Partial<T>`,
 and related type-level fake-optionality escapes.
 `TSNullKeyword` is the `null` type keyword,
- distinct from the `null` literal node `TSNullLiteral`.
+distinct from the `null` literal node `TSNullLiteral`.
 A standalone `type X = undefined` or `type X = null` is not a union and is not flagged.
 
 Take the first branch that fits:
@@ -231,20 +231,19 @@ Take the first branch that fits:
      This is the heaviest ordinary fix;
       reach for it last.
 5.   **Genuine external API mirror**:
-     use a scoped
-     `oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- <reason>`
+     use a scoped `oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- <reason>`
      comment whose reason names the external API and why the mirror is unavoidable.
 
 Never use `null`,
- `undefined`,
- empty string,
- zero,
- negative one,
- `false`,
- `void`,
- empty tuple,
+`undefined`,
+empty string,
+zero,
+negative one,
+`false`,
+`void`,
+empty tuple,
 empty object,
- or `Partial` as a stand-in for absent.
+or `Partial` as a stand-in for absent.
 Empty arrays and `Option`/`Maybe`/`Result` wrappers are also not accepted absence modeling in this repo;
 keep this diagnostic's canonical never-list aligned with `no-optional-escape`.
 
@@ -273,23 +272,22 @@ type Result = string | typeof KEY_NOT_FOUND;
 
 `exactOptionalPropertyTypes: true` keeps `undefined` out of typed slots.
 Agents repeatedly invent new type-level encodings to dodge it:
- once `| undefined` and `| null` were banned,
- the next dodge was `| void`,
- then tuple-as-Maybe,
- then literal sentinels,
- then `Partial<T>`.
+once `| undefined` and `| null` were banned,
+the next dodge was `| void`,
+then tuple-as-Maybe,
+then literal sentinels,
+then `Partial<T>`.
 This rule enumerates and bans the whole statically-detectable space in one pass.
 `| undefined` and `| null` stay with `no-nullish-union`;
- everything else lives here.
+everything else lives here.
 
 The fixes are the same four:
- `foo?: T` for an optional property;
- an `if`-guard so the value is always present where typed;
- throw via `nonNullishOrThrow` (`@monochromatic-dev/or-throw-core`);
- or a real sentinel (a unique `Symbol`,
- or a distinct non-empty domain value).
-A genuine external-boundary mirror uses a scoped
-`oxlint-disable-next-line no-restricted-syntax/no-optional-escape`
+`foo?: T` for an optional property;
+an `if`-guard so the value is always present where typed;
+throw via `nonNullishOrThrow` (`@monochromatic-dev/or-throw-core`);
+or a real sentinel (a unique `Symbol`,
+or a distinct non-empty domain value).
+A genuine external-boundary mirror uses a scoped `oxlint-disable-next-line no-restricted-syntax/no-optional-escape`
 with a justification.
 
 ### Banned (each its own diagnostic)
@@ -348,7 +346,7 @@ Type references and mapped types:
 ### Statically undetectable (review-only blind spots)
 
 A pattern is undetectable when the type annotation itself is honest and carries no syntactic marker of absence;
- there is nothing for an AST rule to see.
+there is nothing for an AST rule to see.
 
 - A field typed `string` but defaulted to `""` at runtime:
    the type is `string`,
@@ -387,38 +385,38 @@ A pattern is undetectable when the type annotation itself is honest and carries 
 ## no-low-information-symbol-description
 
 Sentinel `Symbol`s replace nullish unions across this codebase,
- so a Symbol's description is often the only debugging identity at a crash site.
+so a Symbol's description is often the only debugging identity at a crash site.
 This rule requires static descriptions to carry enough context.
 It checks `Symbol('...')`,
- `Symbol.for('...')`,
- and zero-expression template literals.
+`Symbol.for('...')`,
+and zero-expression template literals.
 Absent,
- dynamic,
- and non-string descriptions are skipped because an oxlint JS plugin has no type information;
- no-argument `Symbol()` is never reported.
+dynamic,
+and non-string descriptions are skipped because an oxlint JS plugin has no type information;
+no-argument `Symbol()` is never reported.
 
 The classifier is structural,
- not semantic.
+not semantic.
 It uses word count,
- distinct-word count,
- casing,
- namespace shape (`prefix/tail`,
- `prefix:tail`),
- meaningful-word repetition,
- and a small set of named grammar hooks (`no`,
- `not`,
- `because`,
- `ed`,
- `ing`).
+distinct-word count,
+casing,
+namespace shape (`prefix/tail`,
+`prefix:tail`),
+meaningful-word repetition,
+and a small set of named grammar hooks (`no`,
+`not`,
+`because`,
+`ed`,
+`ing`).
 It deliberately uses no Shannon entropy,
- no global compression,
- and no broad vocabulary lists.
+no global compression,
+and no broad vocabulary lists.
 A description passes when it carries a structural specificity marker (an uppercase letter,
- a digit,
- a dot,
- an underscore,
- or a consonant-dense token) or otherwise reads like a phrase rather than a bare identifier,
- even when short.
+a digit,
+a dot,
+an underscore,
+or a consonant-dense token) or otherwise reads like a phrase rather than a bare identifier,
+even when short.
 
 ```ts
 // Pass: enough context, even when short
@@ -444,17 +442,17 @@ Symbol();                     // skipped: no description argument
 ```
 
 Some descriptions are intentionally borderline and excluded from the calibration data,
- so they are labeled neither pass nor fail.
+so they are labeled neither pass nor fail.
 `no-static-method-name` and its uppercase variant are the current borderline rows.
 If the rule reports a borderline-style description in real source,
- rewrite that Symbol description to carry more context rather than weakening the classifier.
+rewrite that Symbol description to carry more context rather than weakening the classifier.
 
 The calibration data lives in `package/test-fixture/oxlint-no-restricted-syntax/data/`.
 A browser benchmark there (`no-low-information-symbol-description.benchmark.html`)
 compares this production classifier against threshold-only baselines
 (minimum length,
- distinct words,
- type-token ratio) over the labeled pass and fail rows.
+distinct words,
+type-token ratio) over the labeled pass and fail rows.
 The classifier reaches zero misclassifications where the threshold baselines do not.
 
 ## Ban-disable rules
@@ -473,11 +471,8 @@ export default defineConfig({
 ```
 
 The package default export resolves to the prebuilt,
- self-contained
-`dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/no-restricted-syntax:build`
-first).
- TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files)
-for development.
+self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/no-restricted-syntax:build` first).
+TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Tests
 
@@ -491,5 +486,4 @@ mise run buildAndTest -- package/oxlint-plugin/no-restricted-syntax/src/oxlint-n
 ```
 
 Test fixtures live in `package/test-fixture/oxlint-no-restricted-syntax/src/`.
-Symbol-description pass/fail/borderline rows live in
-`package/test-fixture/oxlint-no-restricted-syntax/data/`.
+Symbol-description pass/fail/borderline rows live in `package/test-fixture/oxlint-no-restricted-syntax/data/`.

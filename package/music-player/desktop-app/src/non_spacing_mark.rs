@@ -5,12 +5,10 @@
 //! Ported from `core/SearchMatcher.kt`,
 //!  where `isCombiningMark` tests `Character.NON_SPACING_MARK`.
 //! Rust's std has no general-category lookup.
-//!  `unicode_normalization::char::is_combining_mark` covers every
-//! `M` category (Mn,
+//!  `unicode_normalization::char::is_combining_mark` covers every `M` category (Mn,
 //!  Mc,
 //!  and Me),
-//!  so it would also strip the Devanagari vowel sign U+093F (`Mc`) that
-//! `keepsSpacingMarks` requires to survive.
+//!  so it would also strip the Devanagari vowel sign U+093F (`Mc`) that `keepsSpacingMarks` requires to survive.
 //!
 //! The table holds the `Mn` code points as inclusive `(start, end)` pairs,
 //!  flattened,
@@ -18,8 +16,7 @@
 //! It was generated from Python 3.14 `unicodedata` (Unicode 16.0.0) by collecting every code point whose
 //! `unicodedata.category` is `Mn` into runs.
 //!  Kotlin on Android uses its own Unicode version,
-//!  so code points
-//! assigned after 16.0 may differ.
+//!  so code points assigned after 16.0 may differ.
 
 /// What:
 ///      `const NON_SPACING_MARK_RANGES: &[u32]`.
@@ -144,15 +141,17 @@ pub fn is_non_spacing_mark(character: char) -> bool {
 ///       A name is cut between clusters,
 /// never inside one:
 /// a letter with its accent,
-/// an emoji sequence or a Hangul
-///  syllable written as separate jamo must stay in one piece on screen.
+/// an emoji sequence or a Hangul syllable written as separate jamo must stay in one piece on screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const attachesToPrevious = (c: string, afterJoiner: boolean) =>
 ///   afterJoiner || c === "\u200d" || /\p{Mn}/u.test(c) || /[\u1160-\u11ff\ud7b0-\ud7ff]/u.test(c);
 /// ```
-fn attaches_to_previous(character: char, after_joiner: bool) -> bool {
+fn attaches_to_previous(
+    character: char,
+    after_joiner: bool,
+) -> bool {
     let code_point: u32 = u32::from(character);
     return after_joiner
         || character == '\u{200D}'
@@ -169,8 +168,7 @@ fn attaches_to_previous(character: char, after_joiner: bool) -> bool {
 /// the start,
 /// an ellipsis and the end.
 ///  The deck draws the start with a trailing ellipsis and the end after it,
-/// and the end must begin on a cluster
-///  boundary.
+/// and the end must begin on a cluster boundary.
 /// A text of `count` clusters or fewer has no start,
 /// so its whole text is the end.
 ///
@@ -181,7 +179,10 @@ fn attaches_to_previous(character: char, after_joiner: bool) -> bool {
 ///   return [clusters.slice(0, -count).join(""), clusters.slice(-count).join("")];
 /// };
 /// ```
-pub fn split_tail_clusters(text: &str, count: usize) -> (String, String) {
+pub fn split_tail_clusters(
+    text: &str,
+    count: usize,
+) -> (String, String) {
     let mut starts: Vec<usize> = Vec::new();
     let mut after_joiner = false;
     for (index, character) in text.char_indices() {

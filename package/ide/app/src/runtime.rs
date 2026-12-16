@@ -5,10 +5,8 @@
 //!
 //! What:
 //!  The one place syntax highlighting reads language files from.
-//!  The application binary
-//!       installs the table its build embedded ([`RuntimeSource::Embedded`]);
-//!  tests and development
-//!       tools,
+//!  The application binary installs the table its build embedded ([`RuntimeSource::Embedded`]);
+//!  tests and development tools,
 //!  which have no embedded table,
 //!  read the directory that `HELIX_RUNTIME` names
 //!       ([`RuntimeSource::Directory`]),
@@ -17,11 +15,9 @@
 //!  Helix's own lookup (`helix_loader::runtime_file`) searches several directories and takes the
 //!      first that has a file,
 //!  with `$XDG_CONFIG_HOME/helix/runtime` ahead of every other choice,
-//!  so
-//!      a stray file there silently replaced a bundled query.
+//!  so a stray file there silently replaced a bundled query.
 //!  Nothing here calls that lookup:
-//!  the
-//!      application reads only its own files,
+//!  the application reads only its own files,
 //!  whatever is installed elsewhere.
 
 /// The shared private cache directory,
@@ -30,13 +26,20 @@ use crate::app_cache::application_cache;
 /// Errors carry the file,
 ///  what happened,
 ///  and the remedy for the source in use.
-use anyhow::{Result, anyhow, bail};
+use anyhow::{
+    Result,
+    anyhow,
+    bail,
+};
 /// Paths,
 ///  the not-found error kind,
 ///  and the process-wide once-set value.
 use std::{
     io::ErrorKind,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
     sync::OnceLock,
 };
 
@@ -58,13 +61,11 @@ pub mod retention;
 ///  Where language files come from.
 ///  `enum` is a value that is exactly one of these variants,
 ///       like a TS discriminated union.
-///  `&'static EmbeddedRuntime` borrows the table stored in the
-///       executable;
+///  `&'static EmbeddedRuntime` borrows the table stored in the executable;
 ///  `PathBuf` owns a directory path.
 /// Why:
 ///  The application binary and the test or tool programs have different sources,
-///  and every
-///      reader goes through this one type,
+///  and every reader goes through this one type,
 ///  so neither can fall back to Helix's directory search.
 ///
 /// In TS you'd write (pseudocode):
@@ -115,8 +116,7 @@ pub const DIRECTORY_REMEDY: &str = "Prepare the directory with the package runti
 
 /// What:
 ///  The source chosen for this process.
-///  `OnceLock` holds a value that is set once and then
-///       only read,
+///  `OnceLock` holds a value that is set once and then only read,
 ///  safely from any thread (sibling:
 ///  `OnceCell`,
 ///  the same for one thread only).
@@ -156,16 +156,13 @@ pub fn install(source: RuntimeSource) {
 /// What:
 ///  At start,
 ///  renew the cache folder of `runtime`'s key,
-///  then remove the folders of other
-///       builds unused for longer than [`retention::UNUSED_LIMIT`].
+///  then remove the folders of other builds unused for longer than [`retention::UNUSED_LIMIT`].
 /// Why:
 ///  The application binary calls this once,
 ///  before any window exists,
-///  so the current key is in
-///      place before anything is removed.
+///  so the current key is in place before anything is removed.
 ///  It runs on the starting thread:
-///  it lists one small
-///      folder and removes at most a few old ones,
+///  it lists one small folder and removes at most a few old ones,
 ///  and a removal must not be cut short by an exit.
 ///
 /// In TS you'd write (pseudocode):
@@ -203,13 +200,11 @@ pub fn tidy_cache(runtime: &embedded::EmbeddedRuntime) {
 ///  The chosen source;
 ///  without one,
 ///  the directory `HELIX_RUNTIME` names.
-///  `&'static` borrows
-///       the stored value for the rest of the program.
+///  `&'static` borrows the stored value for the rest of the program.
 /// Why:
 ///  Tests and tools never call [`install`];
 ///  the application binary always does,
-///  so it never
-///      reads `HELIX_RUNTIME`.
+///  so it never reads `HELIX_RUNTIME`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -339,14 +334,17 @@ impl RuntimeSource {
     ///  or empty text when the runtime has none.
     /// Why:
     ///  Languages ship only some query kinds (many have no `locals.scm`),
-    ///  and Helix's own reader
-    ///      treats a missing file as empty in the same way.
+    ///  and Helix's own reader treats a missing file as empty in the same way.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// query(language: string, file: string): string // '' when absent; throws when damaged
     /// ```
-    pub fn query(&self, language: &str, file: &str) -> Result<String> {
+    pub fn query(
+        &self,
+        language: &str,
+        file: &str,
+    ) -> Result<String> {
         match self {
             Self::Embedded(runtime) => {
                 let path = format!("runtime/queries/{language}/{file}");
@@ -377,8 +375,7 @@ impl RuntimeSource {
 
     /// What:
     ///  A file path of the parser library for one grammar:
-    ///  unpacked into the private cache for
-    ///       the embedded source,
+    ///  unpacked into the private cache for the embedded source,
     ///  or inside the directory.
     /// Why:
     ///  The dynamic loader opens libraries by path.
@@ -387,7 +384,10 @@ impl RuntimeSource {
     /// ```ts
     /// grammarLibrary(name: string): string // throws when missing, damaged, or not unpackable
     /// ```
-    pub fn grammar_library(&self, name: &str) -> Result<PathBuf> {
+    pub fn grammar_library(
+        &self,
+        name: &str,
+    ) -> Result<PathBuf> {
         match self {
             Self::Embedded(runtime) => {
                 let bytes = runtime.required(&format!("runtime/grammars/{name}.so"))?;

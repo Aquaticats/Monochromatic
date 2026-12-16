@@ -12,6 +12,12 @@ import { join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { compositor, demandCurrentCompositor, endSession } from './nested-compositor.ts';
 import { containerBounds } from './container-bounds.ts';
+import { withoutColourSequences } from './language-log-records.ts';
+import { safetySweepDeclaration } from './refresh-policy-sweep.ts';
+import { inotifyWatchCount } from './inotify-fdinfo.ts';
+import { pressureShares } from './pressure-shares.ts';
+import { listedDirectoryPath } from './directory-snapshot-path.ts';
+import { isPrintedDecimal, isPrintedWholeNumber, reportedColumns } from './strace-summary.ts';
 
 // The bound of every container this script starts: the shared computed share of the host, or the caller's IDE_CONTAINER_* values.
 const containerLimits = containerBounds();
@@ -58,9 +64,9 @@ console.log('IDLE_COST_ARTIFACT=' + artifact + ' profile=' + profile);
 // Build the shipped interval first, then the comparison interval from the same copy.
 const policyPath = join(source, 'src/refresh_policy.rs');
 const policy = readFileSync(policyPath, 'utf8');
-const shipped = policy.match(/pub const SAFETY_SWEEP: Duration = Duration::from_secs\((\d+)\);/);
+const shipped = safetySweepDeclaration(policy);
 if (!shipped) throw new Error('Cannot find the SAFETY_SWEEP constant in ' + policyPath);
-if (seconds < 3 * Math.max(Number(shipped[1]), compare)) throw new Error('seconds must cover at least three safety sweeps of the slower build');
+if (seconds < 3 * Math.max(shipped.seconds, compare)) throw new Error('seconds must cover at least three safety sweeps of the slower build');
 const build = (label: string): string => {
   const result = spawnSync('podman', [
     'run', '--rm', '--network=none', ...containerLimits.limitArguments,
@@ -78,11 +84,11 @@ const build = (label: string): string => {
 };
 // One build of the IDE with the sweep interval it was compiled with.
 interface Variant { sweep: number; binary: string }
-const shippedText = shipped[1] ?? '';
-const shippedVariant: Variant = { sweep: Number(shippedText), binary: build(shippedText + 's') };
+const shippedText = String(shipped.seconds);
+const shippedVariant: Variant = { sweep: shipped.seconds, binary: build(shippedText + 's') };
 const variants: Variant[] = [shippedVariant];
 if (compare !== shippedVariant.sweep) {
-  writeFileSync(policyPath, policy.replace(shipped[0], 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare + ');'));
+  writeFileSync(policyPath, policy.replace(shipped.text, 'pub const SAFETY_SWEEP: Duration = Duration::from_secs(' + compare + ');'));
   variants.push({ sweep: compare, binary: build(compare + 's') });
   writeFileSync(policyPath, policy);
 }
@@ -109,7 +115,6 @@ const runtime = [join(origin, 'target/debug/runtime'), join(cache, 'debug/runtim
 const environment: NodeJS.ProcessEnv = { ...process.env, SLINT_BACKEND: 'winit', FONTCONFIG_FILE: fontConfig, XDG_CONFIG_HOME: join(artifact, 'config'), XDG_CACHE_HOME: join(artifact, 'cache'), XDG_DATA_HOME: join(artifact, 'data'), RUST_LOG: 'nested_wayland_session=info,ide_app=debug,monochromatic_ide=debug' };
 if (runtime) environment.HELIX_RUNTIME = runtime;
 
-const plain = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, '');
 const cpuTicks = (pid: string): number => {
   const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
   const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
@@ -118,18 +123,14 @@ const cpuTicks = (pid: string): number => {
 // The IDE's inotify watches: one `inotify wd:` line per watch in each inotify descriptor's fdinfo.
 const inotifyWatches = (pid: string): number => readdirSync('/proc/' + pid + '/fd').filter(fd => {
   try { return readlinkSync('/proc/' + pid + '/fd/' + fd) === 'anon_inode:inotify'; } catch { return false; }
-}).reduce((total, fd) => total + (readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8').match(/^inotify wd:/gm) ?? []).length, 0);
+}).reduce((total, fd) => total + inotifyWatchCount({ fdinfo: readFileSync('/proc/' + pid + '/fdinfo/' + fd, 'utf8') }), 0);
 // The counters of /proc/<pid>/io, of which this script reads the two named here.
 interface ProcessIo { syscr: number; rchar: number }
 const io = (pid: string): ProcessIo => Object.fromEntries(readFileSync('/proc/' + pid + '/io', 'utf8').trim().split('\n').map(line => line.split(': ')).map(([key, value]) => [key, Number(value)])) as ProcessIo;
 const ticksPerSecond = Number(spawnSync('getconf', ['CLK_TCK'], { encoding: 'utf8' }).stdout.trim());
 // Share of recent time in which some task (`some`) or every task (`full`) waited for the resource.
-const pressure = (): Record<string, number> => Object.fromEntries(['cpu', 'io'].flatMap(resource => readFileSync('/proc/pressure/' + resource, 'utf8').trim().split('\n')
-  .map((line): [string, number] => {
-    const average = line.match(/avg10=([\d.]+)/)?.[1];
-    if (average === undefined) throw new Error('The pressure line has no avg10 value: ' + line);
-    return [resource + '_' + line.split(' ')[0], Number(average)];
-  })));
+const pressure = (): Record<string, number> => ['cpu', 'io'].map(resource => pressureShares({ resource, text: readFileSync('/proc/pressure/' + resource, 'utf8') }))
+  .reduce((all, shares) => ({ ...all, ...shares }), {});
 const control = async ({ socketPath, line }: { socketPath: string; line: string }): Promise<string> => {
   const socket = createConnection(socketPath);
   await once(socket, 'connect');
@@ -152,7 +153,7 @@ const expandAll = async ({ socketPath, logPath, count }: { socketPath: string; l
     if (!response.startsWith('ok')) throw new Error('Key ' + name + ' was refused: ' + response);
     await wait(8);
   };
-  const watching = () => plain(readFileSync(logPath, 'utf8')).split('\n').filter(line => line.includes('watching directory')).length;
+  const watching = () => withoutColourSequences(readFileSync(logPath, 'utf8')).split('\n').filter(line => line.includes('watching directory')).length;
   for (let attempt = 0; attempt < 6 && watching() < count + 1; attempt++) {
     // Tab until the tree has focus; while the source has it, these keys only move its caret.
     await key('tab');
@@ -201,7 +202,7 @@ const session = async <Value>({ variant, count, tag, measure }: {
             return false;
           }
         });
-      const watching = plain(readFileSync(livePath, 'utf8')).split('\n').filter(line => line.includes('watching directory')).length;
+      const watching = withoutColourSequences(readFileSync(livePath, 'utf8')).split('\n').filter(line => line.includes('watching directory')).length;
       if (pid && watching >= 1) break;
       await wait(200);
     }
@@ -217,7 +218,7 @@ const session = async <Value>({ variant, count, tag, measure }: {
     copyFileSync(livePath, logPath);
     rmSync(livePath);
   }
-  return { value, forced_close: plain(readFileSync(logPath, 'utf8')).includes('ignored close request') };
+  return { value, forced_close: withoutColourSequences(readFileSync(logPath, 'utf8')).includes('ignored close request') };
 };
 
 // One sample of the idle IDE over the interval. `rejected` names why the interval cannot be used:
@@ -245,7 +246,7 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
   await wait(seconds * 1000);
   const elapsed = (performance.now() - before.at) / 1000;
   const after = { ticks: cpuTicks(pid), io: io(pid), wall: Date.now(), pressure: pressure() };
-  const appended = plain(readFileSync(logPath, 'utf8').slice(before.log));
+  const appended = withoutColourSequences(readFileSync(logPath, 'utf8').slice(before.log));
   const lines = appended.split('\n').filter(Boolean);
   const own = lines.filter(line => line.includes('ide_app::') || line.includes('monochromatic_ide::'));
   const stamps = [before.wall, ...own.map(stampOf).filter(Number.isFinite), after.wall];
@@ -259,7 +260,7 @@ const sample = (sweep: number) => async (pid: string, logPath: string): Promise<
     read_calls_per_s: round({ value: (after.io.syscr - before.io.syscr) / elapsed, digits: 1 }),
     read_bytes_per_s: Math.round((after.io.rchar - before.io.rchar) / elapsed),
     listings_per_s: round({ value: listed.length / elapsed, digits: 2 }),
-    directories_listed: new Set(listed.map(line => line.match(/path=(\S+)/)?.[1])).size,
+    directories_listed: new Set(listed.map(listedDirectoryPath)).size,
     sweeps_started: sweeps.length,
     sweep_gap_median_s: gaps.length === 0 ? null : round({ value: (gaps[Math.floor(gaps.length / 2)] ?? 0) / 1000, digits: 2 }),
     longest_silence_s: round({ value: silence, digits: 2 }),
@@ -315,11 +316,11 @@ try {
         await done;
         const counted: Record<string, number> = {};
         for (const line of readFileSync(summaryPath, 'utf8').split('\n')) {
-          const row = line.trim().split(/\s+/);
+          const row = reportedColumns(line);
           const seconds = row[0] ?? '';
           const calls = row[3] ?? '';
           const name = row.at(-1) ?? '';
-          if (row.length >= 5 && /^[\d.]+$/.test(seconds) && /^\d+$/.test(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
+          if (row.length >= 5 && isPrintedDecimal(seconds) && isPrintedWholeNumber(calls)) counted[name] = round({ value: Number(calls) / elapsed, digits: 1 });
         }
         return counted;
       } });

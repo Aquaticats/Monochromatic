@@ -7,6 +7,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   readConfig,
+  validateName,
   writeConfig,
 } from './config.ts';
 
@@ -54,6 +55,7 @@ export async function updateConfig(
     tag: updateConfig.name,
     l,
   },);
+  validateName(name,);
   rl.info(`updating config for "${name}"`,);
 
   /**

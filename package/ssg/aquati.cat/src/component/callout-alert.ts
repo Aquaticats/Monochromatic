@@ -1,7 +1,8 @@
 /**
  Callout-alert component for MDX.
  
- Renders a `<blockquote>` with a `data-type` attribute for styling.
+ Renders a `<blockquote>` carrying the alert's `data-type`, so generated markup
+ names the alert kind the callout was authored as.
  
  @example
  ```mdx
@@ -61,6 +62,33 @@ const ALERT_LABEL_KEYS: Record<AlertType, Label> = {
   tip: 'alertTip',
   warning: 'alertWarning',
 };
+
+/**
+ Accent hue per alert type, in the order the stylesheet emits their rules.
+ 
+ A callout's kind is already carried by its icon and its localized word; the hue
+ is a third channel, so the kinds stop looking alike (issue 1540). Tip and
+ caution share the quiz's verdict tokens so the site uses one green and one red,
+ and the other three name tokens of their own.
+ */
+const ALERT_ACCENTS: Record<AlertType, string> = {
+  caution: cssVar('color-err',),
+  important: cssVar('color-callout-important',),
+  note: cssVar('color-callout-note',),
+  tip: cssVar('color-ok',),
+  warning: cssVar('color-callout-warning',),
+};
+
+/**
+ Alert kinds in the order the stylesheet emits their accent rules.
+ */
+const ALERT_TYPES: readonly AlertType[] = [
+  'caution',
+  'important',
+  'note',
+  'tip',
+  'warning',
+];
 
 /**
  Renders an alert callout as a semantic blockquote.
@@ -149,26 +177,14 @@ export function CalloutAlert(props: CalloutAlertProps,): SafeHtml {
 const ALERT_BORDER_REM = 0.25;
 
 /**
- Per-type accent color expression.
- 
- Derives from existing link tokens via `color-mix()` so alerts flip with
- the site's dark-mode toggle without introducing new global tokens.
- 
- @param token - CSS custom property name supplying the source hue
- 
- @returns `color-mix()` CSS expression blending the token toward `color-fg`
- */
-function accent(token: string,): string {
-  return `color-mix(in oklch, ${cssVar(token,)} 65%, ${cssVar('color-fg',)})`;
-}
-
-/**
  Structural and per-type styles for the alert component.
  
- Scopes all rules under `blockquote[data-type]` and the two custom wrappers
- (`alert-indicator`, `alert-content`) emitted by {@link CalloutAlert}. Uses the
- attribute selector so unrelated `<blockquote>` elements in MDX content are
- untouched.
+ Scopes its rules under the `<alert-indicator>` wrapper emitted by
+ {@link CalloutAlert} and under `blockquote[data-type]`, so unrelated
+ `<blockquote>` elements in MDX content are untouched. Each alert kind sets its
+ accent on a custom property the indicator reads, and widens the leading border
+ the sentence's prose styles already draw, so the icon, the localized word and
+ the hue together name the kind.
  
  @returns CSS string for the alert component
  
@@ -179,13 +195,25 @@ function accent(token: string,): string {
  */
 export function css(): string {
   return [
-    $({
+    $({ 
       rule: 'alert-indicator',
       decls: {
         display: 'flex',
         'align-items': 'center',
         gap: cssRem(GAP_SMALL,),
+        color: cssVar('callout-accent',),
       },
+    },),
+    ...ALERT_TYPES.map(function accentRule(type,) {
+      return $({ 
+        rule: `blockquote[data-type='${type}']`,
+        decls: {
+          '--callout-accent': ALERT_ACCENTS[type],
+          'border-inline-start-color': cssVar('callout-accent',),
+          'border-inline-start-style': 'solid',
+          'border-inline-start-width': cssRem(ALERT_BORDER_REM,),
+        },
+      },);
     },),
   ]
     .join('\n',);

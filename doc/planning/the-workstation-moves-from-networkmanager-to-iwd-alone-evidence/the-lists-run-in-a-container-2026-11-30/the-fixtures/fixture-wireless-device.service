@@ -1,0 +1,12 @@
+[Unit]
+Description=fixture: the wireless device stand-in these runs look for, and the carrier it has
+Before=iwd.service iwd-wait-online.service iwd-alone-way-back.service NetworkManager.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/iwd-alone-fixtures/wireless-device
+
+[Install]
+WantedBy=multi-user.target

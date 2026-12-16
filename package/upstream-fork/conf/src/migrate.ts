@@ -3,7 +3,7 @@
  
  Mirrors upstream `conf` 15.1.0's migration semantics: versions may be
  concrete semver versions or ranges,
- steps run in ascending order,
+ steps run in configured key order,
  a failed step restores the store to its pre-step snapshot,
  and the recorded version lives under the reserved `__internal__` key.
  

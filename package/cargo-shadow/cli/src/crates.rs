@@ -65,12 +65,21 @@ use std::path::Path;
 /// ```ts
 /// import { LOCKFILE_NAME, SKIPPED_DIRECTORIES } from 'crate/constants';
 /// ```
-use crate::constants::{LOCKFILE_NAME, SKIPPED_DIRECTORIES};
+use crate::constants::{
+    LOCKFILE_NAME,
+    MANIFEST_NAME,
+    SKIPPED_DIRECTORIES,
+};
+
+/// Discovery and the shim use the same name for the catalog root in reports and lockfile paths.
+pub use crate::constants::CATALOG_ROOT_CRATE_DIR;
 
 /// How many directory levels under `package/` hold crate roots:
-/// `package/<category>/<name>` and
-/// `package/<category>/<name>/<sub>`,
+/// `package/<category>/<name>` and `package/<category>/<name>/<sub>`,
 /// the same two globs file-enforcer's Rust catalog sync uses.
+/// A crate whose folder is the catalog root itself is depth 0,
+/// and `catalog_root_is_a_crate` decides that one,
+/// because it is the only crate root that needs a manifest beside its lockfile to count.
 const CRATE_ROOT_DEPTHS: [usize; 2] = [2, 3];
 
 /// The top directory of the first-party packages.
@@ -137,7 +146,12 @@ impl LockSnapshot {
 }
 
 /// Collects the repo-relative directories exactly `depth` levels below `base` that hold a lockfile.
-fn collect_at_depth(root: &Path, relative: &str, depth: usize, found: &mut Vec<String>) -> io::Result<()> {
+fn collect_at_depth(
+    root: &Path,
+    relative: &str,
+    depth: usize,
+    found: &mut Vec<String>,
+) -> io::Result<()> {
     if depth == 0 {
         if root.join(relative).join(LOCKFILE_NAME).is_file() {
             // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
@@ -230,9 +244,31 @@ fn collect_at_depth(root: &Path, relative: &str, depth: usize, found: &mut Vec<S
 }
 
 /// What:
+/// `fn catalog_root_is_a_crate(root: &Path) -> bool` says whether the catalog root is itself a crate root:
+/// it holds a manifest and a lockfile.
+/// Why:
+/// A crate root is a lockfile and the manifests beside it,
+/// so a lockfile with no manifest in the same folder describes no crate of that folder,
+/// and the walk below checks depth,
+/// not a manifest,
+/// because a package crate's manifest may sit in a workspace root above it.
+/// A person opens that folder as `.`,
+/// and the commands run cargo there under the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const catalogRootIsACrate = (root: string): boolean => existsSync(join(root, MANIFEST_NAME)) && existsSync(join(root, LOCKFILE_NAME));
+/// ```
+fn catalog_root_is_a_crate(root: &Path) -> bool {
+    return root.join(MANIFEST_NAME).is_file() && root.join(LOCKFILE_NAME).is_file();
+}
+
+/// What:
 /// `pub fn locked_crate_dirs(root: &Path) -> io::Result<Vec<String>>` lists the repo-relative crate directories with a
 /// `Cargo.lock`,
-/// sorted.
+/// sorted:
+/// `.` when the catalog root itself is a crate root,
+/// then the folders exactly two and three levels below `package/`.
 /// Why:
 /// Same discovery as the update tool's and file-enforcer's globs;
 /// `target` and `node_modules` are never entered.
@@ -265,6 +301,10 @@ pub fn locked_crate_dirs(root: &Path) -> io::Result<Vec<String>> {
     // // TS has one type for this: T[] / Set / Map / number
     // ```
     let mut found: Vec<String> = Vec::new();
+    // The catalog root is read before the walk below, which names only folders under `package/`.
+    if catalog_root_is_a_crate(root) {
+        found.push(CATALOG_ROOT_CRATE_DIR.to_string());
+    }
     for depth in CRATE_ROOT_DEPTHS {
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&mut found`: lends the value without copying or giving it away.
@@ -278,7 +318,10 @@ pub fn locked_crate_dirs(root: &Path) -> io::Result<Vec<String>> {
 
 /// Reads every listed crate's lockfile,
 /// in order.
-pub fn read_locks(root: &Path, crate_dirs: &[String]) -> io::Result<Vec<LockSnapshot>> {
+pub fn read_locks(
+    root: &Path,
+    crate_dirs: &[String],
+) -> io::Result<Vec<LockSnapshot>> {
     // `let mut`: a binding that may change.
     // Typed binding: `snapshots: Vec<LockSnapshot>`.
     // Constructor `Vec::new()`: an empty owned collection or a boxed value.
@@ -295,7 +338,10 @@ pub fn read_locks(root: &Path, crate_dirs: &[String]) -> io::Result<Vec<LockSnap
         // ```ts
         // structuredClone(value)  // or [...list] / {...object}
         // ```
-        snapshots.push(LockSnapshot { crate_dir: crate_dir.clone(), source });
+        snapshots.push(LockSnapshot {
+            crate_dir: crate_dir.clone(),
+            source,
+        });
     }
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     return Ok(snapshots);
@@ -303,12 +349,38 @@ pub fn read_locks(root: &Path, crate_dirs: &[String]) -> io::Result<Vec<LockSnap
 
 /// Writes the snapshots back,
 /// so a refused or dry-run install leaves every lockfile as it was.
-pub fn restore_locks(root: &Path, snapshots: &[LockSnapshot]) -> io::Result<()> {
+pub fn restore_locks(
+    root: &Path,
+    snapshots: &[LockSnapshot],
+) -> io::Result<()> {
     for snapshot in snapshots {
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
         // Borrow `&snapshot.crate_dir`: lends the value without copying or giving it away.
-        fs::write(root.join(&snapshot.crate_dir).join(LOCKFILE_NAME), &snapshot.source)?;
+        fs::write(
+            root.join(&snapshot.crate_dir).join(LOCKFILE_NAME),
+            &snapshot.source,
+        )?;
     }
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     return Ok(());
 }
+
+/// What:
+/// `#[cfg(test)] mod crates_tests;` declares the tests in `src/crates_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the crate-root discovery:
+/// which folders of a catalog repository hold a crate root,
+/// and the lockfile snapshots taken of them."
+/// so the discovery and the snapshots are pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // crates_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "crates_tests.rs"]
+mod crates_tests;

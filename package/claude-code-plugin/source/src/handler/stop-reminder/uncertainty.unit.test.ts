@@ -20,7 +20,7 @@ await describe({
         it({
           name: 'matches a hedge phrase in prose',
           fn: async () => {
-            expect(findUncertainty('This is probably the fix.',),).toEqual({ phrase: 'probably', },);
+            expect(findUncertainty('This is probably the fix.',),).toEqual({ family: 'hedge', phrase: 'probably', },);
           },
         },),
         it({
@@ -46,7 +46,7 @@ await describe({
             ] as const;
 
             for (const [text, phrase,] of admissions) {
-              expect(findUncertainty(text,),).toEqual({ phrase, },);
+              expect(findUncertainty(text,),).toEqual({ family: 'admitted-gap', phrase, },);
             }
           },
         },),
@@ -70,15 +70,70 @@ await describe({
             ] as const;
 
             for (const [text, phrase,] of admissions) {
-              expect(findUncertainty(text,),).toEqual({ phrase, },);
+              expect(findUncertainty(text,),).toEqual({ family: 'admitted-gap', phrase, },);
             }
+          },
+        },),
+        it({
+          name: 'leaves an admitted gap alone when its line carries a file-path citation',
+          fn: async () => {
+            expect(
+              findUncertainty(
+                "I did not rerun the suites; pi-as-subagent/SKILL.md says to read the writer's results.",
+              ),
+            )
+              .toBe(NO_MATCH,);
+          },
+        },),
+        it({
+          name: 'leaves an admitted gap alone when its line carries a line-number citation',
+          fn: async () => {
+            expect(findUncertainty('I did not rerun the suite (see :12).',),).toBe(NO_MATCH,);
+          },
+        },),
+        it({
+          name: 'leaves an admitted gap alone when its line names AGENTS.md',
+          fn: async () => {
+            expect(findUncertainty('I did not rerun the suite; AGENTS.md says to reuse its log.',),)
+              .toBe(NO_MATCH,);
+          },
+        },),
+        it({
+          name: 'raises an admitted gap when its citation sits on another line',
+          fn: async () => {
+            const prose = [
+              'The writer left its log at package/claude-code-plugin/source/src/index.ts:12.',
+              'I did not rerun the suites.',
+            ]
+              .join('\n',);
+            expect(findUncertainty(prose,),)
+              .toEqual({ family: 'admitted-gap', phrase: 'i did not rerun', },);
+          },
+        },),
+        it({
+          name: 'does not exempt a hedge that shares its line with a citation',
+          fn: async () => {
+            expect(findUncertainty('This is probably fine; see package/x/y.ts:42.',),)
+              .toEqual({ family: 'hedge', phrase: 'probably', },);
+          },
+        },),
+        it({
+          name: 'still raises an uncited admitted gap when another admitted gap is cited',
+          fn: async () => {
+            const prose = [
+              'I did not rerun the suites; see package/x/y.ts:42.',
+              'I have not checked the builder.',
+            ]
+              .join('\n',);
+            expect(findUncertainty(prose,),)
+              .toEqual({ family: 'admitted-gap', phrase: 'i have not checked', },);
           },
         },),
         it({
           name: 'matches an admitted gap written with a curly apostrophe',
           fn: async () => {
             expect(findUncertainty('I didn’t check whether the release can save that cache.',),)
-              .toEqual({ phrase: "i didn't check", },);
+              .toEqual({ family: 'admitted-gap', phrase: "i didn't check", },);
           },
         },),
         it({
@@ -282,14 +337,15 @@ await describe({
           fn: async () => {
             const cleaned = stripNonProseRegions("The workflow's comments say it works, but I didn't check.",);
             expect(cleaned.includes('comments say it works',),).toBe(true,);
-            expect(findUncertainty(cleaned,),).toEqual({ phrase: "i didn't check", },);
+            expect(findUncertainty(cleaned,),)
+              .toEqual({ family: 'admitted-gap', phrase: "i didn't check", },);
           },
         },),
         it({
           name: 'finds a hedge between two contractions, which a paired apostrophe used to hide',
           fn: async () => {
             const prose = stripNonProseRegions("It doesn't build, probably because the cache isn't warm.",);
-            expect(findUncertainty(prose,),).toEqual({ phrase: 'probably', },);
+            expect(findUncertainty(prose,),).toEqual({ family: 'hedge', phrase: 'probably', },);
           },
         },),
         it({

@@ -14,24 +14,36 @@
 //! ```
 
 /// Import lexical normalization and the processor's language tag.
-use crate::{markdown_lfs_target::lexical_normal, processors::ProcessorLanguage};
+use crate::{
+    markdown_lfs_target::lexical_normal,
+    processors::ProcessorLanguage,
+};
 /// Import native path types;
 ///  `OsStr` compares extension bytes without lossy conversion.
 use std::{
-    ffi::{OsStr, OsString},
-    path::{Component, Path, PathBuf},
+    ffi::{
+        OsStr,
+        OsString,
+    },
+    path::{
+        Component,
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
 ///  The language a file's extension selects.
 /// Why:
 ///  `.rs` is Rust,
-///  `.md` is Markdown and `.mdx` is MDX;
-///  nothing else is linted.
+///  `.md` is Markdown,
+///  `.mdx` is MDX,
+///  and a GitHub Actions workflow or composite action file is `Yaml`;
+///  other files are not linted.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Language = 'rust' | 'markdown' | 'mdx';
+/// type Language = 'rust' | 'markdown' | 'mdx' | 'yaml';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Language {
@@ -51,7 +63,7 @@ pub enum Language {
 /// What:
 ///  Conversions from the file-level language.
 /// Why:
-///  The processor interface has its own tag for the same three languages.
+///  The processor interface has its own tag for each language.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +156,10 @@ pub fn language_of(path: &Path) -> Option<Language> {
 /// ```ts
 /// function absoluteNormal(path: Path, cwd: Path): Path { return resolve(cwd, path); }
 /// ```
-pub fn absolute_normal(path: &Path, cwd: &Path) -> PathBuf {
+pub fn absolute_normal(
+    path: &Path,
+    cwd: &Path,
+) -> PathBuf {
     if path.is_absolute() {
         return lexical_normal(path);
     }
@@ -156,8 +171,7 @@ pub fn absolute_normal(path: &Path, cwd: &Path) -> PathBuf {
 ///  relative to the working directory when the file is inside it.
 /// Why:
 ///  Consumers match findings against the paths they passed;
-///  a file outside the working
-/// directory keeps its absolute path.
+///  a file outside the working directory keeps its absolute path.
 ///  Bytes that are not UTF-8 are replaced,
 ///  since JSON text cannot carry them.
 ///
@@ -165,7 +179,10 @@ pub fn absolute_normal(path: &Path, cwd: &Path) -> PathBuf {
 /// ```ts
 /// function displayName(absolute: Path, cwd: Path): string;
 /// ```
-pub fn display_name(absolute: &Path, cwd: &Path) -> String {
+pub fn display_name(
+    absolute: &Path,
+    cwd: &Path,
+) -> String {
     if let Ok(below) = absolute.strip_prefix(cwd)
         && below.components().next().is_some()
     {
@@ -179,15 +196,17 @@ pub fn display_name(absolute: &Path, cwd: &Path) -> String {
 ///  using `..` for each directory left behind.
 /// Why:
 ///  Configuration patterns match a path relative to the configuration's base,
-///  and `--config`
-/// may select a file outside that base.
+///  and `--config` may select a file outside that base.
 ///  Both inputs are absolute and lexically normal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function relativeFrom(base: Path, absolute: Path): Path { return relative(base, absolute); }
 /// ```
-pub fn relative_from(base: &Path, absolute: &Path) -> PathBuf {
+pub fn relative_from(
+    base: &Path,
+    absolute: &Path,
+) -> PathBuf {
     let from: Vec<Component<'_>> = base.components().collect::<Vec<Component<'_>>>();
     let target: Vec<Component<'_>> = absolute.components().collect::<Vec<Component<'_>>>();
     // Count the leading components both paths share.
@@ -219,14 +238,16 @@ pub fn relative_from(base: &Path, absolute: &Path) -> PathBuf {
 ///  Append a virtual-file suffix such as `/42.md/0.rs` to a host's logical path.
 /// Why:
 ///  A virtual file is matched by configuration under its host's path;
-///  appending to the native
-/// string keeps host bytes that are not UTF-8.
+///  appending to the native string keeps host bytes that are not UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function logicalPath(host: Path, suffix: string): Path { return host + suffix; }
 /// ```
-pub fn logical_path(host: &Path, suffix: &str) -> PathBuf {
+pub fn logical_path(
+    host: &Path,
+    suffix: &str,
+) -> PathBuf {
     let mut text: OsString = host.as_os_str().to_os_string();
     text.push(suffix);
     return PathBuf::from(text);

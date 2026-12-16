@@ -24,8 +24,7 @@ scoring
 or recommendation.
 No recommendation is stated.
 The owner will continue it later with another model;
-the "Steps remaining" section lists every skill step still open in
-the skill's order.
+the "Steps remaining" section lists every skill step still open in the skill's order.
 Nothing was committed,
 per the coordinator's instruction,
 so the skill's "commit after each phase" rule is unmet.
@@ -50,6 +49,9 @@ so the skill's "commit after each phase" rule is unmet.
    none after the halt.
    The session that wrote this report (id `73f0639e-153c-4b58-bb17-6162a418423e`) released its lock at the halt.
    The next owner acquires a new lock under `~/temp/agent/technology-vet-locks/`.
+   (scratch,
+  deleted on 2026-11-27;
+  not kept).
 - Governing skill:
    `.agents/skills/choosing-technology/SKILL.md` at commit `37117e36397e30233062828581a5e38217da9458`
    (`git log --format=%H -1 -- .agents/skills/choosing-technology/SKILL.md`),
@@ -62,8 +64,7 @@ so the skill's "commit after each phase" rule is unmet.
   SHA-256).
    The script is `/var/home/user/temp/agent/toml-vet-2026-10-29/fingerprint.ts`;
    it sorts keys recursively and has no numbers beyond the schema version,
-  so `JSON.stringify` over sorted keys is the
-   canonical form.
+  so `JSON.stringify` over sorted keys is the canonical form.
    The canonical input is stored in `/var/home/user/temp/agent/toml-vet-2026-10-29/fingerprint.out`.
    The "Hard constraints (the fingerprint input)" list is the fingerprint input;
   changing it changes the fingerprint.
@@ -79,12 +80,10 @@ so the skill's "commit after each phase" rule is unmet.
 - Trigger:
    `doc/decision/file-enforcer-rust-rewrite.md` (accepted 2026-10-29),
   section "Consequences",
-  lists
-   "choosing-technology vets for `toml_edit`,
+  lists "choosing-technology vets for `toml_edit`,
   `browserslist-rs`,
   `schemars`,
-  and an XML editor" as a gate before
-   implementation.
+  and an XML editor" as a gate before implementation.
    This report covers the TOML editor only.
 - Consumers (decision,
   section "Outputs file-enforcer writes"):
@@ -103,8 +102,7 @@ so the skill's "commit after each phase" rule is unmet.
 - Required behavior from the request:
   preserve comments,
   key order and unowned keys;
-  set keys only where a table
-   exists;
+  set keys only where a table exists;
   append a block if absent;
   deserialize errors with spans.
 - Settled by the user and the design (recorded as inferences,
@@ -118,8 +116,7 @@ so the skill's "commit after each phase" rule is unmet.
     user,
     2026-09-17).
   - Comments directly above a deleted node leave with it;
-    JSONC and TOML files may be reformatted canonically on
-     write,
+    JSONC and TOML files may be reformatted canonically on write,
     so files the editor cannot round-trip byte for byte are rewritten,
     not rejected.
   - The rewrite does not need to preserve the TypeScript tool ("Consider the original file-enforcer bad in every way",
@@ -127,8 +124,7 @@ so the skill's "commit after each phase" rule is unmet.
     2026-10-29).
 - Prior evidence,
   none of it reproducible now (its scratchpad is gone;
-  `ls` of the recorded `SE/` path failed on
-   2026-10-29),
+  `ls` of the recorded `SE/` path failed on 2026-10-29),
   so it can seed hypotheses but cannot satisfy an evidence record:
   - `toml_edit` 0.25.15 behind a repository wrapper passed 21 of 21 probe cases,
     as-is 12 of 21,
@@ -163,8 +159,7 @@ so the skill's "commit after each phase" rule is unmet.
     A candidate version must satisfy these to enter the catalog.
   - The incumbent `@monochromatic-dev/toml-edit-core` is at `package/toml-edit/core/package.json` version 0.0.1,
     built on `toml-eslint-parser`;
-    fixtures at `package/test-fixture/toml-edit/src/` (91 valid and 108 invalid
-    `toml-test` fixtures per the research).
+    fixtures at `package/test-fixture/toml-edit/src/` (91 valid and 108 invalid `toml-test` fixtures per the research).
 
 ## Base components and overlays
 
@@ -173,8 +168,7 @@ so the skill's "commit after each phase" rule is unmet.
   source on a public host).
 - Overlays:
   - Incumbent dependency replacement (the TypeScript `toml-edit-core` is the incumbent;
-    a replacement parity inventory
-     is required).
+    a replacement parity inventory is required).
   - Multi-platform claim (Linux x64,
     macOS arm64,
     Windows x64).
@@ -182,16 +176,14 @@ so the skill's "commit after each phase" rule is unmet.
     Wasm,
     prebuilt or generated-code boundary:
     applies as source-to-crate mapping only;
-    the candidates are
-     pure-Rust crates built from source,
+    the candidates are pure-Rust crates built from source,
     so the prebuilt-binary clauses are not applicable unless a candidate ships
      generated code or a build script (not yet checked per candidate).
 - Not applicable:
    SaaS gates (no hosted component),
   high-trust execution overlay (no agent,
   hook or credential boundary;
-  the tool
-   parses repository files),
+  the tool parses repository files),
   sensitive-data overlay,
   browser baseline.
    Human-auditability measurements are applicable only as a scored-criterion input because the editor runs inside
@@ -239,8 +231,7 @@ What that filter can hide:
 a relevant crate whose name and description lack those words,
 and any crate beyond the stopping page.
 The crates.io relevance search is fuzzy (totals far exceed true matches),
-so the provider never reports exhaustion for
-the broad queries;
+so the provider never reports exhaustion for the broad queries;
 saturation for those queries rests on the two-page rule and the keyword filter only.
 Raw output:
 `crates-round1.json` and `crates-round2.json` in the scratch directory.
@@ -367,13 +358,11 @@ The schedule is frozen after this round.
 Later taxonomy terms (for example `tree-sitter-toml`,
 `toml_writer`,
 `serde_spanned`,
-`tomling`) are recorded here without
-further queries:
+`tomling`) are recorded here without further queries:
 they were not queried.
 Result:
 no filter hit appeared in the last two pages of any broad query,
-so the class meets the two-page rule under the
-stated filter;
+so the class meets the two-page rule under the stated filter;
 the class is not saturated by provider exhaustion.
 
 ### Class 2: repository host (GitHub)
@@ -382,8 +371,7 @@ the class is not saturated by provider exhaustion.
 script `discover-gh.ts`,
 raw output `gh-all.json`;
 every response reported `incomplete_results: false`;
-the 1000-result
-cap was not reached.
+the 1000-result cap was not reached.
 
 - `toml comment preserving language:rust`:
   1 page,
@@ -414,16 +402,14 @@ The GitHub class is saturated by provider exhaustion for the narrow queries and 
 Limit:
 `tombi-toml/tombi` and `tamasfe/taplo` were reached by direct clone,
 not by these searches,
-so the topic query does not
-list everything relevant.
+so the topic query does not list everything relevant.
 Releases,
 code search and organization-project enumeration were not run.
 
 ### Class 3: broader web (peer tools, comparison terms)
 
 - Linkup search (`linkup-search`,
-  query "Rust crate format-preserving TOML editor alternative to toml_edit comment
-   preserving"):
+  query "Rust crate format-preserving TOML editor alternative to toml_edit comment preserving"):
   provider error "Unauthorized action".
    The provider is blocked for this session.
 - `WebSearch`,
@@ -458,8 +444,7 @@ code search and organization-project enumeration were not run.
 Terminal discovery result so far:
 saturated for class 1 (under the filter) and class 2,
 not saturated for class 3,
-class 4 read but not
-searched with literal queries.
+class 4 read but not searched with literal queries.
 Overall discovery is not saturated.
 
 ## Candidate ledger
@@ -543,8 +528,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `indexmap ^2`.
 - Source:
    clone `/var/home/user/temp/agent/toml_dom-2026-10-29`,
-  default-branch commit
-   `5dec5fac98860e2fa39bacc2250323bd40bfd365` (not the 0.6.0 tag;
+  default-branch commit `5dec5fac98860e2fa39bacc2250323bd40bfd365` (not the 0.6.0 tag;
   re-clone at the tag before validation).
 - README claims (read,
   not verified):
@@ -575,21 +559,18 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
    zero normal dependencies.
 - Source:
    clone `/var/home/user/temp/agent/tomlini-2026-10-29`,
-  default-branch commit
-   `837e73b93759d689eda63a7c70116323568cd300`.
+  default-branch commit `837e73b93759d689eda63a7c70116323568cd300`.
 - README claims (read,
   not verified):
    byte-range splice edits over a flat span index,
   "no decor model",
   builder API with `with_above_comment`,
    490 `toml-test` tests,
-  lenient/relaxed/strict validation modes (strict mode is needed for the spec-compliance
-   constraint).
+  lenient/relaxed/strict validation modes (strict mode is needed for the spec-compliance constraint).
 - Screening result:
    pending;
   serious alternative on the strength of the design;
-  maintenance and adoption evidence are thin and are
-   scored concerns,
+  maintenance and adoption evidence are thin and are scored concerns,
   not hard gates.
 
 ### `fig` 7.0.0 (with `fig-core` 7.0.0)
@@ -607,25 +588,21 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
    `fig-core` depends on `fig-kit` only.
 - Source:
    clone `/var/home/user/temp/agent/fig-2026-10-29`,
-  default-branch commit
-   `56dbf65e0b3d8bba09cf124ccff7320f6359be40`.
+  default-branch commit `56dbf65e0b3d8bba09cf124ccff7320f6359be40`.
 - README claims (read,
   not verified):
    lossless config editing across ten formats in the CLI;
   "The underlying library ... has no languages built in.
-  Every
-   language is registered the same way."
+  Every language is registered the same way."
    Whether the library crate ships a TOML language module is not yet established;
-  `rg -l -i toml rust` found hits in
-   `fig-lang-export`,
+  `rg -l -i toml rust` found hits in `fig-lang-export`,
   `fig-capi`,
   `fig-cli` and `fig-conform`,
   not in `fig-core`.
 - Screening result:
    pending;
   the library may need a TOML module that is not part of the published `fig-core`,
-  which would be a
-   category or hard-constraint failure.
+  which would be a category or hard-constraint failure.
 
 ### `edikt-toml` 0.6.2
 
@@ -637,19 +614,16 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   418 downloads;
   `MIT OR Apache-2.0`;
   MSRV 1.88;
-  single owner
-   `jhheider`;
+  single owner `jhheider`;
   depends on `edikt-core ^0.6.1`,
-  `thiserror ^2` and `toml_edit ^0.22` (an older `toml_edit` line than the
-   current 0.25).
+  `thiserror ^2` and `toml_edit ^0.22` (an older `toml_edit` line than the current 0.25).
 - Source:
    workspace clone `/var/home/user/temp/agent/edikt-2026-10-29`,
   commit `c66c62c2de9e45c4ae324f952054ea4245b1a0d3`.
 - Screening result:
    pending;
   it is a multi-format wrapper over `toml_edit`,
-  so it adds a layer and a second `toml_edit` major line
-   rather than a different TOML engine.
+  so it adds a layer and a second `toml_edit` major line rather than a different TOML engine.
 
 ### `patchloom` 0.37.6
 
@@ -710,8 +684,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
 - Screening result:
    pending;
   it may support the span half of the requirement and a typed round trip,
-  but whether it edits an arbitrary
-   untyped document (set a key in an existing table,
+  but whether it edits an arbitrary untyped document (set a key in an existing table,
   append a block) while keeping comments is unverified.
    It may also serve as the companion for spans instead of `toml`.
 
@@ -727,8 +700,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   same commit as `v0.25.17`);
    `toml-span` published 2026-10-02,
   `MIT OR Apache-2.0`,
-  description "Toml parser and deserializer that preserves span
-   information",
+  description "Toml parser and deserializer that preserves span information",
   owner `embark-studios`.
 - Screening result:
    category mismatch as editors (read and deserialize,
@@ -736,8 +708,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
    metadata only for `toml-span`;
   README unread).
    They remain eligible only as the span-bearing deserializer companion,
-  which the "typed deserialization errors with
-   spans" clause allows.
+  which the "typed deserialization errors with spans" clause allows.
    `toml_edit`'s own `de::Error::span()` is cited by prior research but not read this session.
 
 ### `taplo` 0.14.0
@@ -798,16 +769,13 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `tombi-document-tree`,
   `tombi-formatter`,
   `tombi-lexer`,
-  ...) exist
-   in the clone.
+  ...) exist in the clone.
 - Source:
    clone `/var/home/user/temp/agent/tombi-2026-10-29`,
-  default-branch commit
-   `3c49ebcffee605c14f77a53f57bc7e96230bdbae`.
+  default-branch commit `3c49ebcffee605c14f77a53f57bc7e96230bdbae`.
 - Screening result:
    a git dependency is allowed by `doc/decision/rust-dependency-catalog.md` (git entries carry `git` and `rev`),
-  so the
-   unpublished state is not a hard failure.
+  so the unpublished state is not a hard failure.
    The crates are parsers and formatters;
   no edit API was found (not exhaustively searched).
    If that holds,
@@ -819,12 +787,10 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
    README says "Parse once and query diagnostics,
   formatted output,
   highlights,
-  and decoded values through the immutable
-   `Document` API";
+  and decoded values through the immutable `Document` API";
   formatter and checker;
   no mutation API (clone `tomlsmith-2026-10-29`,
-  commit
-   `a667b2f75930d2e64ac8516f738d93a36810cdd6`).
+  commit `a667b2f75930d2e64ac8516f738d93a36810cdd6`).
    Exit candidate:
   category mismatch,
   README read only.
@@ -892,8 +858,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `joelself/tomllib` (2021-07-10).
    Exit candidates on the hard constraint "accepts TOML 1.1 forms";
   no source probe was run,
-  so the exit is not yet
-   evidenced beyond publication dates.
+  so the exit is not yet evidenced beyond publication dates.
 
 ### Incumbent `@monochromatic-dev/toml-edit-core` 0.0.1
 
@@ -928,8 +893,7 @@ every record is access date 2026-10-29.
   `https://crates.io/api/v1/crates/<name>`,
   `.../<version>/dependencies`,
   `.../owners`;
-  commands in
-   `crate-meta.ts`;
+  commands in `crate-meta.ts`;
   Linux x64 host,
   Node from `.cache/toolchain-bin/node`,
   exit 0.
@@ -946,14 +910,12 @@ every record is access date 2026-10-29.
    Command:
   `gh repo clone toml-rs/toml /var/home/user/temp/agent/toml-rs-toml-2026-10-29 -- --depth 1 --branch v0.25.17`;
    `git describe --tags` printed `toml-v1.1.8`;
-  `git rev-parse HEAD` printed
-   `ceac6e4412420d5a5c19e4f7293ad005cf1a31b2`.
+  `git rev-parse HEAD` printed `ceac6e4412420d5a5c19e4f7293ad005cf1a31b2`.
    The crate's published checksum was not compared with a source build;
   that comparison is owed.
 - Claim:
    no code was executed in this session beyond the discovery scripts and `cargo --version`;
-  no third-party command
-   tree was run,
+  no third-party command tree was run,
   so no execution manifest exists yet.
 
 ## Hard-gate outcomes so far
@@ -982,21 +944,18 @@ No candidate has been scored.
   price,
   geography,
   trust boundary,
-  platform) are settled
-  by the repository facts and the accepted decision.
+  platform) are settled by the repository facts and the accepted decision.
   Ask only if the sensitivity run reverses a winner,
   or if two finalists tie exactly.
   If a question becomes necessary,
   the likely one is the weight of ready-made scale and maintenance history against
   an engine design with less repository code (for example `tomlini`):
-  options (a) weight 5 on maintenance and adoption
-  evidence,
+  options (a) weight 5 on maintenance and adoption evidence,
   (b) weight 5 on the amount of repository wrapper code,
   (c) equal weights;
   recommended order
   (c) > (a) > (b),
-  because the rest of the rubric already carries both concerns and unequal weights would pre-decide
-  the ranking.
+  because the rest of the rubric already carries both concerns and unequal weights would pre-decide the ranking.
   This is a contingency,
   not an open question now.
 
@@ -1007,15 +966,13 @@ No candidate has been scored.
       run comparison-term and peer-tool queries;
       Linkup is unauthorized,
       use `WebSearch`,
-      `agent-browser` or
-       another provider.
+      `agent-browser` or another provider.
     - Class 1 and 2:
       optional extra queries for the taxonomy terms `tree-sitter-toml`,
       `toml_writer`,
       `serde_spanned` and `tomling`,
       which the class records as unqueried;
-      GitHub code search for
-       `DocumentMut` or `toml_edit` consumers is not required.
+      GitHub code search for `DocumentMut` or `toml_edit` consumers is not required.
     - Class 4:
       run literal `rg` queries over `doc` and `package` with explicit paths and record counts;
        run `cargo tree --invert toml_edit --offline` in `package/ide/app` and `package/nested-wayland-session/cli`.
@@ -1023,8 +980,7 @@ No candidate has been scored.
 2.  Freeze context and the rubric before rating any candidate.
     Draft criteria,
     default weight 1 each:
-    comment-preserving edit fidelity on repository operations with the least
-    wrapper code;
+    comment-preserving edit fidelity on repository operations with the least wrapper code;
     parse and deserialize error spans;
     dependency and build surface (count and same-author crates);
     maintenance evidence (issue and PR sample per the skill,
@@ -1036,15 +992,13 @@ No candidate has been scored.
     fuzz);
     platform CI matrix evidence;
     TOML 1.1 and spec compliance;
-    API fit with
-    `workspace = true` catalog operations.
+    API fit with `workspace = true` catalog operations.
     Human-auditability measurements apply as measurements feeding the dependency and source-size criteria.
 3.  Screening exits with evidence:
     re-probe `taplo` on a TOML 1.1 inline-table trailing comma in a container;
     read the `fig` TOML module status,
     the `patchloom` library surface,
-    `oxc-toml` and `tomlsmith` README or API for
-    mutation,
+    `oxc-toml` and `tomlsmith` README or API for mutation,
     the `callisto-manifests` licence text;
     probe the pre-2021 and old crates (`tomllib`,
     `toml_document`) for TOML 1.1.
@@ -1054,12 +1008,10 @@ No candidate has been scored.
     lifecycle scripts (`build.rs`),
     transitive tree,
     native or generated code,
-    security
-    disclosure policy,
+    security disclosure policy,
     release provenance (tags,
     CI release workflow,
-    `trustpub` data for `toml_edit` and
-    `oxc-toml`),
+    `trustpub` data for `toml_edit` and `oxc-toml`),
     supply-chain policy compatibility with `minimumReleaseAge` and `trustPolicy`.
 5.  Execution manifest per candidate before running any command tree,
     with the skill's default isolation:
@@ -1074,30 +1026,26 @@ No candidate has been scored.
 6.  Equal-depth finalist validation for every hard-gate-confirmed candidate:
     re-clone at the published release tag;
     read promised-behavior,
-    error and serialization source with `path:line`
-    excerpts;
+    error and serialization source with `path:line` excerpts;
     tests,
     CI and fuzzing or mutation evidence (absence reported inline);
     maintenance audit (issues and PRs updated in the last 12 months:
     all if at most 20,
-    otherwise the 10 most recently
-    updated;
+    otherwise the 10 most recently updated;
     maintainer comments versus actions;
     merge latency;
     releases);
     run each upstream default CI-equivalent path and relevant non-default suites in the container;
     consumer-boundary probe,
     the same for every finalist:
-    parse all 26 tracked `Cargo.toml` files and
-    `rust-catalog.toml` from a read-only mount and compare round trips;
+    parse all 26 tracked `Cargo.toml` files and `rust-catalog.toml` from a read-only mount and compare round trips;
     run the operations the Rust file-enforcer needs
     (set inside an existing table,
     no creation when the table is absent,
     append a block,
     `workspace = true` forms,
     array append and remove,
-    key delete with attached comments) and one deliberately malformed file to capture the
-    error span;
+    key delete with attached comments) and one deliberately malformed file to capture the error span;
     reuse the 91 valid and 108 invalid `toml-test` fixtures under `package/test-fixture/toml-edit/src/`;
     Linux x64 locally,
     cite upstream CI for macOS and Windows,
@@ -1106,14 +1054,12 @@ No candidate has been scored.
     inventory the incumbent's consumed paths (see the incumbent entry) with a parity test for each.
 8.  Score validated finalists with the frozen rubric;
     run the full one-at-a-time sensitivity matrix;
-    pros and cons per
-    finalist;
+    pros and cons per finalist;
     fully sorted ranking with the reason for each adjacent pair;
     confidence and evidence limits.
 9.  Synthesize,
     state the recommendation or the no-recommendation result,
-    and end with the question only if the skill
-    requires one.
+    and end with the question only if the skill requires one.
 10. Update this report after each phase,
     commit when the owner allows it,
     and release the lock.
@@ -1121,8 +1067,7 @@ No candidate has been scored.
 ## Scratch paths, clones and processes
 
 - Scratch directory (mode 700):
-  `/var/home/user/temp/agent/toml-vet-2026-10-29/` containing
-  `discover-crates.ts`,
+  `/var/home/user/temp/agent/toml-vet-2026-10-29/` containing `discover-crates.ts`,
   `discover-gh.ts`,
   `crate-meta.ts`,
   `clone-all.ts`,
@@ -1139,8 +1084,7 @@ No candidate has been scored.
   `toml-cli`,
   `tomato-toml`;
   the earlier run was overwritten,
-  its facts are in this
-  report).
+  its facts are in this report).
 - Clones,
   all shallow (`gh repo clone <repo> <dir> -- --depth 1`) under `/var/home/user/temp/agent/`:
   - `toml-rs-toml-2026-10-29` at tag `v0.25.17`,

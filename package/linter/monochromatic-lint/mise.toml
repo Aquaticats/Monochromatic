@@ -18,6 +18,9 @@ run = "cargo check --locked"
 description = "Check Rust types and deny Clippy findings"
 run = ["cargo check --locked", "cargo clippy --locked --all-targets -- -D warnings"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:scripts:types"]
 description = "Type-check the verification scripts in bin (TypeScript)"
 extends = "lint:types"
@@ -29,10 +32,11 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const files = parseUsageArgs(process.env.usage_paths ?? '')
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
 if (files.length === 0) { throw new Error('lint:scripts:oxlint requires at least one file') }
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', files)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:scripts:oxlint"]
@@ -42,10 +46,11 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const files = parseUsageArgs(process.env.usage_paths ?? '')
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
 if (files.length === 0) { throw new Error('format:scripts:oxlint requires at least one file') }
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', ...files])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:rust"]
@@ -245,13 +250,19 @@ const context = await mkdtemp(join(tmpdir(), 'processor-snapshot-'));
 try {
   await cp('src', join(context, 'src'), { recursive: true });
   await cp('fixtures', join(context, 'fixtures'), { recursive: true });
+  // The control that the permitted-word list in `README.md` is the crate's reads this file at compile time.
+  await cp('README.md', join(context, 'README.md'));
   await writeFile(join(context, 'Containerfile'), [
     'FROM ' + base,
     'COPY src /work/package/linter/monochromatic-lint/src',
     'COPY fixtures /work/package/linter/monochromatic-lint/fixtures',
+    'COPY README.md /work/package/linter/monochromatic-lint/README.md',
     'RUN ["cargo","nextest","run","--offline","--locked","--all-targets","--no-run"]',
     'RUN ["cargo","build","--offline","--locked","--lib"]',
-    'RUN ["rustc","--edition=2024","--extern","monochromatic_lint=target/debug/libmonochromatic_lint.rlib","-L","dependency=target/debug/deps","src/processors_consumer.rs","--out-dir","target"]',
+    // Arch Linux's cargo 1.100 writes a unit's artifacts to target/debug/build/<crate>/<hash>/out and keeps no
+    // target/debug/deps, so the consumer takes one -L for every output directory that holds an rlib; the crate's own
+    // dependencies are then found where this cargo put them. Measured 2026-11-29.
+    'RUN ["sh","-c","cd /work/package/linter/monochromatic-lint && ls -d target/debug/build/*/*/out | sed s@^@-Ldependency=@ | xargs rustc --edition=2024 --extern monochromatic_lint=target/debug/libmonochromatic_lint.rlib src/processors_consumer.rs --out-dir target"]',
     'CMD ["cargo","nextest","run","--offline","--locked","--all-targets"]',
     '',
   ].join('\n'));

@@ -11,7 +11,9 @@
 //! The owner decided (2026-11-07) that the tools' first run,
 //! under their own locks,
 //! cleans what exists today,
-//! and that a systemd user timer runs them daily.
+//! and that a systemd user unit runs them;
+//! since 2026-11-11 that unit is a continuous service,
+//! one pass after another with a pause between them.
 //! One deadline covers the whole run,
 //! so the order is what decides which mechanism a deadline cuts:
 //! measured in the first run (2026-11-07T23:52:28-05:00 to 2026-11-08T01:24:39-05:00),
@@ -30,267 +32,147 @@
 //! ```ts
 //! export function runLean(options: RunOptions): number
 //! ```
+//!
+//! The run's parts are one file each:
+//! the mechanisms,
+//! what the caller asked for and the order (`mechanisms_and_options.rs`),
+//! what a mechanism reports and what it is given (`report_and_context.rs`),
+//! the dispatch of one mechanism (`mechanism_dispatch.rs`),
+//! the profile directories the units pass walks (`unit_profile_listing.rs`),
+//! and the dated nightlies no checkout pins (`retired_toolchains.rs`).
 
-/// Sets,
-/// paths and time.
-use std::{collections::HashSet, path::{Path, PathBuf}, time::Duration};
+/// The toolchain names the checkouts pin,
+/// and the pin files that could not be read.
+use crate::lean_rustup_toolchains::Pins;
+/// The borrowed and owned path types the note and the recorded positions are made of.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-/// Imports the names this file uses from `crate::lean_build_trees`.
-use crate::lean_build_trees::{Tree, TreeKind, list_trees, profile_dirs_of};
 /// Imports the names this file uses from `crate::lean_checkouts`.
 use crate::lean_checkouts::list_checkouts;
 /// Imports the names this file uses from `crate::lean_guard`.
 use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
-use crate::lean_identity::{Deadline, now_seconds};
-/// Imports the names this file uses from `crate::lean_idle_trees`.
-use crate::lean_idle_trees::{IdlePolicy, TreeVerdict, collect_idle_trees};
+use crate::lean_identity::Deadline;
 /// Imports the names this file uses from `crate::lean_keyed_folder`.
 use crate::lean_keyed_folder::configured_base;
 /// Imports the names this file uses from `crate::lean_policy`.
-use crate::lean_policy::{GRACE_SECONDS, HOST_PROFILE_CAP_BYTES, IN_TREE_PROFILE_CAP_BYTES, TREE_IDLE_SECONDS, UNIDENTIFIED_TREE_IDLE_SECONDS};
-/// Imports the names this file uses from `crate::lean_rustup_toolchains`.
-use crate::lean_rustup_toolchains::dated_nightly_name;
-/// Imports the names this file uses from `crate::lean_run_discovery`.
-use crate::lean_run_discovery::{target_directories, verification_directories};
+use crate::lean_policy::GRACE_SECONDS;
+/// Imports the names this file uses from `crate::lean_progress`.
+use crate::lean_progress::{
+    Progress,
+    state_directory,
+};
 /// Imports the names this file uses from `crate::lean_run_report`.
-use crate::lean_run_report::{Place, gib, measure_places, space_lines};
-/// Imports the names this file uses from `crate::lean_run_steps`.
-use crate::lean_run_steps::{run_podman, run_records, run_toolchains, sweep_and_cap};
+use crate::lean_run_report::{
+    Place,
+    measure_places,
+    space_lines,
+};
 
-/// The mechanisms of the run,
-/// by the name `--only` takes.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub enum Mechanism {
-    /// C:
-    /// idle trees of the host build base.
-    Trees,
-    /// B and E:
-    /// the older-compiler sweep and the size caps of profile directories.
-    Units,
-    /// D:
-    /// verification run records.
-    Records,
-    /// Dated nightly toolchains no checkout pins.
-    Toolchains,
-    /// Unused Podman images and volumes.
-    Podman,
-}
-
-/// What the caller asked for.
-#[derive(Clone, Debug)]
-pub struct RunOptions {
-    /// Report what would be removed and remove nothing.
-    pub dry_run: bool,
-    /// The mechanisms to run (all when empty).
-    pub only: Vec<Mechanism>,
-    /// The longest the whole run may take.
-    pub deadline: Duration,
-    /// The directory the run starts from,
-    /// inside a checkout.
-    pub start: PathBuf,
-}
-
-/// The mechanisms in the order a run takes them:
-/// cheapest first,
-/// the units pass last.
-/// Why the order is this and not the plan's:
-/// one deadline covers the whole run,
-/// and the measured cost of the first run (2026-11-07,
-/// `doc/handover/cargo-shadow-lean-build-folders.md`,
-/// section "First run") is
-/// 2.5 minutes for records and toolchains together,
-/// 20.5 minutes for Podman,
-/// 29 minutes for the idle trees,
-/// and hours for the units pass,
-/// which reached about 700 of several thousand profile directories in 40 minutes.
-/// A pass that a deadline cuts off waits for the next run;
-/// a pass put last therefore starves only itself.
-pub const RUN_ORDER: [Mechanism; 5] = [Mechanism::Records, Mechanism::Toolchains, Mechanism::Podman, Mechanism::Trees, Mechanism::Units];
-
+/// The dispatch of one mechanism of a run.
+mod mechanism_dispatch;
+/// The mechanisms a run takes,
+/// what the caller asked for and the order they are taken in.
+mod mechanisms_and_options;
+/// The run-record retention step,
+/// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
+/// 300).
+pub(crate) mod record_step;
+/// What one mechanism reports and what the run hands it.
+mod report_and_context;
+/// The dated nightlies whose folders exist and that no checkout pins.
+mod retired_toolchains;
+/// The toolchain step,
+/// in a file of its own because `lean_run_steps.rs` has no code line left (`rust/max-lines`,
+/// 300).
+pub(crate) mod toolchain_step;
 /// What:
-/// `pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism>` is the mechanisms of a run in the order it takes them.
+/// `pub(crate) mod tree_spellings;` declares the comparison of two spellings of one tree.
 /// Why:
-/// The deadline cuts what it reaches first,
-/// so the order is decided here once and the run walks it.
+/// `--why-tree` answers for a tree by any spelling,
+/// and the comparison is a subject of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function runOrder(requested: Mechanism[]): Mechanism[]
+/// import * as treeSpellings from './tree_spellings.ts'
 /// ```
-pub fn run_order(requested: &[Mechanism]) -> Vec<Mechanism> {
-    let mut order: Vec<Mechanism> = Vec::new();
-    for mechanism in RUN_ORDER {
-        if requested.is_empty() || requested.contains(&mechanism) {
-            order.push(mechanism);
-        }
-    }
-    return order;
-}
-
+pub(crate) mod tree_spellings;
 /// What:
-/// `fn retired_toolchain_names(trees: &[Tree], pinned: &HashSet<String>) -> HashSet<String>` lists the dated nightlies whose keyed
-/// folders exist and that no checkout pins.
+/// `mod unit_profile_listing;` declares the profile directories the units pass walks.
 /// Why:
-/// Retiring a toolchain is removing its folder.
+/// Both the sweep and the size caps read the same directories with the same caps,
+/// and two runs must walk them in one order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function retiredToolchainNames(trees: Tree[], pinned: Set<string>): Set<string>
+/// import * as unitProfileListing from './unit_profile_listing.ts'
 /// ```
-fn retired_toolchain_names(trees: &[Tree], pinned: &HashSet<String>) -> HashSet<String> {
-    let mut retired: HashSet<String> = HashSet::new();
-    for tree in trees {
-        if let TreeKind::Keyed(name) = &tree.kind
-            && dated_nightly_name(name).is_some()
-            && !pinned.contains(name)
-        {
-            retired.insert(name.clone());
-        }
-    }
-    return retired;
-}
+pub(crate) mod unit_profile_listing;
+
+/// Re-exports the dispatch of one mechanism.
+pub(crate) use self::mechanism_dispatch::run_mechanism;
+/// Re-exports the mechanisms,
+/// what the caller asked for and the order they are taken in.
+pub use self::mechanisms_and_options::{
+    Mechanism,
+    RUN_ORDER,
+    RunOptions,
+    long_pass,
+    run_order,
+};
+/// Re-exports what one mechanism of a run reports.
+pub use self::report_and_context::MechanismReport;
+/// Re-exports what a mechanism is given when the run reaches it.
+pub(crate) use self::report_and_context::RunContext;
+/// Imports the printing of each mechanism's result as that mechanism ends.
+use self::report_and_context::say;
+/// Re-exports the dated nightlies no checkout pins.
+pub(crate) use self::retired_toolchains::{
+    Retirement,
+    retirement as retirement_of,
+};
 
 /// What:
-/// `fn run_trees(base: &Path, pinned: &HashSet<String>, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String>`
-/// runs mechanism C and returns its summary lines.
+/// `pub(crate) fn deadline_note(options: &RunOptions, state: Option<&Path>) -> String` is the last line of a run whose deadline
+/// passed.
 /// Why:
-/// It reports removed trees by count and size,
-/// and every kept or skipped tree by its reason.
+/// It is one sentence with one place to get wrong,
+/// so a control can hold what it says against what the run did:
+/// a run that removes records where the two long passes stopped,
+/// and a dry run records no position at all (`run_lean` saves none when the run's own options say it is a dry run),
+/// so its line must not offer a place the next run would start from.
+/// The options are taken whole and not as a boolean beside them,
+/// so a call site cannot pass a literal that says the other thing
+/// (Low 7 of the alpha.20 read).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTrees(base: string, pinned: Set<string>, options: RunOptions, deadline: Deadline, env: GuardEnvironment): string[]
+/// export function deadlineNote(options: RunOptions, state: string | undefined): string
 /// ```
-fn run_trees(base: &Path, pinned: &HashSet<String>, options: &RunOptions, deadline: &Deadline, environment: &GuardEnvironment) -> Vec<String> {
-    let trees: Vec<Tree> = list_trees(base);
-    let retired: HashSet<String> = retired_toolchain_names(&trees, pinned);
-    let policy: IdlePolicy = IdlePolicy { idle_seconds: TREE_IDLE_SECONDS, unidentified_idle_seconds: UNIDENTIFIED_TREE_IDLE_SECONDS };
-    let mut log: Vec<String> = Vec::new();
-    let outcomes = collect_idle_trees(&trees, base, &retired, &policy, environment, now_seconds(), options.dry_run, deadline, &mut log);
-    let (mut removed, mut bytes, mut kept, mut skipped): (usize, u64, usize, usize) = (0, 0, 0, 0);
-    let mut skips: Vec<String> = Vec::new();
-    for outcome in &outcomes {
-        match &outcome.verdict {
-            TreeVerdict::Removed { bytes: freed, .. } => {
-                removed += 1;
-                bytes += freed;
-            }
-            TreeVerdict::Keep(_) => kept += 1,
-            TreeVerdict::Skip(why) => {
-                skipped += 1;
-                skips.push(format!("  skipped {}: {why}", outcome.tree.display()));
-            }
-        }
+pub(crate) fn deadline_note(
+    options: &RunOptions,
+    state: Option<&Path>,
+) -> String {
+    if options.dry_run {
+        return String::from(
+            "the run's deadline passed: what was not reached waits for the next run; a dry run records no position, so the next run starts where this one did",
+        );
     }
-    let verb: &str = if options.dry_run { "would remove" } else { "removed" };
-    let mut lines: Vec<String> = vec![format!("idle trees: {} trees read; {verb} {removed} ({} by disk blocks); kept {kept}; skipped {skipped}", trees.len(), gib(bytes))];
-    lines.extend(skips.into_iter().take(25));
-    return lines;
-}
-
-/// What:
-/// `fn say(summary: &mut Vec<String>, lines: Vec<String>)` prints each line at once and keeps it.
-/// Why:
-/// A run of hours shows each mechanism's result when that mechanism ends,
-/// not only at the very end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function say(summary: string[], lines: string[]): void
-/// ```
-fn say(summary: &mut Vec<String>, lines: Vec<String>) {
-    for line in lines {
-        crate::lean_run_report::summary_line(&line);
-        summary.push(line);
-    }
-}
-
-/// What:
-/// `fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf]) -> Vec<(PathBuf, u64)>` lists every profile directory the sweep and the size caps reach,
-/// each with the cap that applies to it.
-/// Why:
-/// Mechanisms B and E read the same directories with the same caps,
-/// in the checkout's own `target/` directories and in the host build base.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function unitProfiles(base: string | undefined, checkouts: string[]): [string, number][]
-/// ```
-fn unit_profiles(base: Option<&Path>, checkouts: &[PathBuf]) -> Vec<(PathBuf, u64)> {
-    let mut profiles: Vec<(PathBuf, u64)> = Vec::new();
-    for checkout in checkouts {
-        for target in target_directories(checkout) {
-            for profile in profile_dirs_of(&target) {
-                profiles.push((profile, IN_TREE_PROFILE_CAP_BYTES));
-            }
-        }
-    }
-    if let Some(found) = base {
-        for tree in list_trees(found) {
-            for profile in profile_dirs_of(&tree.path) {
-                profiles.push((profile, HOST_PROFILE_CAP_BYTES));
-            }
-        }
-    }
-    return profiles;
-}
-
-/// What a mechanism is given when the run reaches it.
-struct RunContext<'a> {
-    /// What the caller asked for.
-    options: &'a RunOptions,
-    /// The run's deadline.
-    deadline: Deadline,
-    /// The real `/proc` the guards read.
-    environment: &'a GuardEnvironment,
-    /// The checkouts the run found.
-    checkouts: &'a [PathBuf],
-    /// The toolchains a checkout's lock pins.
-    pinned: &'a HashSet<String>,
-    /// The host build base,
-    /// when the Cargo configuration has one.
-    base: Option<&'a Path>,
-    /// The rustup home the toolchains live in.
-    rustup_home: &'a Path,
-}
-
-/// What:
-/// `fn run_mechanism(mechanism: Mechanism, context: &RunContext) -> Vec<String>` runs one mechanism and returns its summary lines.
-/// Why:
-/// `run_lean` walks `RUN_ORDER` and each mechanism is one arm here,
-/// so the order has one place to change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runMechanism(mechanism: Mechanism, context: RunContext): string[]
-/// ```
-fn run_mechanism(mechanism: Mechanism, context: &RunContext) -> Vec<String> {
-    return match mechanism {
-        Mechanism::Trees => match context.base {
-            Some(found) => run_trees(found, context.pinned, context.options, &context.deadline, context.environment),
-            None => vec![String::from("idle trees: no build.build-dir with {workspace-path-hash} in the Cargo configuration, so there is no host build base")],
-        },
-        Mechanism::Units => sweep_and_cap(&unit_profiles(context.base, context.checkouts), context.options.dry_run, &context.deadline, context.environment),
-        Mechanism::Records => {
-            let mut targets: Vec<PathBuf> = Vec::new();
-            for checkout in context.checkouts {
-                targets.extend(target_directories(checkout));
-            }
-            run_records(&verification_directories(&targets), context.options.dry_run, &context.deadline, context.environment)
-        }
-        Mechanism::Toolchains => run_toolchains(&context.rustup_home.join("toolchains"), context.pinned, context.options.dry_run, &context.deadline, context.environment),
-        Mechanism::Podman => {
-            let main: PathBuf = match crate::lean_checkouts::main_checkout(&context.options.start) {
-                Some(found) => found,
-                None => match context.checkouts.first() {
-                    Some(first) => first.clone(),
-                    None => return vec![String::from("podman: no checkout was found, so nothing was judged")],
-                },
-            };
-            run_podman(&main, context.options.dry_run, &context.deadline)
-        }
+    let where_it_continues: String = match state {
+        Some(directory) => format!(
+            ", and the idle-trees and units passes record where they stopped in {}",
+            directory
+                .join(crate::lean_progress::PROGRESS_FILE_NAME)
+                .display()
+        ),
+        None => String::new(),
     };
+    return format!(
+        "the run's deadline passed: what was not reached waits for the next run{where_it_continues}"
+    );
 }
 
 /// What:
@@ -308,10 +190,15 @@ pub fn run_lean(options: &RunOptions) -> i32 {
     let environment: GuardEnvironment = GuardEnvironment::real();
     let checkouts: Vec<PathBuf> = list_checkouts(&options.start);
     if checkouts.is_empty() {
-        eprintln!("cargo-shadow: lean run: {} is not inside a Git checkout, so no checkout was found; start it from the repository", options.start.display());
+        eprintln!(
+            "cargo-shadow: lean run: {} is not inside a Git checkout, so no checkout was found; start it from the repository",
+            options.start.display()
+        );
         return 1;
     }
-    let home: PathBuf = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let home: PathBuf = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
     let cargo_home: PathBuf = match std::env::var_os("CARGO_HOME") {
         Some(chosen) => PathBuf::from(chosen),
         None => home.join(".cargo"),
@@ -321,21 +208,126 @@ pub fn run_lean(options: &RunOptions) -> i32 {
         None => home.join(".rustup"),
     };
     let base: Option<PathBuf> = configured_base(&cargo_home);
-    let mut places: Vec<(String, PathBuf)> = vec![(String::from("/"), PathBuf::from("/")), (String::from("home"), home.clone())];
+    let mut places: Vec<(String, PathBuf)> = vec![
+        (String::from("/"), PathBuf::from("/")),
+        (String::from("home"), home.clone()),
+    ];
     if let Some(found) = &base {
         places.push((String::from("host build base"), found.clone()));
     }
     let measured: Vec<Place> = measure_places(&places);
     let mut summary: Vec<String> = Vec::new();
-    say(&mut summary, vec![format!("lean run: {} checkouts, {}", checkouts.len(), if options.dry_run { "dry run (nothing is removed)" } else { "removing" })]);
-    let pinned: HashSet<String> = crate::lean_rustup_toolchains::pinned_by(&checkouts, &rustup_home.join("settings.toml"));
-    let context: RunContext = RunContext { options, deadline, environment: &environment, checkouts: &checkouts, pinned: &pinned, base: base.as_deref(), rustup_home: &rustup_home };
-    for mechanism in run_order(&options.only) {
-        say(&mut summary, run_mechanism(mechanism, &context));
+    say(
+        &mut summary,
+        vec![format!(
+            "lean run: {} checkouts, {}",
+            checkouts.len(),
+            if options.dry_run {
+                "dry run (nothing is removed)"
+            } else {
+                "removing"
+            }
+        )],
+    );
+    let mut progress: Progress = Progress::default();
+    let state: Option<PathBuf> = state_directory();
+    match &state {
+        Some(directory) => {
+            let (recorded, notes) = crate::lean_progress::read(directory);
+            progress = recorded;
+            say(&mut summary, notes);
+        }
+        None => say(
+            &mut summary,
+            vec![String::from(
+                "lean progress: neither XDG_STATE_HOME nor HOME names a state directory, so every pass starts at the front",
+            )],
+        ),
+    }
+    // What: `remember_for_pass(state.as_deref(), options.dry_run)` adds the mount points this pass sees to the record of the ones a pass
+    // has seen, and `reading_notes()` says which of the three files the rule reads could not be read.
+    // Why: the record is the only witness a file system that no register names leaves, so the pass keeps it before any mechanism
+    // decides anything, and a file it could not read is a silence a reader must not take for a finding
+    // (Medium 1 and Medium 2 of the second-pass read of `0.1.5-alpha.26`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // say(summary, rememberWhatIsMounted(state)); say(summary, readingNotes());
+    // ```
+    say(
+        &mut summary,
+        crate::lean_mounts::remember_for_pass(state.as_deref(), options.dry_run),
+    );
+    say(&mut summary, crate::lean_mounts::reading_notes());
+    // What: `crate::lean_clock::lines()` says the one thing that makes this pass weigh ages against an earlier clock, and nothing on a
+    // pass the two clocks agree about.
+    // Why: the step is read once here, before any mechanism, so every mechanism weighs the same clock and a person is told which
+    // clock that was before the counts that rest on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // say(summary, leanClock.lines());
+    // ```
+    say(&mut summary, crate::lean_clock::lines());
+    // What: `pinned` is every name a checkout, a workspace of the base or rustup's settings pins, read before any mechanism runs.
+    // Why: the trees pass and the toolchains pass ask the same set, and a pin read twice could answer two ways.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [pinned, blocked] = pinsAndBlockedFolders(checkouts, join(rustupHome, 'settings.toml'), base, fallbackSettingsPath());
+    // ```
+    let (pinned, blocked): (Pins, Vec<String>) =
+        crate::lean_rustup_toolchains::pins_and_blocked_folders(
+            &checkouts,
+            &rustup_home.join("settings.toml"),
+            base.as_deref(),
+            &crate::lean_rustup_toolchains::fallback_settings_path(),
+        );
+    // What: report the shared mount observations once for the mechanisms that consult pins.
+    // Why: selecting both trees and toolchains must not repeat a potentially long list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const order = runOrder(options.only)
+    // if (order.includes('toolchains') || order.includes('trees')) say(summary, blocked)
+    // ```
+    let order: Vec<Mechanism> = run_order(&options.only);
+    if order.contains(&Mechanism::Toolchains) || order.contains(&Mechanism::Trees) {
+        say(&mut summary, blocked);
+    }
+    for mechanism in order {
+        let context: RunContext = RunContext {
+            options,
+            deadline,
+            environment: &environment,
+            checkouts: &checkouts,
+            pinned: &pinned,
+            base: base.as_deref(),
+            cargo_home: &cargo_home,
+            rustup_home: &rustup_home,
+            progress: &progress,
+        };
+        let report: MechanismReport = run_mechanism(mechanism, &context);
+        say(&mut summary, report.lines);
+        // A dry run removes nothing and reaches nothing new, so it never moves the recorded position.
+        if let (Some(directory), Some(pass), false) =
+            (state.as_deref(), long_pass(mechanism), options.dry_run)
+        {
+            progress.set(pass, report.resume_after);
+            match progress.save(directory) {
+                Ok(()) => {}
+                Err(reason) => say(
+                    &mut summary,
+                    vec![format!(
+                        "lean progress: could not record where this run stopped: {reason}"
+                    )],
+                ),
+            }
+        }
     }
     say(&mut summary, space_lines(&measured));
     if deadline.passed() {
-        say(&mut summary, vec![String::from("the run's deadline passed: whatever was not reached waits for the next run")]);
+        say(&mut summary, vec![deadline_note(options, state.as_deref())]);
     }
     return 0;
 }
@@ -352,3 +344,15 @@ pub fn run_lean(options: &RunOptions) -> i32 {
 pub fn grace_note() -> String {
     return format!("{} days", GRACE_SECONDS / 86_400);
 }
+
+/// The tests of the order a run takes its mechanisms in.
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lean_run_tests.rs"]
+mod lean_run_tests;
+
+/// The checkout and shared profile listing controls.
+#[cfg(test)]
+#[path = "lean_run_checkout_profile_tests.rs"]
+mod lean_run_checkout_profile_tests;

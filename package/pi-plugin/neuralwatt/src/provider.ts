@@ -1,12 +1,13 @@
 /**
  Hand-built pi provider for the NeuralWatt route.
 
- The provider serves the checked-in snapshot as its baseline catalog and
- replaces that catalog from the live listing through `refreshModels`,
+ The provider serves the catalog its construction was handed, or the recording
+ the build wrote when it is handed none, and replaces that catalog from the live
+ listing through `refreshModels`,
  publishing only `update` so pi's model stores stay untouched
  (owner answer `persist` in `doc/planning/neuralwatt-pi-plugin.md`).
- Every fetch failure keeps the served catalog,
- mirroring the DSH plugin's snapshot-first behavior.
+ The start read in `start-catalog.ts` decides which catalog a start serves; a
+ refresh that cannot answer keeps the served catalog.
 
  @module
  */
@@ -16,7 +17,7 @@ import {
   NEURALWATT_ROUTE,
   fetchNeuralWattListing,
   mapNeuralWattListing,
-  neuralWattListingSnapshot,
+  neuralWattListingRecording,
   type NEURALWATT_API,
   type NeuralWattListingFetcher,
 } from '@monochromatic-dev/agent-harness-shared-neuralwatt-listing/ts';
@@ -86,13 +87,13 @@ type NeuralWattProviderState = {
 //region Catalog state
 
 /**
- Snapshot catalog the provider serves before any successful refresh.
+ Recording catalog the provider serves when its construction is handed none.
 
- @returns the projected checked-in snapshot, in listing order
+ @returns the projected recording the last build wrote, in listing order
  */
-function snapshotModels(): NeuralWattPiModel[] {
+function recordingModels(): NeuralWattPiModel[] {
   return projectNeuralWattModels({
-    facts: mapNeuralWattListing({ listing: neuralWattListingSnapshot, },),
+    facts: mapNeuralWattListing({ listing: neuralWattListingRecording, },),
   },);
 }
 
@@ -164,12 +165,13 @@ function composeFetcher({
 
 /**
  Build the NeuralWatt provider with its private catalog state.
- The catalog starts as the snapshot projection,
- so the route stands with no network and no credential.
 
  @param logger - package logger, re-tagged per entry point
 
  @param apiKeyAuth - credential seam pi resolves per request
+
+ @param initialModels - catalog the provider serves until a refresh answers,
+ as the start read decided; the build's recording when absent
 
  @param fetcher - listing transport override for tests
 
@@ -179,17 +181,19 @@ function composeFetcher({
 
  @example
  ```typescript
- const { provider } = createNeuralWattProvider({ logger, apiKeyAuth });
+ const { provider } = createNeuralWattProvider({ logger, apiKeyAuth, initialModels });
  ```
  */
 export function createNeuralWattProvider({
   logger,
   apiKeyAuth,
+  initialModels,
   fetcher,
   timeoutMs,
 }: {
   readonly logger: Logger;
   readonly apiKeyAuth: NonNullable<ApiKeyAuth>;
+  readonly initialModels?: readonly NeuralWattPiModel[];
   readonly fetcher?: NeuralWattListingFetcher;
   readonly timeoutMs?: number;
 },): NeuralWattProviderRuntime {
@@ -201,10 +205,11 @@ export function createNeuralWattProvider({
     l: logger,
   },);
   /**
-   Private catalog state, seeded from the snapshot projection.
+   Private catalog state, seeded from the catalog this construction was handed
+   or from the recording the build wrote.
    */
   const state: NeuralWattProviderState = {
-    models: snapshotModels(),
+    models: initialModels === undefined ? recordingModels() : [...initialModels,],
   };
   /**
    OpenAI-completions stream implementation the provider delegates to.

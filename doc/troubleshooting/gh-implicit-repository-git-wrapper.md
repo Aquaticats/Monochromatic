@@ -230,7 +230,7 @@ cmdutil.AddGroup(cmd, "General commands",
 )
 ```
 
-This is why an explicit `gh api repos/Aquaticat/Monochromatic/issues` call works:
+This is why an explicit `gh api repos/Aquaticats/Monochromatic/issues` call works:
 the endpoint already names the repository.
 API endpoints containing placeholders such as `{owner}` or `{repo}` can still require local repository context.
 
@@ -332,8 +332,8 @@ From the repository root:
 
 ```bash
 GH_DEBUG=api gh issue list --limit 1
-GH_DEBUG=api gh issue list --repo Aquaticat/Monochromatic --limit 1
-GH_REPO=Aquaticat/Monochromatic GH_DEBUG=api gh issue list --limit 1
+GH_DEBUG=api gh issue list --repo Aquaticats/Monochromatic --limit 1
+GH_REPO=Aquaticats/Monochromatic GH_DEBUG=api gh issue list --limit 1
 ```
 
 The implicit command prints Git invocations before the GraphQL request.
@@ -353,7 +353,7 @@ cp node_modules/.bin/git "$fixture/bin/git"
 PATH="$fixture/bin:$node_bin:/usr/bin:/bin" \
   "$gh_bin" issue list --limit 1
 PATH="$fixture/bin:$node_bin:/usr/bin:/bin" \
-  "$gh_bin" issue list --repo Aquaticat/Monochromatic --limit 1
+  "$gh_bin" issue list --repo Aquaticats/Monochromatic --limit 1
 
 rm --recursive "$fixture"
 ```
@@ -364,9 +364,9 @@ The explicit form lists the issue successfully with the same broken `git` first 
 
 ### Commands that work cleanly
 
-- `gh issue list --repo Aquaticat/Monochromatic` with a missing wrapper target;
-- `GH_REPO=Aquaticat/Monochromatic gh issue list` with a missing wrapper target;
-- `gh api repos/Aquaticat/Monochromatic/issues` with an explicit endpoint;
+- `gh issue list --repo Aquaticats/Monochromatic` with a missing wrapper target;
+- `GH_REPO=Aquaticats/Monochromatic gh issue list` with a missing wrapper target;
+- `gh api repos/Aquaticats/Monochromatic/issues` with an explicit endpoint;
 - implicit `gh issue list` after the wrapper artifact has been built.
 
 ### Commands that fail in the missing-target state
@@ -380,8 +380,8 @@ The explicit form lists the issue successfully with the same broken `git` first 
 ### Pass `--repo`
 
 ```bash
-gh issue list --repo Aquaticat/Monochromatic --limit 3
-gh issue create --repo Aquaticat/Monochromatic --title 'Title' --body 'Body'
+gh issue list --repo Aquaticats/Monochromatic --limit 3
+gh issue create --repo Aquaticats/Monochromatic --title 'Title' --body 'Body'
 ```
 
 This is the preferred command-local workaround.
@@ -391,7 +391,7 @@ Its tradeoff is that the caller must provide the intended repository explicitly.
 ### Set `GH_REPO`
 
 ```bash
-GH_REPO=Aquaticat/Monochromatic gh issue list --limit 3
+GH_REPO=Aquaticats/Monochromatic gh issue list --limit 3
 ```
 
 This also bypasses Git-based discovery.
@@ -412,7 +412,7 @@ It also does not eliminate the clean-before-emit interval during a later wrapper
 ### Use an explicit API endpoint
 
 ```bash
-gh api repos/Aquaticat/Monochromatic/issues \
+gh api repos/Aquaticats/Monochromatic/issues \
   --jq '.[0:3][] | "\(.number) \(.title)"'
 ```
 
@@ -462,18 +462,15 @@ gh release view https://github.com/cli/cli/releases/tag/v2.101.0
 The argument is not parsed as a URL.
 It becomes the tag name,
 and the repository still comes from implicit Git discovery,
-so the command fails outside a work tree with a Git diagnostic and fails inside one with a tag that does
-not exist.
+so the command fails outside a work tree with a Git diagnostic and fails inside one with a tag that does not exist.
 Supply the tag and `--repo` separately instead.
 
 ## Upstream filing decision
 
 No `.out-of-scope/` entry covers GitHub CLI repository discovery or the local Git wrapper.
-Searches of open `cli/cli` issues and pull requests for
-`issue list invokes git remote`,
+Searches of open `cli/cli` issues and pull requests for `issue list invokes git remote`,
 `failed to run git repository override`,
-and `repo override git remote`
-found no matching report.
+and `repo override git remote` found no matching report.
 
 1.  **Is it really upstream's fault?
     ** No.

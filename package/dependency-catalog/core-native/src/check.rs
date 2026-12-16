@@ -3,8 +3,7 @@
 //! which files differ from what the sync would write.
 //! Why:
 //! CI and `file-enforcer check` must fail on drift without touching a file;
-//! this is the same sync with the
-//! unchanged files filtered out,
+//! this is the same sync with the unchanged files filtered out,
 //! so check and write can never disagree.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,15 +15,19 @@
 /// Imports `crate::error::Error`.
 use crate::error::Error;
 /// Imports `crate::sync::{FileResult, SyncInput, SyncOutput, sync}`.
-use crate::sync::{FileResult, SyncInput, SyncOutput, sync};
+use crate::sync::{
+    FileResult,
+    SyncInput,
+    SyncOutput,
+    sync,
+};
 
 /// What:
 /// `pub struct DriftReport { ... }` lists the files that differ from the sync's expected contents.
 /// Why:
 /// `drifts` holds only drifting files,
 /// each with the `changes` that explain it;
-/// an empty list means the
-/// repository is in sync.
+/// an empty list means the repository is in sync.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

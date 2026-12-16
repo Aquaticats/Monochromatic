@@ -67,8 +67,7 @@ Installing tools or changing npm authentication cannot resolve an error that occ
 On 2026-10-17,
 the isolated logger host pilot at `c6aa8b698c66343a28b4dc84b3d7185d7d11c6e1`
 hit the same HTTP 422 diagnostic before any jobs started.
-Its job environment declared `PROVENANCE_OUTPUT` and `LOGGER_HOST_RESULT_OUTPUT`
-using `runner.temp`.
+Its job environment declared `PROVENANCE_OUTPUT` and `LOGGER_HOST_RESULT_OUTPUT` using `runner.temp`.
 The final trial workflow also declared `DEPOT_COHORT_IDENTITY_OUTPUT_DIRECTORY` at job scope.
 
 Root trial `81d751db414445c281aebbdc2eaf2735434799c6` moves those values into the consuming steps.

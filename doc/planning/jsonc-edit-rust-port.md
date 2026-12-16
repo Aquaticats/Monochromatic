@@ -1,20 +1,30 @@
 # Native Rust port of jsonc-edit
 
+Note 2026-12-15T18:20:44-05:00:
+this port plan landed.
+Foundation adoption is recorded in `doc/decision/jsonc-edit-rust-foundation.md` (`8a2b52ff7a`),
+the crate is in `package/jsonc-edit/core-rust`,
+and `62a6e2164b` records its first publication;
+later releases followed.
+The "Open decisions",
+"Current gate status",
+and "Next action" sections were written before that work,
+so they are not open.
+
 ## Status
 
 Requirements confirmed by the user on 2026-09-24 ("Do it.").
- Implementation is authorized,
- subject to a separate foundation-adoption gate before work depends on an unselected external component.
- Crates.io publication is explicitly requested.
+Implementation is authorized,
+subject to a separate foundation-adoption gate before work depends on an unselected external component.
+Crates.io publication is explicitly requested.
 
 Foundation adoption was granted by the user on 2026-09-24 (option A):
- the repository-owned parser,
- emitter and exact-number identity,
- with no third-party parser or numeric dependency.
- Both vet reports record the evidence,
- scores and sensitivity behind that recommendation,
- and
- `doc/decision/jsonc-edit-rust-foundation.md` is the accepted decision record.
+the repository-owned parser,
+emitter and exact-number identity,
+with no third-party parser or numeric dependency.
+Both vet reports record the evidence,
+scores and sensitivity behind that recommendation,
+and `doc/decision/jsonc-edit-rust-foundation.md` is the accepted decision record.
 
 Progress since adoption:
 
@@ -35,8 +45,7 @@ Progress since adoption:
    Edits rebuild on an explicit spine because a recursive rebuild overflowed a debug test thread's
    stack at the accepted 512-container depth.
 - The maintained TypeScript package's confirmed defects are fixed,
-   each with a guard test shown
-   failing before the fix and passing after:
+   each with a guard test shown failing before the fix and passing after:
    a separator following trivia on a later line,
    comment ownership around a later-line comma,
    CR and CRLF line-comment termination,
@@ -61,11 +70,9 @@ Progress since adoption:
    mathematical equality,
    and the nesting boundary.
    Cases needing exact mathematical identity are flagged,
-   because the TypeScript package stores binary64 values and asserts those through preserved
-   spelling instead.
+   because the TypeScript package stores binary64 values and asserts those through preserved spelling instead.
 
-- The packaged artifact was verified from a disposable consumer at
-   `~/temp/agent/jsonc-packaged-consumer-2026-09-25`:
+- The packaged artifact was verified from a disposable consumer at `~/temp/agent/jsonc-packaged-consumer-2026-09-25`:
    `cargo package` produced 31 files,
    the extracted `.crate`'s own 61 tests passed,
    and the consumer exercised parsing,
@@ -82,18 +89,15 @@ Progress since adoption:
 - `cargo publish --dry-run --no-verify` packaged and reached the upload step locally.
 
 - Published:
-   the user minted a bootstrap token after the stored one answered
-   `status 403 Forbidden` with `authentication failed`,
+   the user minted a bootstrap token after the stored one answered `status 403 Forbidden` with `authentication failed`,
    and `cargo publish --no-verify` uploaded `monochromatic-jsonc-edit` 0.1.0 on 2026-09-26.
    Verified from the registry side:
    `max_stable_version` is `0.1.0`,
    not yanked,
    `license` is `LGPL-3.0-or-later`,
-   `crate_size` is `72070` bytes compressed against the `286.9KiB` that
-   `cargo package` reports uncompressed,
+   `crate_size` is `72070` bytes compressed against the `286.9KiB` that `cargo package` reports uncompressed,
    and the description and repository metadata match the manifest.
-   `https://docs.rs/monochromatic-jsonc-edit/0.1.0/monochromatic_jsonc_edit/` serves `200`
-   with `parse_jsonc`,
+   `https://docs.rs/monochromatic-jsonc-edit/0.1.0/monochromatic_jsonc_edit/` serves `200` with `parse_jsonc`,
    `emit_jsonc_value`,
    `jsonc_set_comment` and `JsoncNumberIdentity` listed.
 - Verified as a downstream dependency:
@@ -109,8 +113,7 @@ Progress since adoption:
    (run `36217693067`,
    2026-09-26) concluded `success`,
    with `je-detect` success,
-   `je-publish-crate` success including the `Build .crate package (verifies by compile)` and
-   `Publish (dry run)` steps,
+   `je-publish-crate` success including the `Build .crate package (verifies by compile)` and `Publish (dry run)` steps,
    and the attestation,
    Trusted Publishing authentication and real publish steps correctly skipped.
    The other three crates' detect jobs reported no bump and their publish jobs stayed skipped.
@@ -121,13 +124,11 @@ Progress since adoption:
    The user saved the crate's publisher row,
    and dispatching the workflow with **dry-run** unchecked
    (run `36217828047`,
-   2026-09-26) concluded `success` with `Authenticate with crates.io (Trusted Publishing)`
-   succeeding,
+   2026-09-26) concluded `success` with `Authenticate with crates.io (Trusted Publishing)` succeeding,
    which only happens when the OIDC claims match the configured owner,
    repository,
    workflow filename and environment.
-   The publish step then logged
-   `monochromatic-jsonc-edit 0.1.0 already on crates.io; skipping publish.`,
+   The publish step then logged `monochromatic-jsonc-edit 0.1.0 already on crates.io; skipping publish.`,
    so no upload occurred:
    the registry still lists exactly one version,
    `0.1.0`.
@@ -146,10 +147,8 @@ Progress since adoption:
    and thirteen unit tests.
    The clean bounded campaign ran 13184,
    160114,
-   625656 and 452889 executions per target inside a 2 GiB and 2 CPU container with no crash
-   artifacts.
-   Five crashes found across the campaigns are triaged in
-   `doc/handover/jsonc-edit-rust-fuzzing.md`:
+   625656 and 452889 executions per target inside a 2 GiB and 2 CPU container with no crash artifacts.
+   Five crashes found across the campaigns are triaged in `doc/handover/jsonc-edit-rust-fuzzing.md`:
    two were product defects fixed in **both** implementations
    (a comment body carrying a bare CR was emitted as a `//` line that ended early,
    and setting the root to a scalar produced a document the parser rejects),
@@ -159,16 +158,14 @@ Progress since adoption:
    397 caught by a failing test,
    34 caught by timeout,
    52 unviable,
-   and 2 survivors now excluded with measured proofs in
-   `package/jsonc-edit/core-rust/.cargo/mutants.toml`.
+   and 2 survivors now excluded with measured proofs in `package/jsonc-edit/core-rust/.cargo/mutants.toml`.
    Twenty-one of the original twenty-four survivors were real test gaps and are now covered by
    assertions that name the expected refusal message,
    indentation level or emission text.
 - Canonical layout is shared contract:
    the fixture corpus gained `roundTrip`,
    `rootShape` and `canonicalLayout` sections,
-   the last measured from the TypeScript package and then verified byte for byte against the Rust
-   emitter,
+   the last measured from the TypeScript package and then verified byte for byte against the Rust emitter,
    so indentation,
    separators,
    trailing commas and comment placement cannot drift between the two implementations unnoticed.
@@ -284,15 +281,15 @@ or by dispatching `cargo-publish.yml` with **dry-run** unchecked.
 ## Working baseline
 
 A port retains the documented identity of the TypeScript library:
- JSONC container-root parsing,
- queryable attached comments,
- immutable edits,
- and canonical output.
- Documented behavior is the baseline,
- not unintended defects.
- Historical defect reports in `doc/planning/monorepo-manager-route-research/rust-structured-edits.md` need reproduction
- before they become acceptance criteria;
- that document also records later corrections to its research.
+JSONC container-root parsing,
+queryable attached comments,
+immutable edits,
+and canonical output.
+Documented behavior is the baseline,
+not unintended defects.
+Historical defect reports in `doc/planning/monorepo-manager-route-research/rust-structured-edits.md` need reproduction
+before they become acceptance criteria;
+that document also records later corrections to its research.
 
 ## Open decisions
 
@@ -381,27 +378,27 @@ Freeze this numeric-foundation discovery schedule before running it:
    number equality and raw-token precedents.
 
 One de-duplicated expansion round after initial taxonomy findings:
- registry `cargo search 'json number' --limit 100` and `cargo search 'decimal arbitrary exponent' --limit 100`;
- repository host `gh search repos 'rust json number' --limit 100 --json fullName,url,description,updatedAt`;
- web `Rust lexical JSON number numeric equality arbitrary exponent crate`.
- Freeze after this round.
- Registry pagination uses the crates.io API through the rendered web-fetch transport when direct `curl` cannot read it;
- inspect whole pages until two consecutive pages add no screening survivor or the provider is exhausted.
+registry `cargo search 'json number' --limit 100` and `cargo search 'decimal arbitrary exponent' --limit 100`;
+repository host `gh search repos 'rust json number' --limit 100 --json fullName,url,description,updatedAt`;
+web `Rust lexical JSON number numeric equality arbitrary exponent crate`.
+Freeze after this round.
+Registry pagination uses the crates.io API through the rendered web-fetch transport when direct `curl` cannot read it;
+inspect whole pages until two consecutive pages add no screening survivor or the provider is exhausted.
 
 Compare a verified raw-token representation owned by the crate with available exact-decimal components.
- Cull components whose production path uses regex.
- A component must support exact value comparison over the admitted JSON-number grammar,
- preserve original literal spelling on unedited output,
- and avoid silent rounding or unbounded recursion.
- Maintain the parser-foundation query record separately when its research returns.
- No candidate is recommended from these queries alone.
+Cull components whose production path uses regex.
+A component must support exact value comparison over the admitted JSON-number grammar,
+preserve original literal spelling on unedited output,
+and avoid silent rounding or unbounded recursion.
+Maintain the parser-foundation query record separately when its research returns.
+No candidate is recommended from these queries alone.
 
 ## Parser foundation discovery expansion
 
 The delegated parser survey froze and ran its initial queries before source reads;
- their exact text and blocked local searches are recorded in
- `doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24.md`.
- Freeze this single de-duplicated expansion before running it:
+their exact text and blocked local searches are recorded in
+`doc/audit/tech-jsonc-edit-rust-parser-foundation-vet-2026-09-24.md`.
+Freeze this single de-duplicated expansion before running it:
 
 - Registry:
    crates.io search `jsonc comments` and `lossless json parser` with full pagination
@@ -420,21 +417,20 @@ The delegated parser survey froze and ran its initial queries before source read
 Later taxonomy terms are recorded without scheduling recursive expansion.
 Discovery metadata is not a library recommendation.
 The early regex gate excludes `edikt-jsonc`:
- its [0.4.0 lexer](https://docs.rs/crate/edikt-jsonc/0.4.0/source/src/lexer.rs)
+its [0.4.0 lexer](https://docs.rs/crate/edikt-jsonc/0.4.0/source/src/lexer.rs)
 uses `logos` with `#[regex(...)]` token patterns at lines 47 to 69.
 The [JSON CST example](https://docs.rs/crate/tokora/0.11.0/source/examples/json_cst.rs) for `tokora`
 also uses `logos` regex patterns and is excluded as an approach,
- not proof that the combinator library requires regex.
+not proof that the combinator library requires regex.
 `json-five` lists `regex` only under dev-dependencies and has no regex use in its inspected runtime `src/`;
 this alone does not cull it.
 Direct source searches of `fjson`,
- `jsonc-parser`,
- `biome_json_parser`,
- `jwc`,
- `hifijson`,
- and `json-number`
-found no regex calls or macros.
- Selected normal/build dependency trees were checked;
+`jsonc-parser`,
+`biome_json_parser`,
+`jwc`,
+`hifijson`,
+and `json-number` found no regex calls or macros.
+Selected normal/build dependency trees were checked;
 source-level transitive clearance remains open where required.
 
 ## Current gate status
@@ -474,8 +470,7 @@ source-level transitive clearance remains open where required.
    An uncaptured stage marker printed before parsing but not after;
    the observed overflow occurs during parse execution.
    Merely checking depth before recursive descent cannot preserve the accepted input domain.
-   A scratch rewrite with explicit container frames then passed both boundary cases
-   in the same bounded container;
+   A scratch rewrite with explicit container frames then passed both boundary cases in the same bounded container;
    the valid 512-level test also dropped its parsed node.
    Further bounded debug tests then passed emission,
    reparse,
@@ -573,18 +568,18 @@ source-level transitive clearance remains open where required.
 ## Next action
 
 Finish parser and exact-number candidate discovery and compare surviving foundations at equal depth.
- Compare the owned iterative parser and any viable syntax adapter against the maintained TypeScript conformance corpus,
- including the measured comma and value-comment cases.
- Add comma-after-trivia and comment-owner fixtures to the maintained TypeScript implementation at the appropriate
- adoption stage;
- its value-comment emitter remains unfixed.
- Then rerun parser syntax,
- comment,
- UTF-16,
- numeric,
- and consumer tests.
- Finish candidate comparison and present a vetted foundation recommendation for adoption.
- Only then implement the product crate,
- align TypeScript behavior,
- verify through a consuming project,
- and publish with an authorized credential route.
+Compare the owned iterative parser and any viable syntax adapter against the maintained TypeScript conformance corpus,
+including the measured comma and value-comment cases.
+Add comma-after-trivia and comment-owner fixtures to the maintained TypeScript implementation at the appropriate
+adoption stage;
+its value-comment emitter remains unfixed.
+Then rerun parser syntax,
+comment,
+UTF-16,
+numeric,
+and consumer tests.
+Finish candidate comparison and present a vetted foundation recommendation for adoption.
+Only then implement the product crate,
+align TypeScript behavior,
+verify through a consuming project,
+and publish with an authorized credential route.

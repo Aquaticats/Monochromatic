@@ -28,6 +28,9 @@ extends = "format:oxlint"
 [tasks."lint:types"]
 extends = "lint:types"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."test:unit"]
 description = "Run caught-value consumer tests through module-test without a reverse package dependency"
 run = "mise run //package/test-harness/core:test:unit -- package/test-harness/core/src/caught-value-text.unit.test.ts package/test-harness/core/src/caught-value-stack.unit.test.ts"

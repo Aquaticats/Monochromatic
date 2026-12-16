@@ -1,0 +1,17 @@
+  HOSTCC  scripts/unifdef
+  HDRINST usr/include/asm-generic/termbits.h
+  HDRINST usr/include/asm-generic/param.h
+  HDRINST usr/include/asm-generic/int-l64.h
+[...]
+  HDRINST usr/include/asm/unistd_32.h
+  HDRINST usr/include/asm/unistd_64.h
+  HDRINST usr/include/asm/fcntl.h
+  HDRINST usr/include/asm/ioctl.h
+  HDRINST usr/include/asm/errno.h
+  HDRINST usr/include/asm/unistd_x32.h
+  HDRINST usr/include/asm/termios.h
+  HDRINST usr/include/asm/ipcbuf.h
+  HDRINST usr/include/asm/resource.h
+  HDRINST usr/include/asm/poll.h
+  INSTALL ./usr/include
+headers_install status=0

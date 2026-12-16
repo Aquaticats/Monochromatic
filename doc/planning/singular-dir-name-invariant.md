@@ -12,8 +12,8 @@ this repository switches its installed program and its settings file when it ins
 This record keeps the names of its time.
 
 Status:
- executed 2026-07-15,
- all eleven batches landed.
+executed 2026-07-15,
+all eleven batches landed.
 The decisions under the `Decisions` heading were made by the user during a grilling session on 2026-07-15.
 Deviations and residue are recorded at the end of this doc.
 
@@ -25,7 +25,7 @@ Grilling surfaced the real motivation:
 
 Measured state at decision time:
 135 workspace packages,
- 28 name/path mismatches.
+28 name/path mismatches.
 Only 6 mismatches were trailing-`s` problems;
 the other 22 had names whose category segment differed from the dir entirely
 (`pi-*` under `pi-plugins/`,
@@ -35,7 +35,7 @@ A literal strip would also have created roughly 30 new mismatches
 by breaking currently-matching plural pairs such as `claude-code-plugins-*`.
 
 The plan is therefore two goals,
- not one:
+not one:
 
 - Invariant:
    every npm workspace package satisfies
@@ -115,10 +115,18 @@ The plan is therefore two goals,
   auto-push is on,
    so every batch must be green.
 
+Note added 2026-12-15T18:25:01-05:00:
+the enforcement that landed is the one merged rule `SGD`
+(commit `0c43ba6fa5`,
+2026-07-15),
+with the planned `PNP` folded into it as recorded under `New AGENTS.md rule`;
+`AGENTS.md` holds `SGD` and no separate `PNP` rule,
+and the two-rule wording in the enforcement decision above and in batch 1 is the earlier plan.
+
 ## Rename inventory
 
 Counts are from the decision-time measurement;
- re-enumerate before each batch.
+re-enumerate before each batch.
 
 ### Package name renames (38)
 
@@ -188,10 +196,10 @@ Counts are from the decision-time measurement;
 
 Everything in the exemption decisions:
 tool-mandated dirs,
- terms of art,
- skill identities,
- acronyms,
- non-plural `s`-enders,
+terms of art,
+skill identities,
+acronyms,
+non-plural `s`-enders,
 and all Rust crate names.
 
 ## New AGENTS.md rule
@@ -201,12 +209,12 @@ One merged rule,
 dir segments singular;
 package name equals `@monochromatic-dev/` plus the package path with `/` replaced by `-`;
 rename dir,
- name,
- and consumers together.
+name,
+and consumers together.
 This doc is the rule's exemption inventory:
 tool-mandated names,
- acronyms,
- skill identities,
+acronyms,
+skill identities,
 established terms of art (`dotfiles`,
 `forbidden-strings`,
 `import-attributes`).
@@ -249,6 +257,13 @@ established terms of art (`dotfiles`,
      forbidden-strings config,
      `slopo.conf.yaml`.
 
+Note added 2026-12-15T18:25:01-05:00:
+batch 1's reference to two `AGENTS.md` rules is the earlier plan;
+one merged rule,
+`SGD`,
+landed in commit `0c43ba6fa5` on 2026-07-15,
+as recorded under `New AGENTS.md rule`.
+
 ## Per-batch procedure
 
 - `git mv`;
@@ -277,8 +292,7 @@ add forbidden-strings entries for the ten retired category-level identifiers
 `intellij-plugin`,
 `rolldown-plugin`,
 `ownership-marker`,
-`cli-git`)
-rather than one entry per package name.
+`cli-git`) rather than one entry per package name.
 
 ## Risks
 
@@ -312,19 +326,15 @@ rather than one entry per package name.
   exclusions were updated and the corpus bytes restored,
    verified byte-identical.
 - `package-paused/` internals keep their plural dirs:
-   the tree is
-  workspace-inert and frozen;
+   the tree is workspace-inert and frozen;
    only stale renamed-package references were swept.
 - Forbidden-strings entries for retired identifiers were skipped by user decision.
 - The `dev-script-file-enforcer` generated-policy-contracts test failed for a
   preexisting reason unrelated to the renames:
   commit b979593d5 (readonly-rule findings sweep,
-   earlier the same day)
-  removed the lazy-provider mutation contract from canonical policy sources
+   earlier the same day) removed the lazy-provider mutation contract from canonical policy sources
   while the test still asserted it.
   Fixed in f35655481:
-   the dead generator strip is gone and the test now
-  asserts both canonical and generated sources stay contract-free.
+   the dead generator strip is gone and the test now asserts both canonical and generated sources stay contract-free.
 - User-global configs updated:
-  `~/.pi/agent/settings.json` plugin paths and
-  `~/.claude/settings.json` statusline path point at `package/...`.
+  `~/.pi/agent/settings.json` plugin paths and `~/.claude/settings.json` statusline path point at `package/...`.

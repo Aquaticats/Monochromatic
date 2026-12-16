@@ -7,16 +7,26 @@
  @module
  */
 
-import type {
-  CheckEffects,
-  CheckOutcome,
-  DailyUpdateEffects,
-  GhRequest,
-  GhResult,
-  PackageCheck,
-  RenderedIssue,
-  UpdateCommand,
+import {
+  type CheckEffects,
+  type CheckOutcome,
+  type DailyUpdateEffects,
+  type GhRequest,
+  type GhResult,
+  type PackageCheck,
+  type RenderedIssue,
+  type UpdateCommand,
+  FILE_NOT_THERE,
 } from '../dist/final/node/testing.mjs';
+
+import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies.ts';
+import type {
+  ScriptedCheck,
+  ScriptedCheckRun as FixtureCheckRun,
+  ScriptedPass,
+} from './daily-update-checks-fixture-script.ts';
+import { packageSourcesOf, } from './daily-update-checks-fixture-package-sources.ts';
+import { scriptedChecks, } from './daily-update-checks-fixture-scripted-checks.ts';
 
 /**
  Absolute path of the pretend repository.
@@ -26,48 +36,16 @@ export const FIXTURE_REPOSITORY = '/repo';
 /**
  Absolute path of the pretend machine-global lock.
  */
-export const FIXTURE_GLOBAL_LOCK = '/config/toolchain.lock.json';
+export const FIXTURE_GLOBAL_LOCK = '/config/chromapm.lock.json';
 
 /**
- Milliseconds the pretend clock moves for each second a scripted check reports.
+ Absolute path of the pretend machine-global plan, beside its lock as `chromapm` keeps the pair (`scope.rs`).
  */
-const MILLISECONDS_PER_REPORTED_SECOND = 1_000;
+export const FIXTURE_GLOBAL_PLAN = '/config/chromapm.plan.jsonc';
 
-/**
- What a scripted check does in one pass.
- */
-export type ScriptedPass = {
-  /**
-   Exit status the check ends with.
-   */
-  readonly exitCode: number;
-  /**
-   Whether the check is stopped for running past its time bound.
-   */
-  readonly timedOut?: boolean;
-  /**
-   Output the check printed.
-   */
-  readonly output?: string;
-  /**
-   Seconds the check took.
-   */
-  readonly seconds?: number;
-};
-
-/**
- What a scripted check does before and after the update.
- */
-export type ScriptedCheck = {
-  /**
-   The pass before the update commits.
-   */
-  readonly before: ScriptedPass;
-  /**
-   The pass after the update commits.
-   */
-  readonly after: ScriptedPass;
-};
+export type { ScriptedCheck, } from './daily-update-checks-fixture-script.ts';
+export type { ScriptedCheckRun, } from './daily-update-checks-fixture-script.ts';
+export type { ScriptedPass, } from './daily-update-checks-fixture-script.ts';
 
 /**
  A pass that succeeds.
@@ -104,20 +82,6 @@ export type FixtureNotification = {
    Body.
    */
   readonly body: string;
-};
-
-/**
- A package check that ran.
- */
-export type FixtureCheckRun = {
-  /**
-   Task name of the check, `//package/x/y:task`.
-   */
-  readonly key: string;
-  /**
-   Pass the check ran in.
-   */
-  readonly pass: 'after' | 'before';
 };
 
 /**
@@ -175,6 +139,11 @@ export type FixtureOptions = {
    */
   readonly checks: Readonly<Record<string, ScriptedCheck>>;
   /**
+   What each listed task runs, by task name; a task left out names no command, so its check takes its kind from the
+   task's name, as every check did before the kind came from the command.
+   */
+  readonly commands?: Readonly<Record<string, string>>;
+  /**
    File edits per update command label.
    */
   readonly edits?: Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -194,6 +163,10 @@ export type FixtureOptions = {
    Repository-relative paths that already have uncommitted changes when the run starts.
    */
   readonly dirty?: readonly string[];
+  /**
+   How a check is run, standing in for the package's own task; the fixture's scripted answer when absent.
+   */
+  readonly runCheck?: (check: PackageCheck,) => Promise<CheckOutcome>;
 };
 
 /**
@@ -213,40 +186,6 @@ export type Fixture = {
    */
   readonly world: FixtureWorld;
 };
-
-/**
- Answers a `gh` call the way a repository with no open issues does.
-
- @param request - the call
-
- @returns an empty list for `issue list`, a created-issue address for `issue create`, success for the rest
-
- @example
- ```ts
- answerLikeAnEmptyTracker({ args: ['issue', 'list',], stdin: '', },).stdout; // '[]'
- ```
- */
-export function answerLikeAnEmptyTracker(request: GhRequest,): GhResult {
-  if (request.args[1] === 'list') {
-    return {
-      exitCode: 0,
-      stdout: '[]',
-      stderr: '',
-    };
-  }
-  if (request.args[1] === 'create') {
-    return {
-      exitCode: 0,
-      stdout: 'https://github.com/example/repository/issues/501\n',
-      stderr: '',
-    };
-  }
-  return {
-    exitCode: 0,
-    stdout: '',
-    stderr: '',
-  };
-}
 
 /**
  Takes the text of every tracked file now.
@@ -315,6 +254,11 @@ export function emptyWorld(options: FixtureOptions,): FixtureWorld {
   world.files
     .set(
     FIXTURE_GLOBAL_LOCK,
+    '{"tools":{}}',
+    );
+  world.files
+    .set(
+    FIXTURE_GLOBAL_PLAN,
     '{"tools":{}}',
     );
   world.history
@@ -394,6 +338,8 @@ export function updateEffects({
         exitCode: 0,
         timedOut: false,
         outputTail: '',
+        outputScan: '',
+        outputScanStandardOutput: '',
       },);
     },
     dirtyPaths: function dirtyPaths() {
@@ -405,7 +351,7 @@ export function updateEffects({
     readText: function readText(absolutePath,) {
       return Promise.resolve(world.files
         .get(absolutePath,)
-        ?? '',);
+        ?? FILE_NOT_THERE,);
     },
     writeText: function writeText({
       absolutePath,
@@ -416,6 +362,11 @@ export function updateEffects({
         absolutePath,
         text,
         );
+      return Promise.resolve();
+    },
+    removeFile: function removeFile(absolutePath,) {
+      world.files
+        .delete(absolutePath,);
       return Promise.resolve();
     },
     commit: function commit({
@@ -485,60 +436,54 @@ export function packageCheckEffects({
   };
 },): CheckEffects {
   /**
-   Scripted behavior of a check by its task name.
+   The scripted answer of each check, and the pretend clock those answers move.
    */
-  const scripted = new Map(Object.entries(options.checks,),);
-  /**
-   Checks running now and the pretend clock, which moves by the seconds each check reports.
-   */
-  const running = {
-    inFlight: 0,
-    clock: 0,
-  };
+  const scripted = scriptedChecks({
+    checks: options.checks,
+    state,
+    world,
+    peak: world,
+  },);
+
   return {
-    listCheckTaskNames: function listCheckTaskNames() {
+    listTasks: function listTasksEffect() {
       return options.listingFails === true
         ? Promise.reject(new Error('mise tasks ls failed',),)
-        : Promise.resolve(Object.keys(options.checks,),);
+        : Promise.resolve([...new Set([
+          ...Object.keys(options.checks,),
+          ...Object.keys(options.commands ?? {},),
+        ],),]
+          .map(function listed(name,) {
+            return {
+              name,
+              command: options.commands?.[name] ?? '',
+            };
+          },),);
     },
-    runCheck: async function runCheck(check: PackageCheck,): Promise<CheckOutcome> {
+    runCheck: options.runCheck ?? scripted.runCheck,
+    readPackage: function readPackageEffect(directory,) {
+      return Promise.resolve(packageSourcesOf({
+        files: world.files,
+        repository: FIXTURE_REPOSITORY,
+        directory,
+      },),);
+    },
+    readDeclaration: function readDeclarationEffect(directory,): Promise<string> {
       /**
-       Key the script is stored under.
+       Path of the package's declaration in the world.
        */
-      const key = `//${check.package}:${check.task}`;
+      const path = `${FIXTURE_REPOSITORY}/${directory}/package.json`;
       /**
-       Pass the check runs in.
+       Every file of the world, by absolute path.
        */
-      const pass = state.updated ? 'after' : 'before';
-      world.checksRun
-        .push({
-          key,
-          pass,
-        },);
-      running.inFlight += 1;
-      world.maximumInFlight = Math.max(
-        world.maximumInFlight,
-        running.inFlight,
-      );
-      // Yielding lets checks that start together overlap, so the pool bound is what the test observes.
-      await Promise.resolve();
-      await Promise.resolve();
-      running.inFlight -= 1;
+      const files = world.files;
       /**
-       What the script says for this pass.
+       The package's declaration, or nothing when the world holds none.
        */
-      const script = scripted.get(key,)?.[pass];
-      /**
-       Seconds the check reports.
-       */
-      const seconds = script?.seconds ?? 1;
-      running.clock += seconds * MILLISECONDS_PER_REPORTED_SECOND;
-      return {
-        exitCode: script?.exitCode ?? 0,
-        timedOut: script?.timedOut ?? false,
-        seconds,
-        outputHead: script?.output ?? '',
-      };
+      const declaration = files.get(path,);
+      if (declaration === undefined)
+        return Promise.resolve('',);
+      return Promise.resolve(declaration,);
     },
     fileAt: function fileAt({
       commit,
@@ -561,9 +506,7 @@ export function packageCheckEffects({
       world.pending = issues;
       return Promise.resolve();
     },
-    now: function now() {
-      return running.clock;
-    },
+    now: scripted.now,
   };
 }
 

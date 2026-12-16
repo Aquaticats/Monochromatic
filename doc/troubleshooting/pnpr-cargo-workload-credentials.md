@@ -56,8 +56,7 @@ The source clone was pinned to the deployed fork revision for the alpha.16 compa
 and the alpha.17 tag was read at the release commit named in "Root cause".
 The source selections were checked in the browser.
 
-The failing container used
-`ghcr.io/pnpm/pnpr@sha256:884ba0cd30b81428247f46e2d1e818fe3fbccfd54e38a13600e5ffb0a5198f4e`
+The failing container used `ghcr.io/pnpm/pnpr@sha256:884ba0cd30b81428247f46e2d1e818fe3fbccfd54e38a13600e5ffb0a5198f4e`
 on Linux x86_64,
 with networking disabled,
 one CPU,
@@ -110,8 +109,7 @@ No OIDC network request is needed to reach this configuration failure.
 Working controls:
 
 - The same official image starts with the repository's npm configuration after `max_users` becomes `maxUsers`.
-- GitHub Actions run
-  [41941248129](https://github.com/Aquaticats/Monochromatic/actions/runs/41941248129)
+- GitHub Actions run [41941248129](https://github.com/Aquaticats/Monochromatic/actions/runs/41941248129)
   published `@monochromatic-dev/logger-core@0.4.6` into a disposable server with a signed workload credential.
   It downloaded the same 177,253 archive bytes,
   rejected an anonymous write with `401`,

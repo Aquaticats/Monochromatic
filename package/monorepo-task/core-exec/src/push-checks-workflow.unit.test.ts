@@ -1,0 +1,1554 @@
+/**
+ Pins the shape of `.github/workflows/push-checks.yml`: the one workflow every push check runs.
+
+ The plan replaced nine per-push workflows with this one, so what used to be pinned by nine files is pinned here: the
+ triggers, the concurrency rule, one record step per check guarded by that check's own outcome, every heavy job's `if`
+ reading nothing but the plan, and the last job that turns the results into the commit's status.
+
+ The file is read as text, because a workflow is checked exactly as the runner reads it, and every case names the check or
+ the job it is about rather than a line number. The record step names are not typed here: they come from the catalogue
+ through `recordStepNameOf`, so a check that renames its marker fails this suite instead of silently losing its record.
+
+ @module
+ */
+
+import { readFileSync, } from 'node:fs';
+import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  CHECK_CATALOGUE,
+  fastSubsetTasksOf,
+  JOB_NAMES,
+  jobVariableOf,
+  recordStepNameOf,
+  type PushCheck,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+
+//region Reading the workflow as the runner does
+
+/**
+ The repository root, which a test file does not run from: a test file runs from its package folder.
+ */
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
+
+/**
+ The one workflow this suite pins.
+ */
+const WORKFLOW_PATH = join(
+  REPOSITORY_ROOT,
+  '.github',
+  'workflows',
+  'push-checks.yml',
+);
+
+/**
+ The workflow's lines.
+ */
+const LINES: readonly string[] = readFileSync(
+  WORKFLOW_PATH,
+  'utf8',
+).split('\n',);
+
+/**
+ The indentation of one job's key under `jobs:`.
+ */
+const JOB_INDENT = '  ';
+/**
+ The indentation of one job's own fields, one depth below its key.
+ */
+const JOB_FIELD_LEAD = '    ';
+/**
+ The prefix that opens a step.
+ */
+const STEP_LEAD = '      - ';
+/**
+ The indentation of a step's own fields.
+ */
+const STEP_FIELD_LEAD = '        ';
+/**
+ The job that holds the one checkout and the plan.
+ */
+const QUICK_JOB = 'quick';
+/**
+ The job that turns every result into the commit's status.
+ */
+const STATUS_JOB = 'status';
+/**
+ The quick job's step that fetches the history the plan measures its ranges against, which is the ref the plan's own
+ deepening refreshes.
+ */
+const FETCH_STEP_NAME = 'Fetch the history the ranges are measured against';
+/**
+ The quick job's step that makes the one checkout every push reads.
+ */
+const CHECKOUT_STEP_NAME = 'Check out this commit';
+/**
+ The runner each platform of the catalogue runs on.
+ */
+const RUNNER_OF_PLATFORM = new Map<string, string>([
+  ['linux', 'ubuntu-latest',],
+  ['macos', 'macos-15',],
+  ['windows', 'windows-latest',],
+]);
+
+/**
+ The checks that run on a runner their platform's label does not name, with the label each one declares.
+
+ The two replaced host-evidence workflows disagreed on macOS and each job keeps what it ran: `readonly-semantic-bridge.yml`
+ pinned `macos-15`, and `fs-id.yml` used `macos-latest`, which is the newest stable macOS GitHub offers. Both files were
+ deleted on 2026-12-06, so the disagreement is recorded here rather than in a comment nobody reads.
+ */
+const RUNNER_OF_CHECK = new Map<string, string>([
+  ['fs-id-macos', 'macos-latest',],
+]);
+
+/**
+ How many spaces start a line.
+ */
+function indentOf(line: string,): number {
+  return line.length - line.trimStart()
+    .length;
+}
+
+/**
+ The lines below a key, ending at the first line indented no deeper than the key.
+
+ A comment is never a line of the structure: YAML strips it before the runner reads the file, so this reader leaves it out
+ of the question of where one block ends.
+
+ @param lines - the lines to read
+
+ @param keyAt - where the key stands
+
+ @returns the key's own block, without the key line
+
+ @example
+ ```ts
+ children({ lines: ['jobs:', '  quick:', '    runs-on: ubuntu-latest'], keyAt: 0 });
+ ```
+ */
+function children({
+  lines,
+  keyAt,
+}: {
+  readonly lines: readonly string[];
+  readonly keyAt: number;
+},): readonly string[] {
+  /**
+   Every line after the key.
+   */
+  const below = lines.slice(
+    keyAt + 1,
+  );
+  /**
+   Where the block ends: the first line that is not blank and not deeper than the key.
+   */
+  const end = below.findIndex(function isOutside(line: string,): boolean {
+    return (line.trim() !== '') && (!line.trim()
+      .startsWith('#',)) && (indentOf(line,) <= indentOf(lines[keyAt] ?? '',));
+  },);
+  return end === (-1) ? below : below.slice(
+    0,
+    end,
+  );
+}
+
+/**
+ The line of the first top-level key with this name.
+
+ @param key - the key's name, without its colon
+
+ @returns its line number, or a negative number when the file names no such key
+
+ @example
+ ```ts
+ keyLineOf({ key: 'permissions' });
+ ```
+ */
+function keyLineOf({ key, }: { readonly key: string; },): number {
+  return LINES.findIndex(function isKey(line: string,): boolean {
+    return line === `${key}:`;
+  },);
+}
+
+/**
+ One job of the workflow: its id and its own lines.
+ */
+type WorkflowJob = {
+  /**
+   The job's id, as `jobs.<id>` spells it.
+   */
+  readonly id: string;
+  /**
+   The job's own lines, without its key.
+   */
+  readonly lines: readonly string[];
+};
+
+/**
+ Every job of the workflow, in the order the file declares them.
+
+ @returns each job's id and lines
+
+ * @throws {@link Error} When the file declares no `jobs:` key, which would make every case below vacuous
+
+ @example
+ ```ts
+ jobsOf(); // [{ id: 'quick', lines: [...] }, ...]
+ ```
+ */
+function jobsOf(): readonly WorkflowJob[] {
+  /**
+   Where the jobs key stands.
+   */
+  const keyAt = keyLineOf({ key: 'jobs', },);
+  if (keyAt === (-1)) throw new Error(`${WORKFLOW_PATH} declares no jobs key`,);
+  /**
+   Every line of the jobs block.
+   */
+  const block = children({
+    lines: LINES,
+    keyAt,
+  },);
+  /**
+   Each job, taken from its own key and the lines under it.
+   */
+  const jobs: WorkflowJob[] = [];
+  for (let at = 0; at < block.length; at += 1) {
+    /**
+     The line being read.
+     */
+    const line = block[at] ?? '';
+    if (!line.startsWith(JOB_INDENT,) || line.startsWith(`${JOB_INDENT} `,)) continue;
+    if (!line.endsWith(':',)) continue;
+    jobs.push({
+      id: line.trim()
+        .slice(
+          0,
+          -1,
+        ),
+      lines: children({
+        lines: block,
+        keyAt: at,
+      },),
+    },);
+  }
+  return jobs;
+}
+
+/**
+ One job of the workflow, by its id.
+
+ @param id - the job's id
+
+ @returns the job
+
+ @throws {@link Error} When the workflow declares no such job
+
+ @example
+ ```ts
+ jobOf({ id: 'heavy-linux' });
+ ```
+ */
+function jobOf({ id, }: { readonly id: string; },): WorkflowJob {
+  for (const job of JOBS) {
+    if (job.id === id) return job;
+  }
+  throw new Error(`${WORKFLOW_PATH} declares no job named ${id}`,);
+}
+
+/**
+ One step of one job: its own lines, and the fields its own depth holds.
+ */
+type WorkflowStep = {
+  /**
+   The step's lines, its opening line included.
+   */
+  readonly lines: readonly string[];
+  /**
+   The step's own fields, by name, with their values trimmed.
+   */
+  readonly fields: ReadonlyMap<string, string>;
+};
+
+/**
+ Every step of one job, in the order the job declares them.
+
+ @param job - the job to read
+
+ @returns each step's lines and fields
+
+ @example
+ ```ts
+ stepsOf({ job: jobOf({ id: 'quick' }) });
+ ```
+ */
+function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowStep[] {
+  /**
+   Where each step begins, in the order the job declares them.
+   */
+  const opens: number[] = [];
+  for (let at = 0; at < job.lines.length; at += 1) {
+    if ((job.lines[at] ?? '').startsWith(STEP_LEAD,)) opens.push(at,);
+  }
+  return opens.map(function stepAt(open: number,): WorkflowStep {
+    /**
+     Where the following step begins, or the end of the job when this is the last one.
+     */
+    const next = opens.find(function after(candidate: number,): boolean {
+      return candidate > open;
+    },);
+    /**
+     This step's own lines.
+     */
+    const lines = job.lines.slice(
+      open,
+      next ?? job.lines.length,
+    );
+    /**
+     The step's fields: the opening line's `name:` and every key at the step's own depth.
+     */
+    const fields = new Map<string, string>();
+    for (const [at, line,] of lines.entries()) {
+      /**
+       The line with the step's opening dash removed, which is where the first field stands.
+       */
+      const bare = at === 0 ? line.slice(STEP_LEAD.length,) : line;
+      /**
+       The indentation a field of this step stands at, which is one depth below the dash.
+       */
+      const fieldIndent = at === 0 ? '' : STEP_FIELD_LEAD;
+      if ((at !== 0) && (!bare.startsWith(fieldIndent,) || bare.startsWith(`${fieldIndent} `,))) continue;
+      /**
+       Where the field's name ends.
+       */
+      const colonAt = bare.indexOf(':',);
+      if (colonAt <= 0) continue;
+      fields.set(
+        bare.slice(
+          0,
+          colonAt,
+        )
+          .trim(),
+        bare.slice(colonAt + 1,)
+          .trim(),
+      );
+    }
+    return {
+      lines,
+      fields,
+    };
+  },);
+}
+
+/**
+ The value of one key of a block of lines, at whatever depth the key stands.
+
+ @param lines - the block to read
+
+ @param key - the key's own name, without its colon
+
+ @returns the value, or an empty string when the block names no such key
+
+ @example
+ ```ts
+ valueOfKey({ lines: jobHeaderOf({ job }), key: 'if' });
+ ```
+ */
+function valueOfKey({
+  lines,
+  key,
+}: {
+  readonly lines: readonly string[];
+  readonly key: string;
+},): string {
+  for (const line of lines) {
+    /**
+     The line without its indentation, which is where the key stands.
+     */
+    const trimmed = line.trim();
+    if (!trimmed.startsWith(`${key}:`,)) continue;
+    return trimmed.slice(key.length + 1,)
+      .trim();
+  }
+  return '';
+}
+
+/**
+ One job's own fields, which end where its steps begin.
+
+ @param job - the job to read
+
+ @returns the job's header lines, without its steps
+
+ @example
+ ```ts
+ jobHeaderOf({ job: jobOf({ id: 'quick' }) });
+ ```
+ */
+function jobHeaderOf({ job, }: { readonly job: WorkflowJob; },): readonly string[] {
+  /**
+   Where the job's steps begin.
+   */
+  const stepsAt = job.lines.findIndex(function isSteps(line: string,): boolean {
+    return line.trim() === 'steps:';
+  },);
+  return stepsAt === (-1) ? job.lines : job.lines.slice(
+    0,
+    stepsAt,
+  );
+}
+
+/**
+ Whether a block of lines declares a key, at any depth.
+
+ @param lines - the block to read
+
+ @param key - the key's own name, without its colon
+
+ @returns whether the key is there
+
+ @example
+ ```ts
+ declares({ lines: job.lines, key: 'concurrency' });
+ ```
+ */
+function declares({
+  lines,
+  key,
+}: {
+  readonly lines: readonly string[];
+  readonly key: string;
+},): boolean {
+  return lines.some(function isKey(line: string,): boolean {
+    return line.trim() === `${key}:`;
+  },);
+}
+
+/**
+ The steps of one job that are record steps.
+
+ @param job - the job to read
+
+ @returns one entry per record step, with the check id the name declares
+
+ @example
+ ```ts
+ recordStepsOf({ job: jobOf({ id: 'quick' }) });
+ ```
+ */
+function recordStepsOf({ job, }: { readonly job: WorkflowJob; },): readonly {
+  readonly name: string;
+  readonly check: PushCheck;
+  readonly step: WorkflowStep
+}[] {
+  /**
+   Every check by the record step it is written by, so a step's name is matched without searching the catalogue.
+   */
+  const checkOfName = new Map<string, PushCheck>();
+  for (const check of CHECK_CATALOGUE) checkOfName.set(recordStepNameOf({ check, },), check);
+  return stepsOf({ job, },)
+    .flatMap(function recordOf(step: WorkflowStep,) {
+      /**
+       The step's name.
+       */
+      const name = step.fields.get('name',) ?? '';
+      /**
+       The check that name records, when it records one.
+       */
+      const check = checkOfName.get(name,);
+      return check === undefined ? [] : [{
+        name,
+        check,
+        step,
+      },];
+    },);
+}
+
+/**
+ Every job of the workflow, read once because every case reads them.
+ */
+const JOBS: readonly WorkflowJob[] = jobsOf();
+
+/**
+ The step outcome one heavy check's record step is guarded by: the loop's own answer for a fast-subset task, and the
+ check step's own outcome for a check that runs as a step of its own.
+
+ A record step is never the step that runs the check, so the outcome it tests is the runner's report of the work and not
+ its own conclusion.
+
+ @param check - the check whose record step is guarded
+
+ @returns the expression text the guard must carry
+
+ @example
+ ```ts
+ outcomeGuardOf({ check: CHECK_CATALOGUE[0] });
+ ```
+ */
+function outcomeGuardOf({ check, }: { readonly check: PushCheck; },): string {
+  return LOOPED_TASK_IDS.has(check.id,)
+    ? `steps.tasks.outputs.${check.id}-outcome == 'success'`
+    : `steps.${check.id}.outcome == 'success'`;
+}
+
+/**
+ The checks the plan runs in the quick job.
+ */
+const QUICK_CHECKS = CHECK_CATALOGUE.filter(function isQuick(check: PushCheck,): boolean {
+  return check.job === QUICK_JOB;
+},);
+
+/**
+ The checks the plan runs in a heavy job.
+ */
+const HEAVY_CHECKS = CHECK_CATALOGUE.filter(function isHeavy(check: PushCheck,): boolean {
+  return check.job !== QUICK_JOB;
+},);
+
+/**
+ The leads of the values the runner fills in only inside an expression: a bare one reaches a step as that literal text,
+ which run 47671949236's heavy Linux job did with the plan's `checks-run` answer.
+ */
+const RUNNER_VALUE_LEADS: readonly string[] = [
+  'needs.',
+  'steps.',
+  'github.',
+  'secrets.',
+  'vars.',
+  'matrix.',
+  'env.',
+  'inputs.',
+  'runner.',
+];
+
+/**
+ Whether a character may stand in a step id, which is what `steps.<id>` names.
+ */
+function isStepIdCharacter(character: string,): boolean {
+  return ((character >= 'a') && (character <= 'z'))
+    || ((character >= 'A') && (character <= 'Z'))
+    || ((character >= '0') && (character <= '9'))
+    || (character === '_') || (character === '-');
+}
+
+/**
+ Every step id one job-output expression reads through `steps.<id>`.
+
+ @param options - the expression
+
+ @returns each id, in the order the expression names them
+
+ @example
+ ```ts
+ stepsNamedIn({ text: '${{ steps.tasks.outputs.lint-outcome }}' }); // ['tasks']
+ ```
+ */
+function stepsNamedIn({ text, }: { readonly text: string; },): readonly string[] {
+  /**
+   The prefix `steps.<id>` opens with.
+   */
+  const lead = 'steps.';
+  /**
+   Every id the expression names.
+   */
+  const ids: string[] = [];
+  /**
+   Where the next `steps.` stands.
+   */
+  let from = text.indexOf(lead,);
+  while (from !== (-1)) {
+    /**
+     Where the id after it ends.
+     */
+    let end = from + lead.length;
+    while ((end < text.length) && isStepIdCharacter(text[end] ?? '',)) end += 1;
+    /**
+     The id itself.
+     */
+    const id = text.slice(from + lead.length, end,);
+    if (id !== '') ids.push(id,);
+    from = text.indexOf(lead, end,);
+  }
+  return ids;
+}
+
+/**
+ The ids of the checks the heavy Linux job's loop runs, which the job publishes from the loop's step rather than from a
+ step of their own.
+ */
+const LOOPED_TASK_IDS: ReadonlySet<string> = new Set(fastSubsetTasksOf()
+  .map(function idOf(task,): string {
+    return task.id;
+  },),);
+
+/**
+ The job ids the catalogue names, without the quick job's.
+ */
+const HEAVY_JOB_IDS: readonly string[] = [...new Set(HEAVY_CHECKS.map(function jobOfCheck(check: PushCheck,): string {
+  return check.job;
+},),),].toSorted(function byId(left: string, right: string,): number {
+  return left.localeCompare(right,);
+},);
+
+//endregion Reading the workflow as the runner does
+
+await describe({
+  name: 'push-checks workflow',
+  children: [
+    //region The controls
+    describe({
+      name: 'the reader',
+      children: [
+        it({
+          name: 'finds the jobs, their steps and their record steps, so no case below can pass by reading nothing',
+          fn: async () => {
+            expect(JOBS.length,).toBeGreaterThan(2,);
+            expect(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
+            },),).toContain(QUICK_JOB,);
+            expect(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
+            },),).toContain(STATUS_JOB,);
+            expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
+            expect(recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'gives every job only keys GitHub accepts, and no key that opens an empty block, so the file is never refused at startup',
+          fn: async () => {
+            /**
+             The keys GitHub's workflow syntax accepts under one job.
+             */
+            const acceptedJobKeys = new Set<string>([
+              'name', 'permissions', 'needs', 'if', 'runs-on', 'snapshot', 'environment', 'concurrency', 'outputs', 'env',
+              'defaults', 'steps', 'timeout-minutes', 'strategy', 'continue-on-error', 'container', 'services', 'uses',
+              'with', 'secrets',
+            ],);
+            /**
+             What each job holds that GitHub would refuse, as job id and the offending key.
+             */
+            const refused: string[] = [];
+            for (const job of JOBS) {
+              for (const [at, line,] of job.lines.entries()) {
+                /**
+                 A field of the job itself: exactly one depth below the job's key.
+                 */
+                const field = /^ {4}([A-Za-z_][\w-]*):(.*)$/u.exec(line,);
+                if (field === null) continue;
+                /**
+                 The field's key.
+                 */
+                const key = field[1] ?? '';
+                if (!acceptedJobKeys.has(key,)) refused.push(`${job.id}: ${key} is not a job key`,);
+                if ((field[2] ?? '').trim() !== '') continue;
+                /**
+                 The first line after the field that is part of the structure, which YAML reads without comments.
+                 */
+                const next = job.lines.slice(at + 1,)
+                  .find(function isStructure(candidate: string,): boolean {
+                    return (candidate.trim() !== '') && (!candidate.trim()
+                      .startsWith('#',));
+                  },);
+                if ((next === undefined) || (indentOf(next,) <= indentOf(line,))) refused.push(`${job.id}: ${key} opens an empty block`,);
+              }
+            }
+            expect(refused,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'checks out, in every job that runs a program from the repository, a sparse pattern that covers that program',
+          fn: async () => {
+            /**
+             Each job's program that its own checkout leaves out, as job id and program path.
+             */
+            const uncovered: string[] = [];
+            for (const job of JOBS) {
+              /**
+               The repository programs the job's steps run with node.
+               */
+              const programs = job.lines.flatMap(function programOf(line: string,): readonly string[] {
+                const run = /run: node (\S+\.ts)\b/u.exec(line,);
+                return run === null ? [] : [run[1] ?? '',];
+              },);
+              /**
+               Where the job's sparse-checkout list starts, when its checkout narrows the tree at all.
+               */
+              const sparseAt = job.lines.findIndex(function isSparseList(line: string,): boolean {
+                return line.trim()
+                  .startsWith('sparse-checkout:',);
+              },);
+              if (sparseAt === (-1)) continue;
+              /**
+               The patterns the list holds: the value on its own line, or the deeper lines of its block, comments left out.
+               */
+              const inline = (job.lines[sparseAt] ?? '').trim()
+                .slice('sparse-checkout:'.length,)
+                .trim();
+              const patterns = (inline !== '') && (inline !== '|')
+                ? [inline,]
+                : children({ lines: job.lines, keyAt: sparseAt, },)
+                  .map(function trimmed(line: string,): string {
+                    return line.trim();
+                  },)
+                  .filter(function isPattern(line: string,): boolean {
+                    return (line !== '') && (!line.startsWith('#',));
+                  },);
+              for (const program of programs) {
+                /**
+                 Whether one pattern names the program's folder or a folder above it.
+                 */
+                const covered = patterns.some(function covers(pattern: string,): boolean {
+                  /**
+                   The pattern without the trailing slash or the trailing double star that marks a folder.
+                   */
+                  const folder = pattern.replace(/\/\*\*$/u, '',)
+                    .replace(/\/$/u, '',);
+                  return program.startsWith(`${folder}/`,);
+                },);
+                if (!covered) uncovered.push(`${job.id}: ${program}`,);
+              }
+            }
+            expect(uncovered,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    //endregion The controls
+    //region The triggers and the permissions
+    describe({
+      name: 'its triggers',
+      children: [
+        it({
+          name: 'run on a push to main, a pull request and a merge group for main, every day and on a manual dispatch',
+          fn: async () => {
+            /**
+             The `on:` block, which holds one key per event.
+             */
+            const triggers = children({
+              lines: LINES,
+              keyAt: keyLineOf({ key: 'on', },),
+            },);
+            for (const event of ['push', 'pull_request', 'merge_group',]) {
+              /**
+               The event's own block.
+               */
+              const block = children({
+                lines: triggers,
+                keyAt: triggers.indexOf(`${JOB_INDENT}${event}:`,),
+              },);
+              expect(block,).toContain('    branches: [\'main\']',);
+            }
+            expect(triggers,).toContain('  schedule:',);
+            expect(triggers.some(function isCron(line: string,): boolean {
+              return line.includes('cron:',);
+            },),).toBe(true,);
+            expect(triggers,).toContain('  workflow_dispatch:',);
+          },
+        },),
+        it({
+          name: 'read the Actions API, attestations and the check runs of a replaced job\'s annotations, and write nothing',
+          fn: async () => {
+            /**
+             The `permissions:` block.
+             */
+            const permissions = children({
+              lines: LINES,
+              keyAt: keyLineOf({ key: 'permissions', },),
+            },);
+            expect(permissions,).toContain('  actions: read',);
+            expect(permissions,).toContain('  attestations: read',);
+            // The last job reads a cancelled job's check run annotations, which `checks: read` is what a token needs for.
+            expect(permissions,).toContain('  checks: read',);
+            expect(permissions,).toContain('  contents: read',);
+            expect(permissions.some(function isWrite(line: string,): boolean {
+              return line.trim()
+                .endsWith('write',);
+            },),).toBe(false,);
+            // Each permission says why it is there, and the reply to a replaced job cites the annotation it reads.
+            /**
+             The comment that stands beside the check runs permission.
+             */
+            const comments = permissions.filter(function isComment(line: string,): boolean {
+              return line.trim()
+                .startsWith('#',);
+            },);
+            expect(comments.some(function isAboutAnnotations(line: string,): boolean {
+              return line.includes('annotation',);
+            },),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    //endregion The triggers and the permissions
+    //region The concurrency
+    describe({
+      name: 'its concurrency',
+      children: [
+        it({
+          name: 'leaves the quick job with none, so a push never loses the checkout its own plan answers from',
+          fn: async () => {
+            expect(declares({
+              lines: jobOf({ id: QUICK_JOB, },).lines,
+              key: 'concurrency',
+            },),).toBe(false,);
+            expect(keyLineOf({ key: 'concurrency', },),).toBe((-1),);
+          },
+        },),
+        it({
+          name: 'gives every heavy job one running and one waiting, and a group of its own per event so a push never replaces a daily or dispatched run',
+          fn: async () => {
+            for (const id of HEAVY_JOB_IDS) {
+              /**
+               The job.
+               */
+              const job = jobOf({ id, },);
+              expect(declares({
+                lines: job.lines,
+                key: 'concurrency',
+              },),).toBe(true,);
+              expect(valueOfKey({
+                lines: children({
+                  lines: jobHeaderOf({ job, },),
+                  keyAt: jobHeaderOf({ job, },).findIndex(function isKey(line: string,): boolean {
+                    return line.trim() === 'concurrency:';
+                  },),
+                },),
+                key: 'cancel-in-progress',
+              },),).toBe('false',);
+              /**
+               The group, which must name the job and the event.
+               */
+              const group = valueOfKey({
+                lines: children({
+                  lines: jobHeaderOf({ job, },),
+                  keyAt: jobHeaderOf({ job, },).findIndex(function isKey(line: string,): boolean {
+                    return line.trim() === 'concurrency:';
+                  },),
+                },),
+                key: 'group',
+              },);
+              expect(group,).toContain(`-${id}-`,);
+              expect(group,).toContain('github.event_name',);
+              // The group is exactly what the last job composes from GITHUB_WORKFLOW, the job, GITHUB_EVENT_NAME and
+              // GITHUB_REF, which is how it recognises GitHub's replacement message for this job's own group.
+              expect(group,).toBe(
+                '${{ github.workflow }}-' + id + '-${{ github.event_name }}-${{ github.ref }}',
+              );
+            }
+          },
+        },),
+        it({
+          name: 'carries in the program the job names the Actions API matches a cancelled job by',
+          fn: async () => {
+            for (const job of JOBS) {
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'name',
+              },),).toBe(JOB_NAMES[job.id],);
+            }
+            // A name the file does not carry would be a listing entry no cancel could ever match.
+            expect(Object.keys(JOB_NAMES,).toSorted(),).toStrictEqual(JOBS.map(function idOf(job: WorkflowJob,): string {
+              return job.id;
+            },).toSorted(),);
+          },
+        },),
+      ],
+    },),
+    //endregion The concurrency
+    //region The quick job's setup
+    describe({
+      name: "the quick job's setup",
+      children: [
+        it({
+          name: 'gives the scanner install the token the release read and the provenance check need, and hands its failure to that one check rather than to every check behind it',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             The step that installs the scanner the scan reads.
+             */
+            const install = steps.find(function isInstall(step: WorkflowStep,): boolean {
+              return (step.fields.get('run',) ?? '').endsWith('forbidden-strings-cli-install.ts',);
+            },);
+            expect(install,).toBeDefined();
+            /**
+             The install step's whole text, which holds its environment block.
+             */
+            const text = (install?.lines ?? []).join('\n',);
+            // `gh attestation verify` reads the token from GH_TOKEN in a workflow, and without it the step ended with
+            // status 4 in run 47671949236 before any check behind it started.
+            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
+            expect(install?.fields.get('continue-on-error',),).toBe('true',);
+            /**
+             The scan the install exists for.
+             */
+            const scan = steps.find(function isScan(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'forbidden-strings';
+            },);
+            expect(scan,).toBeDefined();
+            expect(scan?.fields.get('if',) ?? '',).toContain('!cancelled()',);
+          },
+        },),
+        it({
+          name: 'starts every quick check on the plan\'s own answer alone, so a setup step that fails never skips a check',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            for (const check of QUICK_CHECKS) {
+              /**
+               The check's own step.
+               */
+              const step = steps.find(function isThisCheck(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('id',) ?? '') === check.id;
+              },);
+              expect(step,).toBeDefined();
+              if (step === undefined) continue;
+              /**
+               What the step starts on.
+               */
+              const guard = step.fields.get('if',) ?? '';
+              expect(guard,).toContain('!cancelled()',);
+              expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The quick job's setup
+    //region The record steps
+    describe({
+      name: "one record step per check",
+      children: [
+        it({
+          name: 'names every check\'s record step exactly as the catalogue spells it, in the job that runs the check',
+          fn: async () => {
+            for (const check of CHECK_CATALOGUE) {
+              /**
+               The record steps the check's own job declares under its name.
+               */
+              const inJob = recordStepsOf({ job: jobOf({ id: check.job, },), },)
+                .filter(function isThisCheck(record: { readonly check: PushCheck },): boolean {
+                  return record.check.id === check.id;
+                },);
+              expect(inJob.length,).toBeGreaterThan(0,);
+            }
+          },
+        },),
+        it({
+          name: 'guards each quick check\'s record by that check\'s own outcome, which is what a step\'s continue-on-error hides from the jobs API',
+          fn: async () => {
+            for (const check of QUICK_CHECKS) {
+              /**
+               The check's record step in the quick job.
+               */
+              const record = recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
+                .find(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
+                  return candidate.check.id === check.id;
+                },);
+              expect(record,).toBeDefined();
+              if (record === undefined) continue;
+              /**
+               What the step is guarded by.
+               */
+              const guard = record.step.fields.get('if',) ?? '';
+              expect(guard,).toContain(`steps.${check.id}.outcome == 'success'`,);
+              expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);
+              expect(guard,).toContain('!cancelled()',);
+            }
+          },
+        },),
+        it({
+          name: 'guards each heavy check\'s record by its own step outcome and by the plan selecting it',
+          fn: async () => {
+            for (const check of HEAVY_CHECKS) {
+              /**
+               The check's record steps in its own job.
+               */
+              const records = recordStepsOf({ job: jobOf({ id: check.job, },), },)
+                .filter(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
+                  return candidate.check.id === check.id;
+                },);
+              expect(records.length,).toBeGreaterThan(0,);
+              for (const record of records) {
+                /**
+                 What the step is guarded by.
+                 */
+                const guard = record.step.fields.get('if',) ?? '';
+                expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
+                expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);
+                expect(guard,).toContain(outcomeGuardOf({ check, },),);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'records in the quick job every heavy check this push did not need, so an unselected check never ages out of the window the plan reads',
+          fn: async () => {
+            for (const check of HEAVY_CHECKS) {
+              /**
+               The check's record step in the quick job.
+               */
+              const record = recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
+                .find(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
+                  return candidate.check.id === check.id;
+                },);
+              expect(record,).toBeDefined();
+              if (record === undefined) continue;
+              expect(record.step.fields.get('if',) ?? '',).toContain(`check-${check.id}-record == 'always'`,);
+            }
+          },
+        },),
+        it({
+          name: 'carries every check step as continue-on-error, so no check result fails a job and the last job decides',
+          fn: async () => {
+            for (const job of JOBS) {
+              /**
+               Every step of the job whose id is a check the catalogue knows.
+               */
+              const checkSteps = stepsOf({ job, },)
+                .filter(function isCheckStep(step: WorkflowStep,): boolean {
+                  return step.fields.get('id',) !== undefined;
+                },);
+              for (const step of checkSteps) {
+                /**
+                 The id the step publishes its outcome under, which is a check or a setup step.
+                 */
+                const id = step.fields.get('id',) ?? '';
+                if (!CHECK_CATALOGUE.some(function isCheck(check: PushCheck,): boolean {
+                  return check.id === id;
+                },)) continue;
+                expect(step.fields.get('continue-on-error',),).toBe('true',);
+              }
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The record steps
+    //region The names a job publishes and reads
+    describe({
+      name: 'the names a job publishes and reads',
+      children: [
+        it({
+          name: 'publishes in its outputs only steps the job declares, so the last job never reads an outcome no step of that job reports',
+          fn: async () => {
+            /**
+             Every output entry, in every job, that reads a step the job does not declare.
+             */
+            const missing: string[] = [];
+            for (const job of JOBS) {
+              /**
+               The job's own fields, which end where its steps begin.
+               */
+              const header = jobHeaderOf({ job, },);
+              /**
+               Where the job's outputs key stands among them.
+               */
+              const keyAt = header.findIndex(function isOutputs(line: string,): boolean {
+                return line.trim() === 'outputs:';
+              },);
+              if (keyAt === (-1)) continue;
+              /**
+               The ids of the steps the job declares, which is what `steps.<id>` can name.
+               */
+              const stepIds = new Set(stepsOf({ job, },)
+                .flatMap(function idOf(step: WorkflowStep,): readonly string[] {
+                  /**
+                   The id the step publishes itself under, when it declares one.
+                   */
+                  const id = step.fields.get('id',);
+                  return id === undefined ? [] : [id,];
+                },),);
+              for (const line of children({
+                lines: header,
+                keyAt,
+              },)) {
+                /**
+                 One entry of the outputs block, at the indentation its entries stand at.
+                 */
+                if (!line.startsWith('      ',) || line.startsWith('       ',) || (line.trim() === '')) continue;
+                /**
+                 Where the entry's own name ends.
+                 */
+                const colonAt = line.indexOf(':',);
+                if (colonAt <= 0) continue;
+                /**
+                 The entry's name, and the expression it reads.
+                 */
+                const name = line.slice(
+                  0,
+                  colonAt,
+                )
+                  .trim();
+                const expression = line.slice(colonAt + 1,)
+                  .trim();
+                for (const referenced of stepsNamedIn({ text: expression, },)) {
+                  if (!stepIds.has(referenced,)) missing.push(`${job.id}.${name} reads steps.${referenced}, which no step of that job declares`,);
+                }
+              }
+            }
+            expect(missing,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'reads the plan and the other jobs only through an expression, because the runner fills in no bare name',
+          fn: async () => {
+            /**
+             Every value that names a runner value without being an expression, which the runner would hand over as that
+             literal text: run 47671949236 of the workflow handed the heavy Linux loop the twelve characters
+             `needs.quick` and the words after them, and the loop selected no task at all.
+             */
+            const bare: string[] = [];
+            for (const line of LINES) {
+              /**
+               The line without its indentation.
+               */
+              const trimmed = line.trim();
+              /**
+               Where the line's own key ends.
+               */
+              const colonAt = trimmed.indexOf(':',);
+              if (colonAt <= 0) continue;
+              /**
+               The value the key holds.
+               */
+              const value = trimmed.slice(colonAt + 1,)
+                .trim();
+              for (const lead of RUNNER_VALUE_LEADS) {
+                if (value.startsWith(lead,)) bare.push(`${trimmed.slice(0, colonAt,)} holds ${value}`,);
+              }
+            }
+            expect(bare,).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    //endregion The names a job publishes and reads
+    //region The heavy jobs' conditions
+    describe({
+      name: "each heavy job's if",
+      children: [
+        it({
+          name: 'reads nothing but the plan\'s own answers for the checks that job runs, and !cancelled(), never a check result',
+          fn: async () => {
+            for (const id of HEAVY_JOB_IDS) {
+              /**
+               The job.
+               */
+              const job = jobOf({ id, },);
+              /**
+               What the job starts on.
+               */
+              const guard = valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'if',
+              },);
+              expect(guard,).toContain('!cancelled()',);
+              /**
+               The guard with the plan's own answers and the operators removed, which must leave nothing behind.
+               */
+              let rest = guard.replaceAll('!cancelled()', '',)
+                .replaceAll('&&', '',)
+                .replaceAll('||', '',)
+                .replaceAll('${{', '',)
+                .replaceAll('}}', '',)
+                .replaceAll('(', '',)
+                .replaceAll(')', '',);
+              for (const check of HEAVY_CHECKS.filter(function isInJob(candidate: PushCheck,): boolean {
+                return candidate.job === id;
+              },)) {
+                rest = rest.replaceAll(`needs.quick.outputs.check-${check.id}-runs == 'true'`, '',);
+              }
+              expect(rest.trim(),).toBe('',);
+            }
+          },
+        },),
+        it({
+          name: 'runs every check in its own job on the runner the catalogue names for that check\'s platform',
+          fn: async () => {
+            for (const check of CHECK_CATALOGUE) {
+              /**
+               The label this check declares, which is its platform's own unless the table above names the check.
+               */
+              const expected = RUNNER_OF_CHECK.get(check.id,)
+                ?? RUNNER_OF_PLATFORM.get(check.platform,);
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job: jobOf({ id: check.job, },), },),
+                key: 'runs-on',
+              },),).toBe(expected,);
+            }
+          },
+        },),
+        it({
+          name: 'publishes each of its checks\' own outcomes, which is how the last job compares the plan with the results',
+          fn: async () => {
+            for (const id of HEAVY_JOB_IDS) {
+              /**
+               The job's outputs.
+               */
+              const outputs = children({
+                lines: jobHeaderOf({ job: jobOf({ id, },), },),
+                keyAt: jobHeaderOf({ job: jobOf({ id, },), },).findIndex(function isKey(line: string,): boolean {
+                  return line.trim() === 'outputs:';
+                },),
+              },);
+              for (const check of HEAVY_CHECKS.filter(function isInJob(candidate: PushCheck,): boolean {
+                return candidate.job === id;
+              },)) {
+                /**
+                 The step that publishes the check's own outcome: the loop's step for a fast-subset task, and the check's
+                 own step for every other check.
+                 */
+                const publisher = LOOPED_TASK_IDS.has(check.id,)
+                  ? `steps.tasks.outputs.${check.id}-outcome`
+                  : `steps.${check.id}.outcome`;
+                expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
+              }
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The heavy jobs' conditions
+    //region The setup only the heavy jobs need
+    describe({
+      name: 'the setup that only the heavy jobs need',
+      children: [
+        it({
+          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: the linter\'s rust-src and the wrapper fuzz type check\'s clippy',
+          fn: async () => {
+            /**
+             The heavy Linux job's text.
+             */
+            const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
+            expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            // The linter's semantic rule reads the standard library source, and `//package/git-policy/cli.fuzz:lint:types`
+            // is a Clippy run: the minimal profile carries neither, and run 47671949236 ended that check with
+            // "'cargo-clippy' is not installed for the toolchain".
+            expect(heavy,).toContain('components: rust-src clippy',);
+            expect(heavy,).toContain('pkg-config',);
+            expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('rust-toolchain-setup',);
+            expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('pkg-config',);
+          },
+        },),
+        it({
+          name: 'saves the trust cache only from main, so a branch never restores a cache main did not prove',
+          fn: async () => {
+            /**
+             The trust cache's save step.
+             */
+            const save = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },)
+              .find(function isSave(step: WorkflowStep,): boolean {
+                return step.fields.get('name',) === 'Save Rust trust cache';
+              },);
+            expect(save,).toBeDefined();
+            expect(save?.fields.get('if',) ?? '',).toContain('github.ref == \'refs/heads/main\'',);
+          },
+        },),
+        it({
+          name: 'restores the wrapper fuzz sidecar\'s target folder before the step that compiles it, under a key the prune keeps',
+          fn: async () => {
+            /**
+             The job's steps, in the order it declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the step that compiles the sidecar stands.
+             */
+            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
+            },);
+            expect(compileAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the step that restores the sidecar's build folder stands.
+             */
+            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Restore the wrapper fuzz sidecar\'s build folder';
+            },);
+            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
+            expect(restoreAt,).toBeLessThan(compileAt,);
+            /**
+             The restore step itself.
+             */
+            const restore = steps[restoreAt];
+            /**
+             The step's lines without their indentation: its `with:` block's keys stand one depth below the ones
+             `fields` holds.
+             */
+            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            // The cache that pays for itself is the sidecar's own build folder, measured at 253 MiB compressed
+            // (doc/decision/ci-caching.md, the amendment of 2026-12-06). The key holds the toolchain the compile ran
+            // with as the hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts and
+            // the workflow shell rules allow no step that reads the compiler's own version.
+            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
+            expect(restoreLines,)
+              .toContain(
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              );
+            // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
+            // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
+            // `restore-keys:` block of this repository writes it.
+            expect(restoreLines,)
+              .toContain('cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-',);
+            expect(restore?.fields.get('if',) ?? '',)
+              .toContain('needs.quick.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
+            // The save step reads the hit from this id, so the restore step's own entry must carry it.
+            expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
+          },
+        },),
+        it({
+          name: 'saves the wrapper fuzz sidecar\'s target folder only from main, after the compile passed and only when the entry was no exact hit',
+          fn: async () => {
+            /**
+             The job's steps, in the order it declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the step that compiles the sidecar stands.
+             */
+            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
+            },);
+            expect(compileAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             Where the save step stands.
+             */
+            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Save the wrapper fuzz sidecar\'s build folder';
+            },);
+            expect(saveAt,).toBeGreaterThan(compileAt,);
+            /**
+             The save step itself.
+             */
+            const save = steps[saveAt];
+            /**
+             The condition it runs under.
+             */
+            const condition = save?.fields.get('if',) ?? '';
+            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
+            expect(condition,).toContain('steps.git-policy-cli-fuzz.outcome == \'success\'',);
+            // An exact hit has nothing to add, and a prefix hit's folder the run changed is what the next run wants.
+            expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
+            /**
+             The save step's lines without their indentation, which hold the path and the key under `with:`.
+             */
+            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
+              return line.trim();
+            },);
+            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
+            expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
+            expect(saveLines,)
+              .toContain(
+                'key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles(\'chromapm.lock.json\') }}-${{ hashFiles(\'package/git-policy/cli/Cargo.lock\', \'package/git-policy/cli.fuzz/Cargo.lock\') }}',
+              );
+          },
+        },),
+      ],
+    },),
+    //endregion The setup only the heavy jobs need
+    //region The one status
+    describe({
+      name: 'the last job',
+      children: [
+        it({
+          name: 'needs every other job, runs whatever they concluded, and gives the program the plan and each job\'s answer',
+          fn: async () => {
+            /**
+             The status job.
+             */
+            const job = jobOf({ id: STATUS_JOB, },);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'if',
+            },),).toBe('always()',);
+            /**
+             The jobs it needs, which are every other job of the file.
+             */
+            const needs = children({
+              lines: jobHeaderOf({ job, },),
+              keyAt: jobHeaderOf({ job, },).findIndex(function isKey(line: string,): boolean {
+                return line.trim() === 'needs:';
+              },),
+            },)
+              .filter(function isItem(line: string,): boolean {
+                return (!line.trim()
+                  .startsWith('#',)) && line.trim()
+                  .startsWith('-',);
+              },)
+              .map(function id(line: string,): string {
+                return line.trim()
+                  .slice(1,)
+                  .trim();
+              },);
+            expect(needs.toSorted(),).toEqual(JOBS.filter(function isNotStatus(candidate: WorkflowJob,): boolean {
+              return candidate.id !== STATUS_JOB;
+            },)
+              .map(function idOf(candidate: WorkflowJob,): string {
+                return candidate.id;
+              },)
+              .toSorted(),);
+            /**
+             The step's environment, which is where the comparison's input arrives.
+             */
+            const step = stepsOf({ job, },)
+              .find(function isComparison(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('run',) ?? '').endsWith('ci-push-checks-status.ts',);
+              },);
+            expect(step,).toBeDefined();
+            expect(step?.fields.get('env',),).toBe('',);
+            /**
+             The step's whole text, which holds the environment block.
+             */
+            const text = (step?.lines ?? []).join('\n',);
+            expect(text,).toContain('PLAN: ${{ toJSON(needs.quick.outputs) }}',);
+            // The annotation read of a replaced job goes through `gh api`, which takes its token in GH_TOKEN.
+            expect(text,).toContain('GH_TOKEN: ${{ github.token }}',);
+            // The quick job's checks report through its outputs, so its own conclusion is the only line that says a
+            // step of that job failed.
+            expect(text,).toContain('QUICK_RESULT: ${{ needs.quick.result }}',);
+            for (const id of HEAVY_JOB_IDS) {
+              expect(text,).toContain(`${jobVariableOf({
+                job: id,
+                suffix: '_RESULT',
+              },)}: \${{ needs.${id}.result }}`,);
+              expect(text,).toContain(`${jobVariableOf({
+                job: id,
+                suffix: '_OUTPUTS',
+              },)}: \${{ toJSON(needs.${id}.outputs) }}`,);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The one status
+    //region The scan's place
+    describe({
+      name: 'the forbidden-strings scan',
+      children: [
+        it({
+          name: 'runs before every dependency install and gives the scan the baseline its own record settled',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where the scan runs, and where the first install of the job's dependencies runs.
+             */
+            const scanAt = steps.findIndex(function isScan(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'forbidden-strings';
+            },);
+            const setupAt = steps.findIndex(function isSetup(step: WorkflowStep,): boolean {
+              return (step.fields.get('uses',) ?? '').endsWith('task-cli-setup',);
+            },);
+            expect(scanAt,).toBeGreaterThan((-1),);
+            expect(setupAt,).toBeGreaterThan((-1),);
+            expect(scanAt,).toBeLessThan(setupAt,);
+            /**
+             The scan step's own environment.
+             */
+            const scan = (steps[scanAt]?.lines ?? []).join('\n',);
+            expect(scan,).toContain('FORBIDDEN_STRINGS_BASELINE: ${{ steps.plan.outputs.check-forbidden-strings-since }}',);
+            expect(scan,).toContain('FORBIDDEN_STRINGS_LIST: ${{ secrets.FORBIDDEN_STRINGS_LIST }}',);
+          },
+        },),
+      ],
+    },),
+    //endregion The scan's place
+    //region The history the plan deepens
+    describe({
+      name: 'the history the plan deepens',
+      children: [
+        it({
+          name: 'checks out this commit one commit deep and blobless, fetches main, and runs the plan after that fetch',
+          fn: async () => {
+            /**
+             The quick job's steps, in the order the file declares them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where each of the three steps this region is about stands, so their order is part of the case.
+             */
+            const checkoutAt = steps.findIndex(function isCheckout(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === CHECKOUT_STEP_NAME;
+            },);
+            /**
+             Where the step that fetches main stands.
+             */
+            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === FETCH_STEP_NAME;
+            },);
+            /**
+             Where the plan runs.
+             */
+            const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
+              return step.fields.get('id',) === 'plan';
+            },);
+            expect(checkoutAt,).toBeGreaterThanOrEqual(0,);
+            expect(fetchAt,).toBeGreaterThan(checkoutAt,);
+            expect(planAt,).toBeGreaterThan(fetchAt,);
+            /**
+             The checkout step's own lines, which hold its inputs one depth below `with:`.
+             */
+            const checkout = (steps[checkoutAt]?.lines ?? []).join('\n',);
+            expect(checkout,).toContain('uses: actions/checkout@',);
+            expect(checkout,).toContain('filter: blob:none',);
+            expect(checkout,).toContain('fetch-depth: 1',);
+            expect(checkout,).toContain('persist-credentials: false',);
+            expect((steps[fetchAt]?.fields.get('run',) ?? ''),).toBe(
+              'git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main',
+            );
+            expect((steps[planAt]?.fields.get('run',) ?? ''),).toBe(
+              'node package/monorepo-task/core-exec/src/ci-push-checks.ts',
+            );
+          },
+        },),
+      ],
+    },),
+    //endregion The history the plan deepens
+    //region The plan's own record list
+    describe({
+      name: 'the plan',
+      children: [
+        it({
+          name: 'publishes every answer the record steps and the heavy jobs read, so a job can never read a name the plan does not write',
+          fn: async () => {
+            /**
+             The quick job's outputs, which publish the plan's answers by name.
+             */
+            const outputs = children({
+              lines: jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },),
+              keyAt: jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },).findIndex(function isKey(line: string,): boolean {
+                return line.trim() === 'outputs:';
+              },),
+            },);
+            for (const key of ['event', 'head', 'records', 'checks-run', 'checks-failed',]) {
+              expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
+            }
+            for (const check of CHECK_CATALOGUE) {
+              for (const part of ['runs', 'since', 'record', 'fail', 'reason',]) {
+                expect(outputs,).toContain(`      check-${check.id}-${part}: \${{ steps.plan.outputs.check-${check.id}-${part} }}`,);
+              }
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The plan's own record list
+  ],
+},);

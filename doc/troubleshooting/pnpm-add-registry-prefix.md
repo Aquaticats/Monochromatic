@@ -3,11 +3,10 @@
 ## Symptom
 
 pnpm `12.3.4` and `12.4.1` reject every alias-less `pnpm add` argument that routes a package through a named registry,
- although the `12.x` docs page
- ([dependency resolution settings](https://pnpm.io/settings/dependency-resolution),
- `docusaurus_version` `12.x`,
- checked 2026-09-14)
- documents `pnpm add work:@corp/lib@^2.0.0` for exactly that.
+although the `12.x` docs page
+([dependency resolution settings](https://pnpm.io/settings/dependency-resolution),
+`docusaurus_version` `12.x`,
+checked 2026-09-14) documents `pnpm add work:@corp/lib@^2.0.0` for exactly that.
 Observed 2026-09-14 while probing per-dependency routing for `doc/planning/private-npm-registry.md`.
 
 The project declares the prefix in `pnpm-workspace.yaml`:
@@ -20,15 +19,14 @@ registries:
 ```
 
 The error depends on whether the package inside the prefix is scoped,
- and whether a range follows it.
+and whether a range follows it.
 Neither `package.json` nor a lockfile is written in any failing case.
 
 A scoped package (`mirror:@monochromatic-dev/logger-core@^0.4.0`,
- `mirror:@monochromatic-dev/logger-core`,
- `npmjs:@monochromatic-dev/logger-core@^0.4.0`,
- `gh:@pnpm/foo@^1.0.0`)
- fails with `ERR_PNPM_INVALID_DEPENDENCY_NAME`,
- naming the prefix as the dependency:
+`mirror:@monochromatic-dev/logger-core`,
+`npmjs:@monochromatic-dev/logger-core@^0.4.0`,
+`gh:@pnpm/foo@^1.0.0`) fails with `ERR_PNPM_INVALID_DEPENDENCY_NAME`,
+naming the prefix as the dependency:
 
 ```text
 Error: ERR_PNPM_INVALID_DEPENDENCY_NAME
@@ -41,9 +39,8 @@ Error: ERR_PNPM_INVALID_DEPENDENCY_NAME
 ```
 
 An unscoped package with a range (`mirror:is-number@^7.0.0`,
- `npmjs:is-number@^7.0.0`)
- fails with `ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR`,
- because pnpm looks up a package literally named `mirror:is-number` on the default registry:
+`npmjs:is-number@^7.0.0`) fails with `ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR`,
+because pnpm looks up a package literally named `mirror:is-number` on the default registry:
 
 ```text
 Error: ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR
@@ -55,7 +52,7 @@ Error: ERR_PNPM_RESOLVING_NPM_RESOLVER_NETWORK_ERROR
 ```
 
 An unscoped package without a range (`mirror:is-number`)
- fails with `ERR_PNPM_PACKAGE_MANAGER_ADD_RESOLVE_LATEST` for the same lookup:
+fails with `ERR_PNPM_PACKAGE_MANAGER_ADD_RESOLVE_LATEST` for the same lookup:
 
 ```text
 Error: ERR_PNPM_PACKAGE_MANAGER_ADD_RESOLVE_LATEST
@@ -68,17 +65,17 @@ Error: ERR_PNPM_PACKAGE_MANAGER_ADD_RESOLVE_LATEST
 ```
 
 The unscoped lookup ignores the prefix entirely:
- pointing `mirror` at `https://registry.invalid/` still produces the `registry.npmjs.org/mirror%3Ais-number` 404.
+pointing `mirror` at `https://registry.invalid/` still produces the `registry.npmjs.org/mirror%3Ais-number` 404.
 
 The same specifiers install when written into `package.json` by hand,
- and pnpm `11.25.0` accepts every failing `pnpm add` form listed here.
+and pnpm `11.25.0` accepts every failing `pnpm add` form listed here.
 
 ## Root cause
 
 Source:
- `pnpm/pnpm` tag `v12.3.4` (commit `666c35e95c17f1a36414adc28bc25a73a8f1f67f`),
- the Rust CLI under `pnpm/crates`,
- unless a step names `main`.
+`pnpm/pnpm` tag `v12.3.4` (commit `666c35e95c17f1a36414adc28bc25a73a8f1f67f`),
+the Rust CLI under `pnpm/crates`,
+unless a step names `main`.
 
 1.  `resolve_added_dependency` splits the argument with `parse_wanted_dependency`,
      asks the alias-less resolvers only when no alias came back,
@@ -198,8 +195,8 @@ Source:
 
 The add path never consults the parser that already understands the syntax.
 `parse_named_registry_specifier_to_registry_package_spec` splits `<prefix>:[@<scope>/]<name>[@<selector>]`
- against the configured and built-in prefixes
- (`pnpm/crates/resolving-npm-resolver/src/parse_bare_specifier.rs:197`):
+against the configured and built-in prefixes
+(`pnpm/crates/resolving-npm-resolver/src/parse_bare_specifier.rs:197`):
 
 ```rust
 pub fn parse_named_registry_specifier_to_registry_package_spec(
@@ -221,13 +218,12 @@ pub fn parse_named_registry_specifier_to_registry_package_spec(
 ```
 
 The install resolver uses it,
- which is why hand-written manifest entries work.
+which is why hand-written manifest entries work.
 
 The TypeScript CLI (pnpm 11,
- kept in the same repository under `pnpm11/`)
- hands an alias-less argument to the resolver chain unchanged,
- and its `latest` resolution recognizes named-registry specifiers
- (`pnpm11/resolving/npm-resolver/src/index.ts:312`):
+kept in the same repository under `pnpm11/`) hands an alias-less argument to the resolver chain unchanged,
+and its `latest` resolution recognizes named-registry specifiers
+(`pnpm11/resolving/npm-resolver/src/index.ts:312`):
 
 ```ts
 resolveLatestFromNamedRegistry: createResolveLatest(boundResolveFromNamedRegistry,
@@ -239,18 +235,16 @@ The Rust port replaced that dispatch with the `split_name_spec` fallback.
 ### The `jsr:` fix does not cover named registries
 
 The same fallback broke `pnpm add jsr:@std/csv`
- ([pnpm/pnpm#14590](https://github.com/pnpm/pnpm/issues/14590)).
+([pnpm/pnpm#14590](https://github.com/pnpm/pnpm/issues/14590)).
 [pnpm/pnpm#14593](https://github.com/pnpm/pnpm/pull/14593)
- (merged 2026-09-06 as `091740e13317c1a5c9b6c3ce82f4a66c8b1ffadb`)
- fixed it with a `ProtocolSelector` that knows `npm:`,
- `jsr:`,
- and `workspace:` only.
+(merged 2026-09-06 as `091740e13317c1a5c9b6c3ce82f4a66c8b1ffadb`) fixed it with a `ProtocolSelector` that knows `npm:`,
+`jsr:`,
+and `workspace:` only.
 `gh api repos/pnpm/pnpm/compare/091740e...v12.4.1` reports `v12.4.1` ahead by 118 commits and behind by 0,
- so `12.4.1` contains the fix,
- and `12.4.1` still fails every named-registry form in the verification catalog.
-On `main` at `e2d0eaedcbcd8033544eb0b774db187db3bb4ef7` (2026-09-14)
- the selector still has no named-registry variant
- (`pnpm/crates/package-manager/src/add/specifier.rs:321`):
+so `12.4.1` contains the fix,
+and `12.4.1` still fails every named-registry form in the verification catalog.
+On `main` at `e2d0eaedcbcd8033544eb0b774db187db3bb4ef7` (2026-09-14) the selector still has no named-registry variant
+(`pnpm/crates/package-manager/src/add/specifier.rs:321`):
 
 ```rust
 pub(super) enum ProtocolSelector {
@@ -273,10 +267,10 @@ pub(super) enum ProtocolSelector {
 ```
 
 `main` then falls back to `split_name_spec(package_selector)` for every other alias-less argument
- (`pnpm/crates/package-manager/src/add/specifier.rs:101`).
+(`pnpm/crates/package-manager/src/add/specifier.rs:101`).
 A first hypothesis held that `12.4.1` would already carry a general protocol fix,
- because #14593 closed an `ERR_PNPM_INVALID_DEPENDENCY_NAME` report;
- the `12.4.1` catalog run and the enum disproved it.
+because #14593 closed an `ERR_PNPM_INVALID_DEPENDENCY_NAME` report;
+the `12.4.1` catalog run and the enum disproved it.
 
 ## Verification
 
@@ -290,12 +284,12 @@ Versions under test:
    built as described in the prototype section.
 
 Harness,
- run once per catalog entry,
- each in a fresh directory.
+run once per catalog entry,
+each in a fresh directory.
 `PNPM` selects the binary under test
- (a mise install path or a locally built `target/debug/pnpm`),
- `ARG` is the catalog argument,
- and `REGISTRY` is `https://registry.npmmirror.com/` unless an entry names the `registry.invalid` routing control:
+(a mise install path or a locally built `target/debug/pnpm`),
+`ARG` is the catalog argument,
+and `REGISTRY` is `https://registry.npmmirror.com/` unless an entry names the `registry.invalid` routing control:
 
 ```sh
 # one catalog entry; PNPM, ARG, and REGISTRY set by the caller
@@ -307,12 +301,12 @@ cat package.json pnpm-lock.yaml
 ```
 
 Manifest-written entries replace the `add` line with a `dependencies` object in `package.json`
- and `CI=1 "${PNPM}" install --ignore-scripts`.
+and `CI=1 "${PNPM}" install --ignore-scripts`.
 The session drove these entries from a scratch Node script that did exactly this per entry
- and recorded exit status,
- stderr,
- `package.json` dependencies,
- and the lockfile importer entry.
+and recorded exit status,
+stderr,
+`package.json` dependencies,
+and the lockfile importer entry.
 
 ### Fails on `12.3.4`, `12.4.1`, and unpatched `main`
 
@@ -356,12 +350,12 @@ The session drove these entries from a scratch Node script that did exactly this
 ### Works on `11.25.0`
 
 Every `pnpm add` form in the failing catalog except `gh:@pnpm/foo@^1.0.0`,
- which reaches `https://npm.pkg.github.com/@pnpm%2Ffoo` and gets `ERR_PNPM_FETCH_404`
- (the routing works;
- the package does not exist there).
+which reaches `https://npm.pkg.github.com/@pnpm%2Ffoo` and gets `ERR_PNPM_FETCH_404`
+(the routing works;
+the package does not exist there).
 pnpm 11 saves the short form:
- `mirror:@monochromatic-dev/logger-core@^0.4.0` records `"@monochromatic-dev/logger-core": "mirror:^0.4.0"`,
- and `npmjs:is-number@^7.0.0` records `"is-number": "npmjs:^7.0.0"`.
+`mirror:@monochromatic-dev/logger-core@^0.4.0` records `"@monochromatic-dev/logger-core": "mirror:^0.4.0"`,
+and `npmjs:is-number@^7.0.0` records `"is-number": "npmjs:^7.0.0"`.
 
 ## Verified workarounds
 
@@ -372,13 +366,12 @@ pnpm add '@monochromatic-dev/logger-core@mirror:@monochromatic-dev/logger-core@^
 ```
 
 The text before the first `@` is a valid alias,
- so the argument never reaches `split_name_spec`.
+so the argument never reaches `split_name_spec`.
 Tradeoffs:
- the manifest records the typed selector verbatim
- (`mirror:@monochromatic-dev/logger-core@^0.4.0`)
- instead of the pinned short form pnpm 11 writes (`mirror:^0.4.0`),
- so a typed `^0` stays `^0` rather than being rewritten to the resolved version's range,
- and the two pnpm majors produce different manifests for the same command.
+the manifest records the typed selector verbatim
+(`mirror:@monochromatic-dev/logger-core@^0.4.0`) instead of the pinned short form pnpm 11 writes (`mirror:^0.4.0`),
+so a typed `^0` stays `^0` rather than being rewritten to the resolved version's range,
+and the two pnpm majors produce different manifests for the same command.
 Mistyping the second name installs a different package under the first name.
 
 ### Write the manifest entry, then install
@@ -393,24 +386,23 @@ Mistyping the second name installs a different package under the first name.
 
 Then run `pnpm install`.
 Tradeoffs:
- manual editing,
- and no resolved-version pinning:
- the range is whatever you write.
+manual editing,
+and no resolved-version pinning:
+the range is whatever you write.
 The short form works only when the manifest key equals the package name
- and the part after the prefix is a semver range;
- for anything else use the long form `mirror:<name>@<range>`.
+and the part after the prefix is a semver range;
+for anything else use the long form `mirror:<name>@<range>`.
 
 ### Route the whole scope instead
 
 `@monochromatic-dev:registry=https://registry.example/` in `.npmrc`
- (or a `scopes` list on the `registries` entry)
- needs no prefix in the specifier,
- so a plain `pnpm add @monochromatic-dev/logger-core` works.
+(or a `scopes` list on the `registries` entry) needs no prefix in the specifier,
+so a plain `pnpm add @monochromatic-dev/logger-core` works.
 Tradeoff:
- every package in the scope now resolves from that registry,
- so it must proxy the scope members it does not host.
+every package in the scope now resolves from that registry,
+so it must proxy the scope members it does not host.
 This is not a fix for the prefix syntax;
- it trades per-dependency routing for per-scope routing.
+it trades per-dependency routing for per-scope routing.
 
 ## What does not work
 
@@ -428,18 +420,17 @@ This is not a fix for the prefix syntax;
 ## Upstream prototype
 
 A minimal fix,
- prototyped against `main` at `e2d0eaedcbcd8033544eb0b774db187db3bb4ef7`
- in a disposable clone whose `origin` was verified as `https://github.com/pnpm/pnpm.git`:
- [pnpm-add-registry-prefix.patch](pnpm-add-registry-prefix.patch).
+prototyped against `main` at `e2d0eaedcbcd8033544eb0b774db187db3bb4ef7`
+in a disposable clone whose `origin` was verified as `https://github.com/pnpm/pnpm.git`:
+[pnpm-add-registry-prefix.patch](pnpm-add-registry-prefix.patch).
 
 What it changes,
- all in `pnpm/crates/package-manager/src/add`:
+all in `pnpm/crates/package-manager/src/add`:
 
 - New `named_registry.rs`:
    `NamedRegistrySelector::parse` merges the configured `registries_by_prefix` over the built-ins
 with `merge_named_registries`
-   (the validation the install uses)
-   and runs `parse_named_registry_specifier_to_registry_package_spec`.
+   (the validation the install uses) and runs `parse_named_registry_specifier_to_registry_package_spec`.
    `save_specifier` picks the version from the prefix's registry
    and renders `<prefix>:<range>`,
    the pnpm 11 manifest shape.
@@ -473,19 +464,19 @@ with `merge_named_registries`
    asserting `work:^1.0.0` is saved and the default registry receives no request.
 
 Build and test bounds:
- `podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
- only the clone and a throwaway `CARGO_HOME` mounted,
- no credentials in the environment,
- `RUSTUP_TOOLCHAIN=1.97.1` (the image's toolchain;
- upstream pins `1.97.0`),
- and `CARGO_PROFILE_DEV_DEBUG=0`.
+`podman run --rm --memory=2g --cpus=2` with `docker.io/library/rust:1.97-bookworm`,
+only the clone and a throwaway `CARGO_HOME` mounted,
+no credentials in the environment,
+`RUSTUP_TOOLCHAIN=1.97.1` (the image's toolchain;
+upstream pins `1.97.0`),
+and `CARGO_PROFILE_DEV_DEBUG=0`.
 The clone's `.cargo/config.toml` block that replaces crates.io
 with the pnpm-managed `.pnpm/crates` vendor directory was deleted locally,
- because that directory is populated by a `pnpm install` the container did not run;
- the patch does not include that edit.
+because that directory is populated by a `pnpm install` the container did not run;
+the patch does not include that edit.
 
 Build command,
- run once on the unpatched clone (binary copied aside) and again after applying the patch:
+run once on the unpatched clone (binary copied aside) and again after applying the patch:
 
 ```sh
 podman run --rm --memory=2g --cpus=2 \
@@ -497,12 +488,12 @@ podman run --rm --memory=2g --cpus=2 \
 ```
 
 Verification command:
- the harness from "Verification",
- with `PNPM` set to each built binary in turn,
- over the whole catalog.
+the harness from "Verification",
+with `PNPM` set to each built binary in turn,
+over the whole catalog.
 
 Unpatched `main`:
- the failing catalog fails with the same three error variants.
+the failing catalog fails with the same three error variants.
 Patched `main`:
 
 ```text
@@ -517,14 +508,14 @@ add mirror:is-number, mirror -> registry.invalid    exit=1  ERR_PNPM_RESOLVING_N
 ```
 
 The saved manifests match pnpm `11.25.0` byte for byte on these forms,
- the `gh:` row now reaches GitHub Packages as pnpm 11 does,
- and the `registry.invalid` row proves the prefix routes the lookup.
+the `gh:` row now reaches GitHub Packages as pnpm 11 does,
+and the `registry.invalid` row proves the prefix routes the lookup.
 The alias forms,
- the `npm:` control,
- and the hand-written manifest installs are unchanged.
+the `npm:` control,
+and the hand-written manifest installs are unchanged.
 
 Unit tests,
- same container bounds:
+same container bounds:
 
 ```text
 cargo test --package pnpm-package-manager --lib --jobs 2 -- add::tests::installation
@@ -533,9 +524,9 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 690 filtered out; f
 ```
 
 With `add.rs`,
- `specifier.rs`,
- and `registry.rs` put back to `main` while the new test stays,
- the new test fails for the reported reason:
+`specifier.rs`,
+and `registry.rs` put back to `main` while the new test stays,
+the new test fails for the reported reason:
 
 ```text
 test add::tests::installation::add_keys_a_named_registry_selector_by_the_package_inside_the_prefix ... FAILED
@@ -544,62 +535,61 @@ add work:@corp/lib should succeed: Failed to resolve dependency tree: The curren
 
 `cargo clippy --package pnpm-package-manager --lib --tests` reports no warnings on the patched crate.
 Stable `rustfmt` was not a usable check:
- upstream formats with the complexity-aware configuration from pnpm/pnpm#14875,
- and `cargo fmt --check` on untouched `main` files already reports differences.
+upstream formats with the complexity-aware configuration from pnpm/pnpm#14875,
+and `cargo fmt --check` on untouched `main` files already reports differences.
 
 ### Pre-existing test interference found while prototyping
 
 The full `add::` test module failed in some patched runs
- (`add_resolves_package_selectors_concurrently_and_reports_in_selector_order`:
- "the selectors' latest requests never overlapped within 15s",
- or `add_reports_resolution_errors_in_selector_order`:
- `Expected 1 request(s) to: GET /@second%2Fb/latest ...but received 0`).
+(`add_resolves_package_selectors_concurrently_and_reports_in_selector_order`:
+"the selectors' latest requests never overlapped within 15s",
+or `add_reports_resolution_errors_in_selector_order`:
+`Expected 1 request(s) to: GET /@second%2Fb/latest ...but received 0`).
 The cause is not the patch.
 `add_does_not_wait_for_a_slower_later_resolution_after_an_error`
- (`pnpm/crates/package-manager/src/add/tests/installation.rs`)
- leaves a mock handler sleeping for 20 seconds,
- and mockito 1.7.2 returns every dropped server to a FIFO free list
- (`ServerPool::recycle` in `mockito-1.7.2/src/server_pool.rs` calls `server.reset()` and `push_back`),
- with nothing in that function waiting for in-flight handlers.
+(`pnpm/crates/package-manager/src/add/tests/installation.rs`) leaves a mock handler sleeping for 20 seconds,
+and mockito 1.7.2 returns every dropped server to a FIFO free list
+(`ServerPool::recycle` in `mockito-1.7.2/src/server_pool.rs` calls `server.reset()` and `push_back`),
+with nothing in that function waiting for in-flight handlers.
 The reproduction is consistent with a later test drawing the still-busy server and stalling;
- the mockito server loop itself was not traced.
+the mockito server loop itself was not traced.
 Running only
 that test plus `add::tests::reporting::` fails the concurrency test in every run on unpatched `main` (2 of 2)
 and on the patched tree (2 of 2),
- while whole-module runs that skip the new test pass on both (4 of 4 each);
- adding any test that draws pool servers changes which test receives the busy one.
+while whole-module runs that skip the new test pass on both (4 of 4 each);
+adding any test that draws pool servers changes which test receives the busy one.
 
 This belongs in a separate upstream report,
- and is not part of the draft here.
+and is not part of the draft here.
 
 ## Upstream filing decision
 
 `.out-of-scope/` was checked:
- it holds entries for `bun-install`,
- `cargo-workspace`,
- `claude-code-upstream-bugs`,
- `codex-harness`,
- `jsr`,
- `lightningcss`,
- `low-impact-typescript-formatting`,
- `module-es-monolith`,
- `pi-gpt55-long-context`,
- `terminal-title-fork-parity-tests`,
- and `typescript-project-references`.
+it holds entries for `bun-install`,
+`cargo-workspace`,
+`claude-code-upstream-bugs`,
+`codex-harness`,
+`jsr`,
+`lightningcss`,
+`low-impact-typescript-formatting`,
+`module-es-monolith`,
+`pi-gpt55-long-context`,
+`terminal-title-fork-parity-tests`,
+and `typescript-project-references`.
 None covers pnpm;
- `jsr.md` concerns JSR packages,
- not pnpm's named-registry prefixes.
+`jsr.md` concerns JSR packages,
+not pnpm's named-registry prefixes.
 
 Duplicate search (2026-09-14,
- `gh search issues --repo pnpm/pnpm --include-prs`,
- open and closed):
- `named registry add`,
- `ERR_PNPM_INVALID_DEPENDENCY_NAME`,
- `invalid name gh:`,
- `pnpm add gh:`,
- `named registries add`,
- `named registry`,
- plus `gh search prs --state open 'named registry'`.
+`gh search issues --repo pnpm/pnpm --include-prs`,
+open and closed):
+`named registry add`,
+`ERR_PNPM_INVALID_DEPENDENCY_NAME`,
+`invalid name gh:`,
+`pnpm add gh:`,
+`named registries add`,
+`named registry`,
+plus `gh search prs --state open 'named registry'`.
 Closest hits:
 
 - [pnpm/pnpm#14590](https://github.com/pnpm/pnpm/issues/14590) (closed):
@@ -613,7 +603,7 @@ Closest hits:
    a different command.
 
 No issue or open PR covers `pnpm add <prefix>:<package>`,
- so the artifact is a new-issue draft.
+so the artifact is a new-issue draft.
 
 1.  Is it really upstream's fault?
      Yes.
@@ -662,11 +652,11 @@ No issue or open PR covers `pnpm add <prefix>:<package>`,
      which the contribution guide expects before a PR.
 
 Decision:
- all six constraints hold,
- so the draft is fileable.
+all six constraints hold,
+so the draft is fileable.
 It is not filed from this session:
- the owner files it,
- and a human must confirm the reproduction and patch before the disclosure footer is truthful.
+the owner files it,
+and a human must confirm the reproduction and patch before the disclosure footer is truthful.
 
 ~~~md
 Title: `pnpm add <prefix>:<pkg>` fails for named registries in v12 (reads the prefix as the package name)

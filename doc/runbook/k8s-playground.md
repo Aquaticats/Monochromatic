@@ -1,56 +1,49 @@
 # Single-node Kubernetes playground (kind on rootless podman, mise-managed)
 
 How to stand up a throwaway single-node Kubernetes cluster to experiment with,
- driven entirely by
-mise,
- living in a self-contained directory outside this repo (`~/k8s-playground/`).
- The repo carries
-no Kubernetes config;
- this runbook is the reproducible record of the procedure,
- so the playground can
-be rebuilt from nothing on a fresh machine.
+driven entirely by mise,
+living in a self-contained directory outside this repo (`~/k8s-playground/`).
+The repo carries no Kubernetes config;
+this runbook is the reproducible record of the procedure,
+so the playground can be rebuilt from nothing on a fresh machine.
 
 Honesty note:
- this procedure is fully automated,
- not a last-resort manual handoff.
- Every step is a
-mise command,
- and the cluster below was created and verified by running those commands,
- not by hand.
+this procedure is fully automated,
+not a last-resort manual handoff.
+Every step is a mise command,
+and the cluster below was created and verified by running those commands,
+not by hand.
 The only "manual" actions are typing the mise commands and quitting the k9s TUI.
- There are no failed
-bridges to report;
- the runbook exists because it was asked for as a durable,
- repeatable record.
+There are no failed bridges to report;
+the runbook exists because it was asked for as a durable,
+repeatable record.
 
 ## What this proves
 
 Verified end to end on 2026-06-15,
- on Bazzite `44.20260608.0` (Fedora Kinoite 44,
- ostree-immutable),
+on Bazzite `44.20260608.0` (Fedora Kinoite 44,
+ostree-immutable),
 kernel `7.0.9-ogc3.2.fc44.x86_64`,
- with rootless podman `5.8.2` and mise `2026.6.9`:
+with rootless podman `5.8.2` and mise `2026.6.9`:
 
 - `mise run up` creates a single control-plane kind cluster named `play` running vanilla upstream
   Kubernetes `v1.36.1` (node image `kindest/node:v1.36.1`) inside rootless podman,
-   with no
-  `Delegate=yes` preflight failure.
+   with no `Delegate=yes` preflight failure.
 - `kubectl`/`k9s` reach it through the `kind-play` context merged into `~/.kube/config`.
 - A real nginx workload serves HTTP through `kubectl port-forward`.
 
 Tool versions installed by mise on this instance (yours may float,
- since they are pinned to
-`latest`):
- kind `v0.32.0`,
- kubectl `v1.36.2`,
- k9s `v0.51.0`,
- helm `v4.2.1`,
- node `26.3.0`.
+since they are pinned to `latest`):
+kind `v0.32.0`,
+kubectl `v1.36.2`,
+k9s `v0.51.0`,
+helm `v4.2.1`,
+node `26.3.0`.
 
 ## Setup
 
 Status:
- DONE
+DONE
 
 Prerequisites a fresh machine needs:
 
@@ -58,15 +51,13 @@ Prerequisites a fresh machine needs:
    `memory`,
    `pids` at least).
   The two Linux-only workarounds below are gated on `process.platform`,
-   so the same config also runs
-  on macOS or Windows against a started `podman machine`,
+   so the same config also runs on macOS or Windows against a started `podman machine`,
    calling `kind` directly.
 - mise installed and shell-activated.
    Confirm the shell sources it:
   `grep -- 'mise activate' ~/.bashrc` prints a line.
    Without activation,
-   the `cd` enter hook and the
-  directory tool environment do not fire.
+   the `cd` enter hook and the directory tool environment do not fire.
 - No real Docker daemon is required;
    on this host `docker` is podman's CLI shim.
 
@@ -179,75 +170,72 @@ mise trust ~/k8s-playground
 ```
 
 Expected:
- `mise trusted /var/home/user/k8s-playground` (the path reflects your home).
+`mise trusted /var/home/user/k8s-playground` (the path reflects your home).
 
 ## Steps
 
 Status:
- DONE
+DONE
 
-1. Run **`cd ~/k8s-playground`**.
-   Expected:
-    the `enter` hook fires and prints `[bootstrap] $ mise install` followed by
-   `mise all tools are installed` (the first run instead downloads kind/kubectl/k9s/helm/node).
-   After it,
-    `command -v kind` resolves to a path under `~/.local/share/mise/installs/kind/`.
+1.  Run **`cd ~/k8s-playground`**.
+    Expected:
+     the `enter` hook fires and prints `[bootstrap] $ mise install` followed by
+    `mise all tools are installed` (the first run instead downloads kind/kubectl/k9s/helm/node).
+    After it,
+     `command -v kind` resolves to a path under `~/.local/share/mise/installs/kind/`.
 
-2. Run **`mise run up`**.
-   Expected:
-    lines `Ensuring node image (kindest/node:v1.36.1)`,
-    then
-   `Starting control-plane`,
-    then `Set kubectl context to "kind-play"`,
-    and finally a node table row
-   `play-control-plane   Ready    control-plane   <age>   v1.36.1`.
-    First run takes about a minute
-   while the node image downloads;
-    later runs print `Cluster play already exists; skipping create.`
+2.  Run **`mise run up`**.
+    Expected:
+     lines `Ensuring node image (kindest/node:v1.36.1)`,
+     then `Starting control-plane`,
+     then `Set kubectl context to "kind-play"`,
+     and finally a node table row `play-control-plane   Ready    control-plane   <age>   v1.36.1`.
+     First run takes about a minute
+    while the node image downloads;
+     later runs print `Cluster play already exists; skipping create.`
 
-3. Run **`mise run status`**.
-   Expected:
-    `Kubernetes control plane is running at https://127.0.0.1:<port>` and every pod in the
-   `kube-system` namespace showing `Running` (coredns,
-    etcd,
-    kindnet,
-    kube-apiserver,
-   kube-controller-manager,
-    kube-proxy,
-    kube-scheduler) plus `local-path-provisioner`.
+3.  Run **`mise run status`**.
+    Expected:
+     `Kubernetes control plane is running at https://127.0.0.1:<port>` and every pod in the
+    `kube-system` namespace showing `Running` (coredns,
+     etcd,
+     kindnet,
+     kube-apiserver,
+    kube-controller-manager,
+     kube-proxy,
+     kube-scheduler) plus `local-path-provisioner`.
 
-4. Optional,
-    prove a real workload serves traffic.
-    Run,
-    one command per line:
+4.  Optional,
+     prove a real workload serves traffic.
+     Run,
+     one command per line:
 
-   ```sh
-   kubectl --context kind-play create deployment hello --image=nginx --port=80
-   kubectl --context kind-play rollout status deployment/hello --timeout=120s
-   kubectl --context kind-play port-forward deployment/hello 8080:80 &
-   curl --silent --retry 15 --retry-connrefused --retry-delay 1 http://localhost:8080
-   kill %1
-   kubectl --context kind-play delete deployment hello
-   ```
+    ```sh
+    kubectl --context kind-play create deployment hello --image=nginx --port=80
+    kubectl --context kind-play rollout status deployment/hello --timeout=120s
+    kubectl --context kind-play port-forward deployment/hello 8080:80 &
+    curl --silent --retry 15 --retry-connrefused --retry-delay 1 http://localhost:8080
+    kill %1
+    kubectl --context kind-play delete deployment hello
+    ```
 
-   Expected:
-    `deployment "hello" successfully rolled out`,
-    then the nginx HTML containing
-   `<title>Welcome to nginx!</title>`,
-    then `deployment.apps "hello" deleted`.
+    Expected:
+     `deployment "hello" successfully rolled out`,
+     then the nginx HTML containing `<title>Welcome to nginx!</title>`,
+     then `deployment.apps "hello" deleted`.
 
-5. Optional,
-    browse interactively.
-    Run **`mise run k9s`**,
-    then quit with **`:q`**.
-   Expected:
-    the k9s TUI opens listing the cluster's pods;
-    **`:q`** returns to the shell.
+5.  Optional,
+     browse interactively.
+     Run **`mise run k9s`**,
+     then quit with **`:q`**.
+    Expected:
+     the k9s TUI opens listing the cluster's pods;
+     **`:q`** returns to the shell.
 
 ## What to check
 
 Status:
- DONE
+DONE
 
 - Cluster exists:
    `mise exec -- kind get clusters` prints `play`.
@@ -263,23 +251,20 @@ Status:
    cluster,
    and authinfo columns.
 - Linux log-driver drop-in was written:
-   the file
-  `~/.config/containers/containers.conf.d/10-kind-log-driver.conf` exists and contains
+   the file `~/.config/containers/containers.conf.d/10-kind-log-driver.conf` exists and contains
   `log_driver = "k8s-file"`.
 
 ## Restore
 
 Status:
- TODO
+TODO
 
 - Delete the cluster:
    run **`mise run down`**.
   Expected:
    `Deleting cluster "play" ...` and `Deleted nodes: ["play-control-plane"]`.
-   Confirm with
-  `mise exec -- kind get clusters`,
-   which should no longer list `play` (it prints
-  `No kind clusters found.` when none remain).
+   Confirm with `mise exec -- kind get clusters`,
+   which should no longer list `play` (it prints `No kind clusters found.` when none remain).
 - Remove the project entirely (optional):
    `rm -rf ~/k8s-playground`.
 - Remove the podman log-driver drop-in (optional,

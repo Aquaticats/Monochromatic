@@ -1,0 +1,439 @@
+/**
+ Creating a Beam machine, and creating a machine where it asks for spot first.
+
+ A create asks for spot first. When Beam refuses spot for capacity, it takes a
+ tier that cannot be interrupted: shared when the asked size fits shared's 8 vCPU
+ and 16 GiB ceiling, performance otherwise. A create handles SIGINT and SIGTERM
+ while Beam is making the machine and removes the machine by name when the
+ command fails after Beam may have taken the request, so a killed maker does not
+ leave a machine behind.
+
+ @module
+ */
+
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
+import { VM_PREFIX, } from '../../config.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import {
+  floorsInEffect,
+  memoryGiBArgument,
+  sizeRequest,
+  vcpusArgument,
+  type SizeRequest,
+} from '../size-request.ts';
+import type { CreatedMachine, } from '../types.ts';
+import {
+  beamTtlSeconds,
+  validateBeamName,
+  type BeamTier,
+} from './config.ts';
+import {
+  beamFailureText,
+  isCapacityRefusal,
+  locationRefusal,
+  namedSizeRefusal,
+} from './failure.ts';
+import {
+  discardBeamMachine,
+} from './machine-presence.ts';
+import {
+  machineFromCreateAnswer,
+  type BeamMachine,
+} from './records.ts';
+import { runBeam, } from './runner.ts';
+import {
+  beamAllocation,
+  beamTiersToTry,
+  describeBeamMachine,
+} from './size.ts';
+
+/**
+ Logger root for mvm after removing the package log shim.
+
+ @example
+ ```ts
+ const rl = tagged({ tag: someFunction.name, l, });
+ ```
+ */
+const l = tagged({ tag: 'mvm', },);
+
+//region Constants
+
+/**
+ Longest one `beam vm new` may take before mvm stops it and removes what it may
+ have made.
+
+ Issue 6977 measured a create at 1.8 s on 2026-12-15; five minutes is far above
+ any slow create and short enough that a stuck command is reported. It matches the
+ create bound the repository's guest recipe uses (`CREATE_BOUNDS.createMs`,
+ 300,000 ms).
+ */
+const CREATE_TIMEOUT_MS = 300_000;
+
+/**
+ Mebibytes in one gibibyte, the factor between the memory asked for in GiB and
+ Beam's `--memory` in MiB.
+ */
+const MEBIBYTES_PER_GIBIBYTE = 1_024;
+
+//endregion Constants
+
+//region Create
+
+/**
+ Creates and starts a Beam machine, asking for spot and falling back to shared
+ or performance when spot is unavailable.
+
+ @param image - registry image passed to Beam's own `--image`, or omitted for
+ Beam's default Ubuntu 24.04
+
+ @param location - location named by the caller, which Beam refuses because
+ Beam's own scheduling places every machine
+
+ @param memoryGiB - least memory requested, in gibibytes, or omitted
+
+ @param name - VM name without the mvm- prefix
+
+ @param network - whether the guest gets a network device; a Beam machine is a
+ machine the provider starts with a network interface, so `none` is refused here
+
+ @param overrideFlag - option the calling command parses to name a size, which
+ Beam refuses because it has no named sizes
+
+ @param serverType - size named outright, which Beam refuses
+
+ @param vcpus - fewest virtual CPUs requested, or omitted
+
+ @returns the line naming the size and tier the machine was made with
+
+ @throws Error on an invalid name, a named size, a guest with no network device,
+ no tier that can take the size, or a create that failed, with what became of the
+ machine it may have made
+
+ @example
+ ```ts
+ await beamCreate({ name: 'dev-01' });
+ await beamCreate({ memoryGiB: 8, name: 'build', vcpus: 4 });
+ ```
+ */
+export async function beamCreate({
+  image,
+  location,
+  memoryGiB,
+  name,
+  network,
+  overrideFlag,
+  serverType,
+  vcpus,
+}: {
+  readonly name: string;
+  readonly image?: string;
+  readonly location?: string;
+  readonly memoryGiB?: number;
+  readonly network?: NetworkMode;
+  readonly overrideFlag?: string;
+  readonly serverType?: string;
+  readonly vcpus?: number;
+},): Promise<CreatedMachine> {
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'beam',
+    ...(network === undefined ? {} : { network, }),
+  },);
+  if ((serverType !== undefined) && (serverType !== '')) {
+    throw new Error(namedSizeRefusal({
+      ...(overrideFlag === undefined ? {} : { overrideFlag, }),
+      serverType,
+    },),);
+  }
+  if ((location !== undefined) && (location !== '')) {
+    throw new Error(locationRefusal({ location, },),);
+  }
+  validateBeamName(name,);
+  /**
+   Logger scoped to this create so its steps are namespaced.
+   */
+  const rl = tagged({
+    tag: beamCreate.name,
+    l,
+  },);
+  /**
+   The floors this create wrote, empty when it wrote neither number.
+   */
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiBArgument(memoryGiB,),
+    vcpus: vcpusArgument(vcpus,),
+  },);
+  /**
+   The floors in effect, naming whether the default set both numbers.
+   */
+  const floors = floorsInEffect({
+    named: false,
+    request,
+  },);
+  /**
+   The numbers the machine is made at.
+   */
+  const allocation = beamAllocation({ request: floors.request, },);
+  /**
+   Full machine name Beam knows the machine by.
+   */
+  const fullName = `${VM_PREFIX}${name}`;
+  /**
+   Tiers to try, spot first then the tiers that cannot be interrupted.
+   */
+  const tiers = beamTiersToTry(allocation,);
+  /**
+   Image word passed to Beam, omitting the `ubuntu` shorthand so Beam's own
+   pinned Ubuntu 24.04 image is used.
+   */
+  const beamImage = ((image === undefined) || (image === 'ubuntu')) ? undefined : image;
+  /**
+   What this create has done so far.
+   */
+  const state: {
+    readonly refusals: string[];
+    made?: BeamMachine;
+    madeTier?: BeamTier;
+    interrupted?: NodeJS.Signals;
+  } = { refusals: [], };
+  /**
+   Signal handed to the running command so an interruption kills it.
+   */
+  const abort = new AbortController();
+  /**
+   Handler for both signals an interruption arrives as.
+
+   @param signal - the signal that arrived
+   */
+  function onSignal(signal: NodeJS.Signals,): void {
+    if (state.interrupted !== undefined)
+      return;
+    state.interrupted = signal;
+    abort.abort();
+  }
+  process.on(
+    'SIGINT',
+    onSignal,
+  );
+  process.on(
+    'SIGTERM',
+    onSignal,
+  );
+  /**
+   Removes the two signal handlers once this create is done with them.
+   */
+  function detachSignals(): void {
+    process.removeListener(
+      'SIGINT',
+      onSignal,
+    );
+    process.removeListener(
+      'SIGTERM',
+      onSignal,
+    );
+  }
+  for (const tier of tiers) {
+    if (state.interrupted !== undefined)
+      break;
+    rl.info(
+      `creating ${fullName} on Beam's ${tier} tier (${String(allocation.vcpus,)} vCPUs, ${String(
+        allocation.memoryGiB,
+      )} GiB of memory)`,
+    );
+    /**
+     What this tier's create answered.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one tier at a time, so a capacity refusal falls to the next
+    const answer = await runBeam({
+      args: [
+        'vm',
+        'new',
+        '--cpu',
+        String(allocation.vcpus,),
+        '--memory',
+        String(allocation.memoryGiB * MEBIBYTES_PER_GIBIBYTE,),
+        '--cpu-tier',
+        tier,
+        '--no-desktop',
+        '--no-ssh',
+        '--ttl',
+        String(beamTtlSeconds(),),
+        ...((beamImage === undefined) ? [] : [
+          '--image',
+          beamImage,
+        ]),
+        fullName,
+      ],
+      deadlineMs: CREATE_TIMEOUT_MS,
+      signal: abort.signal,
+    },);
+    if (state.interrupted !== undefined)
+      break;
+    if ((!answer.timedOut) && (answer.status === 0)) {
+      try {
+        state.made = machineFromCreateAnswer({
+          answer,
+          fullName,
+        },);
+      }
+      catch (error: unknown) {
+        /**
+         What the answer said, masked.
+         */
+        const reason = beamFailureText(answer,);
+        /**
+         What removing the machine that may stand came to.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one removal at the one exit this loop takes
+        const removal = await discardBeamMachine({
+          fullName,
+          rl,
+        },);
+        detachSignals();
+        throw new Error(
+          `creating ${name} failed after Beam answered: ${caughtValueText(error,)} (${reason}).${
+            removalOutcomeText({
+              fullName,
+              name,
+              removal,
+            },)
+          }`,
+          { cause: error, },
+        );
+      }
+      state.madeTier = tier;
+      break;
+    }
+    if ((!answer.timedOut) && isCapacityRefusal(answer,)) {
+      state.refusals
+        .push(`${tier}: ${beamFailureText(answer,)}`,);
+      rl.info(`${tier} is unavailable for ${fullName}; trying the next tier that cannot be interrupted`,);
+      continue;
+    }
+    /**
+     Why this create failed, masked.
+     */
+    const reason = beamFailureText(answer,);
+    /**
+     What removing the machine that may stand came to.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one removal at the one exit this loop takes
+    const removal = await discardBeamMachine({
+      fullName,
+      rl,
+    },);
+    detachSignals();
+    throw new Error(
+      `creating ${name} failed on Beam's ${tier} tier: ${reason}.${
+        removalOutcomeText({
+          fullName,
+          name,
+          removal,
+        },)
+      }`,
+    );
+  }
+  if (state.interrupted !== undefined) {
+    /**
+     The signal that interrupted this create.
+     */
+    const signal = state.interrupted;
+    rl.info(`received ${signal} while creating ${fullName}; removing what it may have made`,);
+    /**
+     What removing the machine that may stand came to.
+     */
+    const removal = await discardBeamMachine({
+      fullName,
+      rl,
+    },);
+    if (removal.failure !== '') {
+      rl.info(
+        `removing ${fullName} after ${signal} could not be confirmed: ${removal.failure}. It may still stand and bill; end it with: mvm --backend beam destroy ${name}`,
+      );
+    }
+    detachSignals();
+    process.kill(
+      process.pid,
+      signal,
+    );
+    return { sizeLine: '', };
+  }
+  detachSignals();
+  /**
+   The machine this create made and the tier it was made on, once one tier took
+   the request.
+   */
+  const {
+    made,
+    madeTier,
+  } = state;
+  if ((made === undefined) || (madeTier === undefined)) {
+    throw new Error(
+      `creating ${name} failed: no Beam tier could take a machine of ${String(
+        allocation.vcpus,
+      )} vCPUs and ${String(allocation.memoryGiB,)} GiB of memory: ${
+        state.refusals
+          .length
+          === 0 ? 'no tier answered' : state.refusals
+            .join('; ',)
+      }`,
+    );
+  }
+  /**
+   The size line naming the tier the machine got and what an hour costs.
+   */
+  const sizeLine = describeBeamMachine({
+    allocation: {
+      memoryGiB: made.memoryGiB > 0 ? made.memoryGiB : allocation.memoryGiB,
+      vcpus: made.vcpus > 0 ? made.vcpus : allocation.vcpus,
+    },
+    floors,
+    requestedTier: 'spot',
+    tier: made.tier ?? madeTier,
+  },);
+  rl.info(sizeLine,);
+  rl.info(`VM ${name} is ready on Beam's ${made.tier ?? madeTier} tier. Connect with: mvm --backend beam shell ${name}`,);
+  return { sizeLine, };
+}
+
+/**
+ Says what became of a machine a failed create may have made, in the one clause
+ the failure names.
+
+ @param fullName - full machine name the create asked for
+
+ @param name - name without mvm's prefix, for the destroy command
+
+ @param removal - what removing the machine came to
+
+ @returns the clause, starting with a space, or empty text when nothing was made
+
+ @example
+ ```ts
+ removalOutcomeText({ fullName: 'mvm-dev', name: 'dev', removal: { failure: '', removed: true } });
+ ```
+ */
+function removalOutcomeText({
+  fullName,
+  name,
+  removal,
+}: {
+  readonly fullName: string;
+  readonly name: string;
+  readonly removal: {
+    readonly removed: boolean;
+    readonly failure: string;
+  };
+},): string {
+  if (removal.failure === '') {
+    return removal.removed ? ` ${fullName} was removed, so nothing is left billed.` : '';
+  }
+  return ` Removing ${fullName} also failed: ${removal.failure}. The machine may still stand and bill; end it with: mvm --backend beam destroy ${name}`;
+}
+
+//endregion Create

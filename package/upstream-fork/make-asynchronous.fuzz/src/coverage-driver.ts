@@ -136,8 +136,8 @@ function swallow(thunk: () => void,): void {
   try {
     thunk();
   }
-  catch (swallowed) {
-    void swallowed;
+  catch (_swallowed) {
+    // Expected: the helper swallows every outcome so remaining driver paths run.
   }
 }
 
@@ -160,8 +160,8 @@ async function swallowAsync(thunk: () => Promise<void>,): Promise<void> {
   try {
     await thunk();
   }
-  catch (swallowed) {
-    void swallowed;
+  catch (_swallowed) {
+    // Expected: the helper swallows every rejection so remaining driver paths run.
   }
 }
 
@@ -341,8 +341,9 @@ async function exercise(): Promise<void> {
     throw new Error('coverage driver iteration diverged; driver inputs are stale',);
 
   await swallowAsync(async function failingIteration(): Promise<void> {
-    for await (const ignored of makeAsynchronousIterable({ fn: failAfter, },)({ args: [], }))
-      void ignored;
+    for await (const _ignored of makeAsynchronousIterable({ fn: failAfter, },)({ args: [], })) {
+      // Drain: the iterator rejects after its first value, which the swallow helper records.
+    }
   },);
 
   await swallowAsync(async function preAbortedIteration(): Promise<void> {
@@ -351,9 +352,10 @@ async function exercise(): Promise<void> {
      */
     const controller = new AbortController();
     controller.abort(new Error('Aborted',),);
-    for await (const ignored of makeAsynchronousIterable({ fn: pair, },)
-      .withSignal(controller.signal,)({ args: [], }))
-      void ignored;
+    for await (const _ignored of makeAsynchronousIterable({ fn: pair, },)
+      .withSignal(controller.signal,)({ args: [], })) {
+      // Drain: the signal is already aborted, so iteration stops without yielding.
+    }
   },);
 
   //endregion Iterations

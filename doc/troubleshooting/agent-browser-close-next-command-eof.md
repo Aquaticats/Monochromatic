@@ -61,8 +61,7 @@ if close_completed_response(&action, &response) {
 ```
 
 During that 100 ms the accept loop (`cli/src/native/daemon.rs:261-263`,
-`loop { tokio::select! { accept_result = listener.accept() => ...`) is still running and the
-socket file still exists.
+`loop { tokio::select! { accept_result = listener.accept() => ...`) is still running and the socket file still exists.
 The loop only stops at `cli/src/native/daemon.rs:330` (`_ = close_notify.notified() => { ... break; }`),
 and the socket,
 pid and version files are removed after `run_socket_server` returns,
@@ -145,8 +144,7 @@ in seconds and milliseconds):
 ```
 
 So the command is accepted and begins executing (an implicit browser launch),
-but the daemon exits about 40 ms later
-without answering.
+but the daemon exits about 40 ms later without answering.
 The launch evidence is the process ids:
 pid 1104615 is first seen at `.781`,
 after the accept at `.778`,
@@ -215,8 +213,7 @@ no other session was touched.
   with the notice `[agent-browser] launched browser`).
 
 An earlier sweep with a different loop shape (fresh session per delay,
-no pause between iterations)
-showed no failures at any delay,
+no pause between iterations) showed no failures at any delay,
 including 0.
 It was not explained,
 so treat the window as timing-sensitive:

@@ -30,8 +30,8 @@ Worktrees created from `/var/home/user/Monochromatic` at `3fd737249`:
 
 Both are detached worktrees.
 They are under `~/temp`,
- not `/tmp`,
- so benchmark IO lands on the filesystem-backed Btrfs volume.
+not `/tmp`,
+so benchmark IO lands on the filesystem-backed Btrfs volume.
 
 Scripts are banned in both worktrees by adding `ignoreScripts: true` to `pnpm-workspace.yaml`.
 The benchmark runner also invokes pnpm with `--ignore-scripts` and `npm_config_ignore_scripts=true`.
@@ -49,9 +49,8 @@ The benchmark runner is:
 /home/user/temp/pnpm-cache-bench-20260629-120008/bench.mjs
 ```
 
-It changes the catalog entries for `oxlint` and `@oxlint/plugins` between exact `1.70.0` and
-`1.71.0`,
- then runs:
+It changes the catalog entries for `oxlint` and `@oxlint/plugins` between exact `1.70.0` and `1.71.0`,
+then runs:
 
 ```sh
 pnpm install --ignore-scripts --no-frozen-lockfile --prefer-offline --reporter=append-only
@@ -96,21 +95,17 @@ Relevant source paths in the clone:
   finds `orphanDepPaths` by comparing current lockfile packages to wanted lockfile packages.
   When `pruneVirtualStore !== false`,
    it removes orphan package directories from
-  `node_modules/.pnpm` and removes available virtual-store directories not present in the wanted
-  package set.
+  `node_modules/.pnpm` and removes available virtual-store directories not present in the wanted package set.
 - `pnpm11/installing/deps-installer/test/install/modulesCache.ts`
-  verifies that an uninstalled package remains in `.pnpm` until the configured modules cache age
-  expires.
-- `pnpm11/installing/commands/src/prune.ts`
-  makes `pnpm prune` call install with `modulesCacheMaxAge: 0`,
+  verifies that an uninstalled package remains in `.pnpm` until the configured modules cache age expires.
+- `pnpm11/installing/commands/src/prune.ts` makes `pnpm prune` call install with `modulesCacheMaxAge: 0`,
    `pruneDirectDependencies: true`,
   and `pruneStore: true`.
   Update (2026-10-29):
    the handler passes a fourth option,
    `optimisticRepeatInstall: false`
    (`prune.ts:55-65`),
-   and the `pnpm` 12 pacquet CLI that this repo's toolchain runs implements prune
-   differently:
+   and the `pnpm` 12 pacquet CLI that this repo's toolchain runs implements prune differently:
    a separate `run_prune` entry point with `prune_direct_dependencies: true`
    and no `modulesCacheMaxAge` or store override
    (`pnpm/crates/cli/src/cli_args/prune.rs:66-71`,
@@ -130,18 +125,15 @@ In the main worktree:
 - `du` reports both directories as `208K`,
    but apparent size is `193K` for each.
 - The filesystem is Btrfs.
-- Matching files across the two package versions have identical SHA-256 hashes except
-  `package.json`.
-- `filefrag -v` on `index.d.ts` shows both versions share the same physical extent with
-  the `shared` flag.
+- Matching files across the two package versions have identical SHA-256 hashes except `package.json`.
+- `filefrag -v` on `index.d.ts` shows both versions share the same physical extent with the `shared` flag.
 
 Interpretation so far:
 
 - The duplicate `@oxlint/plugins` versions are not two active dependency versions.
 - They are project-local virtual-store cache entries.
 - On this repo's Btrfs setup with `packageImportMethod: clone-or-copy`,
-   most identical file content
-  is physically shared by CoW reflinks rather than hardlinks.
+   most identical file content is physically shared by CoW reflinks rather than hardlinks.
 - `du` is not enough evidence of unique disk usage on this filesystem.
 - The human confusion and stale-version noise remain real even when physical data blocks are shared.
 
@@ -157,10 +149,8 @@ Interpretation so far:
 ## First benchmark result: oxlint 1.70.0 to 1.71.0 toggles
 
 The first attempted runner under `/home/user/temp/pnpm-cache-bench-20260629-120008` failed because it
-picked a pnpm executable that treated the lockfile as incompatible and then failed resolving a
-`catalog:` dependency.
- A fresh run pinned the pnpm executable to
-`/home/user/.local/share/mise/installs/pnpm/11.9.0/pnpm`.
+picked a pnpm executable that treated the lockfile as incompatible and then failed resolving a `catalog:` dependency.
+A fresh run pinned the pnpm executable to `/home/user/.local/share/mise/installs/pnpm/11.9.0/pnpm`.
 
 Successful benchmark root:
 
@@ -197,14 +187,11 @@ Interpretation:
 - `zero-cache` stayed at 710 entries and had only the active oxlint version each time.
 - `du --block-size=1 node_modules/.pnpm` reported roughly 1.36 GB for `default-cache` after both
   versions were retained,
-   versus roughly 1.25 GB or 1.246 GB for `zero-cache` depending on active
-  oxlint version.
+   versus roughly 1.25 GB or 1.246 GB for `zero-cache` depending on active oxlint version.
 - `btrfs filesystem du -s` reported only 372 KiB exclusive data for each `.pnpm` directory,
-   because
-  most file extents are shared with the store or between reflinked copies.
+   because most file extents are shared with the store or between reflinked copies.
 - For this exact workload,
-   `modulesCacheMaxAge: 0` removed stale-version noise with no measured
-  install-time loss.
+   `modulesCacheMaxAge: 0` removed stale-version noise with no measured install-time loss.
 
 ## Second benchmark result: stylelint 17.13.0 to 17.14.0 toggles
 
@@ -245,8 +232,7 @@ Interpretation:
 - `zero-cache` stayed at 710 entries and had only the active stylelint version each time.
 - `du --block-size=1 node_modules/.pnpm` showed default-cache about 4.16 MB above zero-cache
   when both stylelint versions were retained.
-- `btrfs filesystem du -s` showed both worktree `.pnpm` directories with only 372 KiB exclusive
-  data.
+- `btrfs filesystem du -s` showed both worktree `.pnpm` directories with only 372 KiB exclusive data.
    The extra stylelint copies were shared extents.
 
 ## Third benchmark result: rolldown 1.1.2 to 1.1.3 toggles
@@ -281,16 +267,14 @@ Interpretation:
 
 - Mean switch time was effectively identical:
   about 3794 ms with default cache and about 3802 ms with zero cache.
-- The `1.1.2` state contains both `rolldown@1.1.2` and `rolldown@1.1.3` even under
-  `modulesCacheMaxAge: 0`,
+- The `1.1.2` state contains both `rolldown@1.1.2` and `rolldown@1.1.3` even under `modulesCacheMaxAge: 0`,
    because `1.1.3` remains active through another dependency path.
   The `1.1.3` state is the valid prune comparison:
   `default-cache` retained both versions,
   while `zero-cache` pruned back to only `1.1.3`.
 - `du --block-size=1 node_modules/.pnpm` showed about 1.36 GB for default-cache when both rolldown
   versions were retained versus about 1.246 GB for zero-cache after pruning back to `1.1.3`.
-- `btrfs filesystem du -s` again showed both worktree `.pnpm` directories with only 372 KiB
-  exclusive data,
+- `btrfs filesystem du -s` again showed both worktree `.pnpm` directories with only 372 KiB exclusive data,
   and retained rolldown package/binding directories with zero exclusive data.
 
 ## Fourth benchmark result: true branch-switch oxlint toggles
@@ -360,16 +344,14 @@ Switch-only mean timings:
 Overall interpretation:
 
 - In this repo on Btrfs with `packageImportMethod: clone-or-copy`,
-   retaining stale virtual-store
-  entries produced no meaningful speedup for oxlint,
+   retaining stale virtual-store entries produced no meaningful speedup for oxlint,
   rolldown,
   or true branch-switch oxlint toggles,
   and a small stylelint speedup around 137 ms per install switch.
 - The stylelint result is suggestive rather than statistically conclusive;
   the run count is small.
 - Retention consistently increased visible `.pnpm` entry counts and left stale versions visible.
-- `du` inflated the apparent cost of stale entries by about 4 MB to 115 MB depending on package
-  family,
+- `du` inflated the apparent cost of stale entries by about 4 MB to 115 MB depending on package family,
   while Btrfs exclusive-data accounting showed the extra retained entries consumed effectively no
   unique file data in these runs.
 - The main cost is therefore not physical disk blocks on this machine;
@@ -379,20 +361,17 @@ Overall interpretation:
 
 ## Relevant upstream issue evidence
 
-- `pnpm/pnpm#3115` is the original closed feature issue for not pruning the modules directory on
-  every install.
+- `pnpm/pnpm#3115` is the original closed feature issue for not pruning the modules directory on every install.
    It states the intended benefit:
   avoid recreating hardlinks when switching branches,
   and adds the automatic prune-frequency option.
 - `pnpm/pnpm#11011` is an open issue reporting stale packages or links requiring recursive
   `node_modules` deletion in large TypeScript monorepos.
-   A pnpm maintainer suggested setting
-  `modulesCacheMaxAge` to `0`,
+   A pnpm maintainer suggested setting `modulesCacheMaxAge` to `0`,
    explicitly saying stale packages inside `.pnpm` have no symlinks
   leading to them but TypeScript may have cached their locations.
 - `pnpm/pnpm#2694` is an open issue about automatic global-store pruning.
-   It shows the broader pnpm
-  cleanup philosophy:
+   It shows the broader pnpm cleanup philosophy:
    avoid pruning constantly,
   but the tradeoff is extra state users may need to reason about.
 
@@ -438,7 +417,7 @@ Main worktree still has unrelated dirty `mise.lock`.
 ## Current recommendation
 
 For this repo,
- `modulesCacheMaxAge: 0` is now applied.
+`modulesCacheMaxAge: 0` is now applied.
 The measured performance cost was negligible in three benchmark shapes and showed only a suggestive
 about-137 ms benefit in one small-sample stylelint run.
 That small possible benefit did not look worth stale-version noise and TypeScript/path-cache risk

@@ -990,11 +990,9 @@ which is the discovery pass star order.
   with a 7-second gap between queries.
   3 queries returned 0 even though the repository contains the term:
   `gregnazario/must` for `monorepo` (the example `Mustfile.toml` says "monorepo") and for `workspace`,
-  and
-  `haetae-org/haetae` for `monorepo` (its docs index says "monorepo").
+  and `haetae-org/haetae` for `monorepo` (its docs index says "monorepo").
   GitHub's code search index is therefore incomplete for some repositories,
-  so a 0 result was never used as evidence of
-  absence.
+  so a 0 result was never used as evidence of absence.
   Related files were read directly instead.
 - Borderline rule,
   applied the same way to every repository:
@@ -1009,8 +1007,7 @@ which is the discovery pass star order.
   - `bab-sh/bab`);
   - `nat-n/poethepoet` is the closest mismatch and the call the rule separates least cleanly.
     Its docs do mention monorepos,
-    but the documented mechanism copies another file's task definitions into one
-    project's task list,
+    but the documented mechanism copies another file's task definitions into one project's task list,
     optionally with a separate `cwd`.
     It documents no project units,
     no fan-out across members,
@@ -1027,12 +1024,10 @@ which is the discovery pass star order.
     `go-godo/godo`,
     `taskctl/taskctl`,
     `mikeleppane/uvtx`,
-    and
-    others) did not qualify.
+    and others) did not qualify.
     Servers that are not watch processes (`state-alchemists/zrb`,
     `kinematic-ci/machinery`,
-    `Jakkoble/HexaTask`) did
-    not qualify.
+    `Jakkoble/HexaTask`) did not qualify.
     A dormant MCP server (`neural-chilli/qp`) did not qualify.
 - Nothing was installed or run.
   Nothing under the Monochromatic worktree was modified;

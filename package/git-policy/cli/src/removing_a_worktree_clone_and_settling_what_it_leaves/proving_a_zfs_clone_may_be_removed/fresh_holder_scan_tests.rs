@@ -1,0 +1,329 @@
+//! What:
+//!  The controls of the fresh scan's own lines and of its answer as a seam.
+//! Why:
+//!  A refusal and a report print the same holders,
+//!  so one function spells them for both,
+//!  and the scan's own namespace is reported apart from the other namespaces' holders.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(theHolderLines(scan)).toHaveLength(2);
+//! ```
+
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::{
+    the_holder_lines,
+    the_holder_lines_in,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::PODMAN_IDLE_PROCESS_WORD;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
+    ExpectedUnmount,
+    RemovalIntent,
+    UnmountAnswer,
+    verify_the_clone_unmount,
+};
+use std::os::unix::fs::MetadataExt;
+use std::path::PathBuf;
+
+/// One scan with one mount in the reader's own namespace and one holder elsewhere.
+fn a_scan() -> HolderScan {
+    return HolderScan {
+        dataset: DatasetGuid::parse("7828944690444299989").expect("a GUID"),
+        source: String::from("tank/wt/fix-flaky-test"),
+        nonce: RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a nonce"),
+        own_namespace: Some(String::from("mnt:[4026532000]")),
+        namespaces_scanned: 3,
+        own_mounts: vec![HeldMount {
+            mount_id: 40,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/home/user/Mono/.claude/worktrees/fix-flaky-test"),
+        }],
+        holders: vec![NamespaceHolder {
+            namespace: String::from("mnt:[4026532001]"),
+            task: PathBuf::from("/proc/1234"),
+            mounts: vec![HeldMount {
+                mount_id: 41,
+                root: PathBuf::from("/"),
+                mount_point: PathBuf::from("/srv/holder"),
+            }],
+        }],
+        incomplete: vec![IncompleteRead::NamespaceLinkUnreadable {
+            thread: PathBuf::from("/proc/999/task/999"),
+            reason: String::from("permission denied"),
+        }],
+        time: String::from("2026-11-25T09:12:44-05:00"),
+    };
+}
+
+/// What:
+///  A holder line carries the process number,
+///  program and start time of the task the scan names.
+/// Why:
+///  A namespace number and a task path alone leave a person without the program to close
+///  or the time it started,
+///  so the line names all three for a live process.
+#[test]
+fn a_holder_line_names_the_process_program_and_start_time() {
+    let ours: u32 = std::process::id();
+    let mut scan: HolderScan = a_scan();
+    scan.holders = vec![NamespaceHolder {
+        namespace: String::from("mnt:[4026532001]"),
+        task: PathBuf::from(format!("/proc/{ours}/task/{ours}")),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/srv/holder"),
+        }],
+    }];
+    let lines: Vec<String> = the_holder_lines(&scan);
+    let line: &str = lines.last().expect("one holder line");
+    assert!(line.contains(format!("process {ours}").as_str()), "{line}");
+    assert!(line.contains("has run since"), "{line}");
+    let comm: String = std::fs::read_to_string(format!("/proc/{ours}/comm"))
+        .expect("the test process's comm is readable")
+        .trim()
+        .to_owned();
+    assert!(line.contains(comm.as_str()), "{line}");
+}
+
+#[test]
+fn the_scan_names_its_own_mount_and_every_holders_mount() {
+    let lines: Vec<String> = the_holder_lines(&a_scan());
+    assert_eq!(lines.len(), 2);
+    assert!(lines[0].contains("this process's own namespace"));
+    assert!(lines[1].contains("namespace mnt:[4026532001]"));
+    assert!(lines[1].contains("/srv/holder"));
+    let scan = a_scan();
+    let holder = &scan.holders[0];
+    assert!(
+        lines[1].contains(holder.task.to_string_lossy().as_ref()),
+        "{lines:?}"
+    );
+    assert!(
+        lines[1].contains(&format!("mount {}", holder.mounts[0].mount_id)),
+        "{lines:?}"
+    );
+}
+
+/// One fixture process in a namespace with Podman's idle pause marker when `pause` is true.
+fn a_process_in_namespace(
+    proc: &std::path::Path,
+    pid: &str,
+    namespace: &str,
+    pause: bool,
+) {
+    let process = proc.join(pid);
+    let thread = process.join("task").join(pid);
+    std::fs::create_dir_all(thread.join("ns").as_path()).expect("the fixture thread is made");
+    std::os::unix::fs::symlink(namespace, thread.join("ns/mnt"))
+        .expect("the namespace link is made");
+    let environment: &[u8] = if pause {
+        b"_PODMAN_PAUSE=1\0"
+    } else {
+        b"HOME=/home/user\0"
+    };
+    std::fs::write(process.join("environ"), environment)
+        .expect("the process environment is written");
+    std::fs::write(thread.join("environ"), environment).expect("the thread environment is written");
+}
+
+/// What:
+///  A scan whose one holder is Podman's idle pause process alone names it and the command that frees the copy.
+/// Why:
+///  A destroy before which this scan stands still cancels the destination,
+///  and its line names the process and what a person types rather than leaving them to look it up.
+#[test]
+fn a_podman_pause_holder_line_names_the_process_and_the_command() {
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("fresh-scan-podman-pause");
+    let proc = root.join("proc");
+    a_process_in_namespace(proc.as_path(), "4242", "mnt:[4026532001]", true);
+    let mut scan = a_scan();
+    scan.own_mounts.clear();
+    scan.holders = vec![NamespaceHolder {
+        namespace: String::from("mnt:[4026532001]"),
+        task: proc.join("4242/task/4242"),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/srv/holder"),
+        }],
+    }];
+    let lines: Vec<String> = the_holder_lines_in(&scan, proc.as_path());
+    assert_eq!(lines.len(), 1, "one holder line: {lines:?}");
+    for part in [
+        PODMAN_IDLE_PROCESS_WORD,
+        "process 4242",
+        "podman system migrate",
+        "/srv/holder",
+        "mount 41",
+    ] {
+        assert!(lines[0].contains(part), "the line says {part:?}: {lines:?}");
+    }
+
+    a_process_in_namespace(proc.as_path(), "4343", "mnt:[4026532001]", false);
+    let generic: Vec<String> = the_holder_lines_in(&scan, proc.as_path());
+    assert_eq!(generic.len(), 1, "one holder line: {generic:?}");
+    for part in [
+        "namespace mnt:[4026532001] holds it at",
+        "read through task",
+    ] {
+        assert!(
+            generic[0].contains(part),
+            "the generic line says {part:?}: {generic:?}"
+        );
+    }
+    assert!(
+        !generic[0].contains(PODMAN_IDLE_PROCESS_WORD),
+        "a second process keeps the generic line: {generic:?}"
+    );
+}
+
+#[test]
+fn a_clear_scan_prints_nothing() {
+    let mut scan: HolderScan = a_scan();
+    scan.own_mounts.clear();
+    scan.holders.clear();
+    assert!(the_holder_lines(&scan).is_empty());
+}
+
+/// Prove the whole refusal from the matching receipt through the scan to the displayed lines.
+#[test]
+fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
+    let mut scan = a_scan();
+    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-for-the-receipt");
+    let owner = std::fs::metadata(&root)
+        .expect("the temporary result folder")
+        .uid();
+    let files = ScanFile::at(root, owner);
+    let expected = ExpectedUnmount {
+        clone_guid: scan.dataset,
+        nonce: scan.nonce.clone(),
+    };
+    let mut answer = UnmountAnswer {
+        dataset: scan.dataset,
+        nonce: scan.nonce.clone(),
+        operation: MountOperation::Unmount,
+        outcome: ReceiptOutcome::Cancelled,
+        mount_id: None,
+        failed_step: Some(String::from(RefusalWord::HolderHeld.word())),
+        errno: None,
+    };
+    let refusal = |reply: &UnmountAnswer, source: &str| {
+        return verify_the_clone_unmount(reply, &expected, source, &files)
+            .expect_err("a refusal remains a refusal even without a matching scan")
+            .message();
+    };
+    let source = scan.source.clone();
+    // What: the sentence for a root scan file that is not there.
+    // Why:  an absent file must be said as absent and never as an answer that no holder exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(refusal(&answer, &source)).toContain('is absent');
+    // ```
+    let absent = "is absent";
+    let missing = refusal(&answer, &source);
+    assert!(missing.contains(absent), "{missing}");
+    assert!(!missing.contains("no holder"), "{missing}");
+    let check = |name: &str| {
+        return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::check_the_root_scan_before_a_delete(
+            &files, expected.clone_guid, &expected.nonce, name,
+        );
+    };
+    let missing_check = check(&source).expect_err("missing report");
+    assert!(missing_check.contains(absent), "{missing_check}");
+    assert!(!missing_check.contains("no holder"), "{missing_check}");
+    let holder = scan.holders[0].clone();
+    let task = holder.task.display().to_string();
+    let mut extra = holder.mounts[0].clone();
+    extra.mount_id += 1;
+    extra.mount_point = PathBuf::from("/srv/other\nline");
+    scan.holders[0].mounts.push(extra);
+    files
+        .publish_the_scan_file(&scan)
+        .expect("the test account owns the result folder");
+    let shown = refusal(&answer, &source);
+    let report = check(&source).expect_err("another mount prevents a delete");
+    assert!(
+        shown.contains(report.as_str()) && report.contains(&task),
+        "{report}"
+    );
+    for word in [&task, &holder.namespace, &scan.time, &source] {
+        assert!(shown.contains(word), "{shown}");
+    }
+    assert!(shown.contains("/srv/other\\012line"), "{shown}");
+    assert!(!shown.contains("/srv/other\nline"), "{shown}");
+    assert!(shown.contains("/srv/holder"), "{shown}");
+    assert!(!shown.contains("this process's own namespace"), "{shown}");
+    assert!(
+        shown.contains(&format!(
+            "{} namespace read(s) were incomplete",
+            scan.incomplete_reads()
+        )),
+        "{shown}"
+    );
+    for mismatched in ["another/clone", ""] {
+        let text = refusal(&answer, mismatched);
+        let mismatched_check = check(mismatched).expect_err("another dataset name");
+        // What: both reports say the file names another clone than the one at hand.
+        // Why:  a file written for another clone cannot be read as this clone's holder list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(text).toContain('is unreadable for');
+        // expect(mismatched_check).toContain('is unreadable for');
+        // ```
+        assert!(text.contains("is unreadable for"), "{text}");
+        assert!(
+            mismatched_check.contains("is unreadable for"),
+            "{mismatched_check}"
+        );
+        assert!(
+            !text.contains(&task) && !mismatched_check.contains(&task),
+            "{text} / {mismatched_check}"
+        );
+    }
+    let mut foreign = answer.clone();
+    foreign.nonce = RemovalIntent::fresh().expect("a different request").nonce;
+    let wrong_receipt = refusal(&foreign, &source);
+    assert!(!wrong_receipt.contains(&task), "{wrong_receipt}");
+    scan.nonce = foreign.nonce;
+    files
+        .publish_the_scan_file(&scan)
+        .expect("a later result occupies the same name");
+    let stale = refusal(&answer, &source);
+    let no_report = check(&source).expect_err("another request");
+    // What: the sentence for a file that answers another request of this clone.
+    // Why:  an older file must be said as older and never as a clear scan.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stale).toContain('is older than the request at hand');
+    // ```
+    let older = "is older than the request at hand";
+    assert!(
+        stale.contains(no_report.as_str()) && no_report.contains(older),
+        "{no_report}"
+    );
+    assert!(stale.contains(older) && !stale.contains(&task), "{stale}");
+    scan.nonce = answer.nonce.clone();
+    scan.holders.clear();
+    files
+        .publish_the_scan_file(&scan)
+        .expect("a result with only the ordinary root mount");
+    assert!(refusal(&answer, &source).contains("named no other mount namespace"));
+    assert!(!scan.own_mounts.is_empty() && scan.incomplete_reads() > 0);
+    check(&source).expect("the ordinary slot and an incomplete read are not private mounts");
+    answer.outcome = ReceiptOutcome::Done;
+    answer.failed_step = None;
+    assert!(verify_the_clone_unmount(&answer, &expected, &source, &files).is_ok());
+}

@@ -326,6 +326,9 @@ function readStackFrames({
  @param workspacePrefix - resolved prefix from
    {@link resolveWorkspacePrefix}
  
+ @param sites - shared assertion-site map from {@link formatErrorDeep},
+   read for each node's source expression
+ 
  @returns one line for this node followed by lines for all of its
    descendants in walk order (cause first, then aggregate members)
  

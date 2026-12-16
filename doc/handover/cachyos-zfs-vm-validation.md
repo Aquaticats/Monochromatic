@@ -45,8 +45,7 @@ or evidence unless the user later authorizes cleanup.
   The actual disposable account `useruser` authenticated successfully.
   Running root and `/var/lib/pacman` both resolve to `zroot/ROOT/default`.
   Persistent home resolves to `zroot/data/home/useruser`.
-  The corrected-layout transaction installed `tree` and created
-  `zroot/ROOT/be-20260829-135720-pre-install`.
+  The corrected-layout transaction installed `tree` and created `zroot/ROOT/be-20260829-135720-pre-install`.
   Current `tree` verification reported 7 total files and 0 altered files,
   and the root-backed post-snapshot marker is present.
   The first menu interceptor matched stale terminal text and was discarded.
@@ -85,8 +84,7 @@ or evidence unless the user later authorizes cleanup.
   and no post-snapshot marker.
   This proves baseline package coherence after the mountpoint correction.
   From default after credential rotation,
-  a separate `zroot/ROOT/known-good` clone was created from
-  `zroot/ROOT/default@known-good-20260829-validated`.
+  a separate `zroot/ROOT/known-good` clone was created from `zroot/ROOT/default@known-good-20260829-validated`.
   Its measured properties are `mountpoint=/`,
   `canmount=noauto`,
   `active=on`,
@@ -216,8 +214,7 @@ or evidence unless the user later authorizes cleanup.
   and 129021 MiB ZFS root partition.
   **Install Now** was confirmed after reviewing that boundary.
   The no-desktop installation reached terminal success:
-  `All done.` and `CachyOS has been installed on your computer.`
-  **Restart now** remained disabled.
+  `All done.` and `CachyOS has been installed on your computer.` **Restart now** remained disabled.
   The installer was closed.
   The first attempted `systemctl poweroff` went into System Settings search rather than Konsole and had no effect.
   Refocusing the retained Konsole window exposed the installer cleanup transcript,
@@ -271,8 +268,7 @@ or evidence unless the user later authorizes cleanup.
   archive hash,
   and ESP listing were synced to the writable evidence image.
   The guest entered `systemctl poweroff` after unmounting the evidence image and reached `shut off`.
-  The evidence files were copied to
-  `/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-evidence`,
+  The evidence files were copied to `/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-evidence`,
   with SHA-256 recorded for every file.
   Persistent domain XML proves the authenticated ISO source was ejected.
   The clean no-desktop domain restarted from its installed EFI disk.
@@ -353,9 +349,7 @@ No physical host disk was attached.
 - Domain state at final verification on 2026-08-29:
   running on the final recovered graphical environment.
 
-The original domain
-`cachyos-zfs-layout-validation`
-remains shut off with its disk unchanged by the recovery procedure.
+The original domain `cachyos-zfs-layout-validation` remains shut off with its disk unchanged by the recovery procedure.
 
 ### Recovery-media compatibility
 
@@ -431,8 +425,7 @@ This proves the fallback independently of the direct systemd-boot path.
 
 ### Initramfs security correction
 
-The first direct reconstruction was rejected after inspection found
-`/etc/zfs/keys/zroot.key`
+The first direct reconstruction was rejected after inspection found `/etc/zfs/keys/zroot.key`
 inside the initramfs copied to the unencrypted ESP.
 The cause was the installer-provided `FILES` entry in `/etc/mkinitcpio.conf`.
 A bootable result was not accepted as recovery proof while that key remained exposed.
@@ -658,8 +651,7 @@ The evidence image must retain:
   `/mnt/encrypted/VMs/cachyos-zfs-layout-validation/labwc-stage.img`
 
 The read-only source image contains the unchanged pinned archive and the 896-byte local layout patch.
-The patch changes only
-`src/calamares/etc/calamares/modules/zfs.conf`.
+The patch changes only `src/calamares/etc/calamares/modules/zfs.conf`.
 It keeps `data/var` and `data/var/lib` as unmounted namespace parents.
 No physical block device is attached.
 
@@ -929,8 +921,7 @@ and `user` login.
 
 On the clean no-desktop control,
 `pacman --sync --noconfirm tree` exercised the installed hooks at the consumer boundary.
-The pre-transaction hook created
-`zroot/ROOT/be-20260829-125545-pre-install`
+The pre-transaction hook created `zroot/ROOT/be-20260829-125545-pre-install`
 from snapshot `zroot/ROOT/default@be-20260829-125545-pre-install`.
 Its description is `Pre-install Packages: tree`,
 and its command line inherits `%{parent}`.
@@ -981,21 +972,21 @@ and authenticated-media recovery are complete under tasks 37,
 38,
 and 40.
 
-1. Retain every domain,
+1.  Retain every domain,
 disk,
 source image,
 credential file,
 and evidence artifact.
 
-1. Keep formal finalist scoring separate from the user-authorized CachyOS adoption path.
+1.  Keep formal finalist scoring separate from the user-authorized CachyOS adoption path.
 Tasks 21,
 23,
 24,
 and 25 remain pending.
 
-1. Do not begin physical installation until this recovery milestone is committed and the runbook checks pass.
+1.  Do not begin physical installation until this recovery milestone is committed and the runbook checks pass.
 
-1. Require the protected Samsung SSD to be physically disconnected before the physical installer runs.
+1.  Require the protected Samsung SSD to be physically disconnected before the physical installer runs.
 
 ## Authenticated recovery design
 

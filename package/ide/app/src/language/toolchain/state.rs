@@ -1,8 +1,16 @@
 //! The outcome of asking the repository toolchain about a project,
 //!  and what it means for the lookup and for the reader.
 
+/// The lookup and the install task the reader is told to run.
+use super::{
+    COMMAND_LINE,
+    INSTALL_TASK,
+};
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The tool directories the toolchain provides for a project.
@@ -141,7 +149,10 @@ impl ToolchainState {
     /// ```ts
     /// advisory(root: string): string[]
     /// ```
-    pub fn advisory(&self, root: &Path) -> Vec<String> {
+    pub fn advisory(
+        &self,
+        root: &Path,
+    ) -> Vec<String> {
         let Self::Failed(failed) = self else {
             return Vec::new();
         };
@@ -158,14 +169,15 @@ impl ToolchainState {
                 format!("bubblewrap said: {}", failed.message),
             ];
         }
+        // The commands the reader runs are the ones this module runs itself: the lookup, and the task that installs it.
         return vec![
             format!(
                 "The toolchain lookup for {} could not be used, so language servers are looked up on PATH only.",
                 root.display()
             ),
             format!(
-                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run toolchain:install` first), then display a file again.",
-                super::COMMAND_LINE
+                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run {}` first), then display a file again.",
+                COMMAND_LINE, INSTALL_TASK
             ),
             format!("the toolchain lookup said: {}", failed.message),
         ];

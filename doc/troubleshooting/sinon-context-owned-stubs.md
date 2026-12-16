@@ -97,8 +97,7 @@ The same file at line 162 installs the descriptor on the supplied object:
 Object.defineProperty(object, property, methodDesc);
 ```
 
-The sandbox-specific context in upstream `src/sinon/sandbox.js:228`
-concerns call-order counters:
+The sandbox-specific context in upstream `src/sinon/sandbox.js:228` concerns call-order counters:
 
 ```js
 // sinon/src/sinon/sandbox.js
@@ -587,7 +586,7 @@ logger Oxlint and combined real-browser checks passed in `proc_81bb`.
 The console-sink tests that mutate `process.env` and `process.argv` retain their sequential setting.
 
 [event-target-rule]: https://raw.githubusercontent.com/oxc-project/oxc/main/crates/oxc_linter/src/rules/unicorn/prefer_event_target.rs
-[issue]: https://github.com/Aquaticat/Monochromatic/issues/481
+[issue]: https://github.com/Aquaticats/Monochromatic/issues/481
 [duplicate]: https://github.com/sinonjs/sinon/issues/2622
 [call-id]: https://github.com/sinonjs/sinon/pull/2715
 [node-context]: https://nodejs.org/api/async_context.html

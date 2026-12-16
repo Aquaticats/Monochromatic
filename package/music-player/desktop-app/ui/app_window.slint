@@ -184,7 +184,8 @@ export component AppWindow inherits Window {
     in property <[string]> licenses-lines: [];
     // Opacity of the right pane, 1 at rest. A new selection drops it to 0 at once and animates it back to 1 over 150 ms,
     // linear. The drop is made with a zero-length animation, because an `animate` block would otherwise also animate the
-    // drop. Slint 1.18 exposes no reduced-motion setting, so the fade is always this short.
+    // drop. Slint 1.19 takes every animation out when the system asks for reduced motion, and only its Windows backend
+    // reads that setting, so on Linux and macOS the fade is always this short.
     out property <float> settings-pane-opacity: 1;
     property <bool> settings-fade-reset: false;
     animate settings-pane-opacity {
@@ -260,6 +261,10 @@ export component AppWindow inherits Window {
     callback first-run-secondary(int);
     callback feedback-dismiss(string);
     callback feedback-action(string);
+    // Fired with the message id and whether the user is on the Undo and notice pill; the Rust side stops the pill's
+    // visible time and starts the whole time again once both focus and the pointer have left (D8 as amended on
+    // 2026-12-04).
+    callback feedback-pill-in-use(string, bool);
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();
@@ -689,16 +694,23 @@ export component AppWindow inherits Window {
         back => { root.editor-back(); }
     }
 
-    // Feedback messages float near the bottom edge (D29, D83). On the unfolded layout they stay over the track pane, so a
-    // long message never crosses the pane divider or covers the transport of the left pane.
+    // Feedback messages float over the list, their bottom edge D29's owner separation above the list area's bottom edge (D29,
+    // D83). That edge is read from the layout, not fixed: on the folded layout the transport deck owns the window's bottom
+    // edge and takes its own content height (the mode control's rows, the text size), so the messages clear the deck's top
+    // edge and never cover the mode control; on the unfolded layout the track pane's bottom edge is the window's, which its
+    // track list owns, and the messages keep the separation below the last row. The overlay joins neither layout, so a
+    // message never moves the list, the deck or the folder browser.
+    // On the unfolded layout the messages stay over the track pane, so a long message never crosses the pane divider or
+    // covers the transport of the left pane.
     FeedbackOverlay {
         x: root.unfolded ? root.width / 2 + 12px : 12px;
-        y: root.height - self.preferred-height - 96px;
+        y: (root.unfolded ? root.height : deck.y) - self.preferred-height - Theme.feedback-owner-separation;
         width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         available-width: (root.unfolded ? root.width / 2 : root.width) - 24px;
         items: root.feedback-items;
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }
+        pill-in-use(id, in-use) => { root.feedback-pill-in-use(id, in-use); }
     }
 
     }

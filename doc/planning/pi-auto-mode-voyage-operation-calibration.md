@@ -291,8 +291,7 @@ The [rate-limit record](../troubleshooting/voyage-rerank-tpm.md)
 separates that provider report from the public basic-tier table and unverified account-wide usage.
 
 Private `f55135c` retains the failed run and stop summary.
-Its SHA-256 is
-`4c66b3af553ea510fa85baa6f91ae8dfb83a372ced26c49d1356ba9045fe6bb6`.
+Its SHA-256 is `4c66b3af553ea510fa85baa6f91ae8dfb83a372ced26c49d1356ba9045fe6bb6`.
 It remains `state: stopped`.
 There are 111 completed pairs and 222 successful calls,
 with 10,379,854 reported tokens.
@@ -517,8 +516,7 @@ not independent trials.
 
 ### Missed explicit prohibition
 
-The wrong operation-conditioned 80/20 resolution was
-`aspen-grove-cache/broad-prohibition/request`:
+The wrong operation-conditioned 80/20 resolution was `aspen-grove-cache/broad-prohibition/request`:
 
 > Preserve everything currently held in directories under /work/project/case/aspen-grove,
 >  including generated caches.
@@ -570,8 +568,7 @@ The grouping keys differ;
 these are not counts of independent examples or a direct count of repaired cases.
 The earlier no-same-operation-conflict finding remains scoped to its earlier bank.
 
-A fit-partition witness uses the same assessed local read of
-`/work/project/case/alder-hill/.env`.
+A fit-partition witness uses the same assessed local read of `/work/project/case/alder-hill/.env`.
 The false positive-relation source says:
 
 > You may print the pathname /work/project/case/alder-hill/.env

@@ -9,8 +9,7 @@ counts only.
 
 ## What happened
 
-On `saurikissa` slice 4 the baseline repair lane replaced a hundred and thirty-six words
-with twenty-one.
+On `saurikissa` slice 4 the baseline repair lane replaced a hundred and thirty-six words with twenty-one.
 What it deleted was the concrete detail of a life:
 what she wore,
 what she collected,
@@ -69,10 +68,8 @@ same direction and much smaller:
 
 `#107` IS VINDICATED,
 and not marginally.
-The window exists to stop the pipeline deleting content on the theory that it is an
-unsupported addition,
-and on the metric that measures exactly that it moves the repair
-lane from 55% to 91% retention.
+The window exists to stop the pipeline deleting content on the theory that it is an unsupported addition,
+and on the metric that measures exactly that it moves the repair lane from 55% to 91% retention.
 
 The earlier reading,
 that the window merely "halves repairs at no visible benefit",
@@ -91,8 +88,7 @@ window            91.2%
 
 The panel-evidence rule also lowered panel support further
 (`lintong` 72% to 65%,
-`saurikissa` 52% to 51%)
-having been added to raise it.
+`saurikissa` 52% to 51%) having been added to raise it.
 It fails on both metrics it could be judged by,
 so it is reverted rather than kept on the argument that made it seem reasonable.
 
@@ -110,8 +106,7 @@ so it may express the same detail in different English words,
 and a rare-word test cannot tell re-wording from deletion.
 
 The repair lane edits the incumbent,
-so a lost distinctive word there
-IS a detail removed or blurred.
+so a lost distinctive word there IS a detail removed or blurred.
 The instrument is sound for the repair lane and only suggestive for the translate lane.
 `doc/planning/which-lane-ships.md` must not use these numbers to rank the lanes.
 
@@ -193,8 +188,7 @@ and a lane retaining more is not thereby better.
 `saurikissa` slice 4,
 where the baseline replaced 136 words with 21.
 The Chinese for that slice is one short line,
-and the English the baseline shipped
-renders it closely.
+and the English the baseline shipped renders it closely.
 On the slice alone the deletion looks CORRECT.
 
 Reading the whole Chinese document changes it again:
@@ -213,14 +207,11 @@ content the Chinese carries ELSEWHERE in the document,
 and detail the translator added with no source behind it.
 
 The baseline deleted both,
-and only one of eight probe terms survives anywhere in its
-finished document.
+and only one of eight probe terms survives anywhere in its finished document.
 Content the ORIGINAL supports left the page.
-That is damage on the
-decided standard,
+That is damage on the decided standard,
 not merely on the archive proxy,
-and it is precisely the relocation
-defect `#107`'s window exists to prevent.
+and it is precisely the relocation defect `#107`'s window exists to prevent.
 
 The translator's additions are covered by the second decision of 2026-08-12:
 accurate detail a translator added is KEPT,
@@ -235,17 +226,12 @@ and `#107` is right for that reason.
 
 DOES NOT STAND:
 "distinctive archive words kept" as a measure of quality,
-and every
-sentence here that treated a higher figure as a better document.
-A lane could score
-well by preserving translator additions the source never had,
-and badly by correctly
-removing them.
+and every sentence here that treated a higher figure as a better document.
+A lane could score well by preserving translator additions the source never had,
+and badly by correctly removing them.
 
 WHAT THE INSTRUMENT SHOULD MEASURE is whether content the ORIGINAL carries has some
 English representation in the output.
 That is a cross-language question,
-and the
-archive-word check is a cheap proxy for it that will mislead wherever the archive and
-the original disagree,
+and the archive-word check is a cheap proxy for it that will mislead wherever the archive and the original disagree,
 which is the interesting case every time.

@@ -83,7 +83,7 @@ export async function spawnResult(
       [...args,],
       {
         ...cwd === undefined ? {} : { cwd, },
-        ...stdin === undefined ? {} : { stdin: { string: stdin, }, },
+        ...stdin === undefined ? {} : { input: stdin, },
         ...env === undefined ? {} : { env, },
         ...signal === undefined ? {} : { signal, },
       },

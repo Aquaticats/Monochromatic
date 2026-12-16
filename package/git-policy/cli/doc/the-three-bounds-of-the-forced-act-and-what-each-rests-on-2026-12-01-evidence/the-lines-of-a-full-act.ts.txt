@@ -1,0 +1,52 @@
+// What: the bytes of the two lines one ending files, built word for word as the crate builds them,
+//       for a slot path and a clone path of this repository's own shape,
+//       and the bytes a full act of `MOST_BLOCKERS_ONE_ACT_HOLDS` endings files.
+// Why:  `LINES_LIMIT` (256 KiB) is reasoned from "a few thousand holders"; this program is the
+//       arithmetic beside that number. Every piece of the two shapes is copied from the format strings and
+//       said beside it, so a reader can check the shape against the source.
+// Run:  node --input-type=module-typescript
+const MOST_BLOCKERS_ONE_ACT_HOLDS: number = 1024;
+const LINES_LIMIT: number = 256 * 1024;
+
+// The slot this repository's removals name: a worktree under the checkout's own worktrees folder.
+const THE_SLOT: string = '/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6819-three-bounds-of-the-forced-act-cite-no-measurement-or-decision-and-the-lines-bound-s-reason';
+// The clone's dataset name, taken from a control's own value (the_acts_journal_lines_tests.rs).
+const THE_DATASET: string = 'tank/clones/one';
+// A request nonce is exactly 32 lowercase hexadecimal digits (request_nonce.rs).
+const THE_NONCE: string = '00112233445566778899aabbccddeeff';
+
+// the_acts_shapes_and_endings.rs:278-316: `the_line_of_one_ending`.
+function theLineOfOneEnding(): string {
+  const pid: number = 123456;
+  const command: string = 'java';
+  const namespace: string = 'mnt:[4026532001]';
+  const points: string = THE_SLOT;
+  const how: string = 'working-directory';
+  const result: string = 'exited-after-the-ask';
+  return `two forces were given, so this removal ended process ${pid} (${command}) in mount namespace ${namespace}, which held the clone at ${points} through ${how} (${result})`;
+}
+
+// the_acts_journal_lines.rs:136-157: `a_blocker_ended`, with the two fields every line repeats.
+function aBlockerEnded(): string {
+  const request: string = `dataset='${THE_DATASET}' nonce='${THE_NONCE}'`;
+  return `forced-removal blocker-ended ${request} namespace='mnt:[4026532001]' mount=1234 pid=123456 started=987654321 session=12345 found-by='working-directory' signals='TERM,KILL' result=exited-after-the-ask`;
+}
+
+const endingSentenceBytes: number = Buffer.byteLength(theLineOfOneEnding(), 'utf8') + 1;
+const journalLineBytes: number = Buffer.byteLength(aBlockerEnded(), 'utf8') + 1;
+const perEnding: number = endingSentenceBytes + journalLineBytes;
+const aFullAct: number = perEnding * MOST_BLOCKERS_ONE_ACT_HOLDS;
+
+console.log(JSON.stringify({
+  takenAt: new Date().toISOString(),
+  theSlot: THE_SLOT,
+  theSlotsBytes: Buffer.byteLength(THE_SLOT, 'utf8'),
+  oneEndingsSentenceBytes: endingSentenceBytes,
+  oneEndingsJournalLineBytes: journalLineBytes,
+  bothLinesOfOneEndingBytes: perEnding,
+  aFullActsBytes: aFullAct,
+  aFullActOverLinesLimit: Number((aFullAct / LINES_LIMIT).toFixed(2)),
+  endingsLinesLimitHolds: Math.floor(LINES_LIMIT / perEnding),
+  theEndingsLimitItself: MOST_BLOCKERS_ONE_ACT_HOLDS,
+  theReasonTheFilesReasonClaims: 'a few thousand holders',
+}, undefined, 2));

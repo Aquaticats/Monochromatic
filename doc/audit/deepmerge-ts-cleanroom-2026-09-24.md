@@ -44,8 +44,7 @@ and implementation source was read only after every expectation had been written
 ### Execution
 
 - Scratch project:
-  `~/temp/agent/deepmerge-ts-cleanroom-2026-09-24/cleanroom/` inside a `--depth 1` clone
-  with pushes disabled.
+  `~/temp/agent/deepmerge-ts-cleanroom-2026-09-24/cleanroom/` inside a `--depth 1` clone with pushes disabled.
 - Every run used `podman run --memory=2g --cpus=2 --rm --init --network=none` on `docker.io/library/node:24-slim`.
 - Type checks used TypeScript 5.9.3 with `strict`,
   `module: nodenext`.
@@ -57,8 +56,7 @@ and implementation source was read only after every expectation had been written
   and `Set`/`Map` order.
 - Reference model:
   `refMerge` in `lib.mjs`,
-  a direct transcription of the default-merge rules in
-  "Derived specification",
+  a direct transcription of the default-merge rules in "Derived specification",
   used for kind matrices and property checks.
 
 ### Case counts
@@ -409,8 +407,7 @@ const x: number = r.a!.x;
 ```
 
 Explanation from `dist/index.d.mts` and the observed types:
-the merged value type combines the value types
-of every input that declares the key,
+the merged value type combines the value types of every input that declares the key,
 without a branch for the optional declaration being absent,
 and the key's optionality comes from the first declaring input
 (`DeepMergeRecordPropertyMetaDefaultHKTGetOptional` reads only `First`).

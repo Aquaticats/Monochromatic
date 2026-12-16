@@ -95,12 +95,10 @@ The scopes were:
   the last two package directories.
 - The Kotlin tests under `package/music-player/android-app` and `package/linter/kotlin`,
   and the evidence scripts under `package/music-player/design`,
-  which the TypeScript and Rust
-  sweeps cannot reach.
+  which the TypeScript and Rust sweeps cannot reach.
 
 Every TypeScript and Rust test file and sidecar was inside exactly one scope,
-and every candidate hit from the issue's patterns and the constant cross-check in that scope
-was read and classified.
+and every candidate hit from the issue's patterns and the constant cross-check in that scope was read and classified.
 The largest long-tail candidate lists were triaged by class rather than read line by line,
 and each area report names the lists where that happened.
 
@@ -113,8 +111,7 @@ with reason:
   so no task can run them.
 - `package-deprecated/mcp/nvim`:
   4 test files,
-  excluded from the task graph by
-  `config_roots` in the root `mise.toml`.
+  excluded from the task graph by `config_roots` in the root `mise.toml`.
 
 ## Violations fixed
 
@@ -134,21 +131,17 @@ grouped by area:
   conclusion state files,
   recovery sizes,
   SHA lengths,
-  exit codes and `MAXIMUM_CHANGED_PASSES`
-  derive from their constants.
-  A review round made the conclusion state table bidirectional and restored a name guard
-  a first rewrite had dropped.
+  exit codes and `MAXIMUM_CHANGED_PASSES` derive from their constants.
+  A review round made the conclusion state table bidirectional and restored a name guard a first rewrite had dropped.
 - `package/linter/monochromatic-lint` (33 files):
   diagnostic codes,
   the Rust default line limit,
   shell defaults,
-  `CONSTRUCTS` and `RULE_IDS`
-  lists,
+  `CONSTRUCTS` and `RULE_IDS` lists,
   rule capability relations,
   `MAX_PASSES`,
   worker stack size,
-  closure rules and the
-  documented directive codes.
+  closure rules and the documented directive codes.
   A review round made the capability pins bidirectional per `RULE_IDS` row.
 - `package/forbidden-strings/`:
   the Sheng state and class ceilings,
@@ -207,8 +200,7 @@ grouped by area:
   job titles and terminate codes,
   and notification urgency and expiry.
   The truepeak crates and the end-to-end package derive their shipped policies,
-  WAV header
-  fields,
+  WAV header fields,
   report columns and fallback names the same way.
   One audit commit captured 12 production sources while a mutation check had them edited;
   the corrective commit restored them and the test fixes and their coverage are unaffected.
@@ -220,8 +212,7 @@ grouped by area:
   lookback windows and exported registry lists.
 - The dev tooling and app packages:
   removal thresholds,
-  resolver flag bits composed from the
-  named bits,
+  resolver flag bits composed from the named bits,
   generated cause lists,
   retry backoff,
   render limits and release floors.
@@ -244,17 +235,12 @@ grouped by area:
   focus-ring,
   folder-rail,
   track-template,
-  search-layout and search-page values now
-  derive from their named sources,
-  with six production constants widened from private to
-  internal and no value or behavior change.
+  search-layout and search-page values now derive from their named sources,
+  with six production constants widened from private to internal and no value or behavior change.
   The Kotlin sweep covered the app module's numeric and string constants,
-  its size and list
-  assertions and its embedded prefixes;
-  `package/linter/kotlin` and the
-  `package/music-player/design` evidence scripts needed no change,
-  the first because its
-  counts are of test-built fixtures and the second because the scripts test disposable
+  its size and list assertions and its embedded prefixes;
+  `package/linter/kotlin` and the `package/music-player/design` evidence scripts needed no change,
+  the first because its counts are of test-built fixtures and the second because the scripts test disposable
   evidence generators rather than app production code.
 
 ## Candidates that are not violations
@@ -267,8 +253,7 @@ or the number is the behavior under test:
   such as the seconds passed to a duration conversion
   whose result the test then asserts,
   a manifest fixture,
-  or a command-line argument under
-  construction.
+  or a command-line argument under construction.
 - A specification literal with no named constant,
   such as an RFC test vector,
   a documented wire format,
@@ -280,8 +265,7 @@ or the number is the behavior under test:
   which no production constant owns.
 - A documented external name or value,
   such as a published image name,
-  an environment
-  variable name,
+  an environment variable name,
   a wire header name,
   or a command name.
   This was ruled a non-violation:
@@ -294,24 +278,20 @@ or the number is the behavior under test:
   so the literal stays and the area reports record the reason.
   Where the same decision is also duplicated in a human-owned decision doc or README,
   deriving the guard from that declaration belongs to issue #3175 and was left there.
-- A completeness proof that enumerates a registry variant list to prove the built table holds
-  every variant;
+- A completeness proof that enumerates a registry variant list to prove the built table holds every variant;
   deriving it from the table would weaken the proof.
 - Value coincidences from the mechanical pairing,
-  such as a date fixture whose digits match
-  an unrelated limit.
+  such as a date fixture whose digits match an unrelated limit.
 
 ## Verification
 
 Every area recorded mutation checks (GFP):
-the guarded production constant or list entry was
-changed,
+the guarded production constant or list entry was changed,
 the narrow test failed,
 the value was restored,
 and the restored run passed.
 The per-area reports record each mutation with its command,
-the observed failure and the
-restore confirmation.
+the observed failure and the restore confirmation.
 
 Package test tasks were run through `mise run` for every touched package.
 As an independent check the Lead re-ran five package tasks on the final tree:
@@ -323,29 +303,24 @@ As an independent check the Lead re-ran five package tasks on the final tree:
 and `linter/monochromatic-lint:test` (721 passed,
 2 skipped).
 
-The Kotlin audit ran the Android JVM unit suite headless in 136 classes with 1385 tests and no
-failures,
+The Kotlin audit ran the Android JVM unit suite headless in 136 classes with 1385 tests and no failures,
 after pointing `java.io.tmpdir` at a writable directory (the package task alone fails
 154 tests while extracting the native library into the default temp dir),
-and ran
-`package/linter/kotlin:test` with the RequireKDoc suite green.
+and ran `package/linter/kotlin:test` with the RequireKDoc suite green.
 
 Surfaces no task could run here,
 so those guards carry static evidence only:
 
 - The 7 instrumented tests under `package/music-player/android-app`:
-  they need an Android
-  emulator,
+  they need an Android emulator,
   and headless emulator launches are banned.
 - `package/music-player/desktop-app:test:e2e`:
-  needs a release build driven in a nested
-  Wayland compositor with a private PipeWire sink.
+  needs a release build driven in a nested Wayland compositor with a private PipeWire sink.
 - `package/llm/image-diff`:
   expensive suite,
   and `package/logger/core` IndexedDB browser suite.
 - The `.github/workflows/` guards reached from `crate-release`:
-  those files sit outside the
-  package scope,
+  those files sit outside the package scope,
   so their guards were not mutated;
   the constants they derive from were.
 
@@ -361,8 +336,7 @@ so those guards carry static evidence only:
   proven present at the parent commit:
   the `GIT_POLICY_NATIVE_TEST_LINTER` environment contract test in `package/git-policy/cli`;
   `package/ide/app` rustfmt drift on 14 files and one clippy finding in another session's file;
-  `wg/cli-quicker` tests that reference the TypeScript `file-enforcer` path a concurrent
-  change deleted.
+  `wg/cli-quicker` tests that reference the TypeScript `file-enforcer` path a concurrent change deleted.
 
 ## Follow-up
 

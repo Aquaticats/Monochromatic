@@ -11,8 +11,7 @@ which lists every file of this record.
 ## TianqiChen66626 read, 2026-10-18: SETTLED, no run-off, two Bedrock seats dead, the Synthetic meter unreadable
 
 TianqiChen66626 launched on 2026-10-18 at 20:58 UTC at `7c21a56fc2`
-(the unit's journal gives the start as 20:58:38 UTC)
-through the runbook's unit form into a fresh runs directory,
+(the unit's journal gives the start as 20:58:38 UTC) through the runbook's unit form into a fresh runs directory,
 with `--only TianqiChen666`,
 and settled in 2 h 53 min 38 s of pass,
 the unit ending at 23:52:32 UTC
@@ -61,8 +60,7 @@ Quorum over the full bench of 8 follows the recorded reachable-quorum rule and i
 
 Both Bedrock Gemma seats,
 `gemma-4-26b-a4b-it` and `google.gemma-4-e2b`,
-answered every ask with HTTP 401 and the text
-"The security token included in the request has expired."
+answered every ask with HTTP 401 and the text "The security token included in the request has expired."
 (first at log lines 211 to 215,
 last at 286 to 298,
 five asks each).
@@ -180,8 +178,7 @@ so no time by lane is recorded.
 minimax-m3 48.92,
 deepseek-v4.1-flash 46.18,
 glm-5.3-flash 3.12,
-qwen3.8-27b 0.19)
-and 0.2947 USD on OpenRouter
+qwen3.8-27b 0.19) and 0.2947 USD on OpenRouter
 (mercury-2.5 0.1576,
 mimo-v2.6-flash 0.0544,
 jev-1.13 0.0339,
@@ -218,8 +215,7 @@ Source lines 71 to 75 are the message she wrote before she died,
 in her present.
 Page lines 203 to 215 give it in her present,
 as TianqiChen66625 did:
-"I feel like I might not make it to that day"
-and "There are still so many kids who need help".
+"I feel like I might not make it to that day" and "There are still so many kids who need help".
 The narration around it holds the past
 (the "final message she left us" and "she was gone forever").
 Her other quoted words keep her tense
@@ -264,8 +260,7 @@ none unplaced and none unlocated):
   she must have been a girl of incredible perseverance",
   "So,
   she was a girl who could be trusted,
-  wasn't she"
-  and "So she was a gentle,
+  wasn't she" and "So she was a gentle,
   sensitive girl,
   I suppose".
 - The first ask had quorum 3 and 3 usable ballots of a bench of 4,
@@ -437,8 +432,7 @@ Checks that came out clean:
   the page has 3 `<h2>`,
   5 blockquotes,
   2 `<em>`
-  (`Anohana: The Flower We Saw That Day` across a line break and `ATRI -My Dear Moments-`)
-  and 1 link,
+  (`Anohana: The Flower We Saw That Day` across a line break and `ATRI -My Dear Moments-`) and 1 link,
   `https://github.com/dongguacute`,
   which matches the source,
   with no stray asterisks or underscores.
@@ -449,8 +443,7 @@ Medium:
 
 1.  Page lines 241 to 245,
     source line 87:
-    再见咯面码，这次的 uno，真的加了很多呢。
-    The page reads "Goodbye,
+    再见咯面码，这次的 uno，真的加了很多呢。 The page reads "Goodbye,
     Menma.
     This time,
     the game of Uno",
@@ -469,8 +462,7 @@ Medium:
     The source has `name: めんま`,
     `alias: 面码, Menma` and `desc: 这次的捉迷藏，真的找不到你了。`;
     the page has `name: Menma`,
-    `alias: めんま, Menma` and `desc: This time, we won’t find you anymore.`
-    The `desc` loses 捉迷藏 (hide-and-seek),
+    `alias: めんま, Menma` and `desc: This time, we won’t find you anymore.` The `desc` loses 捉迷藏 (hide-and-seek),
     which the body carries at page line 232,
     and the alias drops 面码.
 
@@ -505,8 +497,7 @@ Low:
     source line 43:
     "Want to come?
     Want to come?"
-    for 要来吗要来吗！
-    The closing exclamation is lost on the second;
+    for 要来吗要来吗！ The closing exclamation is lost on the second;
     TianqiChen66624 had "Wanna come!
     " at that place.
 7.  Page lines 212 to 213,

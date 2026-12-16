@@ -24,15 +24,13 @@ The log was full of these:
 [warn] runRenderingAudit hf:nvidia/...: abandoned 180000ms after quorum (AbortError)
 ```
 
-Ten open descriptors plus a log full of abandoned requests
-reads as leaked sockets,
+Ten open descriptors plus a log full of abandoned requests reads as leaked sockets,
 and that is what the first version of this document said.
 
 It was wrong.
 `runStageRound` DOES abort its stragglers,
 through an `AbortController` every call in the round honors.
-Reading the source settled in a minute
-what the symptom had already mis-explained.
+Reading the source settled in a minute what the symptom had already mis-explained.
 
 ## The real cause
 
@@ -93,8 +91,7 @@ and then proving the error was the timeout's.
 `unref` would also stop a timer holding the loop,
 and is the weaker choice:
 it hides the leak rather than removing it,
-and a timer that no longer keeps the process alive still fires
-on a process kept alive by something else.
+and a timer that no longer keeps the process alive still fires on a process kept alive by something else.
 
 Verified at the user boundary rather than by a return value:
 a `--cap 1` audit now exits in 28 seconds for about 26 seconds of work,
@@ -110,8 +107,7 @@ against `settleWithin` holding at 1
 and the naive race going from 1 to 2.
 
 It is still the wrong test,
-because a unit suite shares one process
-with other cases that leak timers of their own,
+because a unit suite shares one process with other cases that leak timers of their own,
 so the baseline moves underneath the assertion
 and the result depends on scheduling.
 
@@ -119,8 +115,7 @@ The test that landed spawns a CHILD PROCESS and measures whether it EXITS,
 which is the property a reader recognises
 and the one the defect is actually about.
 Its positive control is the old pattern written out and asserted to hang,
-because a test that only checked the return value
-would pass on the broken version:
+because a test that only checked the return value would pass on the broken version:
 `Promise.race([work, wait(ms,),],)` returns exactly the right answer
 and still holds the process.
 
@@ -132,14 +127,12 @@ Waiting it out is safe and so is killing it.
 If that line is absent,
 it is still working.
 
-That distinction is why a completion line is worth printing with its path in it
-rather than relying on process exit,
+That distinction is why a completion line is worth printing with its path in it rather than relying on process exit,
 and it is still worth having now that this particular tail is gone.
 
 ## The related trap, which is not this one
 
-A wait loop that never fires can also be the WATCHER's fault rather than the
-watched process's:
+A wait loop that never fires can also be the WATCHER's fault rather than the watched process's:
 see [A `pgrep --full` wait loop matches its own shell and never exits](pgrep-wait-loop-matches-itself.md).
 Both were hit within hours of each other,
 each looking exactly like the other,

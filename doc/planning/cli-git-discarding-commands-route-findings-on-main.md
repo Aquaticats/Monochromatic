@@ -8,8 +8,7 @@ Audited revision:
 in the worktree
 `/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-discarding-commands-route-findings-on-main`.
 No production code was changed and no test was committed.
-The scratch scripts are in
-`${HOME}/temp/agent/pi-discarding-route`,
+The scratch scripts are in `${HOME}/temp/agent/pi-discarding-route`,
 and each result below names the script that produced it.
 Every measurement used a debug binary built from the audited revision
 (`mise exec -- cargo build --locked --offline --bin monochromatic-git-policy-cli`,
@@ -47,9 +46,7 @@ plus one carve-out that runs before both.
 ### The argument reading
 
 `decide_linked_worktree`
-(`src/native/command/rule_linked_worktree.rs:318`)
-takes the command word and the region after it from
-`command_tokens`
+(`src/native/command/rule_linked_worktree.rs:318`) takes the command word and the region after it from `command_tokens`
 (`src/native/invocation/global_arguments.rs:196`),
 which walks Git's own global options,
 and returns one of three answers:
@@ -122,8 +119,7 @@ all of them built on one tokenizer that follows Git 2.56.0 `parse-options.c`
 Two facts about that reading carry every finding on this page:
 
 - A region the reader refuses is `Pass`,
-  because `guarded_decision` returns `OptionError` and line 325 unwraps it to
-  `LinkedWorktreeDecision::Pass`
+  because `guarded_decision` returns `OptionError` and line 325 unwraps it to `LinkedWorktreeDecision::Pass`
   (`src/native/command/rule_linked_worktree.rs:325`).
   Measured:
   `git checkout --no-such-option -- tracked.txt` exits 129 from Git,
@@ -134,17 +130,14 @@ Two facts about that reading carry every finding on this page:
 - The word it reads is the word on the command line,
   never the command Git ends up running.
   `resolve_forwarded_command`
-  (`src/native/invocation/forwarded_command.rs:370`)
-  expands aliases for the copy route
-  (`src/native/invocation/entry_forward_action_planning.rs:77`)
-  and for pushes,
+  (`src/native/invocation/forwarded_command.rs:370`) expands aliases for the copy route
+  (`src/native/invocation/entry_forward_action_planning.rs:77`) and for pushes,
   and the policies never ask it.
 
 ### The measurement
 
 `check_linked_worktree`
-(`src/native/policy/policy_checks.rs:337`)
-turns one `GuardedCommand` into one outcome:
+(`src/native/policy/policy_checks.rs:337`) turns one `GuardedCommand` into one outcome:
 
 - the conflict carve-out first,
   for `checkout` with paths and for `restore` only,
@@ -212,8 +205,7 @@ So the inputs reach these outcomes:
 - a status Git cannot read:
   an engine failure,
   exit 2,
-  never "clean"
-  (`src/native/policy/policy_checks.rs:412`).
+  never "clean" (`src/native/policy/policy_checks.rs:412`).
 
 ### What is written, and what is kept
 
@@ -235,15 +227,13 @@ A torn line never swallows the next record,
 because a file whose last byte is not a newline gets one first
 (`src/native/conflict/discard_audit.rs:384`).
 The line is written with one `write`
-(`src/native/conflict/discard_audit.rs:405`)
-and is never synced.
+(`src/native/conflict/discard_audit.rs:405`) and is never synced.
 
 Saved copies exist in exactly one place:
 the conflict carve-out
 (`src/native/conflict/conflict_side_guard.rs:259`,
 `save_copies` at `src/native/conflict/conflict_sides.rs:113`).
-They go to
-`<common-git-dir>/monochromatic-git-policy-cli/discarded/<YYYY-MM-DDTHH-MM-SS>/<path>`,
+They go to `<common-git-dir>/monochromatic-git-policy-cli/discarded/<YYYY-MM-DDTHH-MM-SS>/<path>`,
 each file is written and every directory above it is synced before the caller lets Git run,
 and a save whose directory was just made is never chosen by the prune that follows
 (`src/native/conflict/conflict_side_guard.rs:152`).
@@ -337,11 +327,9 @@ and it does so without a rejection,
 an audit line or a copy.
 
 Where:
-`guarded_decision` (`src/native/command/rule_linked_worktree.rs:222`)
-has no arm for the word `worktree`,
+`guarded_decision` (`src/native/command/rule_linked_worktree.rs:222`) has no arm for the word `worktree`,
 and `command_worktree.rs:44` reads only `add` and `move`.
-The only work the wrapper does before a removal is to copy the linked worktrees' unshown
-push-failure records
+The only work the wrapper does before a removal is to copy the linked worktrees' unshown push-failure records
 (`src/native/invocation/wrapped_command_notices_snapshots_and_manual_push.rs:190`),
 which keeps notices and not files.
 
@@ -350,8 +338,7 @@ reproduced (`evidence.ts`,
 `F1`):
 a linked worktree of a repository holds one modified tracked file
 and an ignored directory with a file in it;
-from the main worktree the person runs
-`git worktree remove --force <path>`.
+from the main worktree the person runs `git worktree remove --force <path>`.
 
 Wrong result:
 the command exits 0 with empty standard error,
@@ -385,8 +372,7 @@ Measured:
 Real Git's own two answers,
 for comparison
 (`ground-truth.ts`):
-`git worktree remove` on a worktree with a modified tracked file exits 128 with
-"contains modified or untracked files,
+`git worktree remove` on a worktree with a modified tracked file exits 128 with "contains modified or untracked files,
 use --force to delete it",
 and the same command with `--force` exits 0.
 So the habit the wrapper should catch is exactly the one `--force` names.
@@ -394,8 +380,7 @@ So the habit the wrapper should catch is exactly the one `--force` names.
 Suggestion,
 not a decision:
 give `worktree` a guarded form in the same reading the other commands use.
-A `remove` or `prune` whose subcommand words and `--force` count are read from Git's own
-`builtin/worktree.c` table,
+A `remove` or `prune` whose subcommand words and `--force` count are read from Git's own `builtin/worktree.c` table,
 judged by the **removed worktree's** status rather than the running worktree's,
 with the hatch and the audit line the other forms have,
 and with the conflict-free copy of the tracked changes the owner's "never discard user data" asks for.
@@ -416,10 +401,8 @@ Where:
 (`src/native/command/rule_linked_worktree.rs:180`),
 `dirty_query_arguments` asks Git with `--untracked-files=no`
 (`src/native/command/rule_worktree_dirty.rs:56`),
-and `SPEC.md:8120` states the rule as
-"A `HEAD`-moving form is rejected only while tracked changes exist."
-Git's own `git checkout -h` lists `--[no-]overwrite-ignore` as
-"update ignored files (default)",
+and `SPEC.md:8120` states the rule as "A `HEAD`-moving form is rejected only while tracked changes exist."
+Git's own `git checkout -h` lists `--[no-]overwrite-ignore` as "update ignored files (default)",
 so a `HEAD` move replaces an ignored file whenever the branch it moves to tracks that path.
 
 Sequence,
@@ -497,16 +480,13 @@ not a decision:
 measure ignored files too.
 For `clean`,
 add `--ignored=matching` to the status query when the form deletes ignored files,
-or refuse `-x` and `-X` in a linked worktree with a remedy that names
-`git clean -fd` (which keeps them).
+or refuse `-x` and `-X` in a linked worktree with a remedy that names `git clean -fd` (which keeps them).
 For a `HEAD` move,
 the cheap fix is to pass Git `--no-overwrite-ignore`,
-which makes Git itself
-refuse rather than replace;
+which makes Git itself refuse rather than replace;
 the alternative,
 refusing the move while any ignored file would be replaced,
-needs the
-target tree read first and is slower.
+needs the target tree read first and is slower.
 `SPEC.md:8120` would need the same sentence amended.
 
 ### 3. An alias reaches no guard and leaves no trace
@@ -520,8 +500,7 @@ Where:
 which returns the token on the command line.
 The crate already knows how to do better:
 `resolve_forwarded_command`
-(`src/native/invocation/forwarded_command.rs:370`)
-expands `alias.<name>` and `alias.<name>.command` the way Git does,
+(`src/native/invocation/forwarded_command.rs:370`) expands `alias.<name>` and `alias.<name>.command` the way Git does,
 follows up to `MAX_ALIAS_EXPANSIONS` (`:39`),
 and hands the expanded command to the copy route
 (`src/native/invocation/entry_forward_action_planning.rs:77`).
@@ -542,8 +521,7 @@ the edit is gone,
 standard error is empty,
 and no audit file is written.
 A configured alias does the same:
-`git config alias.wipe 'clean -fdx'` followed by `git wipe` empties `.env` and `ignored/`
-in the main worktree,
+`git config alias.wipe 'clean -fdx'` followed by `git wipe` empties `.env` and `ignored/` in the main worktree,
 which the plain `clean` can never do there because the main worktree is rejected outright.
 
 Measured output:
@@ -667,8 +645,7 @@ Suggestion,
 not a decision:
 `branch` with `-d`,
 `-D`,
-`--delete` or `--force` is a guarded form whose measurement is
-"is the branch's commit reachable from any other ref",
+`--delete` or `--force` is a guarded form whose measurement is "is the branch's commit reachable from any other ref",
 reported rather than refused,
 so the person learns what the deletion costs.
 Whether a refusal is wanted is the owner's call.
@@ -680,8 +657,7 @@ and it leaves an `exempt` audit line.
 
 Where:
 `default_allowed_worktree_dirs`
-(`src/native/invocation/effective_target.rs:169`)
-builds the exemption list from `UV_CACHE_DIR` or `XDG_CACHE_HOME/uv`
+(`src/native/invocation/effective_target.rs:169`) builds the exemption list from `UV_CACHE_DIR` or `XDG_CACHE_HOME/uv`
 (`:76`) and `MISE_DATA_DIR` or `XDG_DATA_HOME/mise`
 (`:125`),
 read from the invocation's environment;
@@ -766,8 +742,7 @@ and what bounds it:
   waited for without a deadline
   (`src/native/repo_read/git_metadata.rs:94`).
   Its only bound is the child's own exit.
-  A start the kernel refuses for lack of processes is retried on a budget of five seconds of
-  pauses,
+  A start the kernel refuses for lack of processes is retried on a budget of five seconds of pauses,
   ten milliseconds doubling to five hundred
   (`src/native/push/start_retry.rs:33`).
   A repository on a slow or network filesystem therefore makes the guard wait as long as Git does.
@@ -900,8 +875,7 @@ which is the same guarantee the existing page already gives
   and the tracked files it removes after that are in `HEAD`.
 - A repository selected through `-C`,
   `--git-dir` with `--work-tree`,
-  `GIT_DIR` with
-  `GIT_WORK_TREE`,
+  `GIT_DIR` with `GIT_WORK_TREE`,
   or a `config` that sets `core.worktree` is judged by the same rules every time,
   and every one of those four runs was rejected.
 - The escape hatch is recorded in both positions it is accepted in,
@@ -928,16 +902,14 @@ which is the same guarantee the existing page already gives
 - Whether the owner wants an alias judged at all.
   A shell alias has no subcommand to read,
   and refusing one changes what a person can type.
-- Whether the copy the owner wants before a `worktree remove`
-  should be a patch of tracked changes,
+- Whether the copy the owner wants before a `worktree remove` should be a patch of tracked changes,
   a save of the whole worktree,
   or a refusal with a remedy.
   The three options differ in what they cost on a large worktree,
   and this audit was told not to change production code.
 - Whether a `branch -D` refusal is wanted,
   given that the commit stays recoverable and Git's own expiry is what removes it.
-- Whether any spelling of a command with a ported table is accepted by Git 2.56.0 and refused
-  by that table.
+- Whether any spelling of a command with a ported table is accepted by Git 2.56.0 and refused by that table.
   The tables match `git <command> -h` for `checkout`,
   the destructive spellings of every command were rejected by the real binary,
   and the differential controls in `command_options_git_tests.rs` are the standing proof for the rest;

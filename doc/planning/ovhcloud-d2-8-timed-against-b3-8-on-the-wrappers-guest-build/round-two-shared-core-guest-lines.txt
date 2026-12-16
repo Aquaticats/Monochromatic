@@ -1,0 +1,37 @@
+# The guest's own lines in round two, on the shared-core size.
+# What the image and kernel answered, before the recipe's prepare was trusted:
+6.8.0-136-generic
+# What the guest reports about itself, after prepare and before the build:
+4
+MemTotal:        7937212 kB
+MemAvailable:    7429972 kB
+model name	: Intel Core Processor (Haswell, no TSX)
+cpu  292268 596 44954 109633 646 0 172 6078 0 0
+# The memory the driver's build step printed, before its swap file and after it, and the disk it saw:
+               total        used        free      shared  buff/cache   available
+Swap:              0           0           0
+               total        used        free      shared  buff/cache   available
+Swap:        6291452           0     6291452
+# The build's own reported time:
+# This round's build did not finish inside the driver's own bound; the same build, restarted by hand, is recorded beside this file.
+second-build-birth=1795887972 second-build-mtime=1795890471
+272
+DONE=0 at 1795890471
+# The build's window on the guest's clock, from the birth and the last write of its log:
+build-log-birth=1795885502 build-log-mtime=1795887003
+272
+488
+# The arm's own reported time:
+# This round's arm was started by hand after that restart:
+     Summary [   1.108s] 1 test run: 1 passed, 1384 skipped
+ARM-DONE=0 at 1795890564
+15
+0
+# The guest's own /proc/stat cpu line after the run, and the figures the series beside this file gives:
+cpu  548082 596 57530 808211 734 0 307 9687 0 0
+# What the build window holds, from the sampler series beside this file and the build log own birth and last write.
+build 2499 s of the guest own wall clock
+steal 0.42 % of the guest cpu time across that window
+busy 1.15 cores of the guest own cpu time across that window
+lowest MemAvailable 4348 MiB inside that window
+crates 272 compiled in that build, counted from the guest own build log

@@ -1,5 +1,13 @@
 # meow 0.x implementation plan
 
+Note 2026-12-15T18:21:57-05:00:
+meow itself still has no code,
+but the accepted route's file-enforcer rewrite has landed in
+`package/file-enforcer/core-rust` and `package/file-enforcer/cli`:
+`e570fd802d` released `monochromatic-file-enforcer` 0.1.1 on 2026-10-31,
+and M9's `exec` replacement is in `package/vm-builder/cli` (now `src/exec.ts` over `nano-spawn`).
+The Status line saying no code exists records meow before that work.
+
 ## Status
 
 Plan only,
@@ -17,14 +25,13 @@ Decisions this plan implements:
 [`monorepo-manager-all-rust.md`](../decision/monorepo-manager-all-rust.md),
 [`monorepo-manager-cache-key-hash.md`](../decision/monorepo-manager-cache-key-hash.md),
 [`monorepo-manager-hcl-front-end.md`](../decision/monorepo-manager-hcl-front-end.md),
-and
-[`monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md).
+and [`monorepo-manager-per-user-config.md`](../decision/monorepo-manager-per-user-config.md).
 Session state:
 [`doc/handover/monorepo-manager.md`](../handover/monorepo-manager.md).
 
 Everything here is scoped to meow 0.x;
 1.x and later may revisit any of it (user,
- 2026-09-17).
+2026-09-17).
 The user explicitly deferred the publishing subsystem to 1.x during the non-task-model discussion.
 Its future push-to-`main` trigger is recorded in the design,
 not an addition to this implementation plan or a 0.x blocker.
@@ -151,8 +158,7 @@ Native-scope evidence verified directly:
   which walks every Rust package (`mise.toml`).
 
 Q11 A is accepted:
-a package-wide maintained concern such as
-`meow run //package/music-player/android-app:lint`
+a package-wide maintained concern such as `meow run //package/music-player/android-app:lint`
 covers all applicable native parts owned by that package.
 Narrower addresses remain possible.
 Ownership inference,
@@ -300,6 +306,12 @@ Every milestone carries a parity or conformance target measured against somethin
    and a compare-then-swap attempt that the snapshot evaluation defeats.
 
 ### M6: file enforcement parity
+
+Note 2026-12-15T18:21:57-05:00:
+the inventory holds 22 logic units (LI01 to LI22);
+the M4 milestone in this plan records the same range,
+and `doc/planning/monorepo-manager-route-research/stack-declarative-config.md` has 22 `### LI` sections;
+the 27 in this requirement disagrees with it.
 
 - The 27 logic units re-expressed and executed,
    with managed edits preserving comments in TOML,

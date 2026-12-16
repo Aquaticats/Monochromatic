@@ -3,26 +3,21 @@
 ## Symptom
 
 A subagent that hands a long run (a mutation campaign,
-a container gate) to the shell cannot wait for it in the
-foreground,
+a container gate) to the shell cannot wait for it in the foreground,
 and once it waits in the background it costs an abnormal amount of compute.
 The owner's words,
 2026-11-01:
 
 - "Because of how a few Claude Code quirks work together,
-  long-running mutation runs when handed to subagents would
-  burn abnormally amount of compute,
+  long-running mutation runs when handed to subagents would burn abnormally amount of compute,
   so they'd have to be done by the main agent."
 - "The core Claude Code problem:
   subagent context would be auto dumped into main agent's context (expensive!)
-  if the
-  subagent doesn't have any foreground work.
-  Foreground bash is limited to max 3 min by Claude Code and the tuner
-  doesn't work."
+  if the subagent doesn't have any foreground work.
+  Foreground bash is limited to max 3 min by Claude Code and the tuner doesn't work."
 
 The tool result a subagent sees,
-as quoted in
-[anthropics/claude-code#105928](https://github.com/anthropics/claude-code/issues/105928):
+as quoted in [anthropics/claude-code#105928](https://github.com/anthropics/claude-code/issues/105928):
 "Command was moved to the background (ID:
 …) after running for 180s".
 
@@ -56,8 +51,7 @@ var i=2000;function jnr({requestedTimeoutMs:n,isMainAgent:e,canAutoBackground:t,
 ```
 
 For the main agent the cap is the undocumented `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS`;
-for a subagent it is the
-`subagentCapMs` argument,
+for a subagent it is the `subagentCapMs` argument,
 which no environment variable reaches.
 A larger `timeout` or `BASH_MAX_TIMEOUT_MS` only raises `requestedTimeoutMs`,
 and the `Math.min` keeps the cap.
@@ -72,14 +66,12 @@ function CWr({agentId:e,agentContext:n,innerCall:r,hookCaller:s,pluginUnnamed:h}
 ```
 
 The cap applies only to a subagent running in the background (`isAsync`),
-and its value is the feature flag
-`tengu_maple_ferry`.
+and its value is the feature flag `tengu_maple_ferry`.
 This machine's cached flags in `~/.claude.json` hold `"tengu_maple_ferry": 180000`,
 the three minutes observed.
 `M5o` is `function M5o(){return Y8()||GMe()}`;
 `CI` has several unrelated minified definitions in the bundle,
-so which
-one this call reaches was not established.
+so which one this call reaches was not established.
 
 ### Why waiting costs the main agent
 
@@ -90,8 +82,7 @@ whose next turn re-reads its whole context.
 This session's harness text on every subagent completion:
 "A task-notification fires each time this agent stops with no live background children of its own."
 Issue #105928 documents the repeat:
-a background subagent that waits on its own background shell or Monitor wakes the
-parent once per event,
+a background subagent that waits on its own background shell or Monitor wakes the parent once per event,
 each wake marked `completed` with the summary "is waiting on its own background work".
 
 ### What this session's main agent shows
@@ -100,19 +91,16 @@ Every Bash call in the coordinating session returned "Command running in backgro
 ...".
 That is the owner's own tool,
 which backgrounds every main-agent command and is set not to apply to subagents;
-it is
-not the Claude Code cap above.
+it is not the Claude Code cap above.
 
 ## Verification
 
 - Version:
   `2.1.316 (Claude Code)`;
-  the bundle excerpts above come from
-  `/var/home/user/.local/share/claude/versions/2.1.316`.
+  the bundle excerpts above come from `/var/home/user/.local/share/claude/versions/2.1.316`.
 - Setting in force:
   `~/.claude/settings.json:13` sets `"BASH_MAX_TIMEOUT_MS": "86400000"`;
-  `printenv` in the session
-  shows `BASH_MAX_TIMEOUT_MS=86400000` and no `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS`.
+  `printenv` in the session shows `BASH_MAX_TIMEOUT_MS=86400000` and no `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS`.
 - Flag value:
   `"tengu_maple_ferry": 180000` in `~/.claude.json`.
 - Documentation,
@@ -120,13 +108,11 @@ not the Claude Code cap above.
   `BASH_MAX_TIMEOUT_MS` is "Maximum timeout the model can set for a foreground Bash or PowerShell tool command";
   `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS` and the subagent cap are absent;
   `CLAUDE_SUBAGENT_BG_SHELL_MAX_MS` is "Removed in v2.1.260 and now a no-op",
-  and it capped how long a subagent's
-  background shell could run,
+  and it capped how long a subagent's background shell could run,
   not when a call is moved to the background.
 - Not run here:
   a subagent `sleep 200` with `timeout: 600000` to watch the move at 180 s.
-  Issue #105928 reports that
-  run on 2.1.314.
+  Issue #105928 reports that run on 2.1.314.
 
 ## Verified workarounds
 
@@ -134,10 +120,8 @@ not the Claude Code cap above.
   (`systemd-run --user --unit=<name> --collect` with CPU,
   memory,
   task and disk-weight caps),
-  waits on it with one
-  background Bash command that ends at a terminal state,
-  and reads the result when that command's notification
-  arrives.
+  waits on it with one background Bash command that ends at a terminal state,
+  and reads the result when that command's notification arrives.
   Tradeoff:
   the main agent's own context carries the waiting and the result,
   and only one session follows the run.
@@ -153,14 +137,12 @@ not the Claude Code cap above.
   The docs say fork mode,
   on by default,
   stops Claude waiting for a subagent,
-  and `CLAUDE_CODE_FORK_SUBAGENT=0` turns it
-  off.
+  and `CLAUDE_CODE_FORK_SUBAGENT=0` turns it off.
   Tradeoff:
   the main agent blocks while that subagent runs.
 - `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` is documented to stop "moving subagents,
   long MCP tool calls,
-  and timed-out
-  shell commands to the background automatically",
+  and timed-out shell commands to the background automatically",
   and it also removes `run_in_background` everywhere.
   Tradeoff:
   the main agent loses its background commands.
@@ -186,6 +168,5 @@ this file is the canonical record instead.
 The existing report [anthropics/claude-code#105928](https://github.com/anthropics/claude-code/issues/105928) (open,
 read 2026-11-01) already carries the 180 s observation and the wake cost;
 the source trace here would be additive,
-but
-the exemption covers comments too,
+but the exemption covers comments too,
 so nothing is drafted.

@@ -30,11 +30,25 @@ and local non-rebuildable outputs without publishing ignored local data.
 
 - Perform a full extraction,
   not a mirror or publication-only copy.
-- Move all four components under `package/music-player/`:
+- Move every entry the tree tracks under `package/music-player/`.
+  Note 2026-12-15T18:17:15-05:00:
+  this plan of 2026-08-16 named four components:
+  `android-app`,
+  `desktop-app`,
+  `truepeak-core` and `truepeak-core.bench`;
+  the tree has added `asset`,
+  `design`,
+  `desktop-e2e` and `readme-gallery` since.
   - `android-app`
+  - `asset`
+  - `design`
   - `desktop-app`
+  - `desktop-e2e`
+  - `readme-gallery`
   - `truepeak-core`
   - `truepeak-core.bench`
+  - `PROPOSAL.shared-core.md`
+  - `README.md`
 - Keep the existing `package/music-player/` nesting in the new repository.
 - Remove both app `CONTEXT.md` files from the extracted branch tip.
   Their prior contents remain in filtered history.
@@ -122,8 +136,7 @@ not source checkouts of Monochromatic tooling.
   - `monochromatic-rust-linter-plugin-builtin`
   - `monochromatic-rust-linter`
 - Preserve the four-crate Rust plugin architecture rather than collapsing it for publication.
-- Publish the Kotlin Detekt rules JAR to Maven Central as
-  `cat.aquati.monochromatic:detekt-rules`.
+- Publish the Kotlin Detekt rules JAR to Maven Central as `cat.aquati.monochromatic:detekt-rules`.
 - Require verified control of the `cat.aquati` Maven Central namespace before extraction.
 - Do not fall back to `io.github.aquaticat` if verification is delayed.
 - Extend Monochromatic's existing publication workflows:
@@ -222,6 +235,11 @@ At the time of measurement:
 - `truepeak-core.bench` depends on the same production core by relative path.
 
 The current source therefore supports moving the four components as one product boundary.
+Note 2026-12-15T18:17:15-05:00:
+the tracked product boundary now also contains `asset`,
+`design`,
+`desktop-e2e` and `readme-gallery`;
+they move beside the two package-level files.
 
 ### Documentation reach
 
@@ -294,8 +312,14 @@ The retained nesting decision produces this shape:
 ├── mise.toml
 └── package/
     └── music-player/
+        ├── PROPOSAL.shared-core.md
+        ├── README.md
         ├── android-app/
+        ├── asset/
+        ├── design/
         ├── desktop-app/
+        ├── desktop-e2e/
+        ├── readme-gallery/
         ├── truepeak-core/
         └── truepeak-core.bench/
 ```
@@ -356,7 +380,7 @@ A later action request must authorize them.
 
 ### Phase 4: Prepare filtered history
 
-- Refresh the document inventory and record each path as product-owned or retained.
+- Refresh the document and component inventories and record each path as product-owned or retained.
 - Refresh from the final `main` chosen for cutover.
 - Filter all historical product paths,
   including the `packages/` to `package/` rename era.
@@ -445,7 +469,7 @@ A later action request must authorize them.
 
 Before the first issue transfer,
 rollback means deleting the pre-cutover new repository or replacing its imported branch and continuing development
- in Monochromatic.
+in Monochromatic.
 
 After the first issue transfer,
 rollback requires explicit acceptance that transferred issues receive different numbers when transferred back.
@@ -472,7 +496,7 @@ Do not leave both repositories writable as authoritative homes.
   and `CLAUDE.md`.
 - A disposable conflicting-policy fixture proves synchronization rejects unresolved conflicts.
 - Pi loads prepared policy both at startup and through `/reload` after preparation.
-- The new repository contains all four product components and every classified product-owned document.
+- The new repository contains every product component and every classified product-owned document.
 - Every retained cross-repository document link is repaired and carries provenance.
 - Application IDs,
   package names,
@@ -544,12 +568,12 @@ It also states that branches requiring signed commits reject unsigned pushes,
 which is why protection follows the initial filtered import.[^github-protected-branches]
 
 npm's current documentation requires public access for a scoped public package
- and recommends inspecting package contents
+and recommends inspecting package contents
 before publication.[^npm-scoped-public]
 Cargo's current documentation states that crates.io versions are permanent and recommends package verification
- before upload.[^cargo-publish]
+before upload.[^cargo-publish]
 Maven Central requires controlled coordinates and supports either reverse-DNS
- or GitHub-account namespace verification.[^maven-namespace]
+or GitHub-account namespace verification.[^maven-namespace]
 
 Pi loads context files and skill descriptions at startup,
 and its `/reload` command reloads context files and skills.[^pi-readme][^pi-skills]

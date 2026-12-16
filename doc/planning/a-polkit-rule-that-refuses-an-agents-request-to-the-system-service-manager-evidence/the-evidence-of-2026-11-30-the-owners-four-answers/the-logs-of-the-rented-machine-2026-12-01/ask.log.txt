@@ -1,0 +1,20 @@
+===== ASK fast-helper at=2026-12-01T00:53:49+00:00 rule=1ba100e2 helper=eaf3b053
+ask=fast-helper action=org.freedesktop.login1.reboot exit=1 micros=25297
+ask=fast-helper action=org.freedesktop.machine1.host-login exit=127 micros=9499
+ask=fast-helper action=org.freedesktop.systemd1.manage-units exit=1 micros=14720
+===== ASK slow-helper at=2026-12-01T00:53:52+00:00 rule=1ba100e2 helper=ad6b6eb6
+ask=slow-helper action=org.freedesktop.login1.reboot exit=0 micros=12121
+ask=slow-helper action=org.freedesktop.machine1.host-login exit=127 micros=8710
+ask=slow-helper action=org.freedesktop.systemd1.manage-units exit=2 micros=14104
+===== ASK early-run-slow at=2026-12-01T00:58:38+00:00 rule=1ba100e2 helper=75b41a3c
+ask=early-run-slow action=org.freedesktop.login1.reboot exit=1 micros=31190
+ask=early-run-slow action=org.freedesktop.systemd1.manage-units exit=1 micros=17594
+===== ASK slow-debug at=2026-12-01T01:03:51+00:00 rule=1ba100e2 helper=ad6b6eb6
+ask=slow-debug action=org.freedesktop.login1.reboot exit=0 micros=28868
+ask=slow-debug action=org.freedesktop.systemd1.manage-units exit=2 micros=19677
+===== ASK unconfined-shipped at=2026-12-01T01:08:11+00:00 rule=1ba100e2 helper=eaf3b053
+ask=unconfined-shipped action=org.freedesktop.login1.reboot exit=1 micros=37158
+ask=unconfined-shipped action=org.freedesktop.systemd1.manage-units exit=1 micros=15648
+===== ASK unconfined-slow at=2026-12-01T01:08:14+00:00 rule=1ba100e2 helper=ad6b6eb6
+ask=unconfined-slow action=org.freedesktop.login1.reboot exit=1 micros=60361048
+ask=unconfined-slow action=org.freedesktop.systemd1.manage-units exit=127 micros=8995

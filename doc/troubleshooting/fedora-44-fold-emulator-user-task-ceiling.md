@@ -2,8 +2,7 @@
 
 ## Symptom
 
-A disposable Pixel 9 Pro Fold AVD ran under a separate 6 GiB memory and
-2 CPU Podman cap.
+A disposable Pixel 9 Pro Fold AVD ran under a separate 6 GiB memory and 2 CPU Podman cap.
 After a long-running design probe,
 Android Emulator 37.1.11.0 exited with code `139` and printed:
 
@@ -15,14 +14,11 @@ A subsequent command launcher reported `spawn /bin/bash EAGAIN`,
 and a boot watcher reported `/etc/profile: fork: Resource temporarily unavailable`.
 These were host process-creation failures,
 not evidence that floating Gboard or a Compose layout caused the exit.
-The original `Pixel_9_Pro_Fold` AVD's separate host-emulator process also
-ended on `SIGSEGV` on 2026-09-26 after boot.
+The original `Pixel_9_Pro_Fold` AVD's separate host-emulator process also ended on `SIGSEGV` on 2026-09-26 after boot.
 Its own stdout ended with `Thread: failed to create a thread, errno 11`
 and `crashhandler_die: fatal: qemu: qemu_thread_create: Resource temporarily unavailable`.
-Earlier lines included `bad color buffer handle` and
-`adb protocol fault (couldn't read status length)`;
-no captured task-count peak ties those messages or the original process's
-exit to the disposable crash's cause.
+Earlier lines included `bad color buffer handle` and `adb protocol fault (couldn't read status length)`;
+no captured task-count peak ties those messages or the original process's exit to the disposable crash's cause.
 The original AVD's data was not reconfigured or removed.
 The user authorized raising the host process limits permanently.
 The separate SwiftShader boot crash in
@@ -33,9 +29,7 @@ do not conflate its stack with this long-running exit.
 ## Root cause boundary
 
 Two **local hardening configurations** imposed a ceiling of `8192` on this user.
-The systemd user-slice policy at
-`/etc/systemd/system/user-.slice.d/20-freeze-hardening.conf:1-6`
-contained:
+The systemd user-slice policy at `/etc/systemd/system/user-.slice.d/20-freeze-hardening.conf:1-6` contained:
 
 ```ini
 [Slice]
@@ -44,8 +38,7 @@ MemoryMax=95%
 TasksMax=8192
 ```
 
-The PAM policy at `/etc/security/limits.d/90-freeze-hardening.conf:1-4`
-contained:
+The PAM policy at `/etc/security/limits.d/90-freeze-hardening.conf:1-4` contained:
 
 ```text
 * soft nproc 8192
@@ -53,21 +46,17 @@ contained:
 ```
 
 Before the change,
-`systemctl --system show user-1000.slice --property=TasksMax,TasksCurrent`
-reported `TasksMax=8192`,
+`systemctl --system show user-1000.slice --property=TasksMax,TasksCurrent` reported `TasksMax=8192`,
 `/proc/self/limits` reported soft and hard `Max processes` of `8192`,
-and `sudo runuser --user user -- prlimit --nproc` independently reported
-`SOFT 8192 HARD 8192` for a fresh PAM session.
-`/sys/fs/cgroup/user.slice/user-1000.slice/pids.events` reported
-`max 23347` after the exit,
+and `sudo runuser --user user -- prlimit --nproc` independently reported `SOFT 8192 HARD 8192` for a fresh PAM session.
+`/sys/fs/cgroup/user.slice/user-1000.slice/pids.events` reported `max 23347` after the exit,
 but there is no before-failure count or peak task count.
 Neither that accumulated counter nor the later lower task count proves which
 limit produced the emulator's `qemu_thread_create` failure.
 It remains possible that another resource caused the same error.
 
 The installed `man 5 limits.conf` for PAM `1.7.2-2.fc44` documents that
-`pam_limits` applies limits per login and that an individual entry takes
-priority over a group/default entry.
+`pam_limits` applies limits per login and that an individual entry takes priority over a group/default entry.
 The installed systemd version was `259.8-1.fc44`.
 This diagnosis concerns locally owned configuration;
 no defect in either upstream tool was established.
@@ -97,8 +86,7 @@ The persistent file is present and the active slice reports `TasksMax=12288`.
 A reboot was **not** performed,
 so post-reboot application is not directly measured.
 
-The account-specific PAM file
-`/etc/security/limits.d/99-user-nproc.conf:1-4`
+The account-specific PAM file `/etc/security/limits.d/99-user-nproc.conf:1-4`
 was installed root-owned with mode `0644`:
 
 ```text
@@ -109,8 +97,7 @@ user hard nproc 12288
 ```
 
 After installation,
-`sudo runuser --user user -- prlimit --nproc` reported
-`SOFT 12288 HARD 12288`.
+`sudo runuser --user user -- prlimit --nproc` reported `SOFT 12288 HARD 12288`.
 This fresh-session check is a positive control:
 the same command reported `8192` before the file was installed.
 The current Pi process,
@@ -125,16 +112,13 @@ a new login obtains the PAM setting without the per-process adjustment.
 corresponding to the original 6 GiB/2 CPU cap.
 No production app code or original AVD settings were changed.
 The disposable AVD subsequently reported `sys.boot_completed=1`.
-The first post-reboot `am start -W` returned `Status: timeout` and
-`LaunchState: UNKNOWN (-1)`;
+The first post-reboot `am start -W` returned `Status: timeout` and `LaunchState: UNKNOWN (-1)`;
 `uiautomator dump` returned `ERROR: null root node returned by UiTestAutomationBridge.`
 At that point `dumpsys power` reported `mIsInteractive: false`.
 Waking this **disposable** screen with `input keyevent 224` and
-`cmd window dismiss-keyguard` made the hierarchy report the Search
-browser,
+`cmd window dismiss-keyguard` made the hierarchy report the Search browser,
 focused field and deck.
-A fresh explicit Search activity launch then returned `Status: ok` and
-`LaunchState: COLD`;
+A fresh explicit Search activity launch then returned `Status: ok` and `LaunchState: COLD`;
 real floating Gboard keys entered a letter.
 The sleep symptom matches
 [android-emulator-display-sleep-uiautomator-visibility.md](android-emulator-display-sleep-uiautomator-visibility.md),
@@ -165,8 +149,7 @@ that slice also has unrelated CPU and memory control drop-ins.
 - Applying only `systemctl --runtime set-property`:
   the resulting override was under `/run/`,
   not persistent storage.
-- Treating the emulator's exit code `139` as proof of the earlier SwiftShader
-  boot bug:
+- Treating the emulator's exit code `139` as proof of the earlier SwiftShader boot bug:
   this run printed the distinct `qemu_thread_create` diagnostic after boot.
 - Stressing the host to recreate `EAGAIN`:
   not attempted because intentional task exhaustion would endanger the desktop.
@@ -180,8 +163,7 @@ In that window `journalctl --user` recorded core dumps across unrelated user pro
 `podman`,
 `node`,
 `polypane`,
-`ksshaskpass`)
-and one Go runtime line `runtime/cgo: pthread_create failed: Resource temporarily unavailable`.
+`ksshaskpass`) and one Go runtime line `runtime/cgo: pthread_create failed: Resource temporarily unavailable`.
 `systemctl show user-1000.slice --property=TasksMax,TasksCurrent` afterwards reported
 `TasksMax=12288` and `TasksCurrent=7192`;
 the count at the time of the failures was not captured.
@@ -212,8 +194,7 @@ not that the ceiling caused it.
 ## Both ceilings raised to 32768 on 2026-10-19
 
 On the owner's instruction both ceilings were raised from `12288` to `32768` on 2026-10-19.
-The agent ran
-`sudo --non-interactive systemctl --system set-property user-1000.slice TasksMax=32768`,
+The agent ran `sudo --non-interactive systemctl --system set-property user-1000.slice TasksMax=32768`,
 which rewrote `/etc/systemd/system.control/user-1000.slice.d/50-TasksMax.conf` to `TasksMax=32768`;
 `systemctl show user-1000.slice --property=TasksMax,TasksCurrent` then reported
 `TasksMax=32768` and `TasksCurrent=5254`.
@@ -235,8 +216,7 @@ set `TasksMax=12288` with `systemctl set-property` and write `12288` back into b
 ## Upstream filing decision
 
 No upstream issue is filed or drafted.
-The `.out-of-scope/` entries contain no exemption specific to this local
-systemd/PAM setting,
+The `.out-of-scope/` entries contain no exemption specific to this local systemd/PAM setting,
 but no upstream defect is identified:
 
 1.  Upstream fault is unproven;

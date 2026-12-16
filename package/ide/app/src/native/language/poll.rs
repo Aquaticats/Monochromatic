@@ -9,18 +9,33 @@
 /// The state,
 ///  the request record,
 ///  and the steps of a tick.
-use super::{Language, guard, message, outcome, rest_step, surface, sync};
+use super::{
+    Language,
+    guard,
+    message,
+    outcome,
+    rest_step,
+    surface,
+    sync,
+};
 /// The window,
 ///  the source,
 ///  the navigation that opens other files,
 ///  and the source repaint.
 use crate::native::{
-    AppWindow, State,
-    navigation::{Navigation, feed_servers},
+    AppWindow,
+    State,
+    navigation::{
+        Navigation,
+        feed_servers,
+    },
     render,
 };
 /// The identity of the displayed text and the requests the worker takes.
-use ide_app::language::{identity::DocumentStamp, reply::PositionRequest};
+use ide_app::language::{
+    identity::DocumentStamp,
+    reply::PositionRequest,
+};
 /// What:
 ///  `Rc<RefCell<T>>` is the window's shared,
 ///  borrow-checked state.
@@ -33,15 +48,17 @@ use ide_app::language::{identity::DocumentStamp, reply::PositionRequest};
 /// ```ts
 /// type Shared<T> = { current: T };
 /// ```
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+};
 
 /// What:
 ///  Turn language support off after the worker stopped,
 ///  keeping the reason for later notes.
 /// Why:
 ///  A stopped worker must never take the window down;
-///  a waiting explicit action is
-///      answered with the reason at once.
+///  a waiting explicit action is answered with the reason at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +93,7 @@ pub(super) fn stop(
 /// What:
 ///  Send a request that is not queued yet.
 ///  `Ok(())` also when the queue was full;
-///  it is
-///       sent again next tick.
+///  it is sent again next tick.
 /// Why:
 ///  Requests go out only for the text the worker holds.
 ///
@@ -85,7 +101,11 @@ pub(super) fn stop(
 /// ```ts
 /// function send(language: Language, slot: Pending | undefined, displayed: DocumentStamp): void
 /// ```
-fn send(language: &mut Language, hover: bool, displayed: DocumentStamp) -> anyhow::Result<()> {
+fn send(
+    language: &mut Language,
+    hover: bool,
+    displayed: DocumentStamp,
+) -> anyhow::Result<()> {
     if language.synced != Some(displayed) {
         return Ok(());
     }
@@ -164,14 +184,16 @@ fn cancel_stale(
 ///  Read every reply now waiting and attach the admitted ones to their requests.
 /// Why:
 ///  All replies are drained before any request is finished,
-///  because answers needing no
-///      server traffic arrive together.
+///  because answers needing no server traffic arrive together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function replies(language: Language, displayed: DocumentStamp): void
 /// ```
-fn replies(language: &mut Language, displayed: DocumentStamp) -> anyhow::Result<()> {
+fn replies(
+    language: &mut Language,
+    displayed: DocumentStamp,
+) -> anyhow::Result<()> {
     loop {
         let Some(worker) = language.worker.as_mut() else {
             return Ok(());
@@ -229,8 +251,7 @@ fn finish(
 
 /// What:
 ///  Store new hints and diagnostics that describe the displayed text,
-///  and answer whether
-///       either was stored.
+///  and answer whether either was stored.
 ///  `anyhow::Result<bool>` is "yes or no,
 ///  or the worker's error".
 /// Why:
@@ -312,7 +333,10 @@ fn snapshots(
 /// ```ts
 /// function relayWatching(language, navigation) { feedServers(navigation, worker?.wantsFileChanges() ? worker.fileChangeSender() : undefined); }
 /// ```
-fn relay_watching(language: &Language, navigation: &Rc<RefCell<Navigation>>) {
+fn relay_watching(
+    language: &Language,
+    navigation: &Rc<RefCell<Navigation>>,
+) {
     let mut feed = None;
     if let Some(worker) = language.worker.as_ref()
         && worker.wants_file_changes()

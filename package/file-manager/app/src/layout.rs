@@ -2,22 +2,22 @@
 //!
 //! The product model only says that a pane has a `(column, row)` placement and an optional parent.
 //! This module hides every GTK detail needed to render that placement graph:
-//!  the outer horizontal
-//! scroller,
+//!  the outer horizontal scroller,
 //!  static per-column fixed canvases,
 //!  pane-widget map,
 //!  app-owned vertical scrolling,
-//!  lane
-//! sticky offsets,
+//!  lane sticky offsets,
 //!  and reveal retries.
-//!  `strip.rs` now only mutates the pane model and asks this
-//! adapter to reconcile a placement snapshot.
+//!  `strip.rs` now only mutates the pane model and asks this adapter to reconcile a placement snapshot.
 
 /// What:
 ///  imports cells for closure-captured GTK state.
 /// Why:
 ///  focus state and scroll epochs mutate from signal handlers.
-use std::cell::{Cell, RefCell};
+use std::cell::{
+    Cell,
+    RefCell,
+};
 /// What:
 ///  imports the hash-map container.
 /// Why:
@@ -38,8 +38,7 @@ use std::rc::Rc;
 ///  controller installation,
 ///  focus,
 ///  fixed positioning,
-///  and overlays use
-///      prelude methods.
+///  and overlays use prelude methods.
 use gtk4::prelude::*;
 /// What:
 ///  imports concrete GTK layout and event-controller types.
@@ -50,13 +49,25 @@ use gtk4::prelude::*;
 ///  fixed canvases,
 ///  widgets,
 ///      and key controllers.
-use gtk4::{Box as GtkBox, EventControllerKey, Fixed, Orientation, Overlay, PolicyType, ScrolledWindow, Widget};
+use gtk4::{
+    Box as GtkBox,
+    EventControllerKey,
+    Fixed,
+    Orientation,
+    Overlay,
+    PolicyType,
+    ScrolledWindow,
+    Widget,
+};
 
 /// What:
 ///  imports pane geometry constants.
 /// Why:
 ///  every placement and lane calculation uses one pane-size source of truth.
-use crate::constants::{PANE_HEIGHT, PANE_WIDTH};
+use crate::constants::{
+    PANE_HEIGHT,
+    PANE_WIDTH,
+};
 /// What:
 ///  imports debug-tint helpers.
 /// Why:
@@ -71,8 +82,7 @@ use crate::types::PaneId;
 /// What:
 ///  app-owned vertical scroll sync and debug-lane implementation for `StripLayout`.
 /// Why:
-///  keeps the layout interface file under the max-lines budget while making lanes react to the
-///      whole-app scroll.
+///  keeps the layout interface file under the max-lines budget while making lanes react to the whole-app scroll.
 mod lane;
 /// What:
 ///  pure placement queries (lookups,
@@ -98,7 +108,10 @@ pub(crate) trait PaneWidgetBuilder {
     /// Why:
     ///  the layout owns placement,
     ///  the implementor owns what a pane shows.
-    fn build_widget(&self, id: PaneId) -> Widget;
+    fn build_widget(
+        &self,
+        id: PaneId,
+    ) -> Widget;
 }
 
 /// What:
@@ -135,8 +148,7 @@ struct ColumnView {
 ///  deep layout module for the pane strip.
 /// Why:
 ///  callers only provide pane placements and widget builders;
-///  this implementation owns GTK
-///      canvases,
+///  this implementation owns GTK canvases,
 ///  focus bookkeeping,
 ///  app scroll,
 ///  lane sticky offsets,
@@ -200,7 +212,7 @@ impl StripLayout {
             focused_column: Cell::new(0),
         });
         layout.install_app_scroll_sync();
-        return layout
+        return layout;
     }
 
     /// What:
@@ -208,7 +220,7 @@ impl StripLayout {
     /// Why:
     ///  callers should not know the root happens to be a `GtkScrolledWindow`.
     pub(crate) fn widget(&self) -> Widget {
-        return self.outer.clone().upcast::<Widget>()
+        return self.outer.clone().upcast::<Widget>();
     }
 
     /// What:
@@ -216,7 +228,10 @@ impl StripLayout {
     /// Why:
     ///  keyboard navigation is installed by `keys.rs`,
     ///  but the concrete root widget stays hidden.
-    pub(crate) fn add_column_key_controller(&self, controller: EventControllerKey) {
+    pub(crate) fn add_column_key_controller(
+        &self,
+        controller: EventControllerKey,
+    ) {
         self.outer.add_controller(controller);
     }
 
@@ -225,14 +240,17 @@ impl StripLayout {
     /// Why:
     ///  Left/Right navigation computes its target relative to this value.
     pub(crate) fn focused_column(&self) -> usize {
-        return self.focused_column.get()
+        return self.focused_column.get();
     }
 
     /// What:
     ///  record the column that just received pane focus.
     /// Why:
     ///  spawn and keyboard navigation both update the origin for the next Left/Right move.
-    pub(crate) fn set_focused_column(&self, column: usize) {
+    pub(crate) fn set_focused_column(
+        &self,
+        column: usize,
+    ) {
         self.focused_column.set(column);
     }
 
@@ -241,12 +259,15 @@ impl StripLayout {
     ///  returning whether it existed.
     /// Why:
     ///  keyboard navigation can stop event propagation only when focus actually moved.
-    pub(crate) fn focus_widget(&self, id: PaneId) -> bool {
+    pub(crate) fn focus_widget(
+        &self,
+        id: PaneId,
+    ) -> bool {
         let Some(widget) = self.widgets.borrow().get(&id).cloned() else {
             return false;
         };
         widget.grab_focus();
-        return true
+        return true;
     }
 
     /// What:
@@ -254,13 +275,11 @@ impl StripLayout {
     ///  building missing panes through `builder`.
     /// Why:
     ///  one idempotent pass after each model mutation grows/shrinks columns,
-    ///  removes stale
-    ///      widgets,
+    ///  removes stale widgets,
     ///  creates missing widgets,
     ///  clamps lane offsets,
     ///  positions live widgets,
-    ///  and
-    ///      redraws debug lanes.
+    ///  and redraws debug lanes.
     pub(crate) fn reconcile(
         self: &Rc<Self>,
         placements: Vec<PanePlacement>,
@@ -286,7 +305,10 @@ impl StripLayout {
     ///  descending adds columns and bulk-close removes them;
     ///  each column owns a fixed pane canvas
     ///      but no vertical scroller.
-    fn ensure_columns(self: &Rc<Self>, count: usize) {
+    fn ensure_columns(
+        self: &Rc<Self>,
+        count: usize,
+    ) {
         let mut columns = self.columns.borrow_mut();
         while columns.len() < count {
             let index = columns.len();
@@ -295,15 +317,15 @@ impl StripLayout {
             fixed.set_vexpand(true);
             fixed.add_css_class("fm-canvas");
             let canvas_detail = format!("column={index}");
-            let root = debug_tint::wrap(
-                &fixed,
-                debug_tint::V6C_COLUMN_CANVAS,
-                Some(&canvas_detail),
-            );
+            let root =
+                debug_tint::wrap(&fixed, debug_tint::V6C_COLUMN_CANVAS, Some(&canvas_detail));
             root.set_width_request(PANE_WIDTH);
             root.add_css_class("fm-column-root");
             self.columns_box.append(&root);
-            columns.push(ColumnView { root, fixed });
+            columns.push(ColumnView {
+                root,
+                fixed,
+            });
         }
         while columns.len() > count {
             if let Some(view) = columns.pop() {
@@ -316,7 +338,10 @@ impl StripLayout {
     ///  remove pane widgets whose ids no longer appear in `live`.
     /// Why:
     ///  closed panes must leave their column canvas and the widget map.
-    fn remove_stale(&self, live: &HashMap<PaneId, (usize, usize)>) {
+    fn remove_stale(
+        &self,
+        live: &HashMap<PaneId, (usize, usize)>,
+    ) {
         let mut stale: Vec<PaneId> = Vec::new();
         for id in self.widgets.borrow().keys() {
             if !live.contains_key(id) {
@@ -336,8 +361,7 @@ impl StripLayout {
     ///  ensure `placement.id` has a widget in its target column.
     /// Why:
     ///  missing widgets are built and inserted;
-    ///  lane positioning happens in one later pass so
-    ///      existing and new widgets use the same offset calculation.
+    ///  lane positioning happens in one later pass so existing and new widgets use the same offset calculation.
     fn ensure_pane_widget(
         &self,
         placement: &PanePlacement,
@@ -357,9 +381,11 @@ impl StripLayout {
     /// What:
     ///  size each static column canvas to that column's deepest pane row.
     /// Why:
-    ///  columns keep the shared row coordinate for alignment without adding vertical scroll
-    ///      state of their own.
-    fn set_content_height(&self, live: &HashMap<PaneId, (usize, usize)>) {
+    ///  columns keep the shared row coordinate for alignment without adding vertical scroll state of their own.
+    fn set_content_height(
+        &self,
+        live: &HashMap<PaneId, (usize, usize)>,
+    ) {
         for (index, view) in self.columns.borrow().iter().enumerate() {
             let max_row = placement_queries::deepest_row_in_column(live, index);
             let height = (scroll::row_y(max_row) + f64::from(PANE_HEIGHT)) as i32;

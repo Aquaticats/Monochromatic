@@ -150,14 +150,12 @@ The persistent format is schema 3.
 `effect-reached-edge.ts:131-156` also rejects an owned callable key whose loaded source lacks its summary.
 These failures no longer reach Oxlint as diagnostics.
 A failure inside the rule,
- the bridge,
- or the upstream API is not a fact about the file being
-linted,
- so blaming that file with a lint issue misattributes it;
+the bridge,
+or the upstream API is not a fact about the file being linted,
+so blaming that file with a lint issue misattributes it;
 the rule logs a warning naming the file instead.
 Nothing becomes an assumed-safe call either way,
- because the catch wraps the whole
-verification and no offer is made from a partial state.
+because the catch wraps the whole verification and no offer is made from a partial state.
 
 `effect-dependency-closure.ts:162-185` merges semantic call edges with module dependency edges.
 Fresh entries are published only after every reached source has contributed those edges.
@@ -191,8 +189,7 @@ The 10-second package-config acceptance target remains a stricter workload-speci
 ### Traversal-phase acceptance measurements
 
 The traversal-phase disposable-worktree measurements used commit `656444e0a`.
-The cold command removed both
-`node_modules/.cache/prefer-readonly-parameter-type`
+The cold command removed both `node_modules/.cache/prefer-readonly-parameter-type`
 and the generated Oxlint config before timing the exact user command.
 No earlier lint run or generated summary was required for the result.
 
@@ -261,6 +258,15 @@ Program(node: ForeignBorrowed<ESTree.Program>,): void {
   },);
 ```
 
+Note 2026-12-15T17:59:04-05:00:
+this quoted visitor was in `prefer-readonly-parameter-types.ts` at the measured commit.
+That entry file is now 57 lines and returns `createReadonlyRuleVisitor` at `:51-55`;
+the `Program` visitor is at
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/readonly-rule-visitor.ts:80-118`
+and calls `readonlySourceEvidence` at `:91`,
+which opens the semantic project at `readonly-source-evidence.ts:106-112`
+and builds the effect index at `:125-128`.
+
 The semantic project contained 834 source files in the reproduction.
 Only 13 files were Oxlint targets.
 `effect-summaries.ts:87-145` starts from every TypeScript project source and retains non-declaration
@@ -307,8 +313,7 @@ if ((cached === undefined)
 
 ### This run had no reusable persistent entry set
 
-All 337 cache entries for
-`package/config/oxlint/tsconfig.json`
+All 337 cache entries for `package/config/oxlint/tsconfig.json`
 had modification times inside the 63.030-second logger interval.
 They totalled 2,755,625 bytes.
 The rule rebuilt the current schema-2 entry set instead of reading a reusable set.
@@ -374,8 +379,7 @@ const cached = packageIdentityByRoot.get(rootAndName.packageRoot,);
 
 The observed run wrote 21,616 `intrinsic-effect-query` records,
 including 11,878 failed reads of a `src/package.json` path.
-The file sink appends every record as JSONL at
-`package/logger/core/src/sink/file.ts:274-283`:
+The file sink appends every record as JSONL at `package/logger/core/src/sink/file.ts:274-283`:
 
 ```typescript
 async function write(record: object,): Promise<void> {
@@ -413,8 +417,7 @@ if status == Status::Ok {
 The displayed `using 16 threads` describes Oxlint's Rust pool.
 It does not make this synchronous project index build 16-way parallel.
 The run also logged 8 later `spawn ENOMEM` failures during external package-effect inference.
-That allocator interaction is documented separately in
-`doc/troubleshooting/oxlint-js-plugin-lazy-child-enomem.md`.
+That allocator interaction is documented separately in `doc/troubleshooting/oxlint-js-plugin-lazy-child-enomem.md`.
 It is a secondary failure signal,
 not the cause isolated by the rule-disable probe.
 
@@ -437,8 +440,7 @@ file path,
 and source digest.
 Each envelope revalidates against:
 
-- recorded content digest of every non-declaration workspace file in the entry's transitive module-dependency
-  closure;
+- recorded content digest of every non-declaration workspace file in the entry's transitive module-dependency closure;
 - project membership through a file-list digest;
 - declaration file contents for:
     - `.d.ts`
@@ -629,10 +631,21 @@ End-to-end `mise run //package/file-enforcer/core:lint:oxlint` measured:
 commit `e7b5130459` (2026-10-31) deleted the TypeScript file-enforcer and its `mise.toml`.
 The Rust crate that replaced it is `package/file-enforcer/core-rust`,
 whose tasks are `build`,
+`build:debug`,
 `lint`,
+`lint:types`,
+`buildAndLint:types`,
 `lint:clippy`,
-and `test`,
+`format:clippy`,
+`test`,
+`schema:write`,
+`package`,
+`publish:dry-run`,
+`publish`,
+`release`
+and `release:wait`,
 with no Oxlint task.
+The root `lint:oxlint` task and `//package/config/oxlint:lint:oxlint` are the Oxlint tasks now.
 
 ## Verified workarounds
 
@@ -680,15 +693,13 @@ the next warm run is not an acceptable verification result until omission metada
 - Removing `--type-aware` does not address this incident.
   The custom rule uses its own TypeScript API and still took 64.3 seconds without Oxlint type-aware or type-check
   analysis.
-- Passing
-  `--allow=prefer-readonly-parameter-type/prefer-readonly-parameter-types`
+- Passing `--allow=prefer-readonly-parameter-type/prefer-readonly-parameter-types`
   did not disable the configured JavaScript rule in this setup.
   The measured command still ran 479 rules and took 62.2 seconds.
   An explicit config override to `off` was required for the isolation probe.
 - `--debug=timings` does not attribute JavaScript-plugin rule time in Oxlint 1.74.0.
   The 64.3-second run's timing list showed only millisecond-scale native rules.
-  Upstream issue
-  [oxc-project/oxc#19745](https://github.com/oxc-project/oxc/issues/19745)
+  Upstream issue [oxc-project/oxc#19745](https://github.com/oxc-project/oxc/issues/19745)
   already tracks JavaScript-plugin timing support.
 - More Oxlint threads do not parallelize the callback.
   Upstream routes JavaScript rule execution through the main JavaScript thread.
@@ -738,15 +749,12 @@ No `.out-of-scope/` entry matches Oxlint,
 JavaScript plugins,
 or this project-owned semantic rule.
 
-The upstream duplicate search covered open and closed issues and pull requests for
-`timings`,
+The upstream duplicate search covered open and closed issues and pull requests for `timings`,
 `JS plugin`,
 `custom rule timings`,
 and `RuleTimingSource`.
-It found open issue
-[oxc-project/oxc#19745](https://github.com/oxc-project/oxc/issues/19745),
-which already states that merged JavaScript visitors prevent per-rule attribution and requests a separate timing
-path.
+It found open issue [oxc-project/oxc#19745](https://github.com/oxc-project/oxc/issues/19745),
+which already states that merged JavaScript visitors prevent per-rule attribution and requests a separate timing path.
 The issue has no comments.
 
 The six filing constraints for the 62.9-second incident are:

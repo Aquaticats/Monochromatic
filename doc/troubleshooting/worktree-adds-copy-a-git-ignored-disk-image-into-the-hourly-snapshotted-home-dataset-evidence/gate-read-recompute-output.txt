@@ -1,0 +1,55 @@
+== worktrees place, total line of each du (bytes, GiB)
+19:00 97025334784 90.36 entries 25 sum of entries 90.36
+20:00 388001075200 361.35 entries 93 sum of entries 361.35
+23:00 460716622848 429.08 entries 97 sum of entries 429.08
+live 221804242944 206.57 entries 42 sum of entries 206.57
+== temp/agent total line at each hour
+19:00 27414505984 25.53
+20:00 30250990592 28.17
+21:00 29983372800 27.92
+22:00 35070433280 32.66
+23:00 32106969088 29.90
+00:00 36400887296 33.90
+01:00 42194448384 39.30
+== whole home du depth 3
+20:00 root 646.58 user 646.58 mono 370.59 worktrees None temp 28.19 user minus mono minus temp 247.80 root minus user 0.00
+00:00 root 576.52 user 576.52 mono 288.36 worktrees None temp 33.91 user minus mono minus temp 254.25 root minus user 0.00
+== the 68 entrants at 19:00 to 20:00
+entrants 68 staging 17 others 51 without a size in names-2000 0
+entrants total 271.23 staging 70.24 mean 4.13 others 200.99 mean 3.94
+largest 6.31 pi-git-policy-cli-the-nested-namespace-lock-control-runs-in-
+largest 6.20 pi-monochromatic-lint-the-test-image-names-its-base-through-
+largest 6.17 pi-git-policy-cli-the-commit-from-a-pid-namespace-control-ru
+others over 3 GiB (carry the image, by size) 31 mean of those 6.10
+others under 3 GiB 20 their sum 12.00
+staging folders over 3 GiB 9 their sum 47.78
+staging folders under 3 GiB 8 their sum 22.45
+== scratch folders, growth per top-level folder per hour
+00:00:00 folders 3237 sum 25.53
+01:00:30 folders 3281 sum 28.17
+02:00:01 folders 3305 sum 27.92
+03:00:00 folders 3317 sum 32.66
+04:00:03 folders 3335 sum 29.90
+hour 1 [('2.69', 'monochromatic-lint-measured-whether-dyli'), ('0.23', 'pi-runs'), ('0.17', 'mpm-shadow-alpha-28-read-a-lock-behind-a')]
+   largest shrink [('-0.60', 'mpm-shadow-alpha-28-release-read-2026-11')]
+hour 2 [('1.16', 'troubleshooting-openzfs-relatime-records'), ('0.59', 'troubleshooting-dylint-linting-6-4-0-doe'), ('0.16', 'cargo-shadow-alpha-25-read-a-copys-lock-')]
+   largest shrink [('-2.69', 'monochromatic-lint-measured-whether-dyli')]
+hour 3 [('2.07', 'guest-build-measurement-the-sanoid-cover'), ('0.87', 'cargo-shadow-alpha-25-read-a-copys-lock-'), ('0.77', 'cargo-shadow-alpha-25-read-member-folder')]
+   largest shrink [('-0.59', 'troubleshooting-dylint-linting-6-4-0-doe')]
+hour 4 [('0.66', 'troubleshooting-record-owed-jiff-1-0-and'), ('0.23', 'guest-build-measurement-the-doctor-zfs-r'), ('0.13', 'guest-build-measurement-the-removal-line')]
+   largest shrink [('-1.71', 'guest-build-measurement-the-sanoid-cover')]
+largest scratch folders at 00:00 snapshot [('4.26', 'monochromatic-lint-alpha-16-release-review-2026-11'), ('1.64', 'fence-size-read-beside-source-check-2026-11-21'), ('1.10', 'pi-runs')]
+== arithmetic of the documents
+48 x image bytes 190379458560 GiB 177.3047 GB 190.38
+31 x image GiB 114.509 GB 122.953
+25 x image GiB 92.3462
+287.23 - 177.3 = 109.93  287.23 - 177.2986 = 109.93
+1524.10 - 1236.87 = 287.23
+177.3 / 287.23 = 61.73  177.3 / 646.10 = 27.44
+written sum 646.10  used sum 243.74
+338.71 / 646.10 = 52.42  4.37 / 646.10 = 0.676  271.0 / 281.96 = 96.11
+646.10 - 177.3 = 468.80
+48 x measured allocated per copy (record control) 167.20 GiB 58.2 percent of 287.23
+my measurement allocated +3744153600 x 48 167.38 GiB 58.3 percent
+difference 1 - 59 - 11 : 48 ; hourly deltas [31, 14, -3, 6]
+pool identity: 5819803975680 - 3461553848320 = 2358250127360  vs allocated 2367952723968 ratio 0.99590

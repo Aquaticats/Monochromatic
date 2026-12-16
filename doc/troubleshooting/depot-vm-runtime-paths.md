@@ -128,8 +128,7 @@ identifies why the shared-directory daemon did not accept QEMU's connection:
 
 The process and target GID are 1001,
 while passwd requires primary GID 117.
-This is the same ownership guard independently traced for
-[rootless Podman](depot-rootless-podman-group-identity.md),
+This is the same ownership guard independently traced for [rootless Podman](depot-rootless-podman-group-identity.md),
 but a different consumer boundary.
 The observed virtiofs daemon diagnostic establishes this VM preparation failure;
 the Podman result alone would not establish it.
@@ -153,8 +152,7 @@ Changing only socket paths cannot correct the observed primary-group mismatch.
 
 Harness `a683cd54f9` records runner process and passwd group identities,
 then relaunches the disposable harness with the same UID and passwd primary GID when needed.
-It uses `sudo --non-interactive --preserve-env setpriv`
-with `--reuid`,
+It uses `sudo --non-interactive --preserve-env setpriv` with `--reuid`,
 `--regid`,
 and `--init-groups`.
 A marker prevents recursive relaunch;
@@ -174,11 +172,9 @@ and a normal client disconnect during guest destruction.
 The separate `Couldn't set the process uid as root: -1` warning is retained;
 successful client service does not explain or remove that warning.
 The Ubuntu preparation result verifies this consumer-side group normalization.
-The VM consumer gap is tracked in
-[issue #1088](https://github.com/Aquaticats/Monochromatic/issues/1088).
+The VM consumer gap is tracked in [issue #1088](https://github.com/Aquaticats/Monochromatic/issues/1088).
 
-Recovery dispatch `042gflb8jn`
-attempted to upload the local harness change over provider checkout `01c948cac2`.
+Recovery dispatch `042gflb8jn` attempted to upload the local harness change over provider checkout `01c948cac2`.
 The injected patch failed before VM setup:
 
 ```text
@@ -191,8 +187,7 @@ This is provider preparation overhead,
 not a test of primary-group normalization.
 The next attempt must begin only after the harness push completes
 and `git ls-remote` matches its local committed revision.
-Clean recovery run `vq299blkbw` uses remotely verified harness
-`a683cd54f98b11add860c1bab48b33d14883a370`.
+Clean recovery run `vq299blkbw` uses remotely verified harness `a683cd54f98b11add860c1bab48b33d14883a370`.
 Its dispatch reported no local patch upload.
 The run retains the 16-CPU,
 64-GiB disposable cloud allocation,
@@ -285,8 +280,7 @@ No Windows application fix or additional VM attempt is included in this diagnosi
 
 ## Terminal source and coverage verification
 
-The terminal group-recovery attempt retains artifact
-`01a14835-9090-7ae6-9802-21e1bc74a1ee`,
+The terminal group-recovery attempt retains artifact `01a14835-9090-7ae6-9802-21e1bc74a1ee`,
 21,474 bytes,
 SHA-256 `606cb2a627cc1dcf9bc99d4bb310e9e9ae00c05fcd4ef90b4dc951c0559663e1`.
 Its lifecycle record reports unchanged source HEAD and empty tracked status.
@@ -313,8 +307,7 @@ because Windows template verification failed first.
 Ubuntu guest preparation is a positive environment check;
 it does not replace either unexecuted lifecycle test.
 
-The [recovery evidence](../audit/depot-vm-recovery-2026-10-17.evidence.json)
-records the clean pushed replay route,
+The [recovery evidence](../audit/depot-vm-recovery-2026-10-17.evidence.json) records the clean pushed replay route,
 unchanged source inputs,
 actual normalized identities,
 terminal provider usage,
@@ -324,29 +317,24 @@ no replay was dispatched as part of this handoff.
 
 ## Clean route for final coherent replay
 
-The initial minimal route was committed and remotely verified at
-`0cb7b85ec0c70438636f15d43f021d9cf3d52b8e`
+The initial minimal route was committed and remotely verified at `0cb7b85ec0c70438636f15d43f021d9cf3d52b8e`
 on branch `trial/depot-complete-vm-20261016`.
 On 2026-10-17,
-the cohort-bound route superseded that preparation at
-`b2dcdc40d8ae2cfb1f7e13001db28ad8f17626b3`,
+the cohort-bound route superseded that preparation at `b2dcdc40d8ae2cfb1f7e13001db28ad8f17626b3`,
 with a clean worktree and matching remote branch OID.
-The standalone artifact extension superseded that route on 2026-10-17 at
-`8719ad3db0167574a5a8324132fa9a0bb74fd098`,
+The standalone artifact extension superseded that route on 2026-10-17 at `8719ad3db0167574a5a8324132fa9a0bb74fd098`,
 also clean and remotely matched on the same branch.
 Workflow `.depot/workflows/depot-complete-vm-original.yml`,
 job `vm-original`,
 runs the natural build,
 `//package/monorepo-task/core-exec:trial:depot:vm:original`,
 and the separate standalone consumer.
-The original-task adapter invokes only the authored source command
-`mise run //package/vmsync/cli:test:e2e`.
+The original-task adapter invokes only the authored source command `mise run //package/vmsync/cli:test:e2e`.
 That source task owns its existing bundle-build dependency.
 The logger manifest owner corrected the old inherited `test:unit` plus explicit file argument
 to the authored `test:e2e` route and its build prerequisite;
 the historical old manifest remains development provenance.
-The corrected manifest is in `.depot/manifests/logger.json`
-on the logger harness branch,
+The corrected manifest is in `.depot/manifests/logger.json` on the logger harness branch,
 with correction commit `0095ae37c74af1b5d720af3544876aee897be1ad`
 and SHA-256 `4f9bcf0a94e09ecda8eae84c8e5ff9d89f15f0bd398df8136f0771011d3931f7`.
 The current VM route carries the logger owner's subsequent corrected manifest bytes,
@@ -370,8 +358,7 @@ It requires the known helper-resolution failure to remain a failed required chec
 It does not run the supplementary Ubuntu or Windows preparation cycle.
 Those environment capabilities and the Windows limitation remain separate diagnostic evidence.
 
-The workflow retains `logger-vm-original-evidence`
-from `~/temp/agent/depot-complete-vm-original-evidence/`.
+The workflow retains `logger-vm-original-evidence` from `~/temp/agent/depot-complete-vm-original-evidence/`.
 Its declared allocation is 16 CPUs and 64 GiB,
 with a 20-minute provider timeout and 600-second source-command bound.
 The task definition parsed through mise,
@@ -382,8 +369,7 @@ These checks do not establish a new provider result.
 
 ### Standalone natural-bundle consumer
 
-Task `trial:depot:vm:build` invokes the unchanged source task
-`mise run //package/vmsync/cli:build:js:node`.
+Task `trial:depot:vm:build` invokes the unchanged source task `mise run //package/vmsync/cli:build:js:node`.
 It requires a successful cohort check and a matching source-before receipt,
 checks source identity before and after the build,
 and retains `natural-build.json` plus `vmsync/index.mjs`.
@@ -542,8 +528,7 @@ The implementation on the VM branch is `package/monorepo-task/core-exec/mise.tom
 assert.equal(harnessRevision,process.env.GITHUB_SHA,'Actual harness HEAD must equal GITHUB_SHA');
 ```
 
-It reads `doc/audit/depot-complete-cohort-${cohort_id}.json` from `main`
-using GitHub's contents object response,
+It reads `doc/audit/depot-complete-cohort-${cohort_id}.json` from `main` using GitHub's contents object response,
 decodes its base64 content,
 and checks the decoded bytes against the supplied digest before parsing the JSON.
 The manifest must be below 1 MiB.
@@ -632,8 +617,7 @@ Preserving the Git configuration and isolating Mise's fixture configuration allo
 The failed first output remains in the private fixture directory.
 No shared historical checkout was modified.
 
-The runnable private fixture is
-`~/temp/agent/depot-vm-cohort-controls-20261017/mise.toml`.
+The runnable private fixture is `~/temp/agent/depot-vm-cohort-controls-20261017/mise.toml`.
 Final dispatch,
 the actual published common-manifest fetch,
 the authored source/build execution,

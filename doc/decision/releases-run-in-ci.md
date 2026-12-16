@@ -85,7 +85,22 @@ Nothing is compiled on the developer machine.
   `rustup` installs the toolchain,
   and the lockfile refresh that used a mise task is `cargo update --workspace` in a directory.
 - Only `workflow_dispatch` starts it.
-  One `concurrency` group serializes releases without cancelling a running one.
+  Every real release shares the `crate-release` concurrency group.
+  Two real releases could otherwise try to advance `main` from the same parent.
+  A dry run pushes nothing and waits only for other dry runs of its own crate,
+  in `crate-release-rehearsal-{crate}`.
+  The release workflow and the separate `cargo-publish` workflow use disjoint group names.
+  Each group sets `queue: max` and `cancel-in-progress: false` to preserve pending and running work.
+  The [cancellation record](../troubleshooting/simultaneous-cargo-publish-rehearsals-cancelled-before-any-job-starts.md)
+  describes the lost dispatch that the default queue allowed.
+  Codex checked the independent groups on 2026-12-13T13:31:54+00:00.
+  The release jobs in mpm run `49115833528` and pnpm run `49115833568` started in the same second.
+  Both succeeded,
+  at 13:32:56 and 13:32:54 UTC respectively.
+  Each skipped publication.
+  This checks overlap between different crates.
+  It does not exercise cancellation within a single group.
+  Owner review remains open.
   The token has no permission by default;
   the `release` job holds `contents: write` and the `publish` job holds `actions: write`.
   A run on a ref other than `main` fails at its first step.
@@ -148,8 +163,7 @@ and settles a refusal for a moved branch as follows.
   not guessed from directory names.
   Run for the registered crates on 2026-11-01,
   `cargo metadata --locked` answered in well under a second for each manifest,
-  and for `forbidden-strings` the path dependencies it listed were
-  `package/forbidden-strings/core`,
+  and for `forbidden-strings` the path dependencies it listed were `package/forbidden-strings/core`,
   `package/git-policy/cli` and `package/jsonc-edit/core-rust`,
   none of them a directory of the crate itself.
 - On a refusal it reads the new head with the reference endpoint and compares the checkout base with it through the
@@ -249,8 +263,7 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   the registry against the repository,
   and the workflow file's shape;
   they do not prove that a runner can compile the crates,
-  that the token may call
-  `createCommitOnBranch` on the protected branch,
+  that the token may call `createCommitOnBranch` on the protected branch,
   or that GitHub signs that commit under `GITHUB_TOKEN`.
 - Rulesets and branch protection were read,
   not exercised.

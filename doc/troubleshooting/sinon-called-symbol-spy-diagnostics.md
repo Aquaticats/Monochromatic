@@ -10,8 +10,7 @@ Sinon diagnostic formatting threw:
 TypeError: Cannot convert a Symbol value to a string
 ```
 
-The actual failure was retained in
-`namespace-guard-proof-20260912/r3/native-sync-promise-awaited-test.out`.
+The actual failure was retained in `namespace-guard-proof-20260912/r3/native-sync-promise-awaited-test.out`.
 The stack passes through Sinon's call formatter,
 `sinon-chai` and the repository test matcher.
 That exception was not counted as a successful guard-removal detection.
@@ -108,8 +107,7 @@ node /var/home/user/temp/agent/probe-sinon-symbol-diagnostic-20260912.mts
 
 The actual package control uses `expect(disposal.callCount).toBe(0)`.
 The full R11 source suite passes,
-and the final namespace removal proof detects a missing sync await through
-`AssertionError: expected 1 to equal +0`,
+and the final namespace removal proof detects a missing sync await through `AssertionError: expected 1 to equal +0`,
 not through diagnostic formatting.
 
 ## Verified consumer workaround
@@ -179,8 +177,7 @@ The manifest binds all mounted source bytes.
 - The historical outer `String(formatter(...))` fix is already installed.
   It does not repair a formatter that throws before returning.
 - Worker-only Node checks do not establish the Node version running a Mise test.
-  That separate harness issue is recorded in
-  [Node command contexts](node-lookup-in-agent-command-context.md).
+  That separate harness issue is recorded in [Node command contexts](node-lookup-in-agent-command-context.md).
 
 ## Upstream filing decision
 

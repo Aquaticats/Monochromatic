@@ -1,7 +1,6 @@
 # Monochromatic
 
-A TypeScript and Rust monorepo (148 workspace packages plus 18 standalone Rust crates)
-for developer tooling,
+A TypeScript and Rust monorepo (148 workspace packages plus 18 standalone Rust crates) for developer tooling,
 coding-agent infrastructure,
 custom linters,
 desktop applications,
@@ -11,14 +10,12 @@ and infrastructure automation.
 ## Highlights
 
 **Minimal MCP server**:
-[`mcp-stdio`](package/mcp/stdio/) implements Model Context Protocol
-revision 2026-07-28 over stdio,
+[`mcp-stdio`](package/mcp/stdio/) implements Model Context Protocol revision 2026-07-28 over stdio,
 with three runtime dependencies:
 one workspace module,
 `valibot`,
 and `@valibot/to-json-schema`.
-The official `@modelcontextprotocol/sdk` pulled 5.8 MB and 17 dependencies
-at audit time (Express,
+The official `@modelcontextprotocol/sdk` pulled 5.8 MB and 17 dependencies at audit time (Express,
 Hono,
 jose,
 OAuth,
@@ -43,8 +40,7 @@ model selection).
 Harness-agnostic logic (session discovery,
 usage projection,
 shell-command analysis,
-terminal titles) lives in
-[`agent-harness-shared`](package/agent-harness-shared/).
+terminal titles) lives in [`agent-harness-shared`](package/agent-harness-shared/).
 
 **Unified linter**:
 [`linter/monochromatic-lint`](package/linter/monochromatic-lint/) is one Rust executable
@@ -57,8 +53,7 @@ rustdoc coverage (`rust/require-rustdoc`),
 and the Markdown rules across the whole tree,
 under the root `monochromatic-lint.config.jsonc`,
 from `mise run lint` and `mise run format`.
-A sibling Gradle-based Kotlin linter lives in
-[`linter/kotlin`](package/linter/kotlin/).
+A sibling Gradle-based Kotlin linter lives in [`linter/kotlin`](package/linter/kotlin/).
 
 **Policy-aware git tooling**:
 [`git-policy-cli`](package/git-policy/cli/) wraps git with policy guards
@@ -70,8 +65,7 @@ for banned tokens and leaked credentials,
 with a coverage-guided [`cargo-fuzz` harness](package/forbidden-strings/cli.fuzz/).
 
 **Custom Oxlint plugins**:
-[`oxlint-tsdoc`](package/oxlint-plugin/tsdoc/) enforces TSDoc correctness
-across 20+ rules with fixture-based tests,
+[`oxlint-tsdoc`](package/oxlint-plugin/tsdoc/) enforces TSDoc correctness across 20+ rules with fixture-based tests,
 replacing the slow eslint-plugin-jsdoc integration that previously required ESLint.
 [`oxlint-no-restricted-syntax`](package/oxlint-plugin/no-restricted-syntax/)
 encodes monorepo-specific AST rules (no arrow functions,
@@ -86,19 +80,16 @@ and [`test-import`](package/oxlint-plugin/test-import/) plugins.
 [`file-manager/app`](package/file-manager/app/) is a native file manager
 presenting a Niri-like horizontal strip of columns on GTK4,
 with native Wayland drag-and-drop.
-[`terminal/app`](package/terminal/app/) is a Slint terminal
-backed by Ghostty's libghostty-vt core.
+[`terminal/app`](package/terminal/app/) is a Slint terminal backed by Ghostty's libghostty-vt core.
 [`nested-wayland-session/cli`](package/nested-wayland-session/cli/) hosts one Wayland client
 fullscreen on the GPU (dmabuf) path for GUI testing,
-screenshotting the framebuffer and injecting synthetic input
-over a Unix-socket control API.
+screenshotting the framebuffer and injecting synthetic input over a Unix-socket control API.
 
 **True-peak music player**:
 [`music-player`](package/music-player/) normalizes playback to -1 dBTP
 with an attenuate-only gain derived from Catmull-Rom inter-sample peak estimation.
 The meter and policy identity live in a shared Rust core
-([`truepeak-core`](package/music-player/truepeak-core/))
-consumed by a Slint desktop app and a Kotlin Android app.
+([`truepeak-core`](package/music-player/truepeak-core/)) consumed by a Slint desktop app and a Kotlin Android app.
 
 **Security-audited dependency selection**:
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts
@@ -106,21 +97,17 @@ for every non-trivial dependency.
 Framework selection rejected Elysia after discovering an RCE vulnerability chain
 through `new Function()` code generation
 ([GHSA-8vch-m3f4-q8jf](https://github.com/advisories/GHSA-8vch-m3f4-q8jf))
-and measuring a 45x performance regression (3,853 vs 175,951 req/s)
-when AOT compilation was disabled.
-See [`PHILOSOPHY.tool-choices.md`](doc/philosophy/tool-choices.md) for the full
-analysis of h3 vs Elysia vs Hono.
+and measuring a 45x performance regression (3,853 vs 175,951 req/s) when AOT compilation was disabled.
+See [`PHILOSOPHY.tool-choices.md`](doc/philosophy/tool-choices.md) for the full analysis of h3 vs Elysia vs Hono.
 
 **Monorepo-aware CSS build tool**:
-[`build-tool-css`](package/css/cli/) resolves `@import` through
-`package.json` exports mappings and `node_modules`,
+[`build-tool-css`](package/css/cli/) resolves `@import` through `package.json` exports mappings and `node_modules`,
 processes custom `@mixin`/`@apply` syntax,
 and generates CSS strings for Shadow DOM injection,
 all without native binaries.
 
 **OpenTofu firewall automation**:
-[`config-tofu`](package/config/tofu/) dynamically aggregates CIDR ranges
-from 7 CDN sources (Cloudflare,
+[`config-tofu`](package/config/tofu/) dynamically aggregates CIDR ranges from 7 CDN sources (Cloudflare,
 CloudFront,
 Fastly,
 GitHub,
@@ -128,8 +115,7 @@ YouTube,
 Ubuntu ASN,
 Coolify),
 summarizes them to minimize Hetzner firewall rule count,
-and caches ASN lookups for 30 days with graceful fallback to expired cache
-on fetch failure.
+and caches ASN lookups for 30 days with graceful fallback to expired cache on fetch failure.
 
 **Custom typeface from SVG geometry**:
 [`typeface-aquaticat`](package/typeface/aquaticat/) parses a master glyph strip SVG,
@@ -175,35 +161,19 @@ chmod +x "${work}/rustup-init"
 rm --recursive --force "${work}"
 ```
 
-The plan's `rust` entry runs `rustup toolchain install`,
-and every `cargo-binstall` tool runs `cargo binstall`,
-a cargo subcommand,
-so `mpm-shadow install` needs rustup before its first run;
-`mpm-shadow` does not provision rustup itself.
-rustup installs no toolchain at this step:
-the locked nightly arrives with the `rust` entry,
-and that entry's `RUSTUP_TOOLCHAIN` selects it for the `cargo` and `rustc` proxies.
-The toolchain commands are the Rust program `mpm-shadow`
-(see [Provision the toolchain](#clone-and-bootstrap) for the one prebuilt archive a fresh machine needs).
-Mise runs tasks only;
-every tool this repository runs (Node,
+The initial install needs rustup and `cargo binstall`.
+The `rust` entry installs the locked nightly and selects it for `cargo` and `rustc`.
+Mise runs the tasks.
+[chromapm](package/chromapm/cli/README.md) provisions the tools in `chromapm.lock.json`,
+including Node,
 pnpm,
-dprint,
-Rust nightly,
-Java,
-Bun for explicit Bun islands,
-and the rest) is provisioned from `toolchain.lock.json` by the repository
-toolchain,
-recorded in [`doc/decision/mpm-toolchain-adoption.md`](doc/decision/mpm-toolchain-adoption.md).
-The `bin`-sourced tools resolve their releases through the GitHub API,
-so `mpm-shadow install` reads `GITHUB_TOKEN` from the environment or the machine's
-`gh` login;
-an unauthenticated machine can exhaust the API quota mid-install.
+Java and Bun.
+A GitHub login lets the installer use the authenticated API quota while resolving release assets.
 
 ### Clone and bootstrap
 
 ```sh
-git clone https://github.com/Aquaticat/Monochromatic.git
+git clone https://github.com/Aquaticats/Monochromatic.git
 cd Monochromatic
 ```
 
@@ -215,87 +185,48 @@ and tasks:
 mise trust
 ```
 
-Trusting the monorepo root implicitly trusts all descendant `mise.toml` files
-under `package/`.
-See [mise trust docs](https://mise.jdx.dev/cli/trust.html)
-for details on what this enables and why it is required.
+Trusting the monorepo root implicitly trusts all descendant `mise.toml` files under `package/`.
+See [mise trust docs](https://mise.jdx.dev/cli/trust.html) for details on what this enables and why it is required.
 
-A fresh machine has neither `mpm-shadow` nor `file-enforcer`.
-Fetch the `mpm-shadow` archive that `toolchain.lock.json` records for your platform into a throwaway directory,
-check it against the SHA-256 recorded beside it,
-run its `install` from the repository root,
-and remove the throwaway copy
-(the same steps are in `src/repo-tools-setup.ts` of `package/monorepo-task/core-exec`,
-which `.github/actions/repo-tools-setup/action.yml` runs for CI):
+On a fresh Linux machine,
+fetch the archive named by `chromapm.lock.json`.
+Choose `linux-x64` or `linux-arm64` for glibc.
+On musl,
+choose `linux-x64-musl` or `linux-arm64-musl`.
+Run the following from the repository root with the matching platform selected.
 
 ```sh
-# Run from the repository root; platform is linux-x64 or linux-arm64.
-platform=linux-x64
-work="$(mktemp --directory)"
-url="$(jq --raw-output --arg platform "${platform}" '.tools["mpm-shadow"].artifacts[$platform].url' toolchain.lock.json)"
-sum="$(jq --raw-output --arg platform "${platform}" '.tools["mpm-shadow"].artifacts[$platform].sha256' toolchain.lock.json)"
-curl --fail --silent --show-error --location --output "${work}/mpm-shadow.tar.gz" "${url}"
-echo "${sum}  ${work}/mpm-shadow.tar.gz" | sha256sum --check
-tar --extract --gzip --file "${work}/mpm-shadow.tar.gz" --wildcards --strip-components=1 \
-  --directory "${work}" '*/mpm-shadow'
-"${work}/mpm-shadow" install
-rm --recursive --force "${work}"
+(
+  set -eu
+  platform=linux-x64
+  work="$(mktemp --directory)"
+  trap 'rm -rf -- "$work"' EXIT
+  url="$(jq -er --arg p "$platform" '.tools.chromapm.artifacts[$p].url' chromapm.lock.json)"
+  sum="$(jq -er --arg p "$platform" '.tools.chromapm.artifacts[$p].sha256' chromapm.lock.json)"
+  curl --fail --silent --show-error --location --output "$work/chromapm.tar.gz" "$url"
+  printf '%s  %s\n' "$sum" "$work/chromapm.tar.gz" | sha256sum --check
+  tar --extract --gzip --file "$work/chromapm.tar.gz" --wildcards --strip-components=1 \
+    --directory "$work" '*/chromapm'
+  "$work/chromapm" install --frozen-lockfile
+)
 ```
 
-That `install` converges every tool to the versions `toolchain.lock.json` records,
-Node and `file-enforcer` among them,
-and installs the managed `mpm-shadow` into the toolchain root
-(`<data home>/monochromatic-dev/toolchain/mpm-shadow/<version>/`) and links it into `.cache/toolchain-bin`.
-The first run is by this binary and not by a task,
-because the `toolchain:*` tasks need Node 24 or newer
-(the entry uses `import.meta.main` and `Error.isError`),
-and this install is what provides it (the Node that the lock names is newer than that).
-The downloaded copy is not kept:
-nothing scans or updates a copy left in `~/.local/bin`,
-so one placed there would become an older repository copy after the next lock bump,
-and no older copy of this repository's tools stays when a newer one is present.
-
-From then on,
-and in any existing checkout,
-use the task:
+The initial install provides Node,
+`file-enforcer` and the managed `chromapm` executable.
+Its checkout link lives in `.cache/toolchain-bin`.
+The root tasks can now run the Node bootstrap.
+In an existing checkout,
+run the following command to install the locked versions.
 
 ```sh
-mise run toolchain:install
+mise run chromapm:install -- --frozen-lockfile
 ```
 
-Every `toolchain:*` task runs an `mpm-shadow` at least at the version that `toolchain.lock.json` names,
-and never the one on `PATH`:
-it runs the newest installed copy
-(`.cache/toolchain-bin/mpm-shadow`,
-or a finished version folder under the `mpm-shadow` folder of either toolchain root,
-`toolchain` or `toolchain-global`:
-the newest copy wins wherever it is)
-whose version is at or above the lock's,
-and says `locked at X in <lock file>, Y runs; upgrade that lock with: mise run toolchain:update mpm-shadow` when that copy is newer,
-naming the lock file it compared,
-because every worktree has a lock of its own.
-Only when there is none does the task download the lock's archive,
-check its SHA-256 against the lock,
-and install it into the toolchain root as `mpm-shadow install` would.
-A copy older than the lock never runs;
-on a platform for which the lock has no archive row,
-the `mpm-shadow` on `PATH` is used only when it is at or above the lock's version.
-So a checkout whose `mpm-shadow` is older than the lock needs no extra step
-(an old copy would stop on `tools.mpm-shadow.options.tagPrefix is not a known field`,
-see `doc/troubleshooting/mpm-shadow-0-2-0-rejects-the-tagprefix-plan-field-in-an-existing-checkout.md`).
+The task selects the newest complete local installation at or above the locked version.
+If it needs a download,
+it verifies the archive against the lock before installing it.
+`bootstrap` and `prepare:android` also run the install task.
 
-The `bootstrap` and `prepare:android` tasks are aliases of `toolchain:install`,
-and `mpm-shadow install` runs the same work without the task wrapper.
-The install stages its own bootstrap tools first:
-`bin` as a standalone release binary
-(SHA-256 checked against the release `checksums.txt` values),
-then `uv`,
-then [mpm][mpm-home] as the PyPI wheel `meta-package-manager` 8.2.0
-(SHA-256 checked against PyPI's published digest,
-installed with `uv tool install`).
-Then it installs the remaining tools
-and rebuilds the gitignored `.cache/toolchain-bin` directory that
-`.config/mise/conf.d/20-env.toml` puts first on `PATH`.
 Then install dependencies and build all packages:
 
 ```sh
@@ -304,45 +235,26 @@ mise run prepareAndBuild
 
 ### Tool inventory and drift
 
-- `mise run toolchain:update` re-resolves the floating requests and the
-  channel stamps to their current upstream versions and rewrites
-  `toolchain.lock.json` as a reviewable diff
-  (`mpm-shadow update`);
-  `mise run toolchain:outdated` reports what it would move without writing;
-  explicit pins never move without a plan edit.
-- `mise run toolchain:list` prints observed versus locked versions and exits
-  non-zero on drift
-  (`mpm-shadow list` runs the same check),
-  and `mise run toolchain:lock:check` is the offline gate that fails when
-  `toolchain.plan.jsonc` and `toolchain.lock.json` disagree.
-- `mpm installed` lists what every package manager on the machine holds,
-  `mpm outdated` lists available upgrades,
-  and `mpm sbom` exports the inventory as SPDX or CycloneDX.
-- `mpm-shadow bin --json` prints the
-  exposure directory,
-  PATH directories,
-  and one absolute path per linked binary as JSON
-  (`exposureDir`,
-  `pathDirs`,
-  `bins`),
-  which is what IDE integrations read.
+The project plan is `chromapm.plan.jsonc`.
+Edit it to change an explicit pin or install route.
+Use `chromapm update` to regenerate `chromapm.lock.json` and review its diff.
+The global plan and lock have the same filenames under
+`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 
-Declarations carry no `@version` pin syntax and keep floating requests;
-`toolchain.lock.json` fixes what the sync installs
-(the semantics `mise install` had against `mise.lock`),
-so the explicit pins still install exactly.
-The install installs the locked versions the way `pnpm install` honors
-`pnpm-lock.yaml`;
-re-resolving versions is a separate update action,
-the `pnpm update` analogue.
+- `mise run chromapm:list` compares installed tools with the project lock.
+- `mise run chromapm:outdated` previews upstream changes.
+- `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` updates just the Git wrapper.
+- `mise run chromapm:lock:check` checks the plan and lock offline.
+- `mise run chromapm:install:global` installs tools for this account.
+- `chromapm add --global cargo:fastmod` adds a global tool.
+- `chromapm bin --json` prints the executable paths used by the IDE.
 
-Version bumps change the plan in `toolchain.plan.jsonc` and the lock
-`mpm-shadow` writes from it (`toolchain.lock.json`),
-never a hand-edited lock.
-Upgrades of a single machine package name their tool
-(`mpm upgrade <package>`);
-a bare `mpm upgrade --all` moves every manager's packages and rewrites the
-toolchain state all sessions' builds share.
+`install`,
+`list`,
+`update` and `outdated` each have a `:global` task.
+Use `--global` or `-g` with the executable for the same scope.
+[The command reference](package/chromapm/cli/README.md) describes the archive checks,
+installation routes and cleanup previews.
 
 ## Essential commands
 
@@ -405,7 +317,6 @@ package/
                               rolldown, tofu, typescript, lfs-r2-worker)
   desktop-app/              Desktop applications (GTK4/Qt/Electron file managers,
                               Slint terminal, Electron infrastructure)
-  desktop-daemon/           Background services (hall-monitor)
   dev-script/               Developer utilities (file-enforcer, catalog-tighten,
                               deps-cube, page-weight, vm-builder, watch-restart)
   figma/                    Figma and Penpot tooling (kiwi parser, to-penpot converter)
@@ -437,7 +348,8 @@ package/
   typeface/                 Custom fonts (aquaticat geometric typeface)
   webapp-productivity/      Productivity apps (done, doodle widget, rss, wc)
 package-paused/             Paused packages (inference-canary, monochromatic stylesheet,
-                              webapp-forge, webapp-search, webapp-edu, editord)
+                              webapp-forge, webapp-search, webapp-edu, hall-monitor,
+                              editord)
 package-deprecated/         Deprecated packages retained for reference
 ```
 
@@ -445,25 +357,14 @@ package-deprecated/         Deprecated packages retained for reference
 
 - **Task runner**:
   [Mise][mise-home] with Node
-  (`shell = "node --input-type=module-typescript -e"`)
-  for cross-platform task logic
-- **Toolchain manager**:
-  [mpm][mpm-home] (Meta Package Manager) for the tool manifest,
-  machine inventory,
-  outdated detection,
-  upgrade coordination,
-  release-age cooldown,
-  and SBOM export,
-  plus the toolchain plan (`toolchain.plan.jsonc`) and the confirmed per-family install
-  routes (`bin`,
-  `cargo-binstall`,
-  `rustup`,
-  `android-sdk`),
-  with versions fixed in `toolchain.lock.json`
+  (`shell = "node --input-type=module-typescript -e"`) for cross-platform task logic
+- **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
+  locked tool versions,
+  per-worktree links and account-wide installations.
 - **Runtime**:
   [Node.js](https://nodejs.org/) for TypeScript task and CLI execution.
   Bun stays installed only for explicit Bun islands,
-  such as the hall-monitor standalone compile task and runtime-error fixtures.
+  such as the runtime-error fixtures.
 - **Package manager**:
   [pnpm](https://pnpm.io/) workspaces with catalog dependency management and isolated node_modules
 - **Bundler**:
@@ -510,5 +411,4 @@ some tools (e.g. Zellij) have no native Windows support.
 with root package metadata also declaring
 [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt) for shareable documentation and content.
 
-[mpm-home]: https://mpm.run/
 [mise-home]: https://mise.jdx.dev/

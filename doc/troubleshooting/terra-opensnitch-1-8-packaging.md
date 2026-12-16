@@ -14,9 +14,9 @@ It also owns the desktop entry and `opensnitchd.service`.
 The current deployment does not expose those files until reboot.
 
 The staged unit is disabled,
- so explicit service enablement would still be required.
+so explicit service enablement would still be required.
 More importantly,
- the staged deployment has functional activation blockers:
+the staged deployment has functional activation blockers:
 
 - Its `ExecStart` names absent `/usr/local/bin/opensnitchd`,
    not packaged `/usr/bin/opensnitchd`.
@@ -44,7 +44,7 @@ Both RPMs own `/usr/bin/opensnitch-ui`.
 
 `terrapkg/packages@462374e:anda/apps/opensnitch/opensnitch.spec:81-85` installs the daemon,
 the upstream unit,
- and the Python UI into one build root:
+and the Python UI into one build root:
 
 ```spec
 install -Dm755 opensnitchd -t %buildroot%_bindir
@@ -54,8 +54,7 @@ pushd ui
 %pyproject_install
 ```
 
-The same spec lists both binaries at
-`terrapkg/packages@462374e:anda/apps/opensnitch/opensnitch.spec:105-106`:
+The same spec lists both binaries at `terrapkg/packages@462374e:anda/apps/opensnitch/opensnitch.spec:105-106`:
 
 ```spec
 %_bindir/opensnitch-ui
@@ -68,8 +67,7 @@ when it tries to combine the local UI RPM with Terra's bundled UI.
 
 ### Terra records build dependencies but omits UI runtime dependencies
 
-OpenSnitch v1.8.0 declares required UI modules in
-`evilsocket/opensnitch@v1.8.0:ui/requirements.txt:1-5`:
+OpenSnitch v1.8.0 declares required UI modules in `evilsocket/opensnitch@v1.8.0:ui/requirements.txt:1-5`:
 
 ```text
 # required
@@ -79,8 +77,7 @@ grpcio-tools>=1.10.1
 python-slugify>=7.0.0
 ```
 
-The launcher imports PyQt6 before argument parsing at
-`evilsocket/opensnitch@v1.8.0:ui/bin/opensnitch-ui:43-44`:
+The launcher imports PyQt6 before argument parsing at `evilsocket/opensnitch@v1.8.0:ui/bin/opensnitch-ui:43-44`:
 
 ```python
 from PyQt6 import QtWidgets, QtCore
@@ -118,11 +115,11 @@ BuildRequires:  python3dist(pyqt5)
 
 The staged RPM's generated requirements consequently include Python 3.14 and native daemon libraries,
 but not PyQt6,
- gRPC,
- protobuf,
- slugify,
- packaging,
- or requests.
+gRPC,
+protobuf,
+slugify,
+packaging,
+or requests.
 The staged deployment has none of PyQt6 or gRPC.
 
 ### Terra omits desktop-session autostart
@@ -160,7 +157,7 @@ Restart=always
 ```
 
 Terra installs that file unchanged while placing the executable in `%_bindir`,
- which is `/usr/bin`.
+which is `/usr/bin`.
 
 OpenSnitch's own v1.8.0 RPM recipe performs the missing prefix correction at
 `evilsocket/opensnitch@v1.8.0:utils/packaging/daemon/rpm/opensnitch.spec:45-47`:
@@ -179,20 +176,18 @@ Enabling Terra's unit without correcting `ExecStart` therefore cannot launch its
 Terra's `%install` section packages the binary and unit,
 but contains no install operation for `daemon/data/default-config.json`,
 `system-fw.json`,
- `network_aliases.json`,
- default rules,
- or tasks.
+`network_aliases.json`,
+default rules,
+or tasks.
 The staged RPM file list confirms that no `/etc/opensnitchd` path is owned.
 
-OpenSnitch defaults to the missing configuration path at
-`evilsocket/opensnitch@v1.8.0:daemon/main.go:67`:
+OpenSnitch defaults to the missing configuration path at `evilsocket/opensnitch@v1.8.0:daemon/main.go:67`:
 
 ```go
 configFile = "/etc/opensnitchd/default-config.json"
 ```
 
-Startup treats a missing file as fatal at
-`evilsocket/opensnitch@v1.8.0:daemon/main.go:133-141`:
+Startup treats a missing file as fatal at `evilsocket/opensnitch@v1.8.0:daemon/main.go:133-141`:
 
 ```go
 func loadDiskConfiguration() (*config.Config, error) {
@@ -332,25 +327,22 @@ so the table was left unchanged rather than attributing it to the offline transa
 ### Replace Terra's package with the official release pair
 
 OpenSnitch v1.8.0 publishes separate daemon and UI RPMs.
-The daemon SHA-256 is
-`e06e9119daf764e56455b61c319e496274c0274bb53bb94a0ff1ab72967fea7d`;
-the UI SHA-256 is
-`e5527b6b0040f771cd5345d4917269f0fe98b6d06064bae15f4ab937e45b4a08`.
+The daemon SHA-256 is `e06e9119daf764e56455b61c319e496274c0274bb53bb94a0ff1ab72967fea7d`;
+the UI SHA-256 is `e5527b6b0040f771cd5345d4917269f0fe98b6d06064bae15f4ab937e45b4a08`.
 Both match GitHub's release asset digests.
-Both RPM signatures verify against release key fingerprint
-`F34016AC014BAAF8C90AC730141D0D4E9FF44A67`.
+Both RPM signatures verify against release key fingerprint `F34016AC014BAAF8C90AC730141D0D4E9FF44A67`.
 
 The two official RPM file lists do not overlap.
 The daemon RPM includes `/etc/opensnitchd` configuration,
 eBPF objects,
- `/usr/bin/opensnitchd`,
- and `opensnitch.service`.
+`/usr/bin/opensnitchd`,
+and `opensnitch.service`.
 The UI RPM declares PyQt6 as a hard dependency and gRPC,
 protobuf,
- slugify,
- packaging,
- notifications,
- and Qt SQL support as recommendations.
+slugify,
+packaging,
+notifications,
+and Qt SQL support as recommendations.
 
 This transaction was verified with `--dry-run` on the affected host:
 
@@ -429,10 +421,10 @@ and reported the patched spec as `READY`.
 Tradeoff:
 the prototype has not been built into an RPM or exercised through an installed Fedora 44 package.
 It is source evidence for Terra maintainers,
- not a package the user should install.
+not a package the user should install.
 It also leaves Terra's omitted eBPF objects unchanged;
 OpenSnitch can fall back to `/proc`,
- but that differs from upstream's default eBPF path.
+but that differs from upstream's default eBPF path.
 
 ## What does not work
 

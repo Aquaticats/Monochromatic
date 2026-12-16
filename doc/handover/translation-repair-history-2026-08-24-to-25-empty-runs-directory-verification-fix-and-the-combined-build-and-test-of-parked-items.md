@@ -162,8 +162,7 @@ The combined tarball is `~/temp/agent/parked-combined-20260825.tar.gz`,
 and it SUPERSEDES both `~/temp/agent/spend-telemetry-210.tar.gz`
 and `~/temp/agent/verify-empty-217-218.tar.gz`.
 Extract only the combined one;
-extracting an older tarball afterwards would
-overwrite files with their pre-combination contents.
+extracting an older tarball afterwards would overwrite files with their pre-combination contents.
 
 ### Why they were combined rather than kept apart
 

@@ -12,8 +12,7 @@ Abandoned on 2026-09-16.
 The persisted-input reader it hands over was removed in `cbedea357`:
 no pass or probe entry reached it.
 The owner authorized the teardown;
-the decision is
-[the teardown decision](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
+the decision is [the teardown decision](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
 This record stays as history of what was tried and why it was set aside.
 
 ## Purpose
@@ -40,13 +39,11 @@ Agent scratch under `${HOME}/temp/agent` is ephemeral and reconstructable only.
 Auto-push is enabled;
 confirm `git status --short` and remote sync at session start rather than assuming it.
 The owner `mise.lock` is intentionally dirty and must never be staged or reverted.
-Its SHA-256 is
-`6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
+Its SHA-256 is `6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
 
 ## What task63 is
 
-Build a strict decoder for the persisted `PreparationRootInputs` DTO
-written by the Task47 provider-free input runner.
+Build a strict decoder for the persisted `PreparationRootInputs` DTO written by the Task47 provider-free input runner.
 The reader accepts genuine bytes,
 never caller object capabilities.
 It validates every supported serialized field,
@@ -56,11 +53,9 @@ It is not corpus reconstruction,
 plan review,
 acquisition authority or writer approval.
 
-The corrected input artifact is
-2821531 bytes,
+The corrected input artifact is 2821531 bytes,
 SHA-256 `475506126e6e990014b64ff2d4a694e099645e2b396efff690de7908449763a0`.
-Locate it through
-`node_modules/.monochromatic/preparation-root-order/native-proof-qTMylB/verification.json`
+Locate it through `node_modules/.monochromatic/preparation-root-order/native-proof-qTMylB/verification.json`
 as `results[0].child` plus `/output/unqualified-inputs.json`.
 The older 2821409-byte artifact with empty `freeOrder` objects is historical evidence only.
 
@@ -90,14 +85,12 @@ The stage history and evidence live under the durable reader root:
   exclusions.
   Actual-artifact consumer `json-native-consumer-GH3Qio`.
 - Tagged selection runtime identities:
-  the first artifact consumer refused
-  `inputs.selection.selectionRuntimeDigest`
+  the first artifact consumer refused `inputs.selection.selectionRuntimeDigest`
   because the reader assumed a bare SHA-256;
   the producer grammar is `sha256-tree-v1:<lowercase hex>`.
   The decoder and fixtures were corrected,
   not the artifact.
-  Reference revalidation consumer `reference-native-uqYcb1`
-  reads 40 parents,
+  Reference revalidation consumer `reference-native-uqYcb1` reads 40 parents,
   63 references,
   184 raw documents and three exclusions.
 - Nodes,
@@ -121,21 +114,17 @@ The stage history and evidence live under the durable reader root:
   unclipped intersecting declarations,
   and text or node hashes only where prose is represented.
   `parent-native-Ni0uqi` checks 8364 frozen objects.
-- The historical question-key encoder was extracted unchanged into
-  `src/block-pairing-question-key.ts`
+- The historical question-key encoder was extracted unchanged into `src/block-pairing-question-key.ts`
   so production and the reader share one owner.
-  Pre-extraction goldens for eleven cases live in
-  `question-baseline-QWeptI`;
+  Pre-extraction goldens for eleven cases live in `question-baseline-QWeptI`;
   post-extraction parity consumer is `question-key-native-4zLMwl`.
 - Numbered questions and protocol.
   `preparationInputQuestion` rebuilds zero-based contiguous blocks.
   `preparationInputProtocol` compares every supplied protocol value
-  against the existing `blockPairingProtocol` constructor output
-  through a private structural walk,
+  against the existing `blockPairingProtocol` constructor output through a private structural walk,
   then returns the frozen factory-owned protocol,
   never supplied subtrees.
-  A sequential test intercepts `structuredClone` to reject
-  native fields that would disappear from JSON.
+  A sequential test intercepts `structuredClone` to reject native fields that would disappear from JSON.
   `question-native-AVY4wd` decodes all 42 questions,
   matching legacy keys and complete question digests,
   1555 frozen objects,
@@ -160,19 +149,16 @@ The stage history and evidence live under the durable reader root:
   re-exported unchanged from `archive-original-note.ts`.
   `src/preparation-root-protection.ts` owns the complete projection;
   `preparation-root-parent.ts` delegates to it.
-  Pre-extraction native outputs for twelve geometry cases
-  are retained in `geometry-baseline-weNIba`
+  Pre-extraction native outputs for twelve geometry cases are retained in `geometry-baseline-weNIba`
   with deciding source bytes and consumed entry identity.
-  `src/preparation-root-protection.unit.test.ts`
-  compares direct,
+  `src/preparation-root-protection.unit.test.ts` compares direct,
   delegated and population projections against those goldens.
 - Barrel and seam changes:
   `DeepReadonlyData` is marked `@internal` and exported through the reader barrel;
   `preparationRootNode`,
   `preparationRootParent`,
   `preparationRootPopulationParent`
-  and `preparationRootProtection`
-  are exposed through `preparation-root-barrel.ts` under `@internal`,
+  and `preparationRootProtection` are exposed through `preparation-root-barrel.ts` under `@internal`,
   reachable from `dist/final/node/index.mjs`.
 
 Scoped Advisor reviews corrected several assumptions mid-flight;
@@ -190,104 +176,96 @@ Before any new reader work,
 run a checkpoint that includes this file in the targeted test list.
 The established pattern:
 
-1. Copy the previous stage generator,
-   `harness/prepare-registration-stage.mjs`,
-   and adapt it,
-   or write a new `prepare-geometry-test-stage.mjs`
-   that derives its check worker from `harness/registration-worker.mjs`
-   by inserting `'src/preparation-root-protection.unit.test.ts',`
-   at the front of the `devtest` file list.
-2. Generate `run-geometry-test-check.mjs` and a `verify-geometry-test-r1.mjs`
-   from `verify-registration-stage-r2.mjs`
-   by the same replacements used by every `prepare-*-stage.mjs`.
-3. Execute with Node
-   `/var/home/user/.local/share/mise/installs/node/26.8.2/bin/node`.
-   The sequence is
-   devbuild,
-   native,
-   devbootstrap,
-   devtypes,
-   devtest,
-   devlint256go1.
-   Expect roughly two minutes.
-   Read the exact failure before changing anything if it refuses.
+1.  Copy the previous stage generator,
+    `harness/prepare-registration-stage.mjs`,
+    and adapt it,
+    or write a new `prepare-geometry-test-stage.mjs`
+    that derives its check worker from `harness/registration-worker.mjs`
+    by inserting `'src/preparation-root-protection.unit.test.ts',` at the front of the `devtest` file list.
+2.  Generate `run-geometry-test-check.mjs` and a `verify-geometry-test-r1.mjs` from `verify-registration-stage-r2.mjs`
+    by the same replacements used by every `prepare-*-stage.mjs`.
+3.  Execute with Node `/var/home/user/.local/share/mise/installs/node/26.8.2/bin/node`.
+    The sequence is devbuild,
+    native,
+    devbootstrap,
+    devtypes,
+    devtest,
+    devlint256go1.
+    Expect roughly two minutes.
+    Read the exact failure before changing anything if it refuses.
 
-The generator scripts and per-stage result JSON files
-under the reader root are the working examples;
+The generator scripts and per-stage result JSON files under the reader root are the working examples;
 do not invent a new harness shape.
 
 ## Remaining work in order
 
-1. Execute the geometry golden checkpoint that "The one pending verification" describes.
-2. Implement the whole-root reader.
-   A module such as `src/preparation-input-read-root.ts` decodes the closed root keys
-   `scope`,
-   `selection`,
-   `references`,
-   `rawDocuments`,
-   `listedEntryIds`,
-   `population`,
-   `excluded`,
-   `entries`,
-   `parents`,
-   `obligations`,
-   `registry`,
-   `unalignedDefinitions`,
-   `questionAliases`,
-   `sectionPairing`,
-   then checks cross-record relations.
-   The reviewed relation plan is recorded in the planning record under
-   "Whole-root relationship implementation boundary";
-   honor every listed distinction,
-   including:
-   - Raw sides follow listed-entry order with source before archive,
-     exactly two sides unless the unique exclusion is `missing-corpus-side`.
-   - Registry order is selected parents in frozen selection order,
-     then definition-bearing unselected parents of selected entries
-     in native population order.
-   - Registry roles,
-     domains,
-     dispatch,
-     `freeOrder` and block correspondence derive from selection and population,
-     never from registry claims alone.
-   - Namespace nodes are absent by identity from aligned parents,
-     not geometrically disjoint;
-     do not infer inventory completeness without reparsing.
-   - Alias groups derive from exact `JSON.stringify` of decoded questions
-     in registry order,
-     grouped before hashing,
-     only where more than one occurrence exists;
-     equal historical keys with different question bytes must not alias.
-   - Reference bindings:
-     the first three references carry their mandatory selection roles exactly once each,
-     frames bind exactly once per selected entry,
-     parent notes exactly once per selected parent,
-     optional entry note zero or once;
-     consumers stay within those identity sets.
-   - The selection reference projection carries `path` and `hash` only.
-     Never invent a per-reference `bytes` field.
-   - Registry `sourceHash` and `targetHash` are complete-entry hashes,
-     not parent-side hashes.
-   - `sectionPairing` stays `'not-registered'`.
-3. Add the public byte-reader result:
-   bytes in,
-   observed identity plus `DeepReadonlyData<PreparationRootInputs>` out,
-   with a runtime deep-freeze walk as evidence.
-   The annotation alone is not immutability proof.
-4. Whole-root unit tests and an actual-artifact native consumer
-   covering every root relation and the frozen result tree.
-5. Full suite run,
-   mutation guards with successful builds and designated assertions,
-   import-closure and standalone-closure checks,
-   and ordinary positive lint controls.
-6. Documentation updates
-   (the planning record,
-   the package README where the reader becomes user-visible),
-   exact evidence retention of the reader root,
-   and removal of only owned stopped diagnostic containers,
-   preserving every unselected container ID.
-7. Close task63 only within that full checked scope,
-   then proceed to task64.
+1.  Execute the geometry golden checkpoint that "The one pending verification" describes.
+2.  Implement the whole-root reader.
+    A module such as `src/preparation-input-read-root.ts` decodes the closed root keys `scope`,
+    `selection`,
+    `references`,
+    `rawDocuments`,
+    `listedEntryIds`,
+    `population`,
+    `excluded`,
+    `entries`,
+    `parents`,
+    `obligations`,
+    `registry`,
+    `unalignedDefinitions`,
+    `questionAliases`,
+    `sectionPairing`,
+    then checks cross-record relations.
+    The reviewed relation plan is recorded in the planning record under
+    "Whole-root relationship implementation boundary";
+    honor every listed distinction,
+    including:
+    - Raw sides follow listed-entry order with source before archive,
+      exactly two sides unless the unique exclusion is `missing-corpus-side`.
+    - Registry order is selected parents in frozen selection order,
+      then definition-bearing unselected parents of selected entries in native population order.
+    - Registry roles,
+      domains,
+      dispatch,
+      `freeOrder` and block correspondence derive from selection and population,
+      never from registry claims alone.
+    - Namespace nodes are absent by identity from aligned parents,
+      not geometrically disjoint;
+      do not infer inventory completeness without reparsing.
+    - Alias groups derive from exact `JSON.stringify` of decoded questions in registry order,
+      grouped before hashing,
+      only where more than one occurrence exists;
+      equal historical keys with different question bytes must not alias.
+    - Reference bindings:
+      the first three references carry their mandatory selection roles exactly once each,
+      frames bind exactly once per selected entry,
+      parent notes exactly once per selected parent,
+      optional entry note zero or once;
+      consumers stay within those identity sets.
+    - The selection reference projection carries `path` and `hash` only.
+      Never invent a per-reference `bytes` field.
+    - Registry `sourceHash` and `targetHash` are complete-entry hashes,
+      not parent-side hashes.
+    - `sectionPairing` stays `'not-registered'`.
+3.  Add the public byte-reader result:
+    bytes in,
+    observed identity plus `DeepReadonlyData<PreparationRootInputs>` out,
+    with a runtime deep-freeze walk as evidence.
+    The annotation alone is not immutability proof.
+4.  Whole-root unit tests and an actual-artifact native consumer
+    covering every root relation and the frozen result tree.
+5.  Full suite run,
+    mutation guards with successful builds and designated assertions,
+    import-closure and standalone-closure checks,
+    and ordinary positive lint controls.
+6.  Documentation updates
+    (the planning record,
+    the package README where the reader becomes user-visible),
+    exact evidence retention of the reader root,
+    and removal of only owned stopped diagnostic containers,
+    preserving every unselected container ID.
+7.  Close task63 only within that full checked scope,
+    then proceed to task64.
 
 ## Standing constraints
 
@@ -303,11 +281,9 @@ do not invent a new harness shape.
   no unchecked DTO casts,
   no generic JSON-schema interpreter,
   no parallel protocol reconstruction.
-- `PreparationRootError` uses fixed kinds
-  `input-bytes | input-json | input-shape | input-relations`
+- `PreparationRootError` uses fixed kinds `input-bytes | input-json | input-shape | input-relations`
   and never parser excerpts or causes.
-  Tests use the `q7z9k2` needle convention to assert
-  fixture text never leaks into diagnostics.
+  Tests use the `q7z9k2` needle convention to assert fixture text never leaks into diagnostics.
 - Allocation bounds belong to the authorized I/O owner;
   the reader invents no body-size limits.
 - Style:
@@ -322,8 +298,7 @@ do not invent a new harness shape.
   never sibling source.
   Node drivers inside `node_modules` use `.mjs`.
 - Package tasks run through Mise with explicit paths,
-  for example
-  `mise run --no-deps --skip-tools //package/module/translation-repair:lint:types` (moved on 2026-10-18 to
+  for example `mise run --no-deps --skip-tools //package/module/translation-repair:lint:types` (moved on 2026-10-18 to
   `//package/translation-repair/<package>:lint:types`).
   Flags precede the task name;
   `--no-deps` and `--skip-deps` differ;
@@ -377,20 +352,17 @@ do not invent a new harness shape.
 - [#541](https://github.com/Aquaticat/Monochromatic/issues/541):
   root-order transport defect,
   fixed and qualified but unreviewed.
-- [#509](https://github.com/Aquaticat/Monochromatic/issues/509)
-  and
+- [#509](https://github.com/Aquaticat/Monochromatic/issues/509) and
   [#527](https://github.com/Aquaticat/Monochromatic/issues/527):
   comparison and cancellation issues,
   open and unreviewed.
-- [#518](https://github.com/Aquaticat/Monochromatic/issues/518)
-  and
+- [#518](https://github.com/Aquaticat/Monochromatic/issues/518) and
   [#519](https://github.com/Aquaticat/Monochromatic/issues/519):
   separate unresolved defects.
 - GitHub CLI 2.100.0 rewrites literal control escapes in JSON readbacks.
   The diagnosis and the raw-HTTP workaround are recorded in
   [`github-cli-json-control-escapes.md`](../troubleshooting/github-cli-json-control-escapes.md).
-  For byte-sensitive issue readbacks use the retained
-  `harness/read-key-issue-raw.mjs` pattern,
+  For byte-sensitive issue readbacks use the retained `harness/read-key-issue-raw.mjs` pattern,
   not `gh`.
 
 ## Evidence index
@@ -415,19 +387,17 @@ Under `package/module/translation-repair/node_modules/.monochromatic/preparation
 - `gh-doc-check-jDLrKG`:
   documentation validation proof.
 
-Frozen comparison and Task67 evidence remain untouched under
-`comparison-evidence/` and `preparation-root-order/`.
+Frozen comparison and Task67 evidence remain untouched under `comparison-evidence/` and `preparation-root-order/`.
 The reader's own stopped check containers await task63's final retention step;
 they were intentionally preserved by earlier cleanups.
 
 ## Session-start checklist
 
-1. Confirm `git status --short` shows only `mise.lock`
-   and confirm the branch and remote state.
-2. Re-read the planning record
-   `doc/planning/translation-repair-persisted-input-reader-2026-09-15.md`
-   and this handover.
-3. Run the pending geometry golden checkpoint before new code.
-4. Follow the remaining-work order without skipping qualification steps.
-5. Record every checkpoint result in the planning record as it lands,
-   including failures and their exact diagnostics.
+1.  Confirm `git status --short` shows only `mise.lock`
+    and confirm the branch and remote state.
+2.  Re-read the planning record `doc/planning/translation-repair-persisted-input-reader-2026-09-15.md`
+    and this handover.
+3.  Run the pending geometry golden checkpoint before new code.
+4.  Follow the remaining-work order without skipping qualification steps.
+5.  Record every checkpoint result in the planning record as it lands,
+    including failures and their exact diagnostics.

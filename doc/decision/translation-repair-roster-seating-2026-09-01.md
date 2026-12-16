@@ -83,8 +83,7 @@ All in `package/translation-repair/run/src/corpus-run/run-config.ts`.
 
 Instrument:
 `editor-calibrate` over 40 bench slices at build `48799e6d1`,
-every roster model editing and
-judging every slice through the whole repair lane,
+every roster model editing and judging every slice through the whole repair lane,
 four slices in flight,
 300000 ms straggler window,
 198 minutes wall clock.
@@ -118,8 +117,7 @@ Slice-clustered reading (round wins off the log's winner lines,
 99 winner-bearing rounds over 29 slices,
 top-three inclusion over 4000 resamples of whole slices):
 `GLM-5.3-Flash` 100 percent,
-`deepseek-v4-pro-0813`
-67.0,
+`deepseek-v4-pro-0813` 67.0,
 `glm-5.3` 61.4,
 `Qwen3.8-27B` 56.4,
 `Kimi-K3` 7.5,
@@ -130,19 +128,16 @@ seats two to four are a ranking the slices do not separate.
 By the rule written before the numbers,
 the top three by adjusted share are seated,
 and where the third and
-fourth seats are not separated the seat goes to the model that lost fewer voices under the 180000 ms production
-window,
+fourth seats are not separated the seat goes to the model that lost fewer voices under the 180000 ms production window,
 read off the 180000 ms producer instrument:
-`deepseek-v4-pro-0813` lost none of 79 asks (completed
-streams p90 4 s) and `Qwen3.8-27B` none of 77 (p90 77 s),
+`deepseek-v4-pro-0813` lost none of 79 asks (completed streams p90 4 s) and `Qwen3.8-27B` none of 77 (p90 77 s),
 so the adjusted-share order stands.
 (In the 300000 ms editor run Qwen threw 11 of 367 asks to a Synthetic 503 storm that hit every Synthetic seat,
 provider weather rather than the model,
 and not the instrument the rule names.)
 
 The 6-slice replicate run the same day (14 rounds,
-4 slices) put the same three models in its top three with
-`Qwen3.8-27B` third and `deepseek-v4-pro-0813` fifth;
+4 slices) put the same three models in its top three with `Qwen3.8-27B` third and `deepseek-v4-pro-0813` fifth;
 it is reported as the band,
 not pooled in.
 
@@ -150,16 +145,14 @@ Two of the three seats are one model family.
 The provider-coverage argument the old seat rested on still holds (Charm Hyper serves `glm-5.3` and
 `deepseek-v4-pro-0813`,
 Synthetic serves GLM-5.3-Flash with a Hyper route as well),
-but a GLM blind spot is now
-shared by two seats and only the third sits outside it.
+but a GLM blind spot is now shared by two seats and only the third sits outside it.
 Accepted on the measurement;
 it is the reason the standing is re-read rather than the seat assumed.
 
 ## The refiner seats
 
 Same run:
-25 judged refiner rounds from the 25 of 40 slices that carried a paragraph over the eligibility
-floor,
+25 judged refiner rounds from the 25 of 40 slices that carried a paragraph over the eligibility floor,
 pooled as slice clusters with the 4 rounds of the 6-slice replicate (same build,
 instrument and window),
 1393 disinterested ballots,
@@ -183,8 +176,7 @@ best first:
     `deepseek-v4-flash-0731` 0.5
 
 Slice-clustered reading (26 winner-bearing rounds over 26 slices):
-`GLM-5.3-Flash` 99.9 percent top-three
-inclusion,
+`GLM-5.3-Flash` 99.9 percent top-three inclusion,
 `deepseek-v4-pro-0813` 97.5,
 `minimax-m3` 42.8,
 `glm-5.3` 24.3,
@@ -192,8 +184,7 @@ inclusion,
 Seats one and two are settled.
 The third and fourth (`glm-5.3` by adjusted share,
 `minimax-m3` by round wins) are not separated,
-so the
-pre-registered tie-break decides:
+so the pre-registered tie-break decides:
 `minimax-m3` lost no voices under the production window (p90 48 s) and
 `glm-5.3` is the roster's slowest voice (15 of 78 asks lost),
 so `minimax-m3` takes the seat.
@@ -205,52 +196,45 @@ and it differs from the editor seat in exactly one place.
 ## The wide seats and the translator seat
 
 Recorded in the planning document and landed earlier the same day,
-both on the owner's role-drop
-authorization:
+both on the owner's role-drop authorization:
 
 -   `glm-5.3` left critic,
     panel and judge for wall clock:
-    across both calibration logs 75 to 83 percent of round
-    time is waiting after quorum,
-    and it is the slowest voice in every role measured (completed streams p50 61
-    to 66 s,
+    across both calibration logs 75 to 83 percent of round time is waiting after quorum,
+    and it is the slowest voice in every role measured (completed streams p50 61 to 66 s,
     p90 166 to 172 s;
     11 of 38 select asks lost to the production window;
-    one 3.4 M-character panel
-    stream cut at the 360000 ms per-call deadline).
+    one 3.4 M-character panel stream cut at the 360000 ms per-call deadline).
     It keeps the translator seat and now holds an editor seat,
     where its text is what is measured.
 -   `gpt-oss-120b` and `deepseek-v4-flash-0731` left the translator seat as writers under the 40-round producer
     calibration's pooled null with full availability (5 of 207 and 5 of 208 disinterested ballots,
-    40 of 40
-    candidates each).
+    40 of 40 candidates each).
 
 ## What this decision does not settle
 
 -   Checker ranking.
     No instrument ranks checkers;
-    `checker-sensitivity` asks whether they can say no on
-    fixtures.
+    `checker-sensitivity` asks whether they can say no on fixtures.
     The three stay as the width measurement of 2026-08-24 left them.
 -   Judge accuracy.
     Neither instrument measures it;
-    the wide seats are the roster less one voice dropped for
-    latency,
+    the wide seats are the roster less one voice dropped for latency,
     not for judgment.
 -   `gemma-4-26b-a4b-it` in the wide seats.
     In the 40-slice run it lost 10 of 45 critic asks and 15 of 60
     introduced-defect-probe asks to malformed JSON (escaped quotes inside string values;
-    the logged raw is
-    truncated,
+    the logged raw is truncated,
     so the exact failing field is not recoverable from the log).
-    It is a candidate for a drop from
-    those seats on the pass's own evidence,
+    It is a candidate for a drop from those seats on the pass's own evidence,
     or for a guard reading if the shape turns out to be readable.
 -   The pass's straggler window and overlap.
     The pass launches with launch-time overrides
     (`TRANSLATION_REPAIR_STRAGGLER_GRACE_MS=60000`,
-    `TRANSLATION_REPAIR_SLICE_OVERLAP=4`) on the owner's
-    fast-iteration principle (`FIT` in `AGENTS.md`);
+    `TRANSLATION_REPAIR_SLICE_OVERLAP=4`) on the owner's fast-iteration principle (`FIT` in `AGENTS.md`);
+    Note 2026-12-15T21:22:33-05:00:
+    `AGENTS.md` defines no rule `FIT` and no note records a rename;
+    the sentence records the owner's fast-iteration principle.
     the built-in constants and
     `doc/decision/translation-repair-straggler-grace.md` are unchanged until a decision moves them.
 

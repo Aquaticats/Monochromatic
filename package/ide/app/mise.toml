@@ -2,8 +2,8 @@
 # Shipped binaries are not built in that image: the release workflow sets IDE_RELEASE=1, which makes every task here use
 # localhost/monochromatic/ide-release, built from Containerfile.release on the Ubuntu 24.04 terminal-release image, so
 # the released executable keeps the glibc floor of Ubuntu 24.04 (doc/decision/container-base-distro.md).
-# Cargo jobs are contained in a podman container whose bound bin/container-bounds.ts computes: by default 75 percent of the
-# host's CPUs and memory (owner decision of 2026-10-18, doc/handover/slint-ide-0x.md), 256 processes per CPU with a floor
+# Cargo jobs are contained in a podman container whose bound bin/container-bounds.ts computes: by default 90 percent of the
+# host's CPUs and memory (owner decision of 2026-10-22, doc/handover/slint-ide-0x.md), 256 processes per CPU with a floor
 # of 512, and 4096 descriptors. The caller may lower or raise it with IDE_CONTAINER_CPUS, IDE_CONTAINER_MEMORY,
 # IDE_CONTAINER_PIDS, IDE_CONTAINER_NOFILE, IDE_CONTAINER_JOBS, and IDE_CONTAINER_TEST_THREADS; a malformed value stops the
 # task with a message naming the variable. No number of the bound is written in this file.
@@ -168,11 +168,12 @@ try {
 } catch (error) {
   version = 'none (' + String(error.message).split(String.fromCharCode(10))[0] + ')'
 }
-// The image installs the cargo-about version toolchain.lock.json records (Containerfile, build argument CARGO_ABOUT_VERSION),
-// so a lock update leaves an older image stale and this check names the rebuild.
+// The image installs the cargo-about version the repository lock records (Containerfile, build argument
+// CARGO_ABOUT_VERSION; `chromapm.lock.json`), so a lock update leaves an older image stale and this check names the
+// rebuild.
 const lockedVersion = execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-tool-build-arguments.ts'), 'cargo-about'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim().replace('CARGO_ABOUT_VERSION=', 'cargo-about ')
 if (version !== lockedVersion) {
-  throw new Error('The build image has ' + version + ', but toolchain.lock.json records ' + lockedVersion + '. Rebuild the image with mise run //package/ide/app:image, which installs it, then run this task again.')
+  throw new Error('The build image has ' + version + ', but the repository lock records ' + lockedVersion + '. Rebuild the image with mise run //package/ide/app:image, which installs it, then run this task again.')
 }
 // The list depends only on these inputs, and one run takes about a minute, so an unchanged list is kept.
 const inputs = createHash('sha256')
@@ -424,8 +425,8 @@ description = "Check in the build container that cargo-nextest reads .config/nex
 run = "node bin/check-nextest-config.ts"
 
 [tasks."test:bin"]
-description = "Check the compositor version reader, the container bound, the frame-pattern analysis, and the runtime publishing helpers of the bin scripts with node:test"
-run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/runtime-publish.test.ts"
+description = "Check the compositor version reader, the container bound, the frame-pattern analysis, the log-record readers, the process-number reader, the credential name, the case fold, the state directory name, the shared character classes, the sweep-interval reader, the inotify watch count, the pressure-share reader, the listing-path reader, the strace summary columns, the grammar library name, the hexadecimal revision text, and the runtime publishing helpers of the bin scripts with node:test"
+run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts"
 
 [tasks."test:design"]
 description = "Check the PNG flat-frame probe and the settled-screenshot loop the two design capture scripts share with node:test"
@@ -840,7 +841,7 @@ usage = '''
 arg "<cache>" help="Existing disposable Cargo target directory below the private agent scratch root"
 arg "[cargo]" help="Private copy of the Cargo home below the private agent scratch root; default is the shared ide-cargo volume"
 arg "[runs]" help="Test processes per measurement; default 600"
-arg "[parallel]" help="Test processes at a time, sharing two processors; default 16"
+arg "[parallel]" help="Test processes at a time, sharing the container's CPUs; default 16"
 arg "[rounds]" help="Alternations of the two variants; default 2"
 '''
 run = "node bin/inspect-language-reap-rate.ts"
@@ -1025,7 +1026,7 @@ depends = ["runtime", "notices"]
 description = "Record the IDE's frames in the repo compositor during a scroll or a held minimap drag and print how many changed or stayed identical, with the longest identical run and every run"
 usage = '''
 arg "<scenario>" help="Input to send: scroll (a two-finger scroll over the source) or drag (hold the minimap viewport box and pull it down)"
-arg "<project>" help="Disposable project directory below the system temporary directory"
+arg "<project>" help="Disposable project directory below the private agent scratch root"
 arg "<file>" help="File to open, relative to the project"
 arg "[profile]" default="debug" help="Cargo profile of the binary to build and drive: debug or release"
 arg "[size]" default="1100x660" help="Nested screen size as WIDTHxHEIGHT"

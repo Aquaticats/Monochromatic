@@ -1,11 +1,9 @@
 //! What:
 //!      Structured JSONC document generators driven by `arbitrary`.
 //! Why:
-//!       Fuzzing a parser with random bytes wastes nearly every execution on inputs that fail at
-//!           the first character;
+//!       Fuzzing a parser with random bytes wastes nearly every execution on inputs that fail at the first character;
 //!  generating documents that are valid,
-//!  or valid except for one
-//!           deliberate mutation,
+//!  or valid except for one deliberate mutation,
 //!  spends the budget on the interesting boundaries.
 
 /// What:
@@ -17,22 +15,24 @@
 /// ```ts
 /// import { Arbitrary, Unstructured } from 'arbitrary';
 /// ```
-use arbitrary::{Arbitrary, Result as ArbitraryResult, Unstructured};
+use arbitrary::{
+    Arbitrary,
+    Result as ArbitraryResult,
+    Unstructured,
+};
 
 /// What:
 ///      Cap on generated container nesting for ordinary documents.
 /// Why:
 ///       Documents stay small enough for fast execution while still exercising nesting;
-///           the depth-envelope target builds exact depths separately through
-///           `nested_document`.
+///           the depth-envelope target builds exact depths separately through `nested_document`.
 const GEN_DEPTH_CAP: usize = 4;
 
 /// What:
 ///      Line terminators the generator mixes between tokens.
 /// Why:
 ///       Bare CR,
-///  LF and CRLF each take a different branch in the scanner and in comment
-///           ownership,
+///  LF and CRLF each take a different branch in the scanner and in comment ownership,
 ///  so all three must appear.
 const TERMINATORS: [&str; 3] = ["\n", "\r\n", "\r"];
 
@@ -42,8 +42,7 @@ const TERMINATORS: [&str; 3] = ["\n", "\r\n", "\r"];
 /// Why:
 ///       A small closed set keeps duplicate keys out,
 ///  which the contract rejects,
-///  while still
-///           covering non-ASCII and digit-leading names.
+///  while still covering non-ASCII and digit-leading names.
 const KEYS: [&str; 5] = ["a", "b", "key", "long-key-name", "ünïcøde"];
 
 /// What:
@@ -56,7 +55,17 @@ const KEYS: [&str; 5] = ["a", "b", "key", "long-key-name", "ünïcøde"];
 ///           signed zero,
 ///           an integer past 2 to the 53,
 ///           and an exponent far beyond any binary64 range.
-const NUMBERS: [&str; 9] = ["0", "-0", "1e0", "1.500", "9007199254740993", "1e999999999999999999999999", "-1.5e3", "123", "1E+2"];
+const NUMBERS: [&str; 9] = [
+    "0",
+    "-0",
+    "1e0",
+    "1.500",
+    "9007199254740993",
+    "1e999999999999999999999999",
+    "-1.5e3",
+    "123",
+    "1E+2",
+];
 
 /// What:
 ///      String values,
@@ -119,18 +128,19 @@ pub struct GeneratedDocument {
 /// Why:
 ///       Duplicate keys are rejected by contract,
 ///  so the generator must never emit one.
-///  The retry
-///           count is bounded because `Unstructured::choose` returns the first choice rather than an
+///  The retry count is bounded because `Unstructured::choose` returns the first choice rather than an
 ///           error once the byte budget is empty:
-///  an unbounded retry on exhausted input would spin
-///           forever,
+///  an unbounded retry on exhausted input would spin forever,
 ///  which is exactly the hang this helper replaced.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function freshKey(u: Unstructured, used: string[]): string;
 /// ```
-fn fresh_key<'b>(u: &mut Unstructured<'_>, used: &[&'b str]) -> ArbitraryResult<&'b str> {
+fn fresh_key<'b>(
+    u: &mut Unstructured<'_>,
+    used: &[&'b str],
+) -> ArbitraryResult<&'b str> {
     for _ in 0..KEYS.len() {
         let candidate = u.choose(&KEYS)?;
         if !used.contains(candidate) {
@@ -173,10 +183,14 @@ impl Builder {
     ///      Write one whitespace run.
     /// Why:
     ///       Spacing varies so emission is never accidentally identical to input formatting.
-    fn whitespace(&mut self, u: &mut Unstructured<'_>) -> ArbitraryResult<()> {
+    fn whitespace(
+        &mut self,
+        u: &mut Unstructured<'_>,
+    ) -> ArbitraryResult<()> {
         let count = u.int_in_range(0..=2)?;
         for _ in 0..count {
-            self.out.push(if u.arbitrary::<bool>()? { ' ' } else { '\t' });
+            self.out
+                .push(if u.arbitrary::<bool>()? { ' ' } else { '\t' });
         }
         return Ok(());
     }
@@ -186,7 +200,10 @@ impl Builder {
     ///  optionally preceded by whitespace.
     /// Why:
     ///       Comment placement and ownership depend on whether a token ends a line.
-    fn terminator(&mut self, u: &mut Unstructured<'_>) -> ArbitraryResult<()> {
+    fn terminator(
+        &mut self,
+        u: &mut Unstructured<'_>,
+    ) -> ArbitraryResult<()> {
         self.whitespace(u)?;
         let chosen = u.choose(&TERMINATORS)?;
         self.out.push_str(chosen);
@@ -199,7 +216,10 @@ impl Builder {
     /// Why:
     ///       Comments are the product's distinctive payload,
     ///           so they must appear often and in both styles.
-    fn maybe_comment(&mut self, u: &mut Unstructured<'_>) -> ArbitraryResult<()> {
+    fn maybe_comment(
+        &mut self,
+        u: &mut Unstructured<'_>,
+    ) -> ArbitraryResult<()> {
         if !u.arbitrary::<bool>()? {
             return Ok(());
         }
@@ -223,12 +243,19 @@ impl Builder {
     ///      Write one scalar value.
     /// Why:
     ///       Scalars are the leaves every container shape needs.
-    fn scalar(&mut self, u: &mut Unstructured<'_>) -> ArbitraryResult<()> {
+    fn scalar(
+        &mut self,
+        u: &mut Unstructured<'_>,
+    ) -> ArbitraryResult<()> {
         let choice = u.int_in_range(0..=3)?;
         if choice == 0 {
             self.out.push_str("null");
         } else if choice == 1 {
-            self.out.push_str(if u.arbitrary::<bool>()? { "true" } else { "false" });
+            self.out.push_str(if u.arbitrary::<bool>()? {
+                "true"
+            } else {
+                "false"
+            });
         } else if choice == 2 {
             let number = u.choose(&NUMBERS)?;
             self.out.push_str(number);
@@ -245,7 +272,11 @@ impl Builder {
     /// Why:
     ///       Nesting is where the depth bound and the iterative spine live,
     ///           so generated documents must contain it.
-    fn value(&mut self, u: &mut Unstructured<'_>, depth: usize) -> ArbitraryResult<()> {
+    fn value(
+        &mut self,
+        u: &mut Unstructured<'_>,
+        depth: usize,
+    ) -> ArbitraryResult<()> {
         self.maybe_comment(u)?;
         let want_container = depth < GEN_DEPTH_CAP && u.arbitrary::<bool>()?;
         if !want_container {
@@ -293,7 +324,11 @@ impl<'a> Arbitrary<'a> for GeneratedDocument {
     /// Why:
     ///       `Arbitrary` is how libFuzzer turns coverage feedback into structured input.
     fn arbitrary(u: &mut Unstructured<'a>) -> ArbitraryResult<Self> {
-        let mut builder = Builder { out: String::new(), comments: Vec::new(), max_depth: 0 };
+        let mut builder = Builder {
+            out: String::new(),
+            comments: Vec::new(),
+            max_depth: 0,
+        };
         // The contract requires a container root, so the root never starts as a scalar.
         builder.max_depth = 1;
         builder.out.push('{');
@@ -340,14 +375,16 @@ impl<'a> Arbitrary<'a> for GeneratedDocument {
 /// * `depth` - Open containers to nest,
 ///   where the innermost holds `0`.
 /// * `malformed` - When true,
-///   omit every closing bracket so the input is both over depth and
-///   syntactically incomplete.
+///   omit every closing bracket so the input is both over depth and syntactically incomplete.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function nestedDocument(depth: number, malformed: boolean): string;
 /// ```
-pub fn nested_document(depth: usize, malformed: bool) -> String {
+pub fn nested_document(
+    depth: usize,
+    malformed: bool,
+) -> String {
     let mut out = "[".repeat(depth);
     out.push('0');
     if !malformed {
@@ -366,7 +403,10 @@ pub fn nested_document(depth: usize, malformed: bool) -> String {
 /// ```ts
 /// export function mutate(source: string, u: Unstructured): string;
 /// ```
-pub fn mutated(source: &str, u: &mut Unstructured<'_>) -> ArbitraryResult<String> {
+pub fn mutated(
+    source: &str,
+    u: &mut Unstructured<'_>,
+) -> ArbitraryResult<String> {
     if source.is_empty() {
         return Ok(String::new());
     }
@@ -389,14 +429,17 @@ pub fn mutated(source: &str, u: &mut Unstructured<'_>) -> ArbitraryResult<String
 ///      Import the crate's model and number identity for building replacement values.
 /// Why:
 ///       The edit target needs a value to write,
-///  and its spelling must come from the same
-///           difficult set the document generator uses.
+///  and its spelling must come from the same difficult set the document generator uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { JsoncKind, JsoncNumberIdentity, JsoncValue } from 'monochromatic-jsonc-edit';
 /// ```
-use monochromatic_jsonc_edit::{JsoncKind, JsoncNumberIdentity, JsoncValue};
+use monochromatic_jsonc_edit::{
+    JsoncKind,
+    JsoncNumberIdentity,
+    JsoncValue,
+};
 
 /// What:
 ///      Build one replacement value the edit target can write at an address.
@@ -413,18 +456,30 @@ pub fn replacement_value(u: &mut Unstructured<'_>) -> ArbitraryResult<JsoncValue
     let kind = if choice == 0 {
         JsoncKind::Null
     } else if choice == 1 {
-        JsoncKind::Boolean { value: u.arbitrary::<bool>()? }
+        JsoncKind::Boolean {
+            value: u.arbitrary::<bool>()?,
+        }
     } else if choice == 2 {
         let token = u.choose(&NUMBERS)?;
-        let identity = JsoncNumberIdentity::from_token(token)
-            .unwrap_or_else(|_| return JsoncNumberIdentity::from_token("0").expect("zero is a valid token"));
-        JsoncKind::Number { raw: (*token).to_string(), identity }
+        let identity = JsoncNumberIdentity::from_token(token).unwrap_or_else(|_| {
+            return JsoncNumberIdentity::from_token("0").expect("zero is a valid token");
+        });
+        JsoncKind::Number {
+            raw: (*token).to_string(),
+            identity,
+        }
     } else {
         let spelling = u.choose(&STRINGS)?;
         // A decode failure here would mean a generated spelling is not the valid JSON string it
         // claims to be, so fall back to an empty string rather than panicking inside the harness.
         let units = monochromatic_jsonc_edit::decode_quoted(spelling).unwrap_or_default();
-        JsoncKind::Text { units, raw: (*spelling).to_string() }
+        JsoncKind::Text {
+            units,
+            raw: (*spelling).to_string(),
+        }
     };
-    return Ok(JsoncValue { kind, comment: None });
+    return Ok(JsoncValue {
+        kind,
+        comment: None,
+    });
 }

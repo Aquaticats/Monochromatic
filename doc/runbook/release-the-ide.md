@@ -82,8 +82,7 @@ and fails loudly on:
     because it builds the container images and the program from empty.
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/ide-v<version>` and check that
     the four files are attached (both archives,
-    the notices and `SHA256SUMS`) and that it is marked as a
-    pre-release.
+    the notices and `SHA256SUMS`) and that it is marked as a pre-release.
 7.  Verify one file as a user would (see "Verifying attestations").
 
 If the tag already exists when the run starts,
@@ -253,8 +252,7 @@ Failures that belong to this workflow:
   the README section "What the host provides" and the release notes do not name.
   Decide whether that is intended,
   then update those texts and the expected list (`matrix.needed`,
-  one per architecture)
-  or `GLIBC_FLOOR` in the step.
+  one per architecture) or `GLIBC_FLOOR` in the step.
   The floor is one value for both architectures;
   if only one needs a newer glibc,
   the floor is raised for both or the check gets a per-architecture value,

@@ -3,7 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { formatTimeContext, } from './format-time-context.ts';
+import { formatTimeContext, } from '../dist/final/node/index.mjs';
 
 await describe({
   name: '',

@@ -254,6 +254,17 @@ The measured result is one callback,
 one assessment,
 and zero child executions instead of the required three.
 
+Note added 2026-12-15T18:17:57-05:00:
+the `test:native:progress-events` task was added to `package/pi-plugin/auto-mode/mise.toml`
+in commit `e8294dd52e` on 2026-10-14,
+and removed with its `domain-frontier.test.mjs` fixture in commit `ff55ced353` on 2026-10-19
+(`refactor(pi-plugin-auto-mode): retire unapproved native Pi build`).
+The current `package/pi-plugin/auto-mode/mise.toml` holds only extends tasks and a lock task,
+so no maintained `test:native:progress-events` fixture is there to run or inspect.
+The one-callback,
+one-assessment,
+zero-child-execution result is retained as the historical measurement.
+
 A disposable Node load hook changed only the initial Codemode `publish()` call to `await publish()` in memory.
 The positive application marker confirmed that the hook changed the intended callsite.
 The same consumer still failed with zero child executions:

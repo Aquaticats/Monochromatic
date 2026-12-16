@@ -1,8 +1,7 @@
 //! What:
 //! Reading what the catalog sync needs from one crate manifest:
 //! its package identity,
-//! its named-catalog
-//! selections,
+//! its named-catalog selections,
 //! and every dependency use site.
 //! Why:
 //! The parsed `DocumentMut` is kept inside `CrateInfo` so the edit step can change the same document
@@ -17,22 +16,32 @@
 //! ```
 
 /// Imports `toml_edit::{DocumentMut, Item, TableLike}`.
-use toml_edit::{DocumentMut, Item, TableLike};
+use toml_edit::{
+    DocumentMut,
+    Item,
+    TableLike,
+};
 
 /// Imports `crate::error::{Error, SyncIssue}`.
-use crate::error::{Error, SyncIssue};
+use crate::error::{
+    Error,
+    SyncIssue,
+};
 /// Imports `crate::site::UseSite`.
 use crate::site::UseSite;
 /// Imports `crate::site_classify::{classify_site, dependency_tables, table_at}`.
-use crate::site_classify::{classify_site, dependency_tables, table_at};
+use crate::site_classify::{
+    classify_site,
+    dependency_tables,
+    table_at,
+};
 
 /// What:
 /// `pub struct ManifestFile { ... }` is one crate manifest as the caller read it from disk.
 /// Why:
 /// `path` is the repository-relative,
 /// forward-slash path (`package/ide/app/Cargo.toml`);
-/// the library never
-/// opens it,
+/// the library never opens it,
 /// it only derives the crate directory and names it in messages.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,7 +94,10 @@ pub struct CrateInfo {
 impl CrateInfo {
     /// The named catalog this crate selects for a dependency,
     /// if any.
-    pub fn selection(&self, name: &str) -> Option<&str> {
+    pub fn selection(
+        &self,
+        name: &str,
+    ) -> Option<&str> {
         for (key, catalog_name) in &self.selections {
             if key == name {
                 return Some(catalog_name);
@@ -110,7 +122,10 @@ pub fn posix_dirname(path: &str) -> String {
 
 /// Reads one string field of the `[package]` table;
 /// empty when the table or the field is missing or not a string.
-fn package_text(package: Option<&dyn TableLike>, key: &str) -> String {
+fn package_text(
+    package: Option<&dyn TableLike>,
+    key: &str,
+) -> String {
     let found: Option<&str> = match package {
         Some(table) => table.get(key).and_then(Item::as_str),
         None => None,
@@ -120,7 +135,11 @@ fn package_text(package: Option<&dyn TableLike>, key: &str) -> String {
 
 /// Reads `[package.metadata.rust-catalog.catalogs]`,
 /// the crate's named-catalog selections.
-fn read_selections(manifest_path: &str, root: &dyn TableLike, issues: &mut Vec<SyncIssue>) -> Vec<(String, String)> {
+fn read_selections(
+    manifest_path: &str,
+    root: &dyn TableLike,
+    issues: &mut Vec<SyncIssue>,
+) -> Vec<(String, String)> {
     let mut path: Vec<String> = Vec::new();
     for part in SELECTION_PATH {
         path.push(part.to_string());
@@ -164,14 +183,16 @@ fn workspace_dependencies_is_hand_written(root: &dyn TableLike) -> bool {
 /// everything else becomes an issue so one run reports every problem.
 /// Why:
 /// A hand-written inline or dotted `workspace.dependencies` is reported,
-/// because the sync only manages a
-/// standard `[workspace.dependencies]` table.
+/// because the sync only manages a standard `[workspace.dependencies]` table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function readCrateInfo(args: { manifest: ManifestFile; issues: SyncIssue[] }): CrateInfo // throws on invalid TOML
 /// ```
-pub fn read_crate_info(manifest: &ManifestFile, issues: &mut Vec<SyncIssue>) -> Result<CrateInfo, Error> {
+pub fn read_crate_info(
+    manifest: &ManifestFile,
+    issues: &mut Vec<SyncIssue>,
+) -> Result<CrateInfo, Error> {
     let parsed: Result<DocumentMut, toml_edit::TomlError> = manifest.source.parse::<DocumentMut>();
     let document: DocumentMut = match parsed {
         Ok(value) => value,

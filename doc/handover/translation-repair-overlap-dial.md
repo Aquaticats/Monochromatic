@@ -28,8 +28,7 @@ Everything needed to understand the legacy overlap work is here or in the files 
 The overlap implementation remains part of the legacy pipeline,
 but its pending measurements are not an authorized next action.
 The finite replacement redesign stopped after Candidate M failed.
-Read
-[`translation-repair-redesign-failure-2026-09-01.md`](../audit/translation-repair-redesign-failure-2026-09-01.md)
+Read [`translation-repair-redesign-failure-2026-09-01.md`](../audit/translation-repair-redesign-failure-2026-09-01.md)
 and the current section of [`translation-repair.md`](translation-repair.md) first.
 
 No corpus pass is running.
@@ -164,8 +163,7 @@ which is what makes a cold run settle what a warm run resumes.
 The memo deliberately held persisted records only:
 a record the driver refused to store (nobody heard,
 an unfilled passage,
-a stage under quorum)
-was not memoized,
+a stage under quorum) was not memoized,
 so the twin asked again,
 exactly as a warm run would.
 `#238` is the defect that rule came from,
@@ -339,8 +337,7 @@ so the tree is shippable at any moment (see "Do not land a driver into a live pa
     log:
     `~/temp/agent/buildAndTest-overlap-dial-20260827T083706Z.log`.
 7.  Measure,
-    then record the result in
-    `doc/decision/translation-repair-calibration-overlap.md`
+    then record the result in `doc/decision/translation-repair-calibration-overlap.md`
     and in the open-decisions register.
 
 ## What is NOT in scope, and why
@@ -357,8 +354,7 @@ so the tree is shippable at any moment (see "Do not land a driver into a live pa
     Check whether picture reading is even on the measured path per entry before touching it;
     on the ten-entry pass being read now it barely appears.
     If its cost is trivial,
-    leave it sequential and say so in the decision note
-    rather than widening the diff.
+    leave it sequential and say so in the decision note rather than widening the diff.
 -   `producer-calibrate.ts`.
     It gets the same dial as follow-up work so both calibrations run under one default;
     until then it runs one slice at a time.
@@ -478,8 +474,7 @@ mise run //package/module/translation-repair:lint:oxlint   # must print "Found 0
 mise run //package/module/translation-repair:lint:types
 ```
 
-Moved on 2026-10-18 from `//package/module/translation-repair:build`
-to `//package/translation-repair/<package>:build`.
+Moved on 2026-10-18 from `//package/module/translation-repair:build` to `//package/translation-repair/<package>:build`.
 Moved on 2026-10-18 from `//package/module/translation-repair:lint:oxlint`
 to `//package/translation-repair/<package>:lint:oxlint`.
 Moved on 2026-10-18 from `//package/module/translation-repair:lint:types`
@@ -503,11 +498,8 @@ and let the exit code decide.
 
 Both twin cases must be run at overlap 1 AND at a higher overlap,
 since the higher one is the case the refactor can silently break.
-The two cases are named
-"ASKS ONCE for two slices carrying identical text"
-and
-"ASKS AGAIN for a twin of a slice no translator answered"
-in `src/translate-document.unit.test.ts`,
+The two cases are named "ASKS ONCE for two slices carrying identical text" and
+"ASKS AGAIN for a twin of a slice no translator answered" in `src/translate-document.unit.test.ts`,
 with a matching pair in `src/repair-translation.unit.test.ts`.
 
 Whole suite,

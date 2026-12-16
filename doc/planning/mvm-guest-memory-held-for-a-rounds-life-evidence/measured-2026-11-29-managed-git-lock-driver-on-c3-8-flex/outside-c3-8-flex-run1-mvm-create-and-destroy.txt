@@ -1,0 +1,10 @@
+[info] [2026-11-30T05:36:43.926Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T05:36:46.032Z] [mvm] [ovhCreate] the size named outright, made as typed, is c3-8-flex (4 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.162085 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <region>
+[info] [2026-11-30T05:36:46.032Z] [mvm] [ovhCreate] creating mvm-ys-outside-r1 (flavor c3-8-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T05:36:50.546Z] [mvm] [waitUntilRunning] instance ys-outside-r1 is BUILD
+[info] [2026-11-30T05:37:30.008Z] [mvm] [ovhCreate] instance ys-outside-r1 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T05:37:44.250Z] [mvm] [ovhCreate] VM ys-outside-r1 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell ys-outside-r1
+[info] [2026-11-30T05:49:20.173Z] [mvm] [ovhDestroy] destroying ys-outside-r1 (id <instance id>)
+[info] [2026-11-30T05:49:20.472Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of ys-outside-r1; waiting for the project's listing to let it go
+[info] [2026-11-30T05:49:26.572Z] [mvm] [waitUntilDeleted] instance ys-outside-r1 is DELETING
+[info] [2026-11-30T05:49:43.100Z] [mvm] [ovhDestroy] VM ys-outside-r1 destroyed and gone from the project's listing

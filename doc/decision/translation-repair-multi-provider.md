@@ -7,8 +7,7 @@ and changes the premise of two findings:
 that the checker-side self-certification discount is unreachable in production,
 and that checker width changes no verdict.
 
-Superseded in part on 2026-10-25 by
-`package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
+Superseded in part on 2026-10-25 by `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
 `MINIMUM_CHECKER_COUNT` is two,
 by the owner's answer "Allow two checkers",
 where this record says it refuses a roster below three.
@@ -168,13 +167,11 @@ Production therefore leaves its local per-model concurrency unbounded.
 A width-64 arm completed 64 of 64 concurrent structured calls on 2026-08-30,
 corroborating removal of artificial local cap.
 Its owner-supplied 1,000 requests-per-hour account limit is a separate rate budget.
-Full method and caveats are in
-`doc/troubleshooting/translation-repair-provider-concurrency.md`.
+Full method and caveats are in `doc/troubleshooting/translation-repair-provider-concurrency.md`.
 
 ### Quota sources
 
-Synthetic `GET /v2/quotas` gives `fiveHour {remaining, max, limited, nextTickAt}`
-regenerating 5% per 15 minutes,
+Synthetic `GET /v2/quotas` gives `fiveHour {remaining, max, limited, nextTickAt}` regenerating 5% per 15 minutes,
 and `weekly {percentRemaining, nextRegenAt}` regenerating 2% per roughly 3.4 hours.
 Both are already parsed by `src/synthetic-quota.ts`,
 and a live read on 2026-08-24 confirms the wire shape has not drifted since July.
@@ -417,19 +414,16 @@ The removal reaches every active path:
     coverage,
     picture reading,
     repair panels,
-    and consolidation no longer
-    seat it because they derive from the roster.
+    and consolidation no longer seat it because they derive from the roster.
 -   The request builder no longer carries its automatic-tool exception;
-    every remaining Hyper model uses forced tool
-    choice.
+    every remaining Hyper model uses forced tool choice.
 
 Dated pricing and spend parsing keep the old label so historical run artifacts can still be accounted.
 Historical measurements remain evidence about their recorded ten-model roster and are not rewritten as current runs.
 
 Rollback requires an explicit owner decision plus new cost evidence.
 Restoring it would require adding the model to roster identity and Hyper catalog together,
-then rebuilding and validating
-consumer-boundary routing before any live corpus run.
+then rebuilding and validating consumer-boundary routing before any live corpus run.
 
 ### Synthetic GLM-5.2 is replaced, 2026-08-29
 
@@ -521,8 +515,7 @@ remaining matches were live provider catalog listings or historical stream-parse
 Same catalog read showed `syn:large:text` had moved to GLM-5.3-Flash,
 while current rate-limit documentation names Kimi-K3 as one-request baseline.
 Planning denominator therefore moves to Kimi-K3 input price without admitting any alias to roster.
-Diagnosis and consumer-side guard are recorded in
-`doc/troubleshooting/synthetic-rate-limit-default-drift.md`.
+Diagnosis and consumer-side guard are recorded in `doc/troubleshooting/synthetic-rate-limit-default-drift.md`.
 
 ### Exact-half validation stopped and generation 13 follows, 2026-08-29
 

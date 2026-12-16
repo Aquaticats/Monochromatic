@@ -30,7 +30,11 @@ use ignore::WalkState;
 
 /// Imports the entry type the walker hands the filter and the visitors,
 /// and the two traits a worker visitor and its maker implement.
-use ignore::{DirEntry, ParallelVisitor, ParallelVisitorBuilder};
+use ignore::{
+    DirEntry,
+    ParallelVisitor,
+    ParallelVisitorBuilder,
+};
 
 /// Imports dependencies used by this module.
 // What:     `use anyhow::{anyhow, Result};` imports `anyhow`'s error-construction
@@ -42,7 +46,10 @@ use ignore::{DirEntry, ParallelVisitor, ParallelVisitorBuilder};
 // ```ts
 // type Result<T> = T; // failures throw Error objects
 // ```
-use anyhow::{anyhow, Result};
+use anyhow::{
+    Result,
+    anyhow,
+};
 
 /// Imports dependencies used by this module.
 // What:     `use std::sync::{Arc, Mutex};` imports two thread-safe
@@ -65,7 +72,10 @@ use anyhow::{anyhow, Result};
 // ```ts
 // // No equivalent. Imagine SharedArrayBuffer + a worker-pool lock.
 // ```
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// Whether the walker may descend into an entry:
 /// everything except the `.git` and `.jj` directories,
@@ -85,7 +95,9 @@ struct FileCollector {
 impl<'scope> ParallelVisitorBuilder<'scope> for FileCollector {
     /// One visitor for one worker thread.
     fn build(&mut self) -> Box<dyn ParallelVisitor + 'scope> {
-        return Box::new(FileVisitor { files: Arc::clone(&self.files) });
+        return Box::new(FileVisitor {
+            files: Arc::clone(&self.files),
+        });
     }
 }
 
@@ -100,7 +112,10 @@ impl ParallelVisitor for FileVisitor {
     /// Records the entry when it is a regular file with a UTF-8 path,
     /// and always lets the walk continue;
     /// an entry that errored (for example permission denied on a subtree) is skipped silently.
-    fn visit(&mut self, entry: Result<DirEntry, ignore::Error>) -> WalkState {
+    fn visit(
+        &mut self,
+        entry: Result<DirEntry, ignore::Error>,
+    ) -> WalkState {
         let Ok(found) = entry else {
             return WalkState::Continue;
         };
@@ -132,17 +147,14 @@ pub(crate) struct WorkingTreeListing {
     ///  as the walker spells them and as this module joins the index's own.
     pub(crate) files: Vec<String>,
     /// Why the tracked-file union is missing or incomplete,
-    ///  so a scan that cannot cover force-added files says so instead of
-    ///  quietly reporting less.
+    ///  so a scan that cannot cover force-added files says so instead of quietly reporting less.
     pub(crate) union_gap: Option<UnionGap>,
 }
 
 /// Why the tracked-file union is unavailable.
 ///
-/// The path is kept apart from the words so the caller renders it through the
-///  pathname scan,
-///  which masks a component matching a rule and escapes protocol-sensitive
-///  characters,
+/// The path is kept apart from the words so the caller renders it through the pathname scan,
+///  which masks a component matching a rule and escapes protocol-sensitive characters,
 ///  exactly as every other path in a diagnostic is rendered.
 ///  Printing a raw path here would let the one message about a path we could
 ///  not read be the one place a pathname leaks.
@@ -158,8 +170,7 @@ pub(crate) struct UnionGap {
 ///  `.` components dropped and separators normalized,
 ///  with nothing resolved against the filesystem.
 ///
-/// The walker reports `<root>/<entry>` and this module joins index entries the
-///  same way,
+/// The walker reports `<root>/<entry>` and this module joins index entries the same way,
 ///  so the two differ only in `.` components
 ///  (`./x` from the walker of root `.` against `./x` built by the join).
 ///  Neither side carries `..`,
@@ -171,30 +182,34 @@ fn listing_key(path: &str) -> Vec<u8> {
             without_dots.push(part.as_os_str());
         }
     }
-    return crate::path_name_bytes::normalized_path(&without_dots)
+    return crate::path_name_bytes::normalized_path(&without_dots);
 }
 
 /// What state the index at `index_path` is in,
 ///  given that `gix-index` could not open it.
 ///
-/// The error text is kept as the scanner received it and the file is asked
-///  what state it is in,
+/// The error text is kept as the scanner received it and the file is asked what state it is in,
 ///  because the two say different things:
 ///  a missing or permission-denied file is an operating-system refusal,
-///  while a file that opens but does not parse is a format or extension the
-///  decoder does not handle.
+///  while a file that opens but does not parse is a format or extension the decoder does not handle.
 ///  Reopening is safe here:
 ///  Git never writes into the same index file,
 ///  it replaces it.
-fn unreadable_index_cause(index_path: &std::path::Path, error: &impl std::fmt::Display) -> String {
+fn unreadable_index_cause(
+    index_path: &std::path::Path,
+    error: &impl std::fmt::Display,
+) -> String {
     return match std::fs::File::open(index_path) {
         Err(open_error) => format!("it cannot be read ({})", open_error),
-        Ok(_) => format!("it does not hold a Git index this scanner can parse ({})", error),
-    }
+        Ok(_) => format!(
+            "it does not hold a Git index this scanner can parse ({})",
+            error
+        ),
+    };
 }
 
 /// Implements `list_files`.
-// What:     `pub fn list_files(root: &str) -> Result<WorkingTreeListing>`
+// What:     `pub fn list_files(root: impl AsRef<Path>) -> Result<WorkingTreeListing>`
 //           walks the working tree starting at `root` and returns the
 //           paths to scan (UTF-8) plus, when a repository was found but
 //           its index could not be read, why the tracked-file union is
@@ -214,7 +229,7 @@ fn unreadable_index_cause(index_path: &std::path::Path, error: &impl std::fmt::D
 //   return { files, unionGap };
 // }
 // ```
-pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
+pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListing> {
     // What:     `Arc::new(Mutex::new(Vec::new()))` allocates an empty
     //           `Vec<String>`, wraps it in a `Mutex`, then heap-
     //           allocates that mutex behind an atomically-refcounted
@@ -263,7 +278,8 @@ pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
     //   parallel: true,
     // });
     // ```
-    let walker = WalkBuilder::new(root)
+    let root_path: &std::path::Path = root.as_ref();
+    let walker = WalkBuilder::new(root_path)
         .hidden(false)
         .ignore(false)
         .filter_entry(is_not_version_control_directory)
@@ -273,7 +289,9 @@ pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
     // and each visitor sees every entry its thread walks.
     // Each visitor holds a clone of the shared list,
     // so every worker locks it only to push a path.
-    let mut collector = FileCollector { files: Arc::clone(&shared_files) };
+    let mut collector = FileCollector {
+        files: Arc::clone(&shared_files),
+    };
     walker.visit(&mut collector);
 
     // What:     `Arc::try_unwrap(files)` succeeds if this `Arc` is the
@@ -359,14 +377,19 @@ pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
     //   }
     // }
     // ```
-    let root_path = std::path::Path::new(root);
     let mut union_gap: Option<UnionGap> = None;
     let mut working_tree: Option<crate::git_working_tree::GitWorkingTree> = None;
     match crate::git_working_tree::discover(root_path) {
         crate::git_working_tree::Discovery::WorkingTree(tree) => working_tree = Some(tree),
         crate::git_working_tree::Discovery::NoRepository => {}
-        crate::git_working_tree::Discovery::Unusable { entry, cause } => {
-            union_gap = Some(UnionGap { at: entry, cause });
+        crate::git_working_tree::Discovery::Unusable {
+            entry,
+            cause,
+        } => {
+            union_gap = Some(UnionGap {
+                at: entry,
+                cause,
+            });
         }
     }
     if let Some(tree) = working_tree {
@@ -470,12 +493,18 @@ pub fn list_files(root: &str) -> Result<WorkingTreeListing> {
             }
             Err(error) => {
                 let cause: String = unreadable_index_cause(&index_path, &error);
-                union_gap = Some(UnionGap { at: index_path, cause });
+                union_gap = Some(UnionGap {
+                    at: index_path,
+                    cause,
+                });
             }
         }
     }
 
-    return Ok(WorkingTreeListing { files, union_gap })
+    return Ok(WorkingTreeListing {
+        files,
+        union_gap,
+    });
 }
 
 /// Registers the `tests` child module.

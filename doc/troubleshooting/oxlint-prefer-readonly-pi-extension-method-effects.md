@@ -75,8 +75,7 @@ The analyzer does not claim that proof when any link is absent.
 
 Source and source-map implementation inference remains first.
 When it cannot resolve exact runtime implementation,
-callers may use `ForeignHostCapability<T>` from
-`@monochromatic-dev/ownership-marker-foreign-borrowed/ts`.
+callers may use `ForeignHostCapability<T>` from `@monochromatic-dev/ownership-marker-foreign-borrowed/ts`.
 
 The marker is accepted only through its exact project-owned declaration identity.
 A same-named local alias remains opaque.

@@ -331,14 +331,10 @@ GLM,
 and MiniMax had separate whole-page fidelity and publication-language challenger nodes.
 The static graph had at most 14 nodes.
 
-The exact GitHub-pinned harness had SHA-256
-`6f0004e010d1477c3e2eea84287d03d21724495d6c2595d8fceef9131b3bb952`.
-The run used prototype commit
-`d9305094fa9d02e4776c603c412b89ed14e1a890`,
-manifest digest
-`96368249c30d54192120b9d45aaf6cc742e4b725442158d93172fed163d23aef`,
-and corpus commit
-`a80634a674f94861ea3b7056fba054ca9eab1a2c`.
+The exact GitHub-pinned harness had SHA-256 `6f0004e010d1477c3e2eea84287d03d21724495d6c2595d8fceef9131b3bb952`.
+The run used prototype commit `d9305094fa9d02e4776c603c412b89ed14e1a890`,
+manifest digest `96368249c30d54192120b9d45aaf6cc742e4b725442158d93172fed163d23aef`,
+and corpus commit `a80634a674f94861ea3b7056fba054ca9eab1a2c`.
 No non-default thinking,
 reasoning,
 effort,
@@ -405,14 +401,11 @@ source-structure,
 and publication-language defect classes and rejected the page.
 The evidence-floor failure alone was already sufficient to fail Candidate M under its settled contract.
 
-Private post-audit summary SHA-256 is
-`557b4b79f9cc6371658cfcb21b99237813ab41c7aa116808f648918b2d646b02`.
-Private complete-page review SHA-256 is
-`0e357d4a0aa39503411c3dd83a18449b8cca35c699e978c4206dbf90a79929be`.
+Private post-audit summary SHA-256 is `557b4b79f9cc6371658cfcb21b99237813ab41c7aa116808f648918b2d646b02`.
+Private complete-page review SHA-256 is `0e357d4a0aa39503411c3dd83a18449b8cca35c699e978c4206dbf90a79929be`.
 The independently replayed restart made zero transport calls,
 left the 43-file pre-post-audit runtime tree byte-identical,
-and recorded summary SHA-256
-`4d3c09f6f5346f98d1baf86d3c4b4ee0f4257a47aad0ab6c69963c4e0fcc1564`.
+and recorded summary SHA-256 `4d3c09f6f5346f98d1baf86d3c4b4ee0f4257a47aad0ab6c69963c4e0fcc1564`.
 Every directory and file under the Candidate M output root is mode `0700` and `0600`,
 respectively.
 The separately named restart summary and both audit scripts are mode `0600`.
@@ -607,8 +600,7 @@ not merely a missing prompt formulation.
 ## Evidence boundaries
 
 Documentation wording redaction is deferred while the package remains unfinished and not production-ready.
-The
-[package-local redaction policy](../../package/translation-repair/doc/redaction-timing.md)
+The [package-local redaction policy](../../package-paused/translation-repair/doc/redaction-timing.md)
 makes redaction a required readiness gate before the package may be declared finished or production-ready.
 Until that gate,
 preserve corpus,
@@ -629,12 +621,9 @@ not from the mutable gist base URL.
 
 ## Durable implementation and documentation state
 
-The finite-prototype branch is
-`prototype/translation-repair-finite-pipelines`.
-Candidate M implementation and GFP evidence are present through commit
-`d9305094fa9d02e4776c603c412b89ed14e1a890`.
-Main-branch preflight documentation is present through commit
-`8226daa11`.
+The finite-prototype branch is `prototype/translation-repair-finite-pipelines`.
+Candidate M implementation and GFP evidence are present through commit `d9305094fa9d02e4776c603c412b89ed14e1a890`.
+Main-branch preflight documentation is present through commit `8226daa11`.
 
 Production replacement remains blocked because no finite candidate is accepted.
 No Candidate M code is integrated into production.

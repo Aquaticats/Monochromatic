@@ -3,19 +3,16 @@
 //!
 //! Ported from `core/SearchResults.kt`.
 //!  Folder names and track titles are the only matched fields (D60),
-//!  and
-//! folders and tracks share one relevance order (D61).
+//!  and folders and tracks share one relevance order (D61).
 //!  The result cap applies after ordering,
-//!  so the strongest
-//! matches always survive it.
+//!  so the strongest matches always survive it.
 //!
 //! Highlight offsets come from `search_matcher`:
 //!  character offsets into the name or the parent context.
 //! The ranking itself lives in `search_index_rank` and `search_index_query` (D112).
 //! Ordering keys match Kotlin:
 //!  tier,
-//!  then the normalized name length in UTF-16 units (as Kotlin's `String.length`
-//! counts them),
+//!  then the normalized name length in UTF-16 units (as Kotlin's `String.length` counts them),
 //!  then the collation key that stands in for the rail collator,
 //!  then the display path by code point,
 //! then the kind,
@@ -49,8 +46,7 @@ pub const SEARCH_RESULT_LIMIT: usize = 500;
 /// Why:
 ///       A row opens a folder (D72) or plays a track (D73),
 ///  so the kind decides the action.
-///  Declaration order
-///  makes `Folder` sort before `Track`,
+///  Declaration order makes `Folder` sort before `Track`,
 ///  which the relevance order relies on.
 ///
 /// In TS you'd write (pseudocode):
@@ -162,8 +158,7 @@ pub enum SearchState {
 
 /// What:
 ///      `pub fn search_library(query: &str, tracks: &[Track], available: bool) -> SearchState`.
-///  Answers one Search
-///  query against a list of tracks.
+///  Answers one Search query against a list of tracks.
 /// Why:
 ///       The page must know which state applies,
 ///  and a source failure must win over the query state (D69).
@@ -175,7 +170,11 @@ pub enum SearchState {
 /// ```ts
 /// function searchLibrary(query: string, tracks: Track[], available: boolean): SearchState { /* index + search */ }
 /// ```
-pub fn search_library(query: &str, tracks: &[Track], available: bool) -> SearchState {
+pub fn search_library(
+    query: &str,
+    tracks: &[Track],
+    available: bool,
+) -> SearchState {
     if !available {
         return SearchState::Unavailable;
     }

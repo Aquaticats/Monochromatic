@@ -332,8 +332,7 @@ Artifact fields are of `artifacts/CuspariaKLSY.json`.
   `XingZ6017` providers record lines 286 to 295 and 350 to 356 (minus 5.188 and 555.188 Wh,
   54.3 Wh,
   about 3.8036 kWh),
-  and `CuspariaKLSY22` providers record lines 94 to 100 (37.3 Wh)
-  and 236 to 242 (`withheld=`).
+  and `CuspariaKLSY22` providers record lines 94 to 100 (37.3 Wh) and 236 to 242 (`withheld=`).
 
 The 64 first-content times of Mercury,
 in log order (log line then milliseconds),

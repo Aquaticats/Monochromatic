@@ -3,7 +3,7 @@
 ## Symptom
 
 On Fedora 44 with `podman-5.8.4-1.fc44.x86_64`,
- pulling the unqualified
+pulling the unqualified
 `capsulecode/singlefile` image from a process without a TTY fails before Podman contacts a registry:
 
 ```console
@@ -21,8 +21,8 @@ Error: short-name resolution enforced but cannot prompt without a TTY
 
 Interactive terminals may instead show a registry-selection prompt.
 Automation,
- redirected input or output,
- and agent command runners expose the non-TTY failure.
+redirected input or output,
+and agent command runners expose the non-TTY failure.
 
 ## Root cause
 
@@ -53,8 +53,7 @@ for _, arg := range args {
     }
 ```
 
-The ABI image engine forwards the raw image name to libimage at
-[`pkg/domain/infra/abi/images.go:307-314`][abi-pull]:
+The ABI image engine forwards the raw image name to libimage at [`pkg/domain/infra/abi/images.go:307-314`][abi-pull]:
 
 ```go
 if !options.Quiet && pullOptions.Writer == nil {
@@ -102,7 +101,7 @@ if !isShort { // no short name
 ```
 
 For a short name,
- the resolver first looks for a configured alias and returns it without consulting search registries at
+the resolver first looks for a configured alias and returns it without consulting search registries at
 [`vendor/go.podman.io/image/v5/pkg/shortnames/shortnames.go:279-307`][resolver-alias]:
 
 ```go
@@ -145,8 +144,7 @@ func parseShortNameValue(alias string) (reference.Named, error) {
     }
 ```
 
-This machine's `/etc/containers/registries.conf.d/000-shortnames.conf` has no
-`capsulecode/singlefile` alias.
+This machine's `/etc/containers/registries.conf.d/000-shortnames.conf` has no `capsulecode/singlefile` alias.
 Its `/etc/containers/registries.conf:22,79` instead defines three search registries and enforcing mode:
 
 ```toml
@@ -174,8 +172,7 @@ for _, reg := range unqualifiedSearchRegistries {
 
 One candidate needs no choice.
 Multiple candidates in enforcing mode require both standard input and standard output to be TTYs.
-The exact diagnostic comes from
-[`vendor/go.podman.io/image/v5/pkg/shortnames/shortnames.go:340-353`][resolver-tty]:
+The exact diagnostic comes from [`vendor/go.podman.io/image/v5/pkg/shortnames/shortnames.go:340-353`][resolver-tty]:
 
 ```go
 // If we have only one candidate, there's no ambiguity.
@@ -195,9 +192,9 @@ if !term.IsTerminal(int(os.Stdout.Fd())) || !term.IsTerminal(int(os.Stdin.Fd()))
 ```
 
 This is an ambiguity guard,
- not a registry outage and not a SingleFile failure.
+not a registry outage and not a SingleFile failure.
 The image exists at `docker.io/capsulecode/singlefile:latest`,
- as the fully qualified manifest probe confirms.
+as the fully qualified manifest probe confirms.
 
 ## Verification
 
@@ -213,8 +210,7 @@ Invocation: non-TTY command runner
 
 ### Source checkout and boundary
 
-The source trace used the read-only third-party checkout at
-`~/temp/agent/podman-v5.8.4-20260903`.
+The source trace used the read-only third-party checkout at `~/temp/agent/podman-v5.8.4-20260903`.
 Its origin was `https://github.com/podman-container-tools/podman.git`,
 its exact tag was `v5.8.4`,
 and `git rev-parse HEAD` returned the reported commit.
@@ -305,8 +301,8 @@ $ podman unshare find "$fixture" -depth -delete
 ### Use a fully qualified image reference
 
 This is the preferred workaround for commands,
- automation,
- and container files:
+automation,
+and container files:
 
 ```console
 podman pull docker.io/capsulecode/singlefile:latest
@@ -315,13 +311,12 @@ podman pull docker.io/capsulecode/singlefile:latest
 It preserves enforcing mode and states which registry is trusted.
 Its tradeoff is that the registry is now part of every image reference.
 The mutable `latest` tag can still move,
- so reproducible automation should use an approved digest.
+so reproducible automation should use an approved digest.
 
 ### Add a narrow per-user alias
 
 For existing callers that cannot change the short name,
- create
-`$HOME/.config/containers/registries.conf.d/999-singlefile.conf`:
+create `$HOME/.config/containers/registries.conf.d/999-singlefile.conf`:
 
 ```toml
 [aliases]
@@ -336,9 +331,9 @@ podman pull capsulecode/singlefile:latest
 
 The tested per-user drop-in returned the target's OCI image index under the system's enforcing mode.
 Its tradeoff is hidden machine-local policy:
- another machine without the alias still fails or may resolve differently.
+another machine without the alias still fails or may resolve differently.
 Because the alias parser rejects a tag or digest in an alias value,
- callers must retain those in the image argument.
+callers must retain those in the image argument.
 
 ### Configure one trusted search registry
 
@@ -351,13 +346,13 @@ short-name-mode = "enforcing"
 
 The tested configuration resolved the target without a TTY.
 Its tradeoff is broad scope:
- every otherwise unaliased short name resolves through Docker Hub.
+every otherwise unaliased short name resolves through Docker Hub.
 Use this only where Docker Hub is the intended source for that whole environment.
 
 ### Bypass Podman for SingleFile
 
 For this capture task,
- the native package was installed and exercised directly:
+the native package was installed and exercised directly:
 
 ```console
 npm install --global single-file-cli@2.7.2
@@ -380,8 +375,8 @@ Error: short-name resolution enforced but cannot prompt without a TTY
 ```
 
 `/usr/bin/docker:2-4` shows why:
- the marker gates `echo`,
- while `exec /usr/bin/podman "$@"` is unconditional.
+the marker gates `echo`,
+while `exec /usr/bin/podman "$@"` is unconditional.
 
 ### Changing the command spelling from `docker` to `podman`
 
@@ -390,10 +385,9 @@ Both spellings therefore reach the same resolver and produce the same diagnostic
 
 ### Adding `--quiet`
 
-`--quiet` only changes output setup in
-[`pkg/domain/infra/abi/images.go:307-311`][abi-pull].
+`--quiet` only changes output setup in [`pkg/domain/infra/abi/images.go:307-311`][abi-pull].
 Short-name resolution still runs later in libimage,
- so the TTY requirement remains.
+so the TTY requirement remains.
 
 ### Globally weakening short-name enforcement
 
@@ -407,14 +401,13 @@ A fully qualified name or narrow alias fixes the ambiguity without weakening pol
 
 No `.out-of-scope/` entry covers Podman or container short-name resolution.
 
-Searches across open and closed issues and pull requests used
-`short name resolution`,
- `cannot prompt`,
- and the exact diagnostic.
+Searches across open and closed issues and pull requests used `short name resolution`,
+`cannot prompt`,
+and the exact diagnostic.
 They found the exact duplicate,
- [Podman issue 11530][issue-11530].
+[Podman issue 11530][issue-11530].
 In the [closing maintainer comment][issue-11530-closing],
- the maintainer says enforcing mode “hard-fail[s]” when a script cannot be prompted and calls this intended behavior.
+the maintainer says enforcing mode “hard-fail[s]” when a script cannot be prompted and calls this intended behavior.
 An earlier [issue comment][issue-11530-qualified] recommends that the caller use `docker.io/kindest/node`.
 The same remedy applies to the SingleFile image's fully qualified name.
 
@@ -452,9 +445,9 @@ The six constraints are:
 
 There is nothing additive to post on issue 11530.
 The existing thread already records the non-TTY failure,
- intended enforcing behavior,
+intended enforcing behavior,
 security rationale,
- and fully qualified name workaround.
+and fully qualified name workaround.
 A version-only comment that the same policy remains in 5.8.4 would amount to a non-additive “still happens” report,
 so no upstream comment or new issue should be filed.
 

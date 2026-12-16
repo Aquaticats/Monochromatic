@@ -8,8 +8,7 @@
 //! Ported from `core/SearchMatcher.kt`.
 //!  Matching runs on a normalized form of each name:
 //!  NFKD,
-//!  `Mn` combining
-//! marks removed,
+//!  `Mn` combining marks removed,
 //!  then lowercased one character at a time.
 //!  Highlights map back onto the original text.
 //!
@@ -17,15 +16,12 @@
 //!  `SearchHighlight::start` and `SearchHighlight::end` count Unicode scalar
 //! values (Rust `char`s) in the original text,
 //!  with an inclusive start and an exclusive end.
-//!  Kotlin counts UTF-16
-//! code units instead.
-//!  The two agree for text in the Basic Multilingual Plane and differ by one for each character
-//! above U+FFFF,
+//!  Kotlin counts UTF-16 code units instead.
+//!  The two agree for text in the Basic Multilingual Plane and differ by one for each character above U+FFFF,
 //!  so the UI layer converts these offsets to whatever unit its text API expects.
 //!
 //! Whitespace follows Kotlin rather than Rust:
-//!  `trim` uses Java's `isWhitespace` or `isSpaceChar` (see
-//! `is_kotlin_whitespace`),
+//!  `trim` uses Java's `isWhitespace` or `isSpaceChar` (see `is_kotlin_whitespace`),
 //!  and query splitting uses the ASCII set that the Java regex `\s` matches.
 
 /// Adds the Unicode normalization iterators to strings.
@@ -109,8 +105,7 @@ pub struct SearchHighlight {
 
 /// What:
 ///      `struct NormalizedText { chars, origin_starts, origin_ends }`.
-///  Normalized characters with the original
-///  start and end of each one.
+///  Normalized characters with the original start and end of each one.
 /// Why:
 ///       NFKD can change the length of a text,
 ///  so each normalized character must map back to its source.
@@ -135,8 +130,7 @@ struct NormalizedText {
 ///  The whitespace set of Kotlin's `Char.isWhitespace`.
 /// Why:
 ///       Kotlin's `trim` and `isNotBlank` use Java's `isWhitespace` or `isSpaceChar`.
-///  Rust's `White_Space` property
-///  includes U+0085,
+///  Rust's `White_Space` property includes U+0085,
 ///  which Java excludes,
 ///  and omits U+001C to U+001F,
 ///  which Java includes.
@@ -185,8 +179,7 @@ fn is_regex_whitespace(character: char) -> bool {
 ///  Normalizes one character on its own.
 /// Why:
 ///       Normalizing one character at a time ties every output character to one original range,
-///  and it avoids
-///  context-dependent lowercasing such as the final-sigma rule.
+///  and it avoids context-dependent lowercasing such as the final-sigma rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,7 +259,7 @@ pub fn normalize_for_search(text: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const searchTerms = (query: string) => normalizeForSearch(query).split(/\s+/).filter(Boolean);
+/// const searchTerms = (query: string) => normalizeForSearch(query).split(/[ \t\n\v\f\r]+/).filter(Boolean);
 /// ```
 pub fn search_terms(query: &str) -> Vec<String> {
     let normalized: String = normalize_for_search(query);
@@ -284,21 +277,22 @@ pub fn search_terms(query: &str) -> Vec<String> {
 ///  Tests whether a term may begin at an index.
 /// Why:
 ///       A term matches only at the start of the text or right after a word separator,
-///  so `cam` never matches
-///  inside `Scamper`.
+///  so `cam` never matches inside `Scamper`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isWordStart = (s: string, i: number) => i === 0 || WORD_SEPARATORS.has(s[i - 1]);
 /// ```
-fn is_word_start(normalized: &[char], index: usize) -> bool {
+fn is_word_start(
+    normalized: &[char],
+    index: usize,
+) -> bool {
     return index == 0 || WORD_SEPARATORS.contains(&normalized[index - 1]);
 }
 
 /// What:
 ///      `fn word_start_occurrences(normalized: &[char], term: &[char]) -> Vec<usize>`.
-///  Lists every index where the
-///  term begins a word.
+///  Lists every index where the term begins a word.
 ///  An empty term has no occurrences.
 /// Why:
 ///       Both matching and highlighting need every occurrence,
@@ -308,7 +302,10 @@ fn is_word_start(normalized: &[char], index: usize) -> bool {
 /// ```ts
 /// function wordStartOccurrences(s: string, term: string): number[] { /* every indexOf hit that isWordStart */ }
 /// ```
-fn word_start_occurrences(normalized: &[char], term: &[char]) -> Vec<usize> {
+fn word_start_occurrences(
+    normalized: &[char],
+    term: &[char],
+) -> Vec<usize> {
     let mut occurrences: Vec<usize> = Vec::new();
     if term.is_empty() || term.len() > normalized.len() {
         return occurrences;
@@ -363,14 +360,16 @@ pub fn to_offset(index: usize) -> i32 {
 /// ```ts
 /// const byStartThenEnd = (left: Range, right: Range): number => left.start - right.start || left.end - right.end;
 /// ```
-fn by_start_then_end(left: &SearchHighlight, right: &SearchHighlight) -> std::cmp::Ordering {
+fn by_start_then_end(
+    left: &SearchHighlight,
+    right: &SearchHighlight,
+) -> std::cmp::Ordering {
     return (left.start, left.end).cmp(&(right.start, right.end));
 }
 
 /// What:
 ///      `fn merge_overlapping(ranges: Vec<SearchHighlight>) -> Vec<SearchHighlight>`.
-///  Sorts ranges by start and
-///  merges every pair that overlaps or touches.
+///  Sorts ranges by start and merges every pair that overlaps or touches.
 /// Why:
 ///       Two query terms can cover the same letters,
 ///  and painting them twice would show a doubled range.
@@ -412,7 +411,10 @@ fn merge_overlapping(ranges: Vec<SearchHighlight>) -> Vec<SearchHighlight> {
 /// ```ts
 /// function highlightRanges(text: string, query: string): Range[] { /* word-start hits, mapped back */ }
 /// ```
-pub fn highlight_ranges(text: &str, query: &str) -> Vec<SearchHighlight> {
+pub fn highlight_ranges(
+    text: &str,
+    query: &str,
+) -> Vec<SearchHighlight> {
     return highlight_ranges_for_terms(text, &search_terms(query));
 }
 
@@ -427,7 +429,10 @@ pub fn highlight_ranges(text: &str, query: &str) -> Vec<SearchHighlight> {
 /// ```ts
 /// function highlightRangesForTerms(text: string, terms: string[]): Range[] { /* word-start hits, mapped back */ }
 /// ```
-pub fn highlight_ranges_for_terms(text: &str, terms: &[String]) -> Vec<SearchHighlight> {
+pub fn highlight_ranges_for_terms(
+    text: &str,
+    terms: &[String],
+) -> Vec<SearchHighlight> {
     if terms.is_empty() {
         return Vec::new();
     }
@@ -459,7 +464,10 @@ pub fn highlight_ranges_for_terms(text: &str, terms: &[String]) -> Vec<SearchHig
 /// ```ts
 /// function matchTier(name: string, terms: string[]): number | null { /* 0, 1, 2, or null */ }
 /// ```
-pub fn match_tier(normalized_name: &str, terms: &[String]) -> Option<i32> {
+pub fn match_tier(
+    normalized_name: &str,
+    terms: &[String],
+) -> Option<i32> {
     if terms.is_empty() {
         return None;
     }

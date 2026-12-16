@@ -70,6 +70,11 @@ function isAsciiDigit(value: string,): boolean {
 /**
  Determines whether content has exact `<time>HH:MM</time>` shape.
  
+ Exported through the package entry for the tests that read built output; it is
+ not part of what a Pi host calls.
+ 
+ @internal
+ 
  @param value - candidate hidden current-time context content
  
  @returns whether value matches bounded time context shape

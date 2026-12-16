@@ -380,7 +380,7 @@ class SearchMatcherTest {
         assertEquals(emptyList<SearchHighlight>(), highlightRanges("あいうえお", "いう"))
     }
 
-    // What:     `@Test fun highlightCountsSurrogatePairsAsOneCodePoint()` checks an astral character before the match.
+    // What:     `@Test fun highlightCountsSurrogatePairsAsTwoUnits()` checks an astral character before the match.
     // Why:      The range must count UTF-16 units, so a two-unit character shifts the offset by two.
     //
     // In TS you'd write (pseudocode):
@@ -389,7 +389,7 @@ class SearchMatcherTest {
     // ```
     /** Verifies an astral code point before the match shifts the highlight by its two UTF-16 units. */
     @Test
-    fun highlightCountsSurrogatePairsAsOneCodePoint() {
+    fun highlightCountsSurrogatePairsAsTwoUnits() {
         assertEquals(listOf(SearchHighlight(3, 6)), highlightRanges("𠀋 Cam", "cam"))
     }
 

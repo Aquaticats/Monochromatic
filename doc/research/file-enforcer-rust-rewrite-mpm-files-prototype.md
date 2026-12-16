@@ -19,13 +19,11 @@ Neither file has a consumer that needs it.
 `mpm-shadow lock --check` is the toolchain drift gate,
 and `file-enforcer` renders nothing for the toolchain.
 Evidence is below;
-each step ran in podman (`--memory=2g --cpus=2`)
-with a positive control.
+each step ran in podman (`--memory=2g --cpus=2`) with a positive control.
 
 Branch `prototype/fe-mpm-files`,
 head `fb874028f9`,
-directory `prototype.fe-mpm-files/` (evidence under
-`prototype.fe-mpm-files/evidence/*.out`,
+directory `prototype.fe-mpm-files/` (evidence under `prototype.fe-mpm-files/evidence/*.out`,
 cited below as `ev/<name>`).
 Not merged anywhere.
 Setup notes (facts):
@@ -64,8 +62,7 @@ output `ev/1a.out`.
 - Fact,
   the lock's own pin installs:
   `rustup toolchain install --no-self-update nightly-2026-10-29` ran,
-  then
-  `nightly-2026-10-29-x86_64-unknown-linux-gnu installed - rustc 1.101.0-nightly (92ffebece 2026-10-28)`.
+  then `nightly-2026-10-29-x86_64-unknown-linux-gnu installed - rustc 1.101.0-nightly (92ffebece 2026-10-28)`.
 - Fact,
   mpm does not honor the value.
   It prints `warning: Configuration-defined managers do not support version pinning. Letting the package manager choose the version.`
@@ -73,8 +70,7 @@ output `ev/1a.out`.
   key and value `nightly-2026-09-15` installs `nightly-2026-09-15`.
 - Negative case (change only the VALUE):
   key `nightly-2026-10-01`,
-  value `nightly-2026-08-01` or `99.99.99`
-  still installs `nightly-2026-10-01`.
+  value `nightly-2026-08-01` or `99.99.99` still installs `nightly-2026-10-01`.
   The first output lines read `rustup.install: nightly-2026-10-01@99.99.99` yet the toolchain list shows `nightly-2026-10-01-...`.
 - Fact:
   the executed command is exactly `rustup toolchain install --no-self-update <key>` (INFO log).
@@ -83,8 +79,7 @@ output `ev/1a.out`.
 - The direct fallback (`rustup toolchain install --profile minimal --no-self-update nightly-2026-10-01`) yields the same listing.
 - Conclusion (inference from the above):
   the rustup "pin" works only because the package id IS the channel.
-  The file adds nothing that
-  `providers.rust-android.ts` does not already do in its fallback.
+  The file adds nothing that `providers.rust-android.ts` does not already do in its fallback.
 
 ## 1b. Every other section, one non-latest version each
 
@@ -116,8 +111,7 @@ so pins are deliberately older than the lock's.
   DROPPED.
   The log tick reads `cargo.install: cargo-ndk@4.1.1`,
   the table says `To 4.1.2`,
-  and
-  `cargo install --list` shows `cargo-ndk v4.1.2`.
+  and `cargo install --list` shows `cargo-ndk v4.1.2`.
   Control `cargo install --locked --version 4.1.1 cargo-ndk` gives `v4.1.1`.
   Source:
   bundled `cargo.toml:41-42` is `install {package_id}` (a compile from source,
@@ -134,7 +128,7 @@ so pins are deliberately older than the lock's.
 - Whole-file restore of a generated file (S2 below) leaves 2 of 5 tools off the lock.
   So the file is a half-correct installer,
   not a manifest.
-- `doc/decision/mpm-toolchain-adoption.md:367-370` lists "MPM forwards restore versions to npm,
+- `doc/decision/chromapm-adoption.md:367-370` lists "MPM forwards restore versions to npm,
   pipx or Cargo installs" as a revisit trigger.
   At mpm 8.2.0 it has not fired for npm or Cargo.
 
@@ -191,8 +185,7 @@ count of `--cargo-binstall-*` selectors in `mpm --help`.
 - Trust gate,
   fact:
   a 0664 file is refused (`Refusing to define manager ... unsafe config file ownership or permissions`);
-  a 0600 file in a 0777 non-sticky dir
-  is refused.
+  a 0600 file in a 0777 non-sticky dir is refused.
   Source `config.py:882-915`:
   owner-or-root and not group/world-writable,
   file and parent.
@@ -223,7 +216,7 @@ fixtures cmp-identical to the main checkout's).
   (`mpm --rustup restore <paths.mpmPackagesFile>`,
   falling back to `rustup toolchain install` at `:100-110`).
 - Docs only:
-  `doc/runbook/publish-crate-first-time.md:463` and `doc/decision/mpm-toolchain-adoption.md:348` (a one-time manual consumer check).
+  `doc/runbook/publish-crate-first-time.md:463` and `doc/decision/chromapm-adoption.md:348` (a one-time manual consumer check).
 - Limit:
   a `rg` over the repo cannot see commands people type by hand.
 
@@ -273,8 +266,7 @@ gates,
   `lock written, but cannot run proto-file-enforcer ...` and **`lock exit=4`**;
   checkout has no mpm files;
   `mpm-shadow lock --check` still returns 0 (blind to the missing files);
-  `mpm --rustup restore /work/s1/mpm.packages.toml` prints
-  `Usage: mpm restore [OPTIONS] TOML_FILES...` (exit 2);
+  `mpm --rustup restore /work/s1/mpm.packages.toml` prints `Usage: mpm restore [OPTIONS] TOML_FILES...` (exit 2);
   `sync --no-fallback` exit 1.
   Only the direct-rustup fallback gets status to 4/4 MATCH.
   After file-enforcer is put on PATH,
@@ -393,8 +385,7 @@ fe).
   stated plainly:
   a hand edit of a resolved lock version passes (0,0).
   A and B catch it only incidentally,
-  because the
-  derived files no longer match.
+  because the derived files no longer match.
   That is not a designed protection (a consistent hand edit of lock and files passes everywhere).
   Offline,
   a resolved version cannot be derived from the plan,
@@ -427,8 +418,7 @@ C and D equal on the lock).
 - Torn derived files (P1 pauses between lock write and mpm-file write,
   P2 completes in between):
   under cas,
-  A and B end with
-  `lock --check` = 1 (both mpm files differ from the lock);
+  A and B end with `lock --check` = 1 (both mpm files differ from the lock);
   under mutex 0.
   C ends 0 because file-enforcer re-reads the final lock (inference:
   it self-heals unless two enforcer runs overlap,
@@ -451,8 +441,7 @@ Why each file goes (facts):
   which runs `rustup toolchain install --no-self-update <id>` via mpm (1a).
   Replace with that exact direct call (already the fallback;
   S1 candidate D and 1a FALLBACK produce the same toolchain list).
-  Other sections
-  drop pins (cargo,
+  Other sections drop pins (cargo,
   pnpm) or are unused (uvx,
   conda);
   S2 restore shows 2 of 5 tools wrong.
@@ -483,18 +472,15 @@ The owner's recorded decision (planning doc,
 "Toolchain lock:
 plan and lock,
 mpm-shadow writes the lock") says file-enforcer `check` verifies the lock's plan fields.
-Whether it still runs that projection is the only
-residual question.
+Whether it still runs that projection is the only residual question.
 Ranking:
 D+A-gate (one implementation of `project()`,
 in mpm-shadow,
-one CI command) > D+B-gate (file-enforcer calls a shared
-`project()` crate,
+one CI command) > D+B-gate (file-enforcer calls a shared `project()` crate,
 two implementations to keep equal,
 S4 shows no extra coverage).
-Treat this as an amendment to that earlier decision for the
-owner to confirm;
-also amend `doc/decision/mpm-toolchain-adoption.md:92-112` and `:201-223`.
+Treat this as an amendment to that earlier decision for the owner to confirm;
+also amend `doc/decision/chromapm-adoption.md:92-112` and `:201-223`.
 
 Follow-ups (not done):
 lock-level integrity check (S4);
@@ -520,8 +506,7 @@ lock-level integrity check (S4);
 
 `systemctl --user list-units 'fe-proto-*'` returned 0 units;
 `podman ps` filtered for `fe-proto` returned 0 containers;
-no
-`proto-mpm-shadow`,
+no `proto-mpm-shadow`,
 `proto-file-enforcer` or `fe-proto` process was left;
 no `standards-review-shadow-*` unit was running.
 Probe containers ran under `systemd-run --user --wait --collect`,

@@ -6,8 +6,7 @@ Replacement-string expansion inserted the matched string's suffix into the gener
 A callback replacer preserved the original PowerShell commands,
 and the corrected workflow passed formatting and command-preservation checks.
 The [diagnosis](../troubleshooting/depot-native-nextest-completion.md)
-and [route evidence](../audit/depot-coherent-native-routes-2026-10-17.evidence.json)
-retain the controls.
+and [route evidence](../audit/depot-coherent-native-routes-2026-10-17.evidence.json) retain the controls.
 
 ## Proposed clarification
 

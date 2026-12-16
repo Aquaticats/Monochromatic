@@ -7,8 +7,8 @@
 #### Server Optimization
 
 **Status**:
- High priority,
- application performance
+High priority,
+application performance
 
 - [ ] Optimize server resource utilization
 - [ ] Implement efficient server scaling strategies
@@ -20,8 +20,8 @@
 #### Network Optimization
 
 **Status**:
- High priority,
- latency reduction
+High priority,
+latency reduction
 
 - [ ] Optimize network latency and throughput
 - [ ] Implement efficient load balancing strategies
@@ -33,8 +33,8 @@
 #### Container Performance
 
 **Status**:
- Normal priority,
- deployment efficiency
+Normal priority,
+deployment efficiency
 
 - [ ] Optimize container resource usage and allocation
 - [ ] Implement efficient container orchestration

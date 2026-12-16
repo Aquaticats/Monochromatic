@@ -30,6 +30,18 @@ tracked in issue #545.
    Miri probe `scratchpad/gxhash/miri-probe/`;
    runtime-detection probe `scratchpad/gxhash/nofeat-probe/`.
   `scratchpad` means `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad`.
+  Note 2026-12-15T18:17:15-05:00:
+  the scratchpad was a session-scoped folder under `/tmp` outside this repository,
+  and it no longer exists;
+  every `scratchpad/gxhash/...` path this document cites,
+  which means the issue and pull request dumps,
+  the lab crate,
+  the Miri and runtime-detection probes,
+  the benchmark scripts and results,
+  and the sysroot fetch,
+  is unreachable from a checkout,
+  so the code and raw outputs behind them are not in this tree.
+  The findings and measurements recorded here remain the record of that work.
 - Nothing inside the repository was modified,
    built,
    or installed.
@@ -230,15 +242,15 @@ With `n` the input length:
 ### Long inputs, `compress_many` and `compress_8`
 
 `compress_many` (`mod.rs:129-150`):
- the remaining bytes are a whole number of 16-byte blocks,
- `m` blocks.
+the remaining bytes are a whole number of 16-byte blocks,
+`m` blocks.
 The first `m % 8` blocks are absorbed one at a time,
- `h = aesenc(h, block)`.
+`h = aesenc(h, block)`.
 The rest go to `compress_8` in groups of 8 blocks.
 
 `compress_8`,
- non-hybrid (`x86.rs:68-107`,
- `arm.rs:73-110`):
+non-hybrid (`x86.rs:68-107`,
+`arm.rs:73-110`):
 
 1.  `t1 = t2 = 0`,
      `lane1 = lane2 = h`.
@@ -266,7 +278,7 @@ Two consequences follow from the definition of `aesenclast`
   This is the structure behind the OneByte collisions in "Quality and collision resistance".
 
 The length enters only here and only as `n mod 2^32`,
- added bytewise without carry.
+added bytewise without carry.
 
 ### Seed, finalization, and outputs
 
@@ -276,8 +288,7 @@ The length enters only here and only as `n mod 2^32`,
    `gxhash64`,
    `gxhash128` read the low 4,
    8,
-   or 16 bytes of the final state as a little-endian integer
-  through a pointer cast (`mod.rs:15-20`,
+   or 16 bytes of the final state as a little-endian integer through a pointer cast (`mod.rs:15-20`,
    `:32-37`,
    `:49-54`).
 - The seed touches the state only after compression,
@@ -362,14 +373,13 @@ Used only when `1 <= n <= 16`:
    `Hasher` output never equals the one-shot functions,
    and splitting the same bytes across two `write` calls changes the result.
   Upstream documents this as intended (README "Consistency of Hashes When Using the `Hasher` Trait",
-   `README.md:45-46`)
-  and closed issue #127 on that basis.
+   `README.md:45-46`) and closed issue #127 on that basis.
 
 ### Stability promise
 
 README `Hashes Stability` (`README.md:42-43`):
- "All generated hashes for a given major version of GxHash are stable,
- meaning that for a given input the output hash will be the same across all supported platforms."
+"All generated hashes for a given major version of GxHash are stable,
+meaning that for a given input the output hash will be the same across all supported platforms."
 Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
 
 ### Reimplementation check
@@ -377,8 +387,7 @@ Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
 - `scratchpad/gxhash/lab/src/owned.rs` implements the one-shot `gxhash64` and `gxhash128`
   from the description above for x86_64 and aarch64,
   with no raw pointers and no read past the slice.
-- `lab/src/bin/difftest.rs` compares it with `gxhash` 3.5.0 for every length from 0 to 2100
-  at offsets 0,
+- `lab/src/bin/difftest.rs` compares it with `gxhash` 3.5.0 for every length from 0 to 2100 at offsets 0,
    1,
    7,
    15,
@@ -435,8 +444,7 @@ Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
    reusing the `KEYS` table and the construction,
    is safest treated as derived,
    so the owned crate would ship the MIT notice
-   (for example `LICENSES/MIT.txt` with that copyright line)
-   next to the repository's `LGPL-3.0-or-later`,
+   (for example `LICENSES/MIT.txt` with that copyright line) next to the repository's `LGPL-3.0-or-later`,
    and credit ogxd and the DOI in its README.
   Citation is a request,
    not a license term.
@@ -447,20 +455,19 @@ Upstream's golden values are in `mod.rs:217-225` (`is_stable`).
 ## Upstream issues and pull requests
 
 Status as of 2026-09-16,
- from `gh issue list` and `gh pr list --state all` (Verified);
+from `gh issue list` and `gh pr list --state all` (Verified);
 quotes come from the thread dumps in `scratchpad/gxhash/threads/`.
 Upstream activity:
- last commit `55bde47` on 2025-05-18,
- last release `3.5.0` (commit `6438a7b`,
- 2025-03-12) (Verified,
- `git log`).
+last commit `55bde47` on 2025-05-18,
+last release `3.5.0` (commit `6438a7b`,
+2025-03-12) (Verified,
+`git log`).
 
 ### Debug-assertions panic and undefined behavior
 
 - #111 "Panic when debug-assertions=true in release profile":
    OPEN since 2025-01-10.
-  The panic text is
-   "unsafe precondition(s) violated:
+  The panic text is "unsafe precondition(s) violated:
    ptr::copy_nonoverlapping requires that both pointer arguments are aligned and non-null
    and the specified memory ranges do not overlap",
    reported on Apple Silicon with Rust 1.84 and gxhash 3.4.1,
@@ -472,8 +479,7 @@ Upstream activity:
    not a bounds check.
 - Local reproduction attempts,
    nightly-2026-09-12 (Verified command output):
-   the reproducer plus extra short stack and heap inputs printed `part2 = 31` and exited 0
-   in all of x86_64 debug,
+   the reproducer plus extra short stack and heap inputs printed `part2 = 31` and exited 0 in all of x86_64 debug,
    x86_64 release with `debug-assertions`,
    aarch64 debug,
    and aarch64 release with `debug-assertions` (QEMU user mode).
@@ -507,8 +513,7 @@ Upstream activity:
 - Miri,
    nightly-2026-09-16,
    `scratchpad/gxhash/miri-probe` (Verified):
-   upstream 3.5.0 with a `gxhash::HashMap<usize, usize>` insert stops with
-   "Undefined Behavior:
+   upstream 3.5.0 with a `gxhash::HashMap<usize, usize>` insert stops with "Undefined Behavior:
    memory access failed:
    attempting to access 16 bytes,
    but got alloc311 which is only 8 bytes from the end of the allocation",
@@ -543,8 +548,7 @@ Upstream activity:
    simd_masked_load:
    2.5433 ns,
    portable_simd:
-   2.5748 ns"
-   (Apple M1:
+   2.5748 ns" (Apple M1:
    5.2783,
    1.2450,
    1.2444,
@@ -686,8 +690,7 @@ Upstream activity:
 - Ecosystem precedent (Verified):
    crate `whasher` 0.1.8 wraps gxhash 3.5.0 and says it routes inputs of 32 KiB
    and more to independent streaming checksums
-   "规避 gxhash 单次直算的结构性碰撞族" (to avoid gxhash one-shot's structural collision family)
-   (`whasher-0.1.8/src/lib.rs:22`,
+   "规避 gxhash 单次直算的结构性碰撞族" (to avoid gxhash one-shot's structural collision family) (`whasher-0.1.8/src/lib.rs:22`,
    also `:12-14`).
 - Earlier fixed defects,
    for history:
@@ -913,7 +916,7 @@ Cons:
    not clean-room (Unverified legal reading).
 
 Disqualifying problems found:
- none.
+none.
 
 ### Option B: fork of upstream in the repository
 
@@ -921,8 +924,7 @@ Shape:
 
 - Copy upstream `src/` (983 lines at `3.5.0`,
    56 occurrences of the word `unsafe`,
-   Verified by script)
-  or `main` (inline assembly read) into the repository with its MIT license,
+   Verified by script) or `main` (inline assembly read) into the repository with its MIT license,
   optionally with history,
   then modify.
 
@@ -960,13 +962,13 @@ Cons:
    upstream's last commit is 2025-05-18 and its v4 branch (#89) has been open since 2024-06-12.
 
 Disqualifying problems found:
- kept as upstream code,
- it cannot satisfy MXR and RDC (MXR and RDC:
+kept as upstream code,
+it cannot satisfy MXR and RDC (MXR and RDC:
 retired from `AGENTS.md` 2026-09-29;
 `rust/max-lines`,
 `rust/require-rustdoc` and `MXL` now);
- conformed,
- it becomes Option A with more code to remove.
+conformed,
+it becomes Option A with more code to remove.
 
 ### Option C: stay on the published crate with workarounds
 
@@ -992,8 +994,7 @@ Cons:
   which content hashing hits for at least the 89 tracked files under 16 bytes.
   A wrapper that copies inputs of 16 bytes or fewer into a zeroed 32-byte buffer and passes `&buf[..n]` keeps the output
   but still reads past the slice:
-   Miri with its default Stacked Borrows reports
-   "Undefined Behavior:
+   Miri with its default Stacked Borrows reports "Undefined Behavior:
    attempting a read access using <1477> at alloc742[0x1],
    but that tag does not exist in the borrow stack for this location",
    while `-Zmiri-tree-borrows` prints `wrapper ok` (`miri-probe/src/bin/wrapper.rs`,
@@ -1009,8 +1010,8 @@ Cons:
    ... so we are doing it."
 
 Disqualifying problems found:
- conflicts with the user's decision,
- and short-input undefined behavior for content hashing that the wrapper removes only under Tree Borrows.
+conflicts with the user's decision,
+and short-input undefined behavior for content hashing that the wrapper removes only under Tree Borrows.
 
 ### Option D: a different stable hash for content hashing
 
@@ -1037,8 +1038,8 @@ Cons:
 - A second hash family in the repository.
 
 Disqualifying problems found:
- conflicts with the user's decision;
- included only because the benchmark bears on its premise.
+conflicts with the user's decision;
+included only because the benchmark bears on its premise.
 
 ### Complement, not an alternative: contributing upstream
 
@@ -1113,15 +1114,15 @@ A > B > C > D.
 
 Not decided here.
 There are two separable decisions:
- the output of the monorepo manager's cache keys,
- and the output of the music player's fingerprint.
+the output of the monorepo manager's cache keys,
+and the output of the music player's fingerprint.
 An owned crate can serve both with versioned modules,
- as `rapidhash` does with `rapidhash::v1`,
- `v2`,
- `v3`
- ("These are stable functions whose output will not change between crate versions",
- `rapidhash-4.5.1/README.md`,
- Verified).
+as `rapidhash` does with `rapidhash::v1`,
+`v2`,
+`v3`
+("These are stable functions whose output will not change between crate versions",
+`rapidhash-4.5.1/README.md`,
+Verified).
 
 ### Keeping gxhash 3 output bit for bit
 
@@ -1325,11 +1326,14 @@ so these matter only if the owned crate also offers `HashMap` support.
 
 All numbers are Verified outputs of `scratchpad/gxhash/analyze.ts` over `results.tsv` (first series)
 and `results-r2.tsv` (second series).
+Note 2026-12-15T18:17:15-05:00:
+those tables and `analyze.ts` lived in the deleted session scratchpad and are not in this tree;
+the measurements below stay as recorded.
 x86_64 only:
- QEMU user mode translates aarch64 instructions on the x86_64 host,
- so its timings would describe the emulator,
- not NEON hardware (Unverified that no host acceleration applies;
- not attempted).
+QEMU user mode translates aarch64 instructions on the x86_64 host,
+so its timings would describe the emulator,
+not NEON hardware (Unverified that no host acceleration applies;
+not attempted).
 
 ### Setup
 
@@ -1419,9 +1423,9 @@ x86_64 only:
 ### Run-to-run band on one unchanged build
 
 Series `band`:
- `gxhash64` alone,
- baseline build,
- 3 container runs of 10 rounds each.
+`gxhash64` alone,
+baseline build,
+3 container runs of 10 rounds each.
 
 - `fp`:
    median 6.665 ns per hash,
@@ -1434,14 +1438,14 @@ Series `band`:
 
 Bands in the comparison series ranged from about 1% to 28%;
 in the wide ones the minimum stays close to the median while the maximum jumps,
- which reads as occasional slow rounds rather than drift (Unverified interpretation).
+which reads as occasional slow rounds rather than drift (Unverified interpretation).
 
 ### Fingerprint material, 70 to 242 bytes
 
 Second series (restructured prototype),
- median ns per hash,
- [minimum to maximum],
- band:
+median ns per hash,
+[minimum to maximum],
+band:
 
 - `baseline_aes_sse2`:
   - `owned64` 5.111 [5.045 to 5.323] 5.4%
@@ -1496,11 +1500,11 @@ Reading:
 ### 64-bit against 128-bit output width
 
 Measured as asked,
- separately on each workload.
+separately on each workload.
 The algorithm does the same work for both;
 the 128-bit result only adds the extraction of the upper 64 bits
 (`_mm_unpackhi_epi64` plus `_mm_cvtsi128_si64` in the prototype,
- a pointer read in upstream).
+a pointer read in upstream).
 
 - `fp`,
    `gxhash128` against `gxhash64`:
@@ -1536,8 +1540,8 @@ the 128-bit result only adds the extraction of the upper 64 bits
 ### File contents
 
 Second series,
- median ns per file (GiB/s),
- band:
+median ns per file (GiB/s),
+band:
 
 - `baseline_aes_sse2`:
    `candidate128_extra_round` 372.087 (46.95) 12.5%,
@@ -1583,8 +1587,8 @@ Second series,
 ### Cache-resident 16 KiB buffer
 
 Second series,
- median ns per hash (GiB/s),
- band:
+median ns per hash (GiB/s),
+band:
 
 - `baseline_aes_sse2`:
    `owned128` 215.026 (70.96),
@@ -1637,12 +1641,11 @@ Second series,
 ### Runtime detection cost
 
 `nofeat-probe`:
- the second-shape owned hash behind a cached `is_x86_feature_detected!` check,
- built without any `target-feature` flag (`runtime_detect_no_aes_flag`,
- entry called out of line)
- and with `+aes,+sse2` (`compile_time_aes_flag`,
- entry inlined),
- 3 container runs each.
+the second-shape owned hash behind a cached `is_x86_feature_detected!` check,
+built without any `target-feature` flag (`runtime_detect_no_aes_flag`,
+entry called out of line) and with `+aes,+sse2` (`compile_time_aes_flag`,
+entry inlined),
+3 container runs each.
 
 - `fp`:
    `checked64` 7.633 [7.559 to 9.432] 24.5% against 5.452 [5.385 to 5.832] 8.2%,
@@ -1661,8 +1664,8 @@ Second series,
 ### Candidate checks
 
 OneByte collisions,
- bounded container,
- `lab/src/bin/onebyte.rs` (Verified):
+bounded container,
+`lab/src/bin/onebyte.rs` (Verified):
 
 - `candidate128_chained`:
    0 at 4096 bytes with zero base,
@@ -1693,7 +1696,7 @@ OneByte collisions,
 ## Open questions for the user
 
 Each question is separable;
- answering one does not settle another.
+answering one does not settle another.
 
 1.  Cache-key output for the monorepo manager:
     gxhash 3 bit for bit (keeps the oracle and parallel evaluation,
@@ -1760,6 +1763,9 @@ Each question is separable;
    with binaries and data mounted read-only from the scratchpad.
   `label=disable` avoided relabeling host directories.
 - Commands a future session can rerun:
+  Note 2026-12-15T18:17:15-05:00:
+  none of these commands can be rerun from a checkout,
+  because every `scratchpad/gxhash/...` path they name is gone.
   - `RUSTFLAGS='-C target-feature=+aes,+sse2' cargo build --release --bin difftest` in `scratchpad/gxhash/lab`,
      then `./target/release/difftest`.
   - `node scratchpad/gxhash/run-bench-r2.ts`,

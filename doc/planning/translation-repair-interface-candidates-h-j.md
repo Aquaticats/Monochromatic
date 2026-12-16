@@ -177,8 +177,7 @@ A Candidate H-specific compact stress witness was constructed against the schema
 `slotDocumentGuard` accepted the witness.
 It measured 2,760,208 bytes and 2,300,131 tokens under `Qwen/Qwen3.6-27B` tokenizer commit
 `6a9e13bd6fc8f0983b9b99948120bc37f49c13e9`.
-Its SHA-256 is
-`bbd5a9efc8c16d465d784525c8396f2ba1ca467e6a57ff2df110302ef22f46a8`.
+Its SHA-256 is `bbd5a9efc8c16d465d784525c8396f2ba1ca467e6a57ff2df110302ef22f46a8`.
 The author response schema itself measured 1,664 bytes.
 These token counts are Qwen3.6-specific because Candidate H has no frozen qualified roster.
 Post-transport presentation rejection cannot enforce the output envelope.
@@ -316,8 +315,7 @@ Prototype commits `7ceaec899` and `f2e35fd2c` implement Candidate H with:
   Qwen3.8-27B,
   Kimi K3,
   and MiniMax M3;
-- canonical roster identities mapped to exact Hyper wire ids
-  `qwen3.8-27b`,
+- canonical roster identities mapped to exact Hyper wire ids `qwen3.8-27b`,
   `kimi-k3`,
   and `minimax-m3`;
 - self-model clean certification excluded while self-model defect remains dissent;
@@ -360,8 +358,7 @@ Candidate H's synthetic structurally admitted field-count-maximum Carena verifie
 - 5,716 raw JSON tokens under exact Kimi K3 tokenizer;
 - 5,816 raw JSON tokens under exact MiniMax M3 tokenizer;
 - 10,284 tokens of lowest raw-wire arithmetic reserve under Kimi's 16,000-token model cap;
-- compact wire SHA-256
-  `85d8eeee934173552d5b631f47a580f7f1f47039102302eff966b51629befbc8`.
+- compact wire SHA-256 `85d8eeee934173552d5b631f47a580f7f1f47039102302eff966b51629befbc8`.
 
 The witness is field-count-maximum,
 not byte-maximum.
@@ -423,12 +420,9 @@ the restored full run reports 876 passing suites and no failure lines.
 
 ### Rejected Candidate H live calibration
 
-Private Carena calibration ran from prototype commit
-`5f3ca0946e690dcef7cabeb2e3482c951d915679`
-against corpus commit
+Private Carena calibration ran from prototype commit `5f3ca0946e690dcef7cabeb2e3482c951d915679` against corpus commit
 `a80634a674f94861ea3b7056fba054ca9eab1a2c`.
-Manifest SHA-256 was
-`c289fbb230e28cd29ab94deee4dbd13778f76556fc3d9a5d7349169c91825353`.
+Manifest SHA-256 was `c289fbb230e28cd29ab94deee4dbd13778f76556fc3d9a5d7349169c91825353`.
 The fresh Hyper catalog still reported all three manifested models as vision-capable with expected maxima.
 An injected transient control made exactly one transport attempt under `retryPolicy.limit = 0`.
 Forced-tool controls bound all three canonical model ids to expected Hyper wire ids,
@@ -462,8 +456,7 @@ All six responses returned HTTP 200:
 
 The two admitted authors demonstrate bounded candidate retention in this run despite one author failure.
 The three verifier abstentions left no clean or dissenting ballot.
-Private fixed-priority fallback selected Qwen with `evidenceFloorMet: false` and
-`productionEligible: false`;
+Private fixed-priority fallback selected Qwen with `evidenceFloorMet: false` and `productionEligible: false`;
 it did not authorize publication.
 
 Complete-page review read source,
@@ -486,13 +479,11 @@ Candidate H is rejected rather than retried or repaired from spent outputs.
 Its complete status-array idea remains useful,
 but current all-candidate response interface did not yield one admissible ballot from three vision models.
 Raw-wire arithmetic reserve also failed to predict Kimi's reasoning-inclusive truncation.
-Private artifacts remain at
-`~/temp/agent/prototype-Carena-H-bounded-verdict-20260831/`.
+Private artifacts remain at `~/temp/agent/prototype-Carena-H-bounded-verdict-20260831/`.
 Complete source,
 archive,
 image,
-and both-candidate review record is
-`complete-page-review.json` with SHA-256
+and both-candidate review record is `complete-page-review.json` with SHA-256
 `efe09e54068c7aa9b45557818119b4fb88b53cf6b363446857ace4f3b322c646`.
 
 The user has authorized Hyper and Synthetic calls without another permission checkpoint.
@@ -695,8 +686,7 @@ Every mutation was restored before final green run.
 ### Candidate I pinned-Carena disposition
 
 Candidate I is rejected after its one zero-retry pinned-Carena calibration.
-Harness SHA-256
-`90455077ef109c50750728dc9cb975acde33459d91a4d55ca6ace5dc881e37ff`
+Harness SHA-256 `90455077ef109c50750728dc9cb975acde33459d91a4d55ca6ace5dc881e37ff`
 ran prototype commit `28d548d84fe1fcb51765b0e9a845c6361bf6359c` against corpus commit
 `a80634a674f94861ea3b7056fba054ca9eab1a2c`.
 Its fixed manifest dispatched all eight nodes once,
@@ -741,10 +731,8 @@ and one omitted contrast.
 Neither document was publication ready.
 No output was published.
 
-Metadata summary SHA-256 is
-`48c4607d29a90aebacc27f5130e7e45d8d83f4529958419bfd937b35afe3e115`.
-Private complete-page review SHA-256 is
-`f5368388a184fbe394eccedb923933bd69e0deeef1c40e702e743b821c62373b`.
+Metadata summary SHA-256 is `48c4607d29a90aebacc27f5130e7e45d8d83f4529958419bfd937b35afe3e115`.
+Private complete-page review SHA-256 is `f5368388a184fbe394eccedb923933bd69e0deeef1c40e702e743b821c62373b`.
 Candidate I must not be retried,
 repaired,
 or integrated.

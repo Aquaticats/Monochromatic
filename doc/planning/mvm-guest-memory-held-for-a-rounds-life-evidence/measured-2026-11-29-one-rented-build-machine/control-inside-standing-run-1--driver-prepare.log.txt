@@ -1,0 +1,4 @@
+[//package/git-policy/cli:e2e:managed-git-lock] $ node e2e/managed-git-lock-guest.ts prepare --name yz-c1 --log-dir <round folder>/logs/control-inside-standing-run-1
+the guest 'yz-c1' boots kernel 6.8.0-136-generic, which this run prepares against
+zfs step 2 fixture: step 'prepare' finished; logs in <round folder>/logs/control-inside-standing-run-1
+git-policy lock guest: step 'prepare' finished; logs in <round folder>/logs/control-inside-standing-run-1

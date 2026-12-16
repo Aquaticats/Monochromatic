@@ -91,12 +91,10 @@ A real module declaration is the required lint-level boundary.
 The incident was reproduced with:
 
 - Slint `1.17.0`,
-  crates.io `slint` checksum
-  `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`;
+  crates.io `slint` checksum `a54a407d1a0cbaa71d830ae7c236064b171368ea18db3b51ea3f2ce3f19519ee`;
 - Slint tag `v1.17.0`,
   commit `fdde7a535305d2ab2d4072dee637bad186a49723`;
-- Clippy `0.1.99` from rustc `1.100.0-nightly` commit
-  `c656540d6467dee1381f0cbd882412d6bd1cd5ae`;
+- Clippy `0.1.99` from rustc `1.100.0-nightly` commit `c656540d6467dee1381f0cbd882412d6bd1cd5ae`;
 - Fedora Linux x86-64.
 
 The standalone probe used these files:
@@ -157,8 +155,7 @@ mise run lint
 
 ### Failing catalog
 
-- Direct `slint::include_modules!()` with `implicit_return = "deny"` produced
-  58 generated-code diagnostics.
+- Direct `slint::include_modules!()` with `implicit_return = "deny"` produced 58 generated-code diagnostics.
 - `#[allow(clippy::implicit_return)]` directly on the macro produced
   `unused attribute 'allow'` and the same 58 generated-code diagnostics.
 - Running `cargo clippy --fix` changed the current profile's ignored `target/.../out/app.rs`,
@@ -166,8 +163,7 @@ mise run lint
 
 ### Passing catalog
 
-- Wrapping `slint::include_modules!()` in a private module carrying
-  `#[allow(clippy::implicit_return)]`,
+- Wrapping `slint::include_modules!()` in a private module carrying `#[allow(clippy::implicit_return)]`,
   then importing its public bindings,
   completed with no diagnostics.
 - Adding `clippy::implicit_return` to Slint's generated module header,
@@ -233,8 +229,7 @@ Commit `53c1e01a9` denied `clippy::shadow_reuse`,
 and `clippy::shadow_unrelated` in the canonical `[lints.clippy]` policy,
 and issue #604 tracked the fallout.
 Slint's generated Rust
-(resolved at `1.17.0` in both include-based crates' `Cargo.lock` files)
-rebinds its own helpers over each other
+(resolved at `1.17.0` in both include-based crates' `Cargo.lock` files) rebinds its own helpers over each other
 (`self_rc`,
 `_self`,
 `self_weak`,
@@ -262,8 +257,7 @@ each in the shape its crate needs.
 with one wrapped `#[allow(...)]` listing all four lints.
 `package/music-player/desktop-app` carries the boundary in the sibling module file
 `src/slint_generated.rs` with two stacked `#![allow(...)]` inner attributes.
-The inline wrapped-list shape first used there pushed `main.rs`
-past the 300-code-line `builtin(max-lines)` budget
+The inline wrapped-list shape first used there pushed `main.rs` past the 300-code-line `builtin(max-lines)` budget
 (measured 2026-10-08:
 304 code lines,
 rejected),
@@ -302,8 +296,7 @@ each of the crates whose manifest carries the shadow policy passes its own Clipp
 `.out-of-scope/cargo-workspace.md` mentions Slint only as a native dependency that may require containers,
 not as an upstream-filing exclusion.
 
-Searches across open and closed Slint issues and pull requests used
-`implicit_return`,
+Searches across open and closed Slint issues and pull requests used `implicit_return`,
 `generated clippy lint`,
 and `clippy generated Rust`.
 They returned no matching report as of 2026-08-29.

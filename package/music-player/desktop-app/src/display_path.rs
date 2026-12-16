@@ -3,8 +3,7 @@
 //!
 //! Ported from `core/DisplayPath.kt` (`sanitizeComponent` and `joinDisplayPath`).
 //! A `/` inside a name becomes a look-alike so depth accounting stays right,
-//!  and
-//! control characters become spaces so a path stays on one line.
+//!  and control characters become spaces so a path stays on one line.
 //! No I/O,
 //!  so it is fully unit-tested.
 
@@ -22,13 +21,11 @@ const SEPARATOR: char = '/';
 
 /// What:
 ///      `const SEPARATOR_REPLACEMENT: char = '∕';`.
-///  The glyph is U+2215
-///  DIVISION SLASH,
+///  The glyph is U+2215 DIVISION SLASH,
 ///  which looks like `/` but is not the separator.
 /// Why:
 ///       A real separator inside a name would fake an extra folder level,
-///  so it
-///  is swapped for this look-alike.
+///  so it is swapped for this look-alike.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,12 +48,10 @@ const CONTROL_REPLACEMENT: char = ' ';
 
 /// What:
 ///      `fn sanitize_char(character: char) -> char`.
-///  Maps one character to
-///  its safe replacement,
+///  Maps one character to its safe replacement,
 ///  or returns it unchanged.
 /// Why:
-///       Keeping the per-character rule separate lets `sanitize_component`
-///  stay a single chained expression.
+///       Keeping the per-character rule separate lets `sanitize_component` stay a single chained expression.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,8 +71,7 @@ fn sanitize_char(character: char) -> char {
 
 /// What:
 ///      `pub fn sanitize_component(name: &str) -> String`.
-///  Neutralizes the
-///  separator and control characters of one provider-supplied name.
+///  Neutralizes the separator and control characters of one provider-supplied name.
 ///  `..` and every other character pass through unchanged.
 /// Why:
 ///       One name must contribute exactly one segment and no stray separators,
@@ -113,12 +107,10 @@ pub fn last_segment(path: &str) -> &str {
 /// What:
 ///      `pub fn join_display_path(prefix: &str, name: &str) -> String`.
 ///  Sanitizes `name` and appends it to `prefix` with one `/`.
-///  An empty
-///  prefix returns the bare sanitized segment.
+///  An empty prefix returns the bare sanitized segment.
 /// Why:
 ///       A file directly in the chosen root has no prefix,
-///  so no leading
-///  separator is added.
+///  so no leading separator is added.
 ///  The prefix is already sanitized by earlier joins.
 ///
 /// In TS you'd write (pseudocode):
@@ -128,7 +120,10 @@ pub fn last_segment(path: &str) -> &str {
 ///   return prefix === "" ? segment : `${prefix}/${segment}`;
 /// }
 /// ```
-pub fn join_display_path(prefix: &str, name: &str) -> String {
+pub fn join_display_path(
+    prefix: &str,
+    name: &str,
+) -> String {
     let segment = sanitize_component(name);
     if prefix.is_empty() {
         return segment;

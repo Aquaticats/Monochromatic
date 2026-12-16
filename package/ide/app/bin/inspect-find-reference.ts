@@ -19,7 +19,7 @@ writeFileSync(fixture, '<!doctype html><meta charset="utf-8"><meta name="color-s
 const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('AGENT_BROWSER_')));
 const options = ['--config', config, '--namespace', basename(directory), '--session', basename(directory), '--profile', profile, '--headed', 'false', '--no-webmcp', '--engine', 'chrome', '--json'];
 // What the browser reports for one case: whether Window.find found the query, and what it selected.
-interface FindRow { name: string; found: boolean }
+interface FindRow { name: string; text: string; query: string; found: boolean; selected: string; startUtf16: number; endUtf16: number }
 interface FindOutput { userAgent: string; results: FindRow[] }
 const call = (args: readonly string[]): { result?: FindOutput } => {
   const output = execFileSync('agent-browser', [...options, ...args], { env: environment, encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });

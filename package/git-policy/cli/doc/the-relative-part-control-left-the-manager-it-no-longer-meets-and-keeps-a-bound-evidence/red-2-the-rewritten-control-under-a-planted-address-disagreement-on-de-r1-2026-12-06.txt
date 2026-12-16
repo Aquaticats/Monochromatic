@@ -1,0 +1,78 @@
+Running as unit: run-p2166271-i65018312.scope; invocation ID: <masked 32-hex>
+[//package/git-policy/cli:native:rented:test:binary] $ node bin/native-rented-machine.ts test-binary de-r1 long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part
+git-policy rented machine: 'de-r1' is listed already, so this call uses it
+git-policy rented machine: preparing 'de-r1', whose log of this call is /mnt/shared/rented-prepare-<masked 32-hex>.log
+RENTED-MACHINE: the packages this crate needs are installed
+git version 2.56.1
+git version 2.56.1
+git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.3; git a662a6db)
+12.26.0
+OpenSSH_10.6p2, OpenSSL 3.0.13 30 Jan 2024
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
+info: syncing channel updates for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-06 for version 1.102.0-nightly (522d96a57 2026-12-05)
+info: component clippy is up to date
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+info: using existing install for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-12-06-x86_64-unknown-linux-gnu
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+cargo 1.102.0-nightly (39eba940b 2026-11-27)
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+RENTED-MACHINE: prepared
+git-policy rented machine: pushing the worktree's snapshot
+git-policy rented machine: running test-binary on 'de-r1', whose log of this call is /mnt/shared/rented-action-test-binary-<masked 32-hex>.log
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/service/service_server_start_what_a_start_needs.rs (given the time of this unpack)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+warning: unused variable: `name`
+   --> src/native/service/service_server_start_what_a_start_needs.rs:148:28
+    |
+148 |             Bind::Abstract(name) => {
+    |                            ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `monochromatic-git-policy-cli` (lib) generated 1 warning (run `cargo fix --lib -p monochromatic-git-policy-cli` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 17.34s
+────────────
+ Nextest run ID <masked uuid> with nextest profile: default
+    Starting 1 test across 1 binary (1531 tests skipped)
+        FAIL [  11.179s] (1/1) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet
+  stdout ───
+
+    running 1 test
+    test long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet ... FAILED
+
+    failures:
+
+    failures:
+        long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1531 filtered out; finished in 11.17s
+
+  stderr ───
+    monochromatic-git-policy-cli-service: started release="0.6.1-alpha.61" protocol=12 pid=38115 instance=<masked 32-hex> at_ms=1796568639678
+    monochromatic-git-policy-cli-service: ready at_ms=1796568639679
+
+    thread 'long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet' (38096) panicked at src/native/binary/binary_long_runtime_directory_tests.rs:352:5:
+    assertion `left == right` failed: the commit was made: The commit service could not be set up, so this commit was not made: the commit service of this worktree was started and sent no greeting within 10 seconds, so this command was not served. The program this command starts for the worktree's service is /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-38095/native-binary-38095-0-long-runtime-relative-part/wrapper/monochromatic-git-policy-cli, and a program that cannot open the files it needs to load never reaches its first line: a limit on open files is what refuses it. This command's limit on open files is 1048576, which `ulimit -n` prints and raises when it is given another number. Its output is in /home/ubuntu/temp/agent/lr7e63df/7a35488a/name/missing/../run/monochromatic-git-policy-cli/<masked 32-hex>.log; if it says nothing, remove that file and the address beside it and run the command again. Fix that and run the commit again. Nothing in the repository changed.
+
+      left: Some(1)
+     right: Some(0)
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    monochromatic-git-policy-cli-service: exiting reason=signal-15 uptime_ms=10036 at_ms=1796568649714
+
+────────────
+     Summary [  11.181s] 1 test run: 0 passed, 1 failed, 1531 skipped
+        FAIL [  11.179s] (1/1) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet
+error: test run failed
+git-policy rented machine: 'de-r1' had 2657 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: 'de-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy de-r1
+[//package/git-policy/cli:native:rented:test:binary] ERROR task failed

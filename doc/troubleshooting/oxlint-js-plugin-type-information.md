@@ -303,12 +303,10 @@ guesses.
 
 ## Upstream filing decision
 
-The exact feature request already exists as
-[`oxc-project/oxc#19596`](https://github.com/oxc-project/oxc/issues/19596),
+The exact feature request already exists as [`oxc-project/oxc#19596`](https://github.com/oxc-project/oxc/issues/19596),
 "linter:
- make type information available to custom JS plugins.
-"
-The issue is open.
+make type information available to custom JS plugins.
+" The issue is open.
 On 2026-06-12 its assignee reported that there was no update.
 An Oxc maintainer previously explained that tsgo does not expose type information for JavaScript plugins and that
 crossing the Go-to-JavaScript boundary without losing performance is difficult.

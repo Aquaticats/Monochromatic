@@ -3,10 +3,9 @@
  
  Accepts upstream `quick-lru`'s constructor options and normalizes them into
  one resolved record, so the cache itself never branches on its input shape.
- Validation keeps upstream `quick-lru`'s acceptance rules, coercion quirks,
- and error message texts exactly: `maxSize` must be truthy and greater than
- `0`, and the global `maxAge` is rejected only when it is exactly the number
- `0`.
+ Validation keeps upstream `quick-lru`'s acceptance rules and error message
+ texts exactly: `maxSize` must be a positive whole number or `Infinity`, and
+ the global `maxAge` is rejected when it is a number not greater than zero.
  
  @module
  */
@@ -42,13 +41,13 @@ import {
 export type QuickLruOptions<Key, Value> = {
   /**
    Target maximum number of items before evicting the least recently used
-   ones. Must be truthy and greater than `0`.
+   ones. Must be a positive whole number or `Infinity`.
    */
   readonly maxSize: number;
   /**
    Milliseconds an item may remain in the cache before lazy expiry removes
-   it. Must not be the number `0`; `Number.POSITIVE_INFINITY` means items
-   never expire.
+   it. Must be a number greater than `0`; non-number values resolve to
+   `Number.POSITIVE_INFINITY`, meaning items never expire.
    
    @defaultValue Number.POSITIVE_INFINITY
    */
@@ -98,18 +97,18 @@ export type ResolvedQuickLruOptions = {
 
 /**
  Validates one `maxSize` value, keeping upstream `quick-lru`'s acceptance
- rule (truthy and greater than `0`) and error message.
+ rule (a positive whole number or `Infinity`) and error message.
  
- The input type matches upstream's declared `maxSize: number` while the
- acceptance rule stays as permissive as upstream's runtime, so values like
- `'3'` pass through unchanged exactly as upstream stores them.
+ The input type matches upstream's declared `maxSize: number`; runtime
+ values of another type or with a fractional or non-positive value are
+ rejected exactly as upstream rejects them.
  
  @param maxSize - Candidate maximum size of unknown runtime type.
  
  @returns The same value, proven to be an accepted maximum size.
  
- @throws InvalidMaxSizeError when the value is not truthy and greater than
- `0`.
+ @throws InvalidMaxSizeError when the value is not a positive whole number
+ or `Infinity`.
  
  @example
  ```ts
@@ -117,21 +116,25 @@ export type ResolvedQuickLruOptions = {
  ```
  */
 export function validateMaxSize(maxSize?: number,): number {
-  if ((maxSize === undefined) || (!(maxSize > 0)))
+  if (((typeof maxSize) !== 'number')
+    || (!(maxSize > 0))
+    || ((!Number.isInteger(maxSize,)) && (maxSize !== Number.POSITIVE_INFINITY)))
     throw new InvalidMaxSizeError();
   return maxSize;
 }
 
 /**
  Resolves the global `maxAge`, keeping upstream `quick-lru`'s acceptance
- rule and coercion: only the number `0` is rejected, any other value is
- stored as given or replaced by `Number.POSITIVE_INFINITY` when falsy.
+ rule: a number not greater than zero is rejected, a positive number is
+ stored as given, and any non-number becomes `Number.POSITIVE_INFINITY`.
  
  @param maxAge - Candidate global lifetime of unknown runtime type.
  
- @returns The same value when truthy, otherwise `Number.POSITIVE_INFINITY`.
+ @returns The same value when it is a number, otherwise
+ `Number.POSITIVE_INFINITY`.
  
- @throws InvalidMaxAgeError when the value is exactly the number `0`.
+ @throws InvalidMaxAgeError when the value is a number not greater than
+ zero.
  
  @example
  ```ts
@@ -139,11 +142,11 @@ export function validateMaxSize(maxSize?: number,): number {
  ```
  */
 export function resolveMaxAge(maxAge?: number,): number {
-  // mutation-test-disable-next-line conditional -- proven equivalent: strict `=== 0` already matches only the number 0 and -0, so the typeof gate cannot change the outcome; kept because it is upstream's exact acceptance shape
-  if (((typeof maxAge) === 'number') && (maxAge === 0))
+  if (((typeof maxAge) === 'number') && (!(maxAge > 0)))
     throw new InvalidMaxAgeError();
-  // oxlint-disable-next-line typescript/prefer-nullish-coalescing, typescript/strict-boolean-expressions -- mirrors upstream `options.maxAge || Number.POSITIVE_INFINITY` exactly: every falsy value (NaN and falsy non-number junk included) rewrites to Infinity, while `??` and explicit falsy enumeration both diverge on the junk inputs the differential oracle feeds
-  return maxAge || Number.POSITIVE_INFINITY;
+  return (typeof maxAge) === 'number'
+    ? maxAge
+    : Number.POSITIVE_INFINITY;
 }
 
 //endregion Validation
@@ -165,10 +168,11 @@ export function resolveMaxAge(maxAge?: number,): number {
  
  @returns Validated bounds with every lifetime field present.
  
- @throws InvalidMaxSizeError when `maxSize` is not truthy and greater than
- `0`.
+ @throws InvalidMaxSizeError when `maxSize` is not a positive whole number
+ or `Infinity`.
  
- @throws InvalidMaxAgeError when `maxAge` is exactly the number `0`.
+ @throws InvalidMaxAgeError when `maxAge` is a number not greater than
+ zero.
  
  @throws TypeError when `options` is `null`, from the same property read
  upstream performs, matching upstream `quick-lru`.

@@ -1,0 +1,17 @@
+ok   AAW text in AGENTS.md
+ok   ubuntu image sentence in decision
+ok   B1 quote 1 in review
+ok   B1 quote 2 in review
+ok   B2 quote 1 in review
+ok   B2 quote 2 in review
+ok   B3 quote in review
+ok   F5 quote in review
+ok   F11 quote in review
+ok   F11 quote 2 in review
+ok   M2 quote in review
+ok   F12 quote in review
+ok   M3 quote in review
+ok   F1 heading in page
+ok   man polkit spawn sentence in man polkit
+ok   man polkit spawnly in man polkit
+failures: 0

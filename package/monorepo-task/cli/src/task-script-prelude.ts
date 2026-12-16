@@ -97,7 +97,7 @@ const parseUsageArgs = (raw) => {
   return argv
 }
 const runTestFiles = async (files, nodeArgs) => {
-  if (files.length === 0) { return }
+  if (files.length === 0) { throw new Error('task.ts: test files failed: no test files to run') }
   const testFileCwd = (file) => {
     let current = dirname(resolve(file))
     while (true) {
@@ -141,7 +141,7 @@ const hostEnv = () => {
 }
 const defaultContainer = { image: 'localhost/monochromatic/music-player', containerfile: 'Containerfile', cargoVolume: 'music-player-cargo', bound: cargoContainerBound, env: [], program: 'cargo' }
 // The build arguments the Containerfiles declare without a default: the CachyOS base image of this host's CPU level, the Rust
-// nightly and the Zig archive that toolchain.lock.json records. Each comes from a core-matrix command, never from a copy here.
+// nightly and the Zig archive that chromapm.lock.json records. Each comes from a core-matrix command, never from a copy here.
 const coreMatrixCommand = (name, commandArgs) => execFileSync('node', [join(REPO_ROOT, 'package', 'test-harness', 'core-matrix', 'src', 'bin', name + '.ts'), ...commandArgs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
 const cachyosBuildArguments = (imageName) => ['--build-arg', coreMatrixCommand('cachyos-image', ['--image-name', imageName, '--build-argument'])]
 const rustToolchainBuildArguments = () => ['--build-arg', coreMatrixCommand('locked-rust-toolchain', ['--build-argument'])]

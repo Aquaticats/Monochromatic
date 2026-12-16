@@ -1,0 +1,34 @@
+{
+ "total": 469,
+ "refusedCount": 16,
+ "refused": [
+  "org.freedesktop.login1.halt",
+  "org.freedesktop.login1.hibernate",
+  "org.freedesktop.login1.power-off",
+  "org.freedesktop.login1.reboot",
+  "org.freedesktop.login1.set-reboot-parameter",
+  "org.freedesktop.login1.set-reboot-to-boot-loader-entry",
+  "org.freedesktop.login1.set-reboot-to-boot-loader-menu",
+  "org.freedesktop.login1.set-reboot-to-firmware-setup",
+  "org.freedesktop.login1.suspend",
+  "org.freedesktop.policykit.exec",
+  "org.freedesktop.systemd1.bypass-dump-ratelimit",
+  "org.freedesktop.systemd1.manage-unit-files",
+  "org.freedesktop.systemd1.manage-units",
+  "org.freedesktop.systemd1.reload-daemon",
+  "org.freedesktop.systemd1.reply-password",
+  "org.freedesktop.systemd1.set-environment"
+ ],
+ "notRefusedPowerLike": [
+  "org.freedesktop.login1.halt-ignore-inhibit",
+  "org.freedesktop.login1.halt-multiple-sessions",
+  "org.freedesktop.login1.hibernate-ignore-inhibit",
+  "org.freedesktop.login1.hibernate-multiple-sessions",
+  "org.freedesktop.login1.power-off-ignore-inhibit",
+  "org.freedesktop.login1.power-off-multiple-sessions",
+  "org.freedesktop.login1.reboot-ignore-inhibit",
+  "org.freedesktop.login1.reboot-multiple-sessions",
+  "org.freedesktop.login1.suspend-ignore-inhibit",
+  "org.freedesktop.login1.suspend-multiple-sessions"
+ ]
+}

@@ -56,8 +56,7 @@ Both paths select `basename(guestPath)`.
 and distinguishes it from the guest-agent route.
 This is not a newly inferred product defect.
 
-The actual standard-GitHub consumer at harness
-`64d6a666e63e4773ee56666148ae9c8ba371877a`,
+The actual standard-GitHub consumer at harness `64d6a666e63e4773ee56666148ae9c8ba371877a`,
 `.depot/research/mvm/mise.toml:251` to `259`,
 creates a guest directory,
 then calls push and pull without a guest payload read or write:
@@ -112,11 +111,16 @@ The original compressed bundles have these SHA-256 values:
   `ae7580dcf37185b3422befd024f4f1fd7fa342e79f3c4d92c3dffafceb899d4e`.
 - `depot-mvm-kvm-2026-10-18.archives.json.gz`:
   `9ec38d2f8c3605e9400b0960a24d29196ad012c19f89fb9ce042c4b8e8d2a38f`.
+  `depot-job-policy-history-2026-10-18.archives.json.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
+  `depot-mvm-kvm-2026-10-18.archives.json.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
+  `depot-process-timeouts-2026-10-18.archives.json.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 Every decoded text member was included in credential-pattern inspection.
 Manual inspection of every resulting candidate found QEMU help placeholders
-(`password=password` and `password=<file>`)
-and captured source code invoking `getent passwd`.
+(`password=password` and `password=<file>`) and captured source code invoking `getent passwd`.
 The broader context sweep also retained only system passwd identifiers,
 key-file help paths and udev rule placeholders.
 The dense QEMU logs name ephemeral master-key file paths;
@@ -187,8 +191,7 @@ the observer waits twelve seconds and records elapsed time 72027 ms from writer 
 while writer completion is at 70009 ms.
 The observer necessarily began its wait before that completion.
 The narrowed conclusion in
-[`depot-step-timeout-process-boundary.md`](../troubleshooting/depot-step-timeout-process-boundary.md)
-is supported.
+[`depot-step-timeout-process-boundary.md`](../troubleshooting/depot-step-timeout-process-boundary.md) is supported.
 These observations do not establish every descendant's kill path,
 physical VM release,
 billable lifetime or indefinite orphaning.
@@ -219,18 +222,15 @@ None of these facts repairs the separate payload-access gap in the original cons
 
 ## Independent pricing recomputation
 
-The reviewed
-[`combined model`](depot-combined-product-pricing-2026-10-18.evidence.json)
+The reviewed [`combined model`](depot-combined-product-pricing-2026-10-18.evidence.json)
 has SHA-256 `933fa5192300d380bd01ba456709de4406ce2af7733579a937f4ff6e59d29b1d`.
-Fresh unauthenticated requests at `2026-10-18T13:03:23Z` to `13:03:24Z` fetched
-[pricing](https://depot.dev/pricing),
+Fresh unauthenticated requests at `2026-10-18T13:03:23Z` to `13:03:24Z` fetched [pricing](https://depot.dev/pricing),
 [native CI overview](https://depot.dev/docs/ci/overview.md)
 and [GitHub runner types](https://depot.dev/docs/github-actions/runner-types.md).
 Both documentation bodies exactly match the retained allowance-source snapshots.
 Fresh pricing HTML differs in bytes,
 but its normalized visible text exactly matches the retained pricing HTML.
-The independent visible-text SHA-256 is
-`f7fdd24fa61ba9b865bbe546e4f79614cab1171798562e2c5d442bfee8738284`.
+The independent visible-text SHA-256 is `f7fdd24fa61ba9b865bbe546e4f79614cab1171798562e2c5d442bfee8738284`.
 
 The independent calculation uses decimal arithmetic and separately derives these inputs:
 
@@ -275,8 +275,7 @@ The model grants no unresolved generic-SDK or Mac allowance normalization credit
 
 ## Report review and queued verification
 
-The initially reviewed expanded report has SHA-256
-`32ff533fe204730eac804b6f59b55dc385f52eff655a9901b38c2eb8f13d2430`.
+The initially reviewed expanded report has SHA-256 `32ff533fe204730eac804b6f59b55dc385f52eff655a9901b38c2eb8f13d2430`.
 Outside this reviewer's Rust claims,
 its distinctions between current and historical source cohorts,
 build production and real consumers,
@@ -345,6 +344,10 @@ The additional compressed bundles have SHA-256 values:
   `1d548493228ec9950b9de34d9b70b1107734a72a600e7ee9a7ad3218fc1a6b20`.
 - `depot-runtime-pr-2026-10-18.archives.json.gz`:
   `fa455b4dd47abbfa7dce33d590a6ee1b0edf9d9d3657d35a829c0c6a1a062c1c`.
+  `depot-runtime-pr-2026-10-18.archives.json.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
+  `depot-service-containers-2026-10-18.archives.json.gz` left the tree on 2026-11-13.
+  `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 Credential-pattern and broader keyword/context inspection covered all additional members
 and the decoded checkout-source files.
@@ -378,8 +381,7 @@ The five job-container consumers separately retain actual Node `v26.12.0`,
 the hash of their running executable,
 matching architecture-specific tool-manifest binary hash,
 loaded `libatomic.so` mappings and actual `git version 2.39.5`.
-Their job image is digest
-`sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`,
+Their job image is digest `sha256:853b99050d5420698a02d7cb10978be8824dc0999c9ace08ec453706da54ec31`,
 with image-tool producer `7590bcde15e5ceef4dc36f4e2c3d975e1c1b833f`.
 All fifteen embedded input/builder/tool proof hashes reproduce from their exact source serialization.
 The host HTTP observations do not independently hash their host Node executable.
@@ -404,13 +406,11 @@ Thus the synthetic merge checkout,
 PR head and frozen application marker remain separate identities.
 The gate fixture executes no application test suite.
 
-The failed head `0f45cf8730753a3e986d567c27314cb2632ad668`
-has both required checks failed,
+The failed head `0f45cf8730753a3e986d567c27314cb2632ad668` has both required checks failed,
 administrator enforcement enabled,
 merge state `BLOCKED` and an actual merge rejection with HTTP `405`.
 The passing replacement `c61f59f6869d5f6c733d4024f32d8fca1e25cdde`
-has both exact App checks successful and records a successful squash merge
-`5c5fcad4acad9751c4e0cd06f51f847a75537461`.
+has both exact App checks successful and records a successful squash merge `5c5fcad4acad9751c4e0cd06f51f847a75537461`.
 Fresh PR lookup confirms PR `1766` is closed and merged at that exact merge SHA.
 The disposable base lookup returns `Branch not found`,
 HTTP `404`,
@@ -431,8 +431,7 @@ it is not used instead of the fresh branch-absence/protection observations.
 
 ### Container prerequisite source reasoning
 
-The reviewed prerequisite source bundle has SHA-256
-`f713b99f1f6842cdf206ca2f447af351d6d05ff2ba638633c7a90f7ebadf8a76`.
+The reviewed prerequisite source bundle has SHA-256 `f713b99f1f6842cdf206ca2f447af351d6d05ff2ba638633c7a90f7ebadf8a76`.
 All three decoded files reproduce their declared byte count,
 SHA-256 and Git blob hash.
 Fresh official repository tree GETs connect those exact blob IDs to
@@ -484,8 +483,7 @@ Only the disposable fixture was patched.
 
 At this publication checkpoint,
 the separate three-ZIP guest-transformation review was queued.
-Its initial attribution named GitHub run `39132577785`
-at harness `3829831039cc43aa717c6c927f835b867e9313b6`.
+Its initial attribution named GitHub run `39132577785` at harness `3829831039cc43aa717c6c927f835b867e9313b6`.
 Attribution correction on 2026-10-18:
 those identify the cancelled generator control.
 The successful cohort is native `25jpltfpkq` and GitHub `39134227406`
@@ -498,8 +496,7 @@ for its independently owned repeated Linux DAG.
 No cloud run or settings mutation was performed by this reviewer.
 
 The Rust handoff also passes its rendered check and the same targeted lint invocation.
-Read-only publication verification found remote `main` at
-`48d85b438492c186baf81a4c2171d583f61f0b82`,
+Read-only publication verification found remote `main` at `48d85b438492c186baf81a4c2171d583f61f0b82`,
 containing the completed review and handoff;
 the owned paths were clean.
 The two additional archive bundles and prerequisite source bundle still reproduce their reviewed SHA-256 values.
@@ -520,8 +517,7 @@ The linked gzip SHA256 is `6f0bf7c1ea1891b24d8702b373fc9c30b8eb885a0827e6e056cb4
 
 Native run `25jpltfpkq` and both jobs in GitHub run `39134227406`
 join immutable harness `1373e624739fbc93502b0c8ca502820c6ff99b45`.
-The harness has no diff from frozen `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`
-in `package`,
+The harness has no diff from frozen `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a` in `package`,
 `mise.toml`,
 `mise.lock`,
 `pnpm-lock.yaml` or `pnpm-workspace.yaml`.
@@ -569,13 +565,11 @@ This closes the pending three-ZIP review without changing original archive bytes
 
 The completed guest-review section and reconciled Rust handoff pass targeted `lint:monochromatic-lint`.
 Their rendered CommonMark output was inspected.
-The new original gzip retains SHA256
-`6f0bf7c1ea1891b24d8702b373fc9c30b8eb885a0827e6e056cb483cac0183d9`.
+The new original gzip retains SHA256 `6f0bf7c1ea1891b24d8702b373fc9c30b8eb885a0827e6e056cb483cac0183d9`.
 
 ## Expanded graph local preflight queue
 
-The coordinator requested independent review of frozen driver and plan
-at `815591bf307b1237d31b1c4e644463d7c13654fa`
+The coordinator requested independent review of frozen driver and plan at `815591bf307b1237d31b1c4e644463d7c13654fa`
 after all jobs of `39135886118` failed at the omitted configured `cargo-binstall` prerequisite.
 The local-only queue is source review,
 a fresh selected-tool installation probe if practical,

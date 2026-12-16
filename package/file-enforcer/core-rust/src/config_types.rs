@@ -16,14 +16,24 @@
 // The `JsonSchema` derive expands to `Result::unwrap` calls inside its generated `json_schema` function, which
 // the repository's `clippy.toml` disallows. Evidence and the failed configuration attempts:
 // doc/troubleshooting/schemars-derive-trips-disallowed-methods.md.
-#![expect(clippy::disallowed_methods, reason = "the schemars JsonSchema derive expands to Result::unwrap")]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the schemars JsonSchema derive expands to Result::unwrap"
+)]
 
 /// Imports `HarperScopedServer`,
+/// `KeyEdit`,
 /// `LicenseRequirement`,
 /// `TomlBlock`,
-/// `TomlEdit`,
 /// `ValueExpr` from `crate::config_parts`.
-use crate::config_parts::{HarperScopedServer, LicenseRequirement, PackageText, TomlBlock, TomlEdit, ValueExpr};
+use crate::config_parts::{
+    HarperScopedServer,
+    KeyEdit,
+    LicenseRequirement,
+    PackageText,
+    TomlBlock,
+    ValueExpr,
+};
 /// Imports `JsonSchema` from `schemars`.
 use schemars::JsonSchema;
 /// Imports `BTreeMap` from `std::collections`.
@@ -41,7 +51,10 @@ use std::collections::BTreeMap;
 /// type Config = { $schema?: string; rules: RuleConfig[] };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(deny_unknown_fields, description = "The file-enforcer config: an ordered list of rules.")]
+#[schemars(
+    deny_unknown_fields,
+    description = "The file-enforcer config: an ordered list of rules."
+)]
 pub struct Config {
     /// Path or URL of the JSON Schema;
     /// editors read it,
@@ -134,9 +147,22 @@ pub enum RuleConfig {
         /// absent means every matching manifest.
         only_dirs: Option<Vec<String>>,
         /// Guarded assignments.
-        edits: Vec<TomlEdit>,
+        edits: Vec<KeyEdit>,
         /// Blocks appended when absent.
         blocks: Vec<TomlBlock>,
+    },
+    /// Set guarded members in matching JSON manifests.
+    JsonKeys {
+        /// Unique rule id.
+        id: String,
+        /// Manifest globs.
+        manifests: Vec<String>,
+        /// Manifest directories the rule is limited to;
+        /// absent means every matching manifest.
+        only_dirs: Option<Vec<String>>,
+        /// Guarded assignments;
+        /// a member the manifest does not have is added as its record's last member.
+        edits: Vec<KeyEdit>,
     },
     /// Write a Mise config listing the existing non-empty directories that match the globs.
     MisePathList {
@@ -148,6 +174,32 @@ pub enum RuleConfig {
         /// for example `package/*/*/node_modules/.bin`.
         directories: Vec<String>,
         /// Text written before the `[env]` table.
+        header: Option<ValueExpr>,
+    },
+    /// Split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
+    /// optionally skipping a leading byte prefix already covered elsewhere,
+    /// and prune stale files matching the rule's prefix and suffix.
+    SplitLines {
+        /// Unique rule id.
+        id: String,
+        /// Repo-relative input UTF-8 file path.
+        source: String,
+        /// Repo-relative output directory.
+        directory: String,
+        /// Filename prefix for generated chunks inside `directory`;
+        /// only files matching `<prefix><digits><suffix>` are pruned.
+        prefix: String,
+        /// Filename suffix for generated chunks inside `directory`,
+        /// such as `.md`.
+        suffix: String,
+        /// Leading bytes of `source` already covered elsewhere;
+        /// absent or zero splits from the start of the file.
+        skip_bytes: Option<u64>,
+        /// Maximum total byte size of each emitted file including its header.
+        #[schemars(range(min = 1))]
+        max_bytes: u64,
+        /// Text prepended to each emitted file;
+        /// binds `part` (1-based chunk index) and `total` (chunk count).
         header: Option<ValueExpr>,
     },
     /// Render the Rust dependency catalog into every manifest;
@@ -197,8 +249,7 @@ pub enum RuleConfig {
 ///   Read-only questions about a rule entry that every kind answers the same way.
 /// Why:
 ///   The registry,
-/// the id-uniqueness check and the scope check ask for the id and the kind
-///   without matching on every variant.
+/// the id-uniqueness check and the scope check ask for the id and the kind without matching on every variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,15 +271,50 @@ impl RuleConfig {
     /// ```
     pub fn id(&self) -> &str {
         match self {
-            RuleConfig::Concat { id, .. } => return id,
-            RuleConfig::ModeOnly { id, .. } => return id,
-            RuleConfig::PackageLicenses { id, .. } => return id,
-            RuleConfig::Mirror { id, .. } => return id,
-            RuleConfig::TomlKeys { id, .. } => return id,
-            RuleConfig::MisePathList { id, .. } => return id,
-            RuleConfig::RustCatalog { id, .. } => return id,
-            RuleConfig::Browserslist { id, .. } => return id,
-            RuleConfig::JetbrainsHarper { id, .. } => return id,
+            RuleConfig::Concat {
+                id,
+                ..
+            } => return id,
+            RuleConfig::ModeOnly {
+                id,
+                ..
+            } => return id,
+            RuleConfig::PackageLicenses {
+                id,
+                ..
+            } => return id,
+            RuleConfig::Mirror {
+                id,
+                ..
+            } => return id,
+            RuleConfig::TomlKeys {
+                id,
+                ..
+            } => return id,
+            RuleConfig::JsonKeys {
+                id,
+                ..
+            } => return id,
+            RuleConfig::MisePathList {
+                id,
+                ..
+            } => return id,
+            RuleConfig::SplitLines {
+                id,
+                ..
+            } => return id,
+            RuleConfig::RustCatalog {
+                id,
+                ..
+            } => return id,
+            RuleConfig::Browserslist {
+                id,
+                ..
+            } => return id,
+            RuleConfig::JetbrainsHarper {
+                id,
+                ..
+            } => return id,
         }
     }
 
@@ -243,15 +329,39 @@ impl RuleConfig {
     /// ```
     pub fn kind(&self) -> &'static str {
         match self {
-            RuleConfig::Concat { .. } => return "concat",
-            RuleConfig::ModeOnly { .. } => return "mode-only",
-            RuleConfig::PackageLicenses { .. } => return "package-licenses",
-            RuleConfig::Mirror { .. } => return "mirror",
-            RuleConfig::TomlKeys { .. } => return "toml-keys",
-            RuleConfig::MisePathList { .. } => return "mise-path-list",
-            RuleConfig::RustCatalog { .. } => return "rust-catalog",
-            RuleConfig::Browserslist { .. } => return "browserslist",
-            RuleConfig::JetbrainsHarper { .. } => return "jetbrains-harper",
+            RuleConfig::Concat {
+                ..
+            } => return "concat",
+            RuleConfig::ModeOnly {
+                ..
+            } => return "mode-only",
+            RuleConfig::PackageLicenses {
+                ..
+            } => return "package-licenses",
+            RuleConfig::Mirror {
+                ..
+            } => return "mirror",
+            RuleConfig::TomlKeys {
+                ..
+            } => return "toml-keys",
+            RuleConfig::JsonKeys {
+                ..
+            } => return "json-keys",
+            RuleConfig::MisePathList {
+                ..
+            } => return "mise-path-list",
+            RuleConfig::SplitLines {
+                ..
+            } => return "split-lines",
+            RuleConfig::RustCatalog {
+                ..
+            } => return "rust-catalog",
+            RuleConfig::Browserslist {
+                ..
+            } => return "browserslist",
+            RuleConfig::JetbrainsHarper {
+                ..
+            } => return "jetbrains-harper",
         }
     }
 }

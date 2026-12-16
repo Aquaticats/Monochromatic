@@ -6,28 +6,51 @@
 //!  and when the buffer is too small the renderer draws nothing and still reports success.
 //!  A selected row is a clip,
 //!  so the number of rows a tile can hold selected depends on how tall the clip of one row is:
-//!  as tall as the texture it cost about 36,700 slots per row on a tile 1113 by 8160 pixels,
-//!  and from 58 selected rows on the tile came out blank (all texels zero).
+//!  a clip as tall as the texture cost about 36,700 slots per row on a tile 1113 by 8160 pixels;
+//!  the buffer holds 57 such rows,
+//!  and 58 blank the tile (all texels zero).
 
 /// The tile the GPU draws,
 ///  read back without a window,
 ///  the device the harness opens,
 ///  and how far two renders may differ.
 use super::{
-    gpu_snapshot::{install_gpu_platform, install_uncapped_gpu_platform},
-    tile_reads::{RENDER_NOISE, rendered_tile, same_pixels},
+    gpu_snapshot::{
+        install_gpu_platform,
+        install_uncapped_gpu_platform,
+    },
+    tile_reads::{
+        RENDER_NOISE,
+        rendered_tile,
+        same_pixels,
+    },
 };
 /// The document with a selection,
 ///  the rows of a tile,
 ///  and the shaper that lays them out.
 use ide_app::{
     code_colors::CodeColors,
-    document::{Document, ReadingAffinity, ReadingPosition},
-    row_map::{CODE_ROW, RowMap},
-    shaped_text::{TextShaper, Viewport, texture_dimension, texture_fits},
+    document::{
+        Document,
+        ReadingAffinity,
+        ReadingPosition,
+    },
+    row_map::{
+        CODE_ROW,
+        RowMap,
+    },
+    shaped_text::{
+        TextShaper,
+        Viewport,
+        texture_dimension,
+        texture_fits,
+    },
 };
 /// The pixels the GPU drew.
-use slint::{Rgba8Pixel, SharedPixelBuffer};
+use slint::{
+    Rgba8Pixel,
+    SharedPixelBuffer,
+};
 
 /// Black text,
 /// red selected text,

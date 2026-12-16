@@ -63,8 +63,7 @@ or repair command was used.
 
 ## Root cause
 
-The tested installer is version `0.5.1` at commit
-`9d587de2d34a35ea33094735002d8599afed7eac`.
+The tested installer is version `0.5.1` at commit `9d587de2d34a35ea33094735002d8599afed7eac`.
 Its documented model says installed packages belong to boot environments.
 `README.md:235-241` states:
 
@@ -146,12 +145,9 @@ not a ZFSBootMenu selection failure and not pool damage.
 The consumer reproduction used:
 
 - CachyOS desktop ISO `260809`;
-- ISO SHA-256
-  `959f6577f45e25ee9fd8c220fd221b08e4ea79412c7315c0f922dd6d86d5e33c`;
-- installer commit
-  `9d587de2d34a35ea33094735002d8599afed7eac`;
-- installer archive SHA-256
-  `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`;
+- ISO SHA-256 `959f6577f45e25ee9fd8c220fd221b08e4ea79412c7315c0f922dd6d86d5e33c`;
+- installer commit `9d587de2d34a35ea33094735002d8599afed7eac`;
+- installer archive SHA-256 `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`;
 - encrypted single-device `zroot` inside a retained UEFI VM;
 - `zfs-utils 2.4.3-2`;
 - normal kernel and module pair `7.2.2-1`;
@@ -159,8 +155,7 @@ The consumer reproduction used:
 - ZFSBootMenu `3.1.0-1`.
 
 The retained clean VM is `cachyos-zfs-nodesktop-clean-validation`.
-Its installation evidence is under
-`/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-evidence`.
+Its installation evidence is under `/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-evidence`.
 
 ### Consumer reproduction
 
@@ -263,8 +258,7 @@ index c09ea0c..88916a2 100644
        mountpoint: /var/lib/containers
 ```
 
-The private prototype clone is
-`/var/home/user/temp/agent/cachyos-zfs-rollback-prototype.d7zQSfAJ`.
+The private prototype clone is `/var/home/user/temp/agent/cachyos-zfs-rollback-prototype.d7zQSfAJ`.
 Its origin and commit were verified before editing.
 
 A disposable 2 GiB virtual disk exercised both layouts with real ZFS datasets.
@@ -415,9 +409,7 @@ sudo zfs load-key -L prompt zroot
 ```
 
 No dataset mounted during import.
-The recovery test cloned
-`zroot/ROOT/default@be-20260829-154436-pre-install`
-to the new writable root
+The recovery test cloned `zroot/ROOT/default@be-20260829-154436-pre-install` to the new writable root
 `zroot/ROOT/usb-recovery-20260829`.
 It did not use in-place `zfs rollback`.
 

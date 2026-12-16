@@ -56,7 +56,7 @@ mise install
 mise run prepare:android
 ```
 
-`prepare:android` accepts Android licenses and installs platform `android-37.0`,
+`prepare:android` accepts Android licenses and installs platform `android-37.2`,
 build tools `37.0.0`,
 NDK `29.0.13846066`,
 platform tools,
@@ -125,7 +125,7 @@ mise run //package/music-player/android-app:test:instrumented:device
 ### Compose wiring tests
 
 `app/src/test/kotlin/dev/monochromatic/musicplayer/wiring` renders the real `trackListPane` and `playerHost`
-on the host JVM with Robolectric 4.17 and the Compose UI test rule (`ui-test-junit4`,
+on the host JVM with Robolectric 4.18.1 and the Compose UI test rule (`ui-test-junit4`,
 version from the Compose BOM;
 `ui-test-manifest` in debug),
 over a `PlayerController` with `FakeAudioEngine` and invented tracks.
@@ -142,19 +142,16 @@ They cover the Compose call sites that no pure function can reach:
 - that the next measure pass starts at the first visible track,
   seen through a recording content provider.
 - that a reported analysis failure is a system notification and never an in-app message,
-  that nothing at all appears
-  with notifications off,
+  that nothing at all appears with notifications off,
   and that the tap-time play failure still shows in the app (`AnalysisFailureWiringTest`,
-  which
-  reads the feedback queue and the notifications that the Robolectric shadow records).
+  which reads the feedback queue and the notifications that the Robolectric shadow records).
 - the Search page restyle (D126),
   in `SearchPageWiringTest`,
   which renders `searchPage` itself with Robolectric native
   graphics (`@GraphicsMode(NATIVE)`) and reads pixels back with `captureToImage`:
   the status strip and the header read the canvas color (no band) in light and in true-black dark,
   the divider pixel is `outlineVariant`,
-  a result glyph sits in a 40 dp `secondaryContainer` circle that is round at its
-  corners,
+  a result glyph sits in a 40 dp `secondaryContainer` circle that is round at its corners,
   the empty state has a 72 dp circle and stays above an invented 300 dp keyboard (also at 200 percent text),
   the title and glyph keep the header's columns on the cover and on the inner panel (D58) with the rounded row shape
   8 dp before them and outside the crease clear zone,
@@ -167,13 +164,11 @@ They cover the Compose call sites that no pure function can reach:
   because a Compose test starts in touch mode,
   in which buttons and rows cannot take focus.
   The host cannot draw a press ripple into a capture,
-  so the shape of the indication is checked with Material's focus
-  layer instead;
+  so the shape of the indication is checked with Material's focus layer instead;
   a press on a device is part of the emulator pass.
 - the flush rows beside the crease (D130),
   in `RowAlignmentWiringTest` and `TemplateEditorAlignmentWiringTest`,
-  which
-  render the real right pane (title bar,
+  which render the real right pane (title bar,
   subfolder heading,
   rows) under a provided pane clearance with native graphics:
   the title bar,
@@ -182,8 +177,7 @@ They cover the Compose call sites that no pure function can reach:
   a 10 dp
   and a 60 dp clearance,
   the end side ends at one x under an end clearance,
-  the playing row's fill begins at root
-  pixel 0 and its keyboard ring (outer ring at pixel 0,
+  the playing row's fill begins at root pixel 0 and its keyboard ring (outer ring at pixel 0,
   near ring inside it) keeps at least 8 dp from the text,
   and the
   template editor's first field row starts its text under the `Fields` heading with and without the crease inset.
@@ -193,25 +187,72 @@ They cover the Compose call sites that no pure function can reach:
   typing after a layout change that rebuilds the header lands
   after the kept query,
   `Ctrl+F` on an open page puts the caret at the end without selecting,
-  a caret the person placed
-  in the middle is kept,
+  a caret the person placed in the middle is kept,
   and it comes back after the state is saved and restored,
 - a tap on a Search result through the real host,
   in `PlayerHostWiringTest`:
   the first tap selects the track paused,
   the second starts it (D127).
+- the mode control's geometry,
+  in `PhoneBarsWiringTest` at the phone's width and in `DeckOwnRowWiringTest` at 650 dp where the control has a row of
+  its own (D135,
+  D136):
+  the outer edges of the control line up with the outer edges of the elapsed and total time labels,
+  in one row the Shuffle segment takes exactly the width the other three segments leave after their shared edges,
+  and every segment keeps its width when the mode moves.
+- where the feedback overlay floats (D29,
+  D83),
+  in `FeedbackOverlayPlacementWiringTest` on the folded cover:
+  `theUndoMessageFloatsSixteenDpAboveTheDeck` puts an Undo message's bottom edge 16 dp above the deck's top edge,
+  and `theUndoMessageKeepsItsGapOnATallerDeck` puts it the same 16 dp above a deck drawn at the 1.5 text scale,
+  which stands 88 dp higher than the cover deck's 248 dp;
+  `theDeckAndTheListKeepTheirBoundsWhileAMessageShows` keeps every edge of the deck and of the track viewport,
+  while the message is shown and after it is dismissed,
+  and `theFolderPickerKeepsItsBoundsWhileAMessageShows` keeps every edge of the folder browser's own row,
+  with the picker opened through the title trigger;
+  `theMessageKeepsTheBottomEdgeOnTheFirstRunPane` keeps the message's bottom edge 16 dp above the page's bottom edge,
+  on the pane that draws no deck,
+  after the player had measured one.
+  What the cases were shown failing on:
+  the two gap cases,
+  on the placement that put the overlay at the page's bottom edge,
+  where the message's bottom edge was 232 dp below the deck's top edge,
+  which is the deck's 248 dp less the message's own 16 dp inset;
+  `theUndoMessageKeepsItsGapOnATallerDeck`,
+  on a placement that used the cover deck's 248 dp as a constant,
+  which the cover case passed,
+  while on the taller deck the message's bottom edge landed 72 dp below its top edge;
+  the two no-resize cases,
+  on a stand-in placement that took the message's height out of the page,
+  instead of floating it,
+  which raised the deck's top edge by 100 dp and the folder browser's bottom edge by 100 dp;
+  and the first-run case,
+  on a placement that kept the deck's last measured height there,
+  which floated the message 264 dp above the page's bottom edge instead of 16 dp.
+- the narrow header's Open action,
+  in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D139):
+  a title that fits or fits nowhere keeps the word `Open`,
+  a title that only fits once the label is gone drops it,
+  and the icon-only button keeps a 48 dp target and speaks `Open`.
+  The header measures a probe of the labelled action before it decides,
+  so the cases count only the placed nodes.
 
 The waits for a scroll or for a background measure pass use `waitUntil` with a wall-clock limit,
 and every `@Test` has a `timeout`,
 so a mutant that stops a scroll or a frame should fail fast instead of hanging the run.
-`app/src/test/resources/robolectric.properties` selects API 36 (the app's `targetSdk`) and a bare `Application`.
+`app/src/test/resources/robolectric.properties` selects API 36 and a bare `Application`.
+API 36 is the test harness's rendering API,
+not the app's `targetSdk` (37):
+under Robolectric 4.18.1's API 37 runtime jar the pixel captures these cases compare drift,
+and a full unit run at `sdk=37` failed 10 cases while the same code passes on the API 36 jar
+(`doc/troubleshooting/robolectric-api-37-pixel-captures-differ-from-api-36.md`).
 Robolectric loads its framework jar for that API from `app/build/robolectric-runtime`,
 which Gradle fills from the `robolectricRuntime` configuration (`org.robolectric:android-all-instrumented`),
 so a run needs the network only once,
 to fill the Gradle cache,
 and works with `--offline` afterwards.
 The test JVM also gets Robolectric's documented `--add-opens` flags (see `app/build.gradle.kts`).
-The wiring cases add about 13 s to the 1,202-test run (measured from the result files of the last full run).
+The wiring cases add about 13 s to the full unit run (measured from the result files of the run that added them).
 
 ## Lint and clean
 
@@ -253,9 +294,9 @@ dispatcher,
 cuts it into blocks (section and subsection titles,
 wrapped prose,
 preformatted lines;
-at most 40 lines each) on the
-default dispatcher,
+at most 40 lines each) on the default dispatcher,
 and a `LazyColumn` draws them.
+The preformatted lines keep a monospace face.
 The list is one keyboard stop:
 Up,
 Down,
@@ -300,8 +341,7 @@ using the one OKLCH implementation in
 [`core/OklchColor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/OklchColor.kt).
 Both are ports of the desktop's `oklch.rs` and `theme_roles.rs`,
 and `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
-with its source hashes in the header)
-proves that the same root gives the same sRGB roles in Kotlin and Rust.
+with its source hashes in the header) proves that the same root gives the same sRGB roles in Kotlin and Rust.
 [`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
 Material 3 slot,
 so the platform's `dynamicLightColorScheme` and `dynamicDarkColorScheme` are not used,
@@ -337,8 +377,7 @@ On the unfolded player each pane provides its own clearance
 rule in [`core/PaneClearance.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PaneClearance.kt)):
 text in the left pane (folder names,
 the deck,
-the undo toast) ends half of `max(7.5 mm, crease width)` before the
-shared edge,
+the undo toast) ends half of `max(7.5 mm, crease width)` before the shared edge,
 text in the right pane (header,
 track rows,
 subfolder headers,
@@ -349,22 +388,301 @@ and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
 Beside the crease only text dodges it (D130):
 a track row's box (the current row's fill,
-the state layers and the ring)
-spans the pane from edge to edge,
+the state layers and the ring) spans the pane from edge to edge,
 and its text starts in the column of the subfolder headings and the title bar
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
+
+The same split carries the tabletop band.
+In tabletop posture the half-opened device puts a hinge band across the window (E3).
+The same `FoldingFeature` list carries it:
+a fold the platform reports horizontal and separating is the band,
+and one that separates nothing (a flip opened flat) is not.
+Which way the fold lies is the window's business,
+not the device's:
+half-opened in a portrait window the Fold reports the panel's hinge as a vertical crease at x = 1038,
+which is E2's case and moves text sideways,
+and the same posture in a landscape window reports `orientation=HORIZONTAL` at y = 1038,
+which is E3's case.
+A reported band of no height is widened to D110's physical floor,
+`max(7.5 mm, folded width)` shared half above and half below the fold,
+by `tabletopDodgeBand` in
+[`core/CreaseReading.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/CreaseReading.kt).
+
+[`core/TabletopRowHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TabletopRowHop.kt) holds E3's rule:
+a row whose text the band would touch is placed past the band,
+and every row after it moves by the same distance,
+so the list stays continuous with an empty strip at the hinge.
+The row moves whole:
+its box,
+its fill,
+its state layers,
+its ring and its tap target go with its text,
+so a title is never drawn inside its neighbour's row and a tap on a title always hits its own row.
+Which row hops is decided by its **text** (D130):
+the strip is as tall as the gap between the band's bottom edge and the crossing row's highest text,
+so that text comes to rest on the band's bottom edge and the row's own padding still reaches the band.
+A band that falls in the gap between two rows' text touches no glyph and moves nothing,
+which is also what the opened posture does,
+where the platform reports no band at all.
+The strip is a placement offset,
+`Modifier.tabletopRowOffset()` in
+[`TabletopChildHop.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TabletopChildHop.kt),
+so the list's own layout keeps its offsets and the rule never reads back what it moved.
+
+What a reader sees is the accepted cost of the option the owner chose:
+a row past the hinge holds still for one row of scroll and then moves up by one row,
+and the row leaving the hinge jumps by the band's height plus its own text's height.
+`TabletopHopMotionTest` measures both in the Fold's pixels
+(one-line rows:
+a hold of 117 px and a jump of 117 px for a row past the hinge,
+169 px for the row leaving it;
+rows with a supporting line:
+175 px and 213 px),
+and `TabletopRowHopTest` pins that no two boxes overlap and that a band touching no text moves nothing.
+Bands measured from the drawn text alone,
+which is what the second build did,
+are rejected:
+they left a title 26 px inside the box of the row below it,
+so it read as that row's second line and took that row's taps.
+Every text surface E3 names moves its rows this way:
+the track list's rows and subfolder headers,
+the folder grid's cells,
+the alphabet rail's cells,
+and the deck,
+which does not scroll and so moves its three groups whole rather than laying its texts over each other.
+The band reaches every surface through the `LocalTabletopBand` composition local
+([`TrackListPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPane.kt)),
+which [`PlayerContent.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerContent.kt)
+widens to the floor and provides.
+
+Every other surface that draws text in the tabletop window moves its text out of the same band,
+and `TabletopTextCoverageWiringTest` holds one case per surface it renders:
+`theSearchResultListHopsTheResultTheBandCuts` for the Search result list
+([`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt),
+whose rows report their own text,
+because a title is centred in a row taller than its glyphs),
+`theSearchStatusBlockHopsItsOwnLine` for the Search status block on the cover and in the inner pane
+(the empty query,
+the unavailable source,
+the empty library and the no-match pane),
+`theSettingsFormHopsTheRowTheBandCuts` for the Settings form on the single page and in the wide form's list pane
+([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
+whose three headings and four rows are numbered as one run of children),
+`theTemplateEditorHopsTheBlockTheBandCuts` for the template editor on its page and in the wide form's right pane
+([`TemplateEditor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TemplateEditor.kt),
+whose headings,
+preview rows,
+notes,
+field,
+field rows and reset button are numbered the same way),
+`theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
+([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)),
+and `theFirstRunPaneHopsTheCopyTheBandCuts` for the first-run pane
+([`FirstRunPane.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FirstRunPane.kt)).
+The feedback overlay
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
+and the track menu
+([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
+move their text out of the band too,
+but no case renders either of them in a band:
+the class holds six cases,
+and none of them draws the overlay or the menu.
+The menu draws in a popup window of its own,
+so the band is first said in that window's pixels
+(`tabletopBandInPopup`),
+or its rows would be placed against another window's zero.
+A surface that draws one block and has no rows to move one by one
+(the search status block,
+the feedback overlay's message,
+the Licenses page's failure notice) takes `tabletopHoppedBlock`,
+which moves the block whole.
+A container whose children change forgets the ones it no longer draws
+(`TabletopChildHop.retain`),
+because a lazy list recycles an index for another item.
+Chrome pinned to the window's top edge moves nothing:
+the band is the fold,
+across the middle of the window,
+and the player's top bar and the pages' headers sit above it.
+The frames that measured that,
+and the per-frame count of glyph pixels inside the band,
+are in [`tabletop-hinge-band-frames-2026-12-03.md`](tabletop-hinge-band-frames-2026-12-03.md)
+(the round that took them is unapproved and non-final).
+
+## The feedback overlay
+
+The transient feedback messages
+([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
+`Copy filename` and `File details` copies,
+the `Move to trash` Undo,
+and the two-line errors) float over the list,
+not at the player's bottom edge (D29,
+D83).
+[`FeedbackPlacement.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackPlacement.kt) owns that placement:
+the container is aligned to the bottom start edge of the page and padded
+16 dp above the transport deck's **measured** top edge,
+16 dp from the start and end edges,
+and the messages inside it stay at their content width and left alignment.
+The deck reports its own height through `Modifier.reportsDeckHeight`
+(`playerContent` hands it up),
+because the deck takes its content height and never caps it:
+it grows when the mode control takes more rows or the text size grows,
+and it grows **upward**,
+because the deck sits at the page's bottom edge and the mode control is its last group.
+`transportDeck` lays the deck out as the heading group,
+the seek row,
+then the controls group,
+whose stacked form ends with the mode control,
+so a fixed or stale offset is short by however much the deck grew and the message lands on the deck's top strip:
+the heading and the seek row.
+Before the overlay floated above the deck,
+the `Undo` message covered the `Shuffle Aster Vale` and `Shuffle all` segments of the mode control on
+the Fold's cover display.
+
+The container floats over the page and reserves nothing in it,
+so the deck,
+the track viewport and the folder browser keep their bounds when a message appears,
+expires or is dismissed (D83).
+On the first-run pane,
+which draws no deck,
+the overlay keeps the 16 dp bottom edge instead.
+On the unfolded screen with a crease it spans the left pane only,
+over that pane's folder list,
+and ends before the crease band (E2,
+D110),
+and its message hops whole past the tabletop band (E3).
+
+### How long the pill stays
+
+The Undo and notice pill stays for its own visible time (D8):
+four seconds,
+which the two-line error message shares (D83).
+While the user is on the pill that time stops (D8 as amended on 2026-12-04):
+keyboard focus inside its `Undo` control or its dismiss control,
+and the pointer anywhere over the card,
+both hold the message,
+and the whole visible time starts over once focus and the pointer have both left,
+so a keyboard user who tabs to `Undo` near the end still has the whole time to read the pill.
+Until that record the app hid the pill after its four seconds whatever the user was doing.
+
+When the user has set a longer system accessibility timeout the pill follows it:
+`FeedbackHostState` asks the platform through `AccessibilityManager.getRecommendedTimeoutMillis`
+with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` always,
+and `FLAG_CONTENT_CONTROLS` only when the message carries an action,
+which is the call Material 3's snackbar host makes
+(`SnackbarDuration.toMillis` in `SnackbarHost.kt`),
+so the `Time to take action` setting's ten seconds or two minutes lengthens the pill,
+and the platform's answer for an indefinite timeout keeps it until the user dismisses it.
+The platform is asked on API 29 and later;
+an older device keeps the message's own time.
+`FeedbackHostAccessibilityTimeoutTest` pins that call against the framework's own `AccessibilityManager`
+under Robolectric:
+a context with no accessibility service keeps the message's own time,
+a notice is asked for with `FLAG_CONTENT_ICONS` and `FLAG_CONTENT_TEXT` alone,
+the pill carrying `Undo` adds `FLAG_CONTENT_CONTROLS`,
+a release before API 29 is not asked although the setting is longer,
+and the platform's answer of `Int.MAX_VALUE` becomes `Long.MAX_VALUE`.
+One test run loads one framework jar,
+so the API 29 case writes `Build.VERSION.SDK_INT` through Robolectric's `ReflectionHelpers` and puts it back after,
+rather than adding a seam the app would then carry.
+Robolectric 4.18.1 shadows no timeout call of its own,
+so the cases reach the framework's implementation and set its two answers through `ShadowAccessibilityManager`,
+which is what stands in for each `Time to take action` value there.
+`FeedbackHostStateTest` pins that a longer answer lengthens the pill and leaves the error on its own time,
+through a stand-in for the platform call rather than the call itself.
+On 2026-12-04 the debug build from the timer branch was checked on the Pixel 9 Pro Fold emulator image
+(`android-37.2`,
+a private copy of the AVD,
+the gallery's invented library),
+timing each Undo pill from the moment its dismiss control appeared in the accessibility tree until it left:
+with no accessibility timeout set the pill left after 4.7 s,
+and with both `accessibility_interactive_ui_timeout_ms` and `accessibility_non_interactive_ui_timeout_ms` set to 30000,
+which is what `Time to take action` at 30 seconds stores,
+it left after 29.0 s;
+one run of each arm,
+the settings deleted again after.
+
+[`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
+reads both signals in composition,
+`Modifier.hoverable` for the pointer and `Modifier.onFocusChanged` for focus inside the pill,
+and reports each change through `onInUseChange`,
+which `PlayerHost` passes to the host's `hold` and `release`.
+The report watches the message itself as well as the two signals (`LaunchedEffect(message, inUse)`),
+so a message that appears again under the same id keeps the stop:
+File details names every track by the one id `TRACK_DETAILS_ID` in `core/TrackFileMessages.kt`,
+so a second File details notice replaces the first inside the surface the user is still on,
+and with a report that watched the id alone the queue's fresh entry for it would expire under the user.
+`core/FeedbackQueue.kt` keeps the stop on the entry itself,
+so a message that is dismissed,
+expired or replaced takes its stop with it,
+and a held message asks the expiry effect for no wake-up at all.
+`FeedbackQueueTest`,
+`FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause and the restart,
+`FeedbackHostAccessibilityTimeoutTest` pins the platform call the pill's time comes from,
+and three cases drive the real pill,
+each reading the queue it left:
+one focuses its `Undo` control,
+one rests a pointer on its text and then on that control,
+and one rests a pointer on a File details notice and shows that notice again for another track.
+
+### What colour the Undo and notice pill takes
+
+The Undo and notice messages take the theme's **inverse** roles (D8 as amended on 2026-12-04):
+`inverseSurface` as their container,
+`inverseOnSurface` for their text,
+their glyph,
+their dismiss icon and the dismiss control's hover and pressed layer,
+and `inversePrimary` for the `Undo` label and the `Undo` control's hover and pressed layer.
+Those are the roles Material 3's own snackbar pairs:
+Compose's `Snackbar` provides the action's content colour,
+`inversePrimary`,
+around the action,
+so the action's ripple takes the label's colour,
+and provides `inverseOnSurface` around the dismiss icon.
+So the pill is a dark pill on the light list and a light pill on the dark one,
+and it stands out against the list in both.
+`PlayerTheme.kt` builds the three roles from the derived ones
+(the scheme's on-surface,
+the scheme's canvas and the other scheme's primary),
+and `feedbackColors` in `FeedbackOverlay.kt` is the one place the drawing and the test ask which roles a message kind takes.
+
+Until that record both apps drew the pill in the raised surface colour,
+which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
+so its edge barely showed.
+The two-line error message keeps its error container and the content on it (D83).
+
+Its text and its `Undo` label hold the AA floor the theme tests already hold every other text pair to,
+at rest and under the hover and pressed layers,
+in both appearances and under every accent those tests sweep.
+The pressed layer is why the `Undo` control's layer takes the label's colour:
+tinted with `inverseOnSurface` instead,
+the pressed label fell below the 4.5 floor for some dark-scheme accents,
+to 4.387 to 1 at worst (accent `#008758`).
+
+The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary` near and `inverseSurface` around it
+(D117 as amended on 2026-12-04),
+so it keeps the accent the ring carries everywhere else.
+D117's `primary` near ring would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
+while `inversePrimary` holds 4.5 to 1 or better on the pill under every swept accent.
+The ring is drawn just inside the controls' edge,
+as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
+because each control fills the 48 dp pill and a ring outside it would land on the list.
+`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances,
+`ThemeRolesTest` holds the pill's text and action pairs to AA at rest and under both layers,
+and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
+
+Unapproved and non-final:
+agent rounds wrote this section,
+and it stands open until the owner has checked it against the running app.
 
 ## Keyboard and focus
 
 An attached keyboard gets the D106 map.
 [`core/KeyBindings.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/KeyBindings.kt) is the table,
-one row per
-chord with its scope,
+one row per chord with its scope,
 and `KeyBindingsTest` has one test per chord.
 The older D102 chords stay in `core/KeyboardMap.kt`;
 `core/HostKeyboardModel.kt` asks the table first,
-then the older
-classifier.
+then the older classifier.
 Implemented:
 `Alt+Left` and `Alt+Right` seek 10 seconds (60 with `Shift`),
 `Ctrl+Home` restarts,
@@ -382,8 +700,7 @@ inside a focused list the arrows,
 (a letter jumps in the rail and the names),
 and on a track row `Menu` or `Alt+Enter` open its menu (D114),
 and `Delete`,
-`Ctrl+Shift+C` and `Ctrl+Shift+E`
-trash it,
+`Ctrl+Shift+C` and `Ctrl+Shift+E` trash it,
 copy its file name and show it in the file manager (also from the open menu).
 There is no rescan or re-analysis key (D113) and no `Shift+F10`.
 Left out on Android:
@@ -392,45 +709,36 @@ tooltips,
 `Ctrl+Q` and double `Shift`.
 
 The folder rail,
-the folder names and the track list are each one focus stop (`Tab` passes them in one step) with their
-own focus ring,
+the folder names and the track list are each one focus stop (`Tab` passes them in one step) with their own focus ring,
 moved by the arrow keys;
 their entries take no focus of their own,
 so TalkBack still reads every entry through its semantics.
 The focus indicator is a ring and nothing else (D117),
-drawn the way Firefox draws `:focus-visible` but hugging the
-element:
+drawn the way Firefox draws `:focus-visible` but hugging the element:
 a 2 dp ring in the `primary` role flush against the element's edge,
-and a 1 dp ring in the `on-primary` role
-around it,
+and a 1 dp ring in the `on-primary` role around it,
 which keeps the ring readable on any surface.
 Both rings follow the element's own shape (a pill stays a pill,
 a circle a circle,
-and a square corner gets a 2 dp outer
-radius),
+and a square corner gets a 2 dp outer radius),
 reach 3 dp outside the element by default and move no content.
 Every ring shows for keyboard focus only (CSS `:focus-visible`):
-the element or its list has focus and the last input
-was a key,
+the element or its list has focus and the last input was a key,
 which the app reads from Compose's input mode,
 the same mechanism for a button,
 an icon button,
-a row that
-takes focus itself and an entry of a one-stop list.
+a row that takes focus itself and an entry of a one-stop list.
 A tap or a touch that follows a key press hides the ring even though the list still holds focus,
-and the next key press
-shows it again.
+and the next key press shows it again.
 An entry that sits flush inside a list that clips its children (a track row,
 a rail cell,
 a Search result,
-a template
-editor field) draws the same two rings just inside its own edge instead (D120):
+a template editor field) draws the same two rings just inside its own edge instead (D120):
 the 1 dp `on-primary` ring on the edge
 and the 2 dp `primary` ring inside it,
 with the same corner radii as the outside pair.
 Such a list reserves no padding around its entries,
-and the text keeps its place by starting 8 dp beyond the inner edge
-of the ring at least.
+and the text keeps its place by starting 8 dp beyond the inner edge of the ring at least.
 The folder names are not flush in a clipping list
 (the wrapped lines have room around them),
 so their rings stay outside,
@@ -441,14 +749,11 @@ state layer,
 bold or size change;
 hover and press keep their own state layers.
 The drawing is [`FocusRing.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FocusRing.kt) and the geometry,
-a spec
-of widths,
+a spec of widths,
 gap and square-corner radius,
-is
-[`core/FocusRingGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FocusRingGeometry.kt).
+is [`core/FocusRingGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FocusRingGeometry.kt).
 The geometry also holds the placement (outside or inside) and the keyboard-only rule,
-so `FocusRingGeometryTest` states
-both.
+so `FocusRingGeometryTest` states both.
 `FOCUS_RING_OUTSET` is the room that a clipping parent leaves for an outside ring,
 which only the track menu still does.
 `FocusRingContrastTest` checks the `primary` ring at 3 to 1 or better against every surface a focused element sits on,
@@ -480,6 +785,92 @@ The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
 
+## Playback resumption after process death (D86)
+
+D86 keeps resume always on and not a setting:
+launch restores the folder,
+the track and the position,
+paused.
+When the system restarts `PlaybackService` after killing its process,
+that restore reads the saved session (`SessionStore`) and loads the saved track paused,
+and a Play request that arrives before the library scan has delivered anything
+is answered from the saved session alone.
+
+That answer is media3's own playback-resumption contract.
+`BrainPlayer` advertises `COMMAND_SET_MEDIA_ITEM`,
+because media3 asks `MediaSession.Callback.onPlaybackResumption`
+only when the player can read its current item and take one;
+`PlatformSessionCallback` overrides that callback
+and asks `SavedSessionResume`
+(`SavedSessionResume.kt`).
+The decision itself is `resumptionFor` in `core/PlaybackResumption.kt`:
+the saved track resumes,
+a store that names no track resumes nothing,
+and a saved track a finished scan no longer lists is reported gone.
+Each case writes its own line under the `SavedSessionResume` log tag.
+`PlayerController.resumeTrack` loads that track paused at the saved second,
+selects it in the queue when the library holds it,
+and leaves it loaded when the scan has not reached it yet,
+which `finishBuilt` then adopts as the playing track.
+Play after the resume starts it through the same rule as the deck's Play button
+(`resumesLoadedTrack`),
+so the saved second is kept.
+
+That paused load is not enough on its own,
+which the owner's Pixel 6 run of 2026-12-03 showed:
+the media key reached the app,
+the saved track was loaded,
+and `dumpsys media_session` still reported `state=NONE(0)` with no description,
+because media3 reports the platform session's state and description from the player it holds,
+and this player built its timeline only from the library's queue.
+Two more things therefore keep the resumed track visible and playing:
+`PlayerController.snapshot` reports the loaded track as its single item while the queue names no current track,
+under the display path the session saves beside the track's URI (`Session.selectedDisplay`,
+`PlayerController.currentDisplayPath`),
+so the player's state is ready and the notification names the track;
+and `PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
+delivering batches,
+because a streaming scan publishes only the tracks it has found so far.
+A store written before the display path was saved shows the last segment of the URI until the scan names the track.
+
+What happens after the resumed track reaches its last frame is the other half of the same run:
+the saved track played from its saved second to its end
+(that run's `dumpsys media_session` reported `state=PAUSED` at `position=8019`,
+the track's own length,
+and its log holds `track ended; advancing`),
+and then nothing could play again,
+because the engine keeps its ended state until a load or a seek
+so every later Play opened its gate into an empty ring.
+Two rules keep the session playable:
+`PlayerController.stopAtScopeEnd` seeks the track the engine still holds back to its start
+when the queue has nothing to ready,
+which is the rewind D2 already asks for at the end of a folder,
+so the deck shows the saved track paused at 0:00;
+and `PlayerController.playLoadedTrack`,
+the one play both the deck and the media session use,
+seeks to the start first when the playhead already sits at the end of the track
+(`sitsAtItsEnd` in `core/PlaybackResumption.kt`),
+so a saved position at the very end is started over on the first Play.
+
+The manifest carries media3's `MediaButtonReceiver`,
+which the installed release documents as how a media key reaches the app
+while its process is dead
+(`MediaSessionLegacyStub` points the platform session's media-button intent at it,
+and on API 31 and later the platform session has no other receiver).
+The receiver starts the service as a media-playback foreground service
+and hands it the key event,
+so the key press runs the same resumption path.
+`PlaybackResumptionTest`,
+`PlayerControllerResumeTest`,
+`PlayerControllerResumeEndTest`,
+`SavedSessionResumeTest`,
+`ResumptionItemsTest`,
+`BrainPlayerResumptionCommandTest`,
+`BrainPlayerResumedSessionTest` and `SessionStoreDisplayPathTest` pin it.
+The on-device run after the merge is the owner's (the Pixel 6 sequence of 2026-12-03);
+nothing here was measured on a device,
+and the one device log quoted is that run's.
+
 ## Tapping a track row (D124)
 
 A tap,
@@ -493,23 +884,19 @@ and `activateRow` maps it to the engine calls.
 With the setting off `selectIndex` makes the row current,
 pauses the engine,
 and loads the track paused,
-so the deck
-shows it and nothing plays;
+so the deck shows it and nothing plays;
 with it on `playIndex` selects and starts it.
 On the current track,
 playing or paused,
 it toggles play and pause through `togglePlay`,
-the call of the deck's Play
-button,
+the call of the deck's Play button,
 so a track restored from the saved session starts,
 and a track whose last load failed is loaded again.
 The explicit Play row of the track menu still starts a track that is not current at once (`playIndex`).
 A Search result for a track follows the same rule (D127):
-`PlayerHost.openSearchResult` selects a result that is not
-the current track (`SearchActivation.SelectTrack`,
+`PlayerHost.openSearchResult` selects a result that is not the current track (`SearchActivation.SelectTrack`,
 through `activateRow`,
-so it also starts with the setting on) and
-toggles with `togglePlay` for the current one;
+so it also starts with the setting on) and toggles with `togglePlay` for the current one;
 `wiring/PlayerHostWiringTest` taps a result through the real host.
 The setting is stored by `SessionStore` in the `session` preferences under `auto_play_on_select`,
 outside `Session`
@@ -519,6 +906,48 @@ and `AutoPlaySettingWiringTest` covers the switch row and the taps with it on an
 The desktop app follows the same rule.
 `PlayerControllerRowTest`,
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
+
+## The deck's mode control, and the examples in Settings (D135 to D139)
+
+The mode control's Shuffle segment names the folder that shuffling is scoped to,
+and its width follows the window and the arrangement,
+never the folder name (D1,
+D18).
+[`TransportDeck.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TransportDeck.kt) asks
+[`core/DeckLayoutRules.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/DeckLayoutRules.kt) for three widths:
+the reference label's width,
+the room a label leaves for the folder name,
+and whether an own-row one row still holds the reference name.
+Every segment reserves the check mark's room whether or not it is selected,
+so the name's place and width never follow the mode in effect (D135).
+In the 2×2 and one-per-row arrangements the name may use the cell's whole label width,
+and only a wider name gets the middle ellipsis (D135).
+Where the mode control has a row of its own it spans the deck's content width,
+so its outer edges line up with the outer edges of the elapsed and total time labels,
+and in one row Repeat,
+In order and Shuffle all keep their natural widths while Shuffle takes the width they leave (D136).
+One row is chosen only when that leftover still holds the rendered `Camellia` width;
+the extra width is given to the Shuffle segment only after that choice (D136).
+Where the transport buttons and the mode control share one line the control keeps hugging its content,
+because D136's edge alignment cannot hold on a line that also holds those buttons;
+how that shared line should behave is open with the owner (asked 2026-12-03).
+
+The template editor's field list,
+which Settings shows when the editor is embedded,
+reads `None for this track` for a field the example track has no value for (D137).
+The preview and the field list draw the first two library tracks that sit in a folder,
+falling back to the first two library tracks when fewer than two do,
+so a library with loose files at its root still fills every field (D138);
+the choice is `PlayerHostModel.templatePreviewTracksFor`,
+and it reaches the screen through `PlayerUiState.exampleTracks`.
+The template field,
+the help signature and the insert column of each field draw in the app's normal text font (D143),
+not a monospace face.
+
+A narrow cover header hides the Open action's label only when the folder title is cut beside the label
+and would show whole beside the icon alone (D139),
+which `core/OpenActionLabel.kt` decides.
+The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
 
 ## The library and the analysis follow the files
 
@@ -550,8 +979,7 @@ on its own low-importance channel `analysis-failure`,
 and tapping it opens the app.
 When it cannot be posted (the notification permission is denied,
 notifications or the channel are off,
-or the post
-fails) nothing is shown in the app:
+or the post fails) nothing is shown in the app:
 one warning without file names goes to the log,
 and the file keeps no row mark.
 The tap-time message `Could not play <file>` stays in the app.
@@ -584,8 +1012,7 @@ tracks.
 A scan never blocks the screen (D111).
 `LibraryScanner` hands each batch of found tracks to `LibraryIngest`,
 which sorts,
-derives the pages and builds the
-Search index on its own thread,
+derives the pages and builds the Search index on its own thread,
 then gives the main thread a finished `BuiltLibrary` to swap in.
 Search receives the new tracks after the player shows them and signals the open Search page,
 which re-answers in place:
@@ -636,8 +1063,6 @@ and scroll when the space above the keyboard is short.
 The exact specification that the desktop page copies is in `package/music-player/design/decisions.md` (D126).
 
 `./gradlew :app:testDebugUnitTest` includes the 1,000,000-track cases,
-so its test JVM runs with a 3 GiB heap and the
-serial collector (`app/build.gradle.kts`):
-G1's loop strip mining made short counted loops about twenty times slower on
-the development host,
+so its test JVM runs with a 3 GiB heap and the serial collector (`app/build.gradle.kts`):
+G1's loop strip mining made short counted loops about twenty times slower on the development host,
 which made timings measure the collector.

@@ -1,12 +1,11 @@
 # Done (PostCSS `@apply` comparison variant)
 
 PostCSS-pipeline implementation of `../app`,
- kept as a reference point for
-comparing CSS frameworks at full-app scale.
+kept as a reference point for comparing CSS frameworks at full-app scale.
 Same product spec,
- AI prompts,
- database schema,
- and HTTP routes;
+AI prompts,
+database schema,
+and HTTP routes;
 the only axis that differs is the CSS authoring approach.
 
 See `../app/README.md` for the canonical product description.
@@ -17,8 +16,7 @@ This README only documents what this variant changes.
 `../app` is the canonical implementation and uses h-css (typed TypeScript composition;
 see `PHILOSOPHY.css.md`).
 This `done-postcss` package implements the same UI using the PostCSS `@mixin` + `@apply`
-pipeline (via `@monochromatic-dev/css-cli`) so reviewers can diff the two approaches
-side by side at the same scale.
+pipeline (via `@monochromatic-dev/css-cli`) so reviewers can diff the two approaches side by side at the same scale.
 
 The package is kept buildable while the comparison is useful.
 It is not part of the shipped product and should not be extended with `done`-only features.
@@ -27,37 +25,29 @@ It is not part of the shipped product and should not be extended with `done`-onl
 
 ### CSS authoring
 
-- `done` writes mixins as TypeScript functions returning `CssDeclarations`
-  in `src/client/mixins.ts`,
+- `done` writes mixins as TypeScript functions returning `CssDeclarations` in `src/client/mixins.ts`,
    composed via object spread.
-  `done-postcss` writes them in `src/client/mixins.css` with `@define-mixin` /
-  `@apply` syntax.
+  `done-postcss` writes them in `src/client/mixins.css` with `@mixin` / `@apply` syntax.
 - `done` builds global styles inside TypeScript (`styles.ts` plus per-layer modules).
-  `done-postcss` writes them in `src/client/styles.css` and imports the compiled
-  output with `with { type: 'text' }`.
+  `done-postcss` writes them in `src/client/styles.css` and imports the compiled output with `with { type: 'text' }`.
 - Component-level Shadow DOM styles in `done` are `$({ rule, decls, children })` calls
   with typed value constructors (`cssRem`,
    `cssVar`,
    `cssInt`).
-  In `done-postcss` they are ``css(`@apply --foo; ...`)`` template strings expanded
-  at runtime by `build-tool-css`.
+  In `done-postcss` they are ``css(`@apply --foo; ...`)`` template strings expanded at runtime by `build-tool-css`.
 
 ### Build pipeline
 
 - `done` has no `build:css` task and no startup CSS step;
-   h-css emits CSS inside the
-  TypeScript bundles at build time,
+   h-css emits CSS inside the TypeScript bundles at build time,
    or inline at SSR time.
-- `done-postcss` has a `mise run build:css` task that compiles `styles.css` into
-  `dist/css/`,
-   and `src/server.ts` calls `buildCSS()` at startup to refresh the
-  compiled output.
+- `done-postcss` has a `mise run build:css` task that compiles `styles.css` into `dist/css/`,
+   and `src/server.ts` calls `buildCss()` at startup to refresh the compiled output.
 
 ### Dependencies
 
 - `done` depends on the workspace's shared `@monochromatic-dev/hyperscript-core`.
-- `done-postcss` additionally depends on `@monochromatic-dev/css-cli` and
-  `postcss`,
+- `done-postcss` additionally depends on `@monochromatic-dev/css-cli` and `postcss`,
    plus the `@monochromatic-dev/rolldown-plugin-import-attributes`
   devDependency that lets client code import pre-built CSS via `with { type: 'text' }`.
 
@@ -72,7 +62,7 @@ It is not part of the shipped product and should not be extended with `done`-onl
 Client JS is bundled by tsdown as a separate build step (`mise run build:js:client`).
 CSS compilation (build-css) still runs at server startup.
 In development,
- `mise run dev:site` uses `mise watch` to restart the process on any source change.
+`mise run dev:site` uses `mise watch` to restart the process on any source change.
 
 ```sh
 mise run build:js:client  # bundle client scripts
@@ -115,7 +105,7 @@ This package runs only within the Monochromatic monorepo.
 ## Lifecycle
 
 This package is reference scaffolding.
- It exits in one of two ways:
+It exits in one of two ways:
 
 - **Mirrored away**:
    kept as long as the side-by-side comparison with `../app` is
@@ -128,14 +118,14 @@ This package is reference scaffolding.
   Record the rejection reason in a decision doc under `doc/decision/`.
 
 Until retired,
- mirror behaviour changes from `../app` only when the comparison's
+mirror behaviour changes from `../app` only when the comparison's
 coverage of the PostCSS surface needs to stay in sync.
 Do not extend this variant with features that have not landed in `../app` first.
 
 ## Decision: no ORM
 
 Inherited from `../app`.
- Drizzle ORM was evaluated as the strongest TypeScript ORM
+Drizzle ORM was evaluated as the strongest TypeScript ORM
 candidate and rejected because the database layer relies heavily on SQLite-specific
 features that Drizzle cannot model natively:
 

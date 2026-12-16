@@ -6,7 +6,8 @@
  * (margins and heights are written inline from bands.ts), and each pane is
  * position: sticky inside its rail. Non-overlap is structural (flow siblings
  * cannot overlap) and the scroll-follow behavior is sticky containment, so no
- * script runs during scrolling.
+ * script does layout work during scrolling; a passive scroll listener only
+ * mirrors state.
  */
 
 :root {

@@ -17,8 +17,7 @@ This crate carries two suppressions,
 both in `src/parallel.rs`,
 one for each standard-library function that accepts only a callable.
 The proof is the signature in the sysroot source,
-as the Git wrapper's record shows in
-`package/git-policy/cli/doc/closure-lint-suppressions.md`,
+as the Git wrapper's record shows in `package/git-policy/cli/doc/closure-lint-suppressions.md`,
 section "Standard-library functions that accept only a callable":
 
 - `std::thread::scope`:

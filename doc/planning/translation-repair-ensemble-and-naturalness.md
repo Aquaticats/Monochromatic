@@ -84,8 +84,7 @@ SUPERSEDED 2026-08-14 on the first of those rules.
 Producers now judge,
 and a ballot for their own work counts half.
 `doc/decision/translation-repair-ensemble-voting.md` is canonical for that and
-for the removal of the full-roster retry target this document's quorum machinery
-once offered.
+for the removal of the full-roster retry target this document's quorum machinery once offered.
 
 For the editor the fallback is the unedited chunk.
 For the refinement lane the fallback is that paragraph's exact `T1` text.
@@ -192,20 +191,16 @@ and repair acceptability.
 Excluding refinements from defect precision must not leave them unmeasured.
 
 BUILT since this was written,
-covering the semantic-regression half of that
-list:
+covering the semantic-regression half of that list:
 the lane runs (task 46),
-and an accepted refinement is now audited for damage it
-caused,
+and an accepted refinement is now audited for damage it caused,
 by the introduced-defect probe under a second framing,
-recorded as
-`refinementDefects` and reported on `score-probe`'s `REFINEMENT` line (task 58).
+recorded as `refinementDefects` and reported on `score-probe`'s `REFINEMENT` line (task 58).
 `retainsResolvedIssues` covers issue retention.
 Still unbuilt from this list:
 refinement precision,
 blinded pairwise naturalness win/tie/loss,
-refinement
-yield,
+refinement yield,
 and repair acceptability.
 
 Use the round-two graded items as regression fixtures:
@@ -240,10 +235,8 @@ That was WRONG and is retracted.
 when `screening.claims.length === 0`,
 when `envelopes.length === 0`,
 and when no operation survives the gate.
-A lane appended to the bottom of it would never run on text that carries no
-accuracy defect,
-and text that is merely awkward rather than wrong is precisely what this lane
-exists for.
+A lane appended to the bottom of it would never run on text that carries no accuracy defect,
+and text that is merely awkward rather than wrong is precisely what this lane exists for.
 The placement would have missed its own primary target.
 
 The price of the correct placement is real and is accepted:
@@ -269,13 +262,11 @@ Log which issue regressed
 so a later session can judge whether finer attribution is worth building.
 
 The lane does NOT run through `selectRepairCandidate`,
-and an earlier version of
-this section saying it should is retracted.
+and an earlier version of this section saying it should is retracted.
 That function is deterministic measurement ranking with no producer exclusion,
 and its comparison would defeat the lane outright.
 `compareCandidates` in `select-candidate.ts` is lexicographic,
-and once
-integrity and the resolution counts tie,
+and once integrity and the resolution counts tie,
 it reaches `l.changedCharCount - r.changedCharCount`,
 which prefers the candidate that changed FEWER characters.
 A naturalness refinement resolves no additional issue by construction,
@@ -286,8 +277,7 @@ which is the producer-excluding judge component.
 
 The lane must NOT reuse `selectChunkPatch`.
 That wrapper ships its strongest repair on `indecision`,
-which is right for accuracy because a later gate still makes the repair
-beat the untouched text on measurements.
+which is right for accuracy because a later gate still makes the repair beat the untouched text on measurements.
 Naturalness has no such later gate,
 and nobody claimed the text was wrong in the first place,
 so BOTH decline dispositions map to exact `T1`.
@@ -303,8 +293,7 @@ the survivors apply to immutable `T1` to form one full-slice candidate.
 This keeps paragraph-level containment
 while judging coherence at slice level,
 which is the same problem whole-chunk judging solves for the editor:
-independently selected paragraph rewrites otherwise form a slice
-no model ever assessed as a whole.
+independently selected paragraph rewrites otherwise form a slice no model ever assessed as a whole.
 One producer still cannot make text ship alone,
 because `selectBestCandidate` judges even a lone candidate
 and requires `MIN_SELECTION_VOTES`.
@@ -312,8 +301,7 @@ and requires `MIN_SELECTION_VOTES`.
 Two roster invariants the current asserts do NOT cover,
 and must:
 several rewriters could consume the whole judge roster,
-so the lane needs its own assertion analogous to
-`assertJudgeableEditorRoster`;
+so the lane needs its own assertion analogous to `assertJudgeableEditorRoster`;
 and `assertCheckerIndependence` considers only `editorModelIds`,
 so a naturalness rewriter can currently sit in the checker roster
 and certify its own rewrite during the recheck.
@@ -372,11 +360,9 @@ and dates this document already named.
 `identityLines` already exists in `repairTranslation` and should reach the lane.
 Reference links cannot be resolved by parsing an isolated paragraph,
 so the global definition map has to come from the assembled `T1` document,
-and document-wide footnote and reference integrity has to be validated
-by parsing the complete `T2` at the end;
+and document-wide footnote and reference integrity has to be validated by parsing the complete `T2` at the end;
 paragraph-local reparsing cannot establish it.
-Expose the reference collection under `buildFootnoteGraph`
-rather than writing a second footnote grammar.
+Expose the reference collection under `buildFootnoteGraph` rather than writing a second footnote grammar.
 Numbers are not mdast nodes:
 scan only text leaves with a linear character-state scanner,
 never the Markdown syntax,
@@ -388,8 +374,7 @@ ranges,
 full-width digits,
 and ordinal suffixes are one token or several.
 
-`ChunkRepairOutcome.changed` currently means an accuracy candidate beat
-unchanged,
+`ChunkRepairOutcome.changed` currently means an accuracy candidate beat unchanged,
 so its TSDoc goes false the moment a refinement-only change exists.
 Introduce a final slice outcome rather than overloading it.
 Findings strings are also not enough for provenance:

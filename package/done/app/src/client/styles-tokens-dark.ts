@@ -24,6 +24,7 @@ export const darkMode: string = css({
         '--bg-50': 'var(--gray-dark-50)',
         '--bg-stronger': 'var(--gray-dark-darker)',
         '--bg-weaker': 'var(--gray-dark-lighter)',
+        '--medium': 'var(--gray-medium-light)',
         '--red-fg': 'var(--red-light)',
         '--red-bg': 'var(--red-dark)',
         '--purple-fg': 'var(--purple-light)',

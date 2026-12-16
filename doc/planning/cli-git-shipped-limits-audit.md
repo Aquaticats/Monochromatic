@@ -14,31 +14,25 @@ This record keeps the names of its time.
 This is an audit,
 not a decision.
 It lists every numeric bound the shipped Rust git wrapper (`monochromatic-git-policy-cli`,
-binaries `cli-git-native`
-installed as `git` and `cli-git-service`) can make a person hit,
-and says for each whether a measurement or an owner
-decision is written beside the value.
+binaries `cli-git-native` installed as `git` and `cli-git-service`) can make a person hit,
+and says for each whether a measurement or an owner decision is written beside the value.
 It changes no product code and decides nothing;
 the questions at the end are for the owner.
 Two entries and their questions carry outcomes added later on
 `feat/git-policy-cli-saved-copies-and-audit-generations-measured`:
 "Saved copies of conflicted files" (delegated pick 10,
-no number could be set) and
-"Audit log rotation" (delegated pick 11,
+no number could be set) and "Audit log rotation" (delegated pick 11,
 implemented).
 Each says it was the coordinator's pick under the owner's delegation and is open to the owner's veto.
 The owner's delegation,
 quoted:
 "Pick options as if I had picked them and invite veto when I say I'm back."
 Two more entry groups carry outcomes added on `feat/git-policy-cli-steps-end-only-on-no-progress`:
-the Git child steps
-of a
-commit (delegated pick 4,
+the Git child steps of a commit (delegated pick 4,
 option B) and the deadlines of tools and checks that are not Git (delegated pick 9,
 option A),
 with the read-only query ceiling added to both by the coordinator,
-and the new section "Quiet gaps in the existing
-logs".
+and the new section "Quiet gaps in the existing logs".
 Two more groups of entries and their questions carry outcomes added on
 `feat/git-policy-cli-index-lock-and-service-waits`
 (2026-11-03):
@@ -52,9 +46,7 @@ when I say I'm back.")
 and is open to the owner's veto.
 Four follow-up picks of the coordinator's (2026-11-03,
 same delegation,
-open to the owner's veto)
-are recorded where they
-apply:
+open to the owner's veto) are recorded where they apply:
 an owner nothing proves alive is waited for like a proven one;
 the waits poll where no watch can be set;
 an inactive service unit is asked to start after the start wait;
@@ -67,14 +59,11 @@ Rule `LQM` of `AGENTS.md` (line 1357),
 quoted verbatim from the owner's approval:
 "Shipped resource limits (unit caps,
 timeouts,
-size bounds) cite a workload measurement or owner decision beside the
-value;
+size bounds) cite a workload measurement or owner decision beside the value;
 agent-command cgroup rules never size shipped code."
 
 Paths in this document that start with `src/` or name `SPEC.md`,
-`README.md` or `DESIGN.md` are relative to the crate
-directory
-`package/git-policy/cli`.
+`README.md` or `DESIGN.md` are relative to the crate directory `package/git-policy/cli`.
 Paths that start with `doc/` are relative to the repository root.
 
 ## Method and scope
@@ -110,8 +99,7 @@ Paths that start with `doc/` are relative to the repository root.
   `binary_support.rs` with `SOCKET_RELEASE_PATIENCE`,
   `binary_supervisor.rs` with `NO_PROGRESS_WINDOW`) are compiled
   only into the `native_binary` test target (`src/native/binary_tests.rs` declares them as its modules;
-  `Cargo.toml`
-  names that target),
+  `Cargo.toml` names that target),
   never into `lib.rs` or the two binaries.
   Their waits are test-harness bounds and are out of scope.
 - The environment variables named `CLI_GIT_TEST_ONLY_*` (`transaction_phase.rs`,
@@ -119,8 +107,7 @@ Paths that start with `doc/` are relative to the repository root.
   `client_journal.rs`) are test seams that live in shipped files;
   their polls are not listed.
 - Windows and macOS are out of scope until the owner says otherwise ("Ignore Win and mac until I say so."),
-  so the
-  start-time resolutions of those platforms in `src/native/process_start.rs` are not listed.
+  so the start-time resolutions of those platforms in `src/native/process_start.rs` are not listed.
 
 ### What counts as a limit
 
@@ -134,8 +121,7 @@ a size or entry bound,
 a queue,
 frame or batch size,
 a retention age,
-a parallelism cap or
-memory estimate,
+a parallelism cap or memory estimate,
 an environment-variable default,
 or a setting the wrapper passes to a program it starts.
 Excluded,
@@ -145,24 +131,20 @@ with one sentence each:
   index header and stat sizes,
   file mode bits,
   ioctl numbers,
-  D-Bus
-  codes,
+  D-Bus codes,
   base64 and SHA tables,
   option-table ordinals,
   exit codes,
   schema versions):
   they are fixed by a specification,
-  not
-  chosen for a workload.
+  not chosen for a workload.
 - Git's own limit values the wrapper only mirrors (`GIT_MAX_CONFIG_COUNT`,
   `MINIMUM_ABBREVIATION`,
   `FALLBACK_ABBREVIATION`,
   `BACKOFF_MAX_MULTIPLIER` and the jitter numbers in `src/native/index_lock_wait.rs`):
-  the
-  wrapper needs the same number as Git to behave as Git does.
+  the wrapper needs the same number as Git to behave as Git does.
 The reader bounds that merely say they equal a Git limit are listed,
-  because no Git source line is written beside
-  them.
+  because no Git source line is written beside them.
 - The `Debug`-level and test-only values.
 
 ### Searches that produced this list
@@ -180,8 +162,7 @@ All were run over the shipped file set (446 files after the exclusions in "What 
 - Constants:
   every `const` or `static` whose type is an integer,
   float or `Duration`,
-  then read by name for limit-like
-  words (`LIMIT`,
+  then read by name for limit-like words (`LIMIT`,
   `MAX`,
   `BUDGET`,
   `WAIT`,
@@ -236,14 +217,12 @@ All were run over the shipped file set (446 files after the exclusions in "What 
   `TimeoutStartSec`,
   `--property`.
 - Positive controls:
-  the systemd search printed the four caps of `src/native/service_units/cli-git@.service` and
-  nothing else,
+  the systemd search printed the four caps of `src/native/service_units/cli-git@.service` and nothing else,
   and a search for `MemoryMax` alone hit that same file,
   so the zero hits in code are real.
   The duration search hit the known constants (`COMMIT_WAIT`,
   `DEFAULT_LIVE_WAIT`),
-  and the message search hit the
-  known "giving up after" sentences of `src/native/service_index_wait.rs`.
+  and the message search hit the known "giving up after" sentences of `src/native/service_index_wait.rs`.
 - Result:
   the wrapper starts no `systemd-run` unit and passes no cgroup property anywhere in shipped code.
   The only systemd settings it writes are in the two unit templates.
@@ -253,8 +232,7 @@ All were run over the shipped file set (446 files after the exclusions in "What 
   `ENTRY_MEMORY`,
   `CONVERSION_MEMORY`,
 `INDEX_REWRITE_COPIES`) feed only `src/native/parallel_budget.rs`,
-  which divides the memory the kernel reports by them
-  to choose a thread count;
+  which divides the memory the kernel reports by them to choose a thread count;
   none becomes a unit property or a `ulimit`.
 - Not done:
   no test,
@@ -277,32 +255,25 @@ and one design is still in review.
   On main the unit still carries the caps,
   and `SPEC.md:2515` still says the unit "allows two CPUs and one gibibyte".
 - `fix/git-policy-cli-no-inner-quiet-and-slow-server-waits`:
-  "Wait while connected" for pushes (handover
-  `doc/handover/cli-git-rust-implementation.md:327`).
+  "Wait while connected" for pushes (handover `doc/handover/cli-git-rust-implementation.md:327`).
   Update,
   2026-11-03:
   it is in the 0.5.27 integration tip,
-  and picks 5 and 12 were then built on branch
-  `feat/git-policy-cli-pushes-wait-while-connected-lfs-5xx`;
+  and picks 5 and 12 were then built on branch `feat/git-policy-cli-pushes-wait-while-connected-lfs-5xx`;
   the entries of "Pushes" carry their outcomes.
 Read with `git show`:
   its `bounded_push.rs` keeps `DEFAULT_PUSH_DEADLINE` (30 s),
-  `DEFAULT_PUSH_CEILING` (1800 s) and
-  the
+  `DEFAULT_PUSH_CEILING` (1800 s) and the
   low-speed constants at the same values and stops giving a push the low-speed abort (its lines 221 to 224).
   The progress rule changes (bytes on the push's socket count),
   the numbers do not.
 - `fix/git-policy-cli-audit-rotation-race` (`2eb2cf1bfc`):
   fixes the race of the audit log rotation;
-  the bound and the
-  one-generation history are unchanged (its `discard_audit.rs:27`).
+  the bound and the one-generation history are unchanged (its `discard_audit.rs:27`).
   Since this audit:
-  the race fix is in the base of
-  `feat/git-policy-cli-saved-copies-and-audit-generations-measured`,
-  which
-  also replaces the one-generation history of the audit file with generations (see "Audit log rotation,
-  1 MiB and one
-  generation").
+  the race fix is in the base of `feat/git-policy-cli-saved-copies-and-audit-generations-measured`,
+  which also replaces the one-generation history of the audit file with generations (see "Audit log rotation,
+  1 MiB and one generation").
 - `fix/git-policy-cli-commits-never-fail`:
   the design that is meant to replace the interim loops and waits;
   not built.
@@ -311,8 +282,7 @@ Read with `git show`:
 
 - cited:
   a measurement (with where it was taken) or an owner decision determines or is written beside the value,
-  and I
-  give the path and line.
+  and I give the path and line.
 - partial:
   a measurement or an owner decision is beside the value but does not determine it (the rule is decided and
   the number is not;
@@ -332,20 +302,17 @@ Read with `git show`:
 
 The owner was away and delegated the answers to the questions at the end:
 "I have to be away for around 8 hours.
-Pick
-options as if I had picked them and invite veto when I say I'm back."
+Pick options as if I had picked them and invite veto when I say I'm back."
 Clarified:
 "\"As if I had chosen\" means what I would have picked most likely if I'm always here."
 Every pick under the `Delegated picks applied on 2026-11-03` heading
 is therefore the coordinator's pick under that delegation,
 open to the owner's veto;
-none of them is
-an owner decision,
+none of them is an owner decision,
 and each doc and code comment that cites them says so.
 
 These picks were applied on branch `fix/git-policy-cli-limits-cite-measurements`,
-from the 0.5.27 candidate tip
-`3848f9581d`,
+from the 0.5.27 candidate tip `3848f9581d`,
 which already carries the removal of the four unit caps (`741d42932e`):
 
 - Which limits need a citation under `LQM`:
@@ -369,22 +336,18 @@ which already carries the removal of the four unit caps (`741d42932e`):
 Left to other agents and not touched here:
 pushes and LFS,
 saved conflict copies and audit or timing log history,
-the
-Git child step bounds and the non-Git tool deadlines,
+the Git child step bounds and the non-Git tool deadlines,
 the index-lock holder wait and the waits on the service,
-and the
-commit service unit (it has no limits,
+and the commit service unit (it has no limits,
 by owner decision).
-Where one of the limits in the `Left to other agents and not touched here` list
-sits in a file those agents own,
+Where one of the limits in the `Left to other agents and not touched here` list sits in a file those agents own,
 its entry is unchanged and says so.
 
 Each measurement is recorded with its command,
 window and sample count in "Measurement record".
 Where the data cannot support a value,
 the entry says so and the question lists options with a ranking;
-no number was
-invented.
+no number was invented.
 
 
 ## Owner decisions that bear on limits
@@ -395,22 +358,18 @@ none is reinterpreted.
 - "You should (almost) never be waiting."
   (`SPEC.md:1647`)
 - "never fail doesn't primarily mean retries!"
-  (`SPEC.md:1168`)
-  A failure that can happen is "a design defect to remove by construction";
-  "A retry is at most the last resort for a
-  cause outside the system".
+  (`SPEC.md:1168`) A failure that can happen is "a design defect to remove by construction";
+  "A retry is at most the last resort for a cause outside the system".
 Outside our control (`SPEC.md:1184` to `1200`):
   network down,
   the remote refusing (auth,
   a server hook,
   GH009,
-  branch
-  protection),
+  branch protection),
   disk full or quota,
   disk I/O errors,
   a memory or process-count cap set by someone else,
-  a kill or power
-  loss,
+  a kill or power loss,
   a corrupt repository,
   the person's signer failing.
   Designed out (`SPEC.md:1202` to `1206`):
@@ -426,34 +385,26 @@ Outside our control (`SPEC.md:1184` to `1200`):
   `SPEC.md:3977`)
 - Pushes,
   "Wait while connected (Recommended)" (`doc/handover/cli-git-rust-implementation.md:327`):
-  bytes on the
-  push's socket count as progress;
+  bytes on the push's socket count as progress;
   once the pack is sent,
   keep waiting while the connection is open.
   "Stop only on no progress (Recommended)" (same handover,
   line 913).
 - `doc/decision/cli-git-concurrent-commits.md:151` to `158`:
-  an `index.lock` owner proven alive "gets an unbounded
-  wait
-  with one line naming the holder";
-  a dead or evidence-free owner gets quadratic backoff "up to
-  `indexLock.unprovenOwnerTimeoutMs` (default 1000)".
+  an `index.lock` owner proven alive "gets an unbounded wait with one line naming the holder";
+  a dead or evidence-free owner gets quadratic backoff "up to `indexLock.unprovenOwnerTimeoutMs` (default 1000)".
   Line 347 of the same record repeats that a live owner gets an unbounded wait.
 - "Same as the ref lock (Recommended)" for a live foreign `index.lock` (`SPEC.md:1234`):
   a commit lands and exits 0
-  and
-the index catches up when the lock is free;
+  and the index catches up when the lock is free;
   a merge saves on a side ref and finishes the checkout when the lock frees.
   Recorded as answered and not yet built (handover lines 281 to 292).
 - "Ship interim now (Recommended)" (handover line 284) covers the 0.5.26 interim code:
-  the index-lock wait and a
-  bounded
-  moved-head loop.
+  the index-lock wait and a bounded moved-head loop.
   It does not name the per-class child kill,
   the push limits or any other bound.
 - "Stack on the new head (Recommended)" for an amend,
-  a conclusion or a revert on a head that moved (`SPEC.md:1227`
-  to `1228`).
+  a conclusion or a revert on a head that moved (`SPEC.md:1227` to `1228`).
 - "Offline is retried,
   but auth and server hook declines stop until your next commit."
   (`SPEC.md:1270`)
@@ -462,14 +413,12 @@ the index catches up when the lock is free;
   (handover lines 864 and 865)
 - "never discard user data" (`SPEC.md:1645`).
 - "Remove all three (Recommended)" for the CPU,
-  task and disk caps of the commit service unit (handover lines 148 to
-  160).
+  task and disk caps of the commit service unit (handover lines 148 to 160).
 - "1800s for git pack-objects is laughably inappropriate."
   (`doc/planning/cli-git-commit-timeouts.md:4`)
 - "Races with other programs ... That is not an our problem.
   By using this command or this program,
-  make the user
-  understand and accept the risk."
+  make the user understand and accept the risk."
   (handover lines 854 to 858;
   adopted reading,
   veto open)
@@ -477,9 +426,14 @@ the index catches up when the lock is free;
   "Whatever the system can resolve itself (a version mismatch,
   a stale socket,
   a crashed service,
-  a
-  slow start,
+  a slow start,
   a client killed mid-request) is resolved without the user".
+
+From lines 36242 to 36242 of the old handover
+(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
+moved verbatim on 2026-11-23:
+
+The owner chose "Remove all three (Recommended)" for the other limits and "Add it (Recommended)" for a rule.
 
 ## Summary
 
@@ -491,9 +445,7 @@ the index catches up when the lock is free;
   the conversion storage ceiling,
   the conversion memory estimate,
   the `checkout.workers=0` setting,
-  and the
-  review
-  gateway call deadline.
+  and the review gateway call deadline.
 - Partial:
   the two per-class Git child bounds,
   the Markdown linter deadline,
@@ -520,8 +472,7 @@ The unit templates are `src/native/service_units/cli-git@.service` and `cli-git@
 `Restart=on-failure` (line 14) is written without `RestartSec` or `StartLimitBurst`,
 so systemd's defaults apply
 (on this host `systemctl show` reports `DefaultStartLimitIntervalUSec=10s` and `DefaultStartLimitBurst=5`,
-so a sixth
-start within ten seconds is refused).
+so a sixth start within ten seconds is refused).
 That is an inherited bound the unit does not state;
 it is not counted.
 The socket template sets only the mode (`0600`) and directory mode (`0700`),
@@ -554,8 +505,7 @@ which are not limits.
   unmerged.
 - Conflict:
   with LQM and with "never fail" (a memory cap is "set by someone else" only when someone else sets it;
-  this
-  one was the wrapper's own).
+  this one was the wrapper's own).
   Decided,
   removal unmerged.
 
@@ -569,8 +519,7 @@ which are not limits.
   processes and threads of the service cgroup.
 - When hit:
   a thread or process start fails;
-  `src/native/service_server.rs:589` to `594` shows the acceptor backing
-  off
+  `src/native/service_server.rs:589` to `594` shows the acceptor backing off
   when it cannot start a thread,
   and `src/native/start_retry.rs` retries a refused process start.
 - Fails or waits:
@@ -604,9 +553,7 @@ which are not limits.
   decided,
   unmerged.
 - Side effect to carry into the question on parallelism:
-  `src/native/service_round.rs:129` sizes a round by the CPUs
-  the
-  process may use,
+  `src/native/service_round.rs:129` sizes a round by the CPUs the process may use,
   so the unit's two CPUs set the round width on main;
   after removal the host's CPUs do.
 
@@ -654,23 +601,18 @@ which are not limits.
   with no bound.
   The first version gave it a 1000 ms backoff (`UNPROVEN_OWNER_BACKOFF`,
   with a measurement) and then a diagnostic;
-  that
-  constant and `src/native/unproven_backoff.rs` are gone,
-  because the person's own `git commit` with its editor open holds
-  `index.lock` with no proof,
+  that constant and `src/native/unproven_backoff.rs` are gone,
+  because the person's own `git commit` with its editor open holds `index.lock` with no proof,
   and a backoff would make our commit fail after it ("Commits should never fail.").
   The line says what is known ("whose owner cannot be proven alive (no process the scan could see has the lock open,
-  and no
-  Git lock PID file beside it ...)"),
+  and no Git lock PID file beside it ...)"),
   repeats every notice interval,
-  and names the file to remove if no program is using the
-  repository,
+  and names the file to remove if no program is using the repository,
   which is the one case the wait cannot end by itself.
   Rule `LQM` has no number left to cite for this wait.
 - The measurement of Git's own holds (kept,
   now beside `INDEX_ATTEMPTS` in `service_land_follow.rs`):
-  20 runs each of
-  `git status`,
+  20 runs each of `git status`,
   `git add -A`,
   `git reset -q` and `git update-index --refresh` on a copy of this repository's index
   (20,739 tracked files,
@@ -693,25 +635,20 @@ which are not limits.
   yes,
   with the decision record's lines 151 to 158 and with "Commits should never fail."
   and "You should
-  (almost) never
-  be waiting.";
+  (almost) never be waiting.";
   this is what the outcome above removes.
 - The record's lines 155 to 158 (quoted):
-  "A dead or evidence-free owner gets Git-style quadratic backoff with jitter
-  up to
+  "A dead or evidence-free owner gets Git-style quadratic backoff with jitter up to
   `indexLock.unprovenOwnerTimeoutMs` (default 1000),
   then a diagnostic listing the evidence."
 
 - Superseded 2026-11-03 by the owner's rule "nothing should ever wait forever or indefinitely" and his answers of
   about 12:45-05:00 (see the "Every wait has a bound" section):
-  the wait for a foreign `index.lock` (proven alive or not)
-  ends at `LOCK_CEILING`,
+  the wait for a foreign `index.lock` (proven alive or not) ends at `LOCK_CEILING`,
   10 minutes,
-  unmeasured (no log holds a
-  foreign holder).
+  unmeasured (no log holds a foreign holder).
   At the bound the landing is withdrawn before the branch moved,
-  the built commit is kept on
-  `refs/cli-git/kept/<batch>`,
+  the built commit is kept on `refs/cli-git/kept/<batch>`,
   and the error names the blocker;
   the merge names it and ends with Git's refusal.
 
@@ -733,16 +670,13 @@ which are not limits.
   longest 119,721 ms.
   Thirteen holds ran 58 to 120 seconds,
   all in the disk sync of the new index (`sync_ms`),
-  so a live service on a slow disk
-  holds the lock for two minutes.
-  The earlier 60 seconds took those for leftovers whenever the holder could not be
-  asked about
+  so a live service on a slow disk holds the lock for two minutes.
+  The earlier 60 seconds took those for leftovers whenever the holder could not be asked about
   (another PID namespace).
   150 seconds is a quarter more than the longest measured hold.
 - Deviation from pick 2's "short backoff":
   the measurement contradicts a short age for a live service's own hold,
-  so this
-  number is not short.
+  so this number is not short.
   It is listed under the open questions.
 
 - Superseded 2026-11-03 by the owner's rule "nothing should ever wait forever or indefinitely" and his answers of
@@ -756,15 +690,13 @@ which are not limits.
 
 - Outcome:
   unchanged.
-  They decide only whether an empty lock is read as the service's or as a foreign program's (8 to
-  40 ms),
+  They decide only whether an empty lock is read as the service's or as a foreign program's (8 to 40 ms),
   and the poll where no watch can be set (now `POLL_PAUSE`,
   classed exempt).
   No measurement was made for them;
   the measured holds of Git's own commands
   (15 to 100 ms) show an empty foreign lock is the usual case,
-  so reading it as foreign after the looks is the right call
-  whatever the exact count.
+  so reading it as foreign after the looks is the right call whatever the exact count.
   Still uncited.
 
 ### Service scan budget, 250 milliseconds
@@ -772,11 +704,9 @@ which are not limits.
 - Outcome (delegated pick 2):
   cited beside the value (`index_lock_holders.rs`).
   Walking every process's open descriptors (`ls -l /proc/[0-9]*/fd`)
-  over 858 processes took 0.10 s in each of three runs on
-  2026-11-03,
+  over 858 processes took 0.10 s in each of three runs on 2026-11-03,
   so 250 ms is two and a half times a whole walk.
-  The scan is made at the first look and at each repeat of the
-  notice,
+  The scan is made at the first look and at each repeat of the notice,
   not at every wake of the watch.
 
 ### Index reconciliation tries, 5
@@ -785,12 +715,10 @@ which are not limits.
   the reconciliation of a commit whose corrections left no change now waits through
   `wait_for_index_release_here` like a merge:
   a holder proven alive is waited for with no bound,
-  an owner nothing proves alive for
-  the same unbounded wait,
+  an owner nothing proves alive for the same unbounded wait,
   a dead one not at all.
   `INDEX_ATTEMPTS` (5) and `INDEX_PAUSE` (100 ms) stay for a lock that was gone by the time it was looked at;
-  100 ms is the
-  longest measured hold of Git's own short commands (the measurement is now beside `INDEX_ATTEMPTS`).
+  100 ms is the longest measured hold of Git's own short commands (the measurement is now beside `INDEX_ATTEMPTS`).
   That commit still exits 1 in any case,
   because it has no change left to record.
 
@@ -811,9 +739,7 @@ which are not limits.
 - Conflict,
   yes:
   the contender is the wrapper's own service,
-  a cause the owner would count as designed out ("never
-  fail
-  doesn't primarily mean retries!").
+  a cause the owner would count as designed out ("never fail doesn't primarily mean retries!").
 
 ### Foreign-owner patience, one hour
 
@@ -825,13 +751,10 @@ which are not limits.
   how long an owner record from another PID namespace counts as alive,
   measured from its write.
   `SPEC.md:739` to `740` uses it for work-item generations;
-  `doc/planning/cli-git-spawn-and-sync-reduction.md:619`
-  reuses it for ownerless directories.
+  `doc/planning/cli-git-spawn-and-sync-reduction.md:619` reuses it for ownerless directories.
 - When hit:
   a fresh ownerless directory "stops every guarded command for up to an hour,
-  with the message ... naming
-  the
-  manual way out" (`doc/planning/cli-git-spawn-and-sync-reduction.md:713` to `716`).
+  with the message ... naming the manual way out" (`doc/planning/cli-git-spawn-and-sync-reduction.md:713` to `716`).
 - Fails or waits:
   waits (commands refuse until the hour passes or the person clears the directory).
 - Citation:
@@ -847,8 +770,7 @@ which are not limits.
   the coordinator's pick under delegation,
   open to the owner's veto):
   cited,
-  value
-  kept.
+  value kept.
   Three kinds of record are judged by this age:
   a merge's intent record (`merge_isolation_journal.rs`,
   `write_merge_intent`,
@@ -858,12 +780,10 @@ which are not limits.
   written once),
   and the item path of a worktree add (`worktree_copy_owner.rs`,
   `is_alive`,
-  judged by its own
-  modification time).
+  judged by its own modification time).
   The first two are not rewritten while the owner works,
   so the age is the owner's whole hold;
-  the patience must outlast
-  the longest hold.
+  the patience must outlast the longest hold.
   Measured:
   the longest worktree add took 539.7 s and the nearest log of a command that waits,
   the commit timing log,
@@ -878,12 +798,10 @@ which are not limits.
   which other agents own.
   If that wait is lengthened or removed,
   this patience must be revisited with it,
-  because a wrapper that waits holds
-  its record for the whole wait.
+  because a wrapper that waits holds its record for the whole wait.
 - Limit of the data:
   the logs hold commands of the host's own PID namespace,
-  so no hold of a foreign namespace was
-  observed directly.
+  so no hold of a foreign namespace was observed directly.
 - Follow-up carried out 2026-11-04T09:35:19-05:00 (branch `fix/git-policy-cli-branch-write-and-tool-ceilings`):
   the dependency above had landed (the 1800 s wait is gone;
   a merge waits for a foreign `index.lock` at most `LOCK_CEILING`,
@@ -912,8 +830,7 @@ which are not limits.
   open to the owner's veto.
 - Note 2026-11-08T16:01:42-05:00:
   the basis this entry states is stale.
-  The merge waits `MERGE_LOCK_CEILING` (one minute) since the entry
-  "Timing record names every step;
+  The merge waits `MERGE_LOCK_CEILING` (one minute) since the entry "Timing record names every step;
   the other lock waits" of 2026-11-07,
   so twice the longest a merge waits is two minutes,
   not twenty;
@@ -942,8 +859,7 @@ which are not limits.
   how often a waiting command repeats its line.
   The notice line is "cli-git:
   still waiting for {what} (process {pid}) after {n} seconds;
-  stopping it after {n}
-  seconds{note}."
+  stopping it after {n} seconds{note}."
   (`wait_progress.rs:231`).
 - When hit:
   a line is printed;
@@ -953,16 +869,14 @@ which are not limits.
   display pacing.
 - Citation:
   none (`README.md:908` and `1325` describe the variable;
-  `doc/planning/cli-git-commit-timeouts.md:164` to
-  `165` states the grace rule).
+  `doc/planning/cli-git-commit-timeouts.md:164` to `165` states the grace rule).
 - Conflict:
   none found.
 
 - After the delegated pick (option B,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  the notice
-  intervals `DEFAULT_NOTICE_INTERVAL`,
+  the notice intervals `DEFAULT_NOTICE_INTERVAL`,
   `NOTICE_EVERY`,
   `SLOW_LOCK_STEP` and the poll `NOTICE_POLL` are classed exempt (see "Exempt limits").
   `NOTICE_GRACE` is already exempt-classed in its own comment.
@@ -973,14 +887,11 @@ which are not limits.
 
 - Outcome:
   the key stays retired.
-  The 1000 ms it stood for was the fixed `UNPROVEN_OWNER_BACKOFF` of the first version
-  of
-  pick 2,
+  The 1000 ms it stood for was the fixed `UNPROVEN_OWNER_BACKOFF` of the first version of pick 2,
   and that constant is gone too (see "Live-holder wait,
   1800 seconds").
   `doctor_config.rs` and `config_schema.rs` no longer mention `CLI_GIT_LOCK_WAIT_SECONDS`;
-  the doctor says what the service
-  does instead.
+  the doctor says what the service does instead.
 
 ## Git child steps of a commit
 
@@ -1014,12 +925,10 @@ which are not limits.
   "{what} did not finish within {n} seconds and was stopped
   (CLI_GIT_CHILD_WAIT_SECONDS changes this).
   If the step belonged to a commit,
-  the next Git command of this wrapper
-  finishes or undoes that commit,
+  the next Git command of this wrapper finishes or undoes that commit,
   so run the command again.
   If the step was only slow,
-  raise the bound with
-  CLI_GIT_CHILD_WAIT_SECONDS=<seconds>;
+  raise the bound with CLI_GIT_CHILD_WAIT_SECONDS=<seconds>;
   if it stalls again,
   check with `ps` what that process waits for."
 - Fails or waits:
@@ -1030,20 +939,16 @@ which are not limits.
   `child_class.rs:21` to `22` says "a hundred times the slowest such step measured on a host at several times its core
   count in load".
 `doc/planning/cli-git-commit-timeouts.md:151` to `154` measured these steps on a 20,207-file clone of this repository
-  at
-  a load average of 80 to 145 on 28 cores (lines 9 to 18) and found the worst at 44 ms.
+  at a load average of 80 to 145 on 28 cores (lines 9 to 18) and found the worst at 44 ms.
   A hundred times 44 ms is 4.4 s,
   not 60 s,
   so the stated derivation does not produce the value.
 - Conflict,
   yes:
   "Commits should never fail" and Git hangs are "designed out";
-  the 60 s kill turns a stall into a
-  failed
-  commit.
+  the 60 s kill turns a stall into a failed commit.
 The one interim the owner approved ("Ship interim now") names the index-lock wait and the moved-head loop,
-  not this
-  kill.
+  not this kill.
   `doc/planning/cli-git-commit-timeouts.md:4` is the owner objecting to the older 1800 s bound;
   it does not choose 60.
 - Outcome (pick 4,
@@ -1051,23 +956,17 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   the coordinator's under the owner's delegation,
   open to the owner's veto):
   the step is ended only when it has shown no sign of work for the window,
-  judged with the signs of the push (bytes
-  moved,
+  judged with the signs of the push (bytes moved,
   processor time,
   a task running or waiting for the disk,
   an open connection) on the step and everything it started;
-  elapsed
-  time alone never ends it.
+  elapsed time alone never ends it.
   `PLUMBING_QUIET_WINDOW` (renamed from `PLUMBING_CHILD_WAIT`) keeps 60 seconds as a **labelled unmeasured quiet
-  window**
-  with the citation "none" beside it,
+  window** with the citation "none" beside it,
   because no log held a quiet gap (see "Quiet gaps in the existing logs"),
-  and
-  `CLI_GIT_CHILD_WAIT_SECONDS` sets the window.
+  and `CLI_GIT_CHILD_WAIT_SECONDS` sets the window.
   A step that is safe to run twice (`may_be_rerun`) and was ended is run once more;
-  a second quiet run fails with
-  "showed no
-  sign of work for {n} seconds and was stopped".
+  a second quiet run fails with "showed no sign of work for {n} seconds and was stopped".
   The redo count of once is the coordinator's reading of the owner's
   "ended and its step redone" and is flagged under `Time limits on Git child steps of a commit`.
   A writer that may not be run twice (`update-ref`,
@@ -1075,8 +974,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   never ended.
   The person's hook is never ended:
   every Git the wrapper starts carries the hooks-off switches,
-  so none runs below a
-  step.
+  so none runs below a step.
   Where nothing is measured (no `/proc/<pid>/io`) a step is never ended.
 
 ### Bulk step bound, 300 seconds
@@ -1111,13 +1009,10 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Citation:
   partial.
   `doc/planning/cli-git-commit-timeouts.md:139` to `148` measured `reset` at 2.9 to 5.8 s,
-  `update-index --refresh` at
-2.8 s and `ls-files --modified` at 2.8 s on a stat-dirty 20,207-file index,
+  `update-index --refresh` at 2.8 s and `ls-files --modified` at 2.8 s on a stat-dirty 20,207-file index,
   warm cache,
   load above 80;
-  the comment
-  says
-  the bound "leaves room";
+  the comment says the bound "leaves room";
   no figure derives 300.
 - Conflict:
   same as the quick bound.
@@ -1125,11 +1020,9 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   the coordinator's under the owner's delegation,
   open to the owner's veto):
   as for the quick bound;
-  `OBJECT_QUIET_WINDOW` keeps 300 seconds as a labelled unmeasured
-  quiet window.
+  `OBJECT_QUIET_WINDOW` keeps 300 seconds as a labelled unmeasured quiet window.
   The largest healthy whole time of a bulk step in the add timing log is 59.9 s for one call of `git status` or three
-  calls of
-  `git ls-files` (see "Quiet gaps in the existing logs"),
+  calls of `git ls-files` (see "Quiet gaps in the existing logs"),
   which is an upper bound of that step's gap and one fifth of
   300.
 
@@ -1176,14 +1069,11 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Conflict:
   none;
   a process-count cap is on the owner's "outside our control" list,
-  so a retry is the allowed last
-  resort.
+  so a retry is the allowed last resort.
 - Outcome (pick 4):
   unchanged.
   No process exists to measure (the start was refused),
-  the cause is on the owner's
-  "outside our
-  control" list,
+  the cause is on the owner's "outside our control" list,
   and a retry is the allowed last resort;
   the 5 seconds stays uncited and is not a step's time limit.
 
@@ -1209,9 +1099,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   unchanged.
   It is contention between threads of one process,
   production never waits there,
-  and
-  there is no
-  process or thread work to read;
+  and there is no process or thread work to read;
   it stays uncited.
 
 ## Moved-branch, landing and push-contention loops
@@ -1227,12 +1115,10 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit:
   `BranchKeepsChanging`,
   rendered at `src/native/service_messages.rs:159`:
-  "The branch {branch} changed
-  {times} times while this commit was being prepared,
+  "The branch {branch} changed {times} times while this commit was being prepared,
   so it was not made.
   Run the commit again;
-  if other people commit
-  to the same branch at the same moment,
+  if other people commit to the same branch at the same moment,
   it will succeed once they pause."
 - Fails or waits:
   fails after the third round.
@@ -1241,9 +1127,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Conflict,
   yes:
   the cause (other commits moving the branch) is not on the "outside" list;
-  the owner chose "Stack on
-  the
-  new head (Recommended)" for amends,
+  the owner chose "Stack on the new head (Recommended)" for amends,
   conclusions and reverts;
   and "Commits should never fail".
   Covered in part by "Ship interim now" (a bounded moved-head loop),
@@ -1265,8 +1149,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit:
   the same `BranchKeepsChanging` message,
   with 5,
-  or `BranchMovedMessageSaved` when a typed message was
-  saved
+  or `BranchMovedMessageSaved` when a typed message was saved
   (`service_messages.rs:169`).
 - Fails or waits:
   fails.
@@ -1278,10 +1161,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   as in "Landing rebuilds,
   3";
   also the signer is on the "outside" list,
-  which is the only part of this
-  loop that the
-  owner's
-  rules allow to cost a retry.
+  which is the only part of this loop that the owner's rules allow to cost a retry.
 
 ### Merge rounds, 20
 
@@ -1295,9 +1175,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit (`merge_isolation.rs:399`):
   "cli-git:
   git merge:
-  the branch moved or the index lock was taken in 20 merges
-  in a
-  row,
+  the branch moved or the index lock was taken in 20 merges in a row,
   so the wrapper stopped;
   nothing was changed.
   Run the merge again."
@@ -1323,9 +1201,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   merge and push cycles after the remote refuses a push as stale.
 - When hit (`auto_push_reconcile.rs:690`):
   "{remote}/{branch} advanced again during each of 10 attempts,
-  so nothing
-  was
-  pushed and the worktree was not touched."
+  so nothing was pushed and the worktree was not touched."
   with the prefix "cli-git:
   auto-push:
   not published:
@@ -1340,8 +1216,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   partial.
   The cause is the remote advancing or siblings pushing,
   which is not on the "outside" list,
-  and
-  "Auto merging should never fail."
+  and "Auto merging should never fail."
 
 ### Reference-lock push retries, 3
 
@@ -1357,8 +1232,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit:
   the push's own output,
   including "cannot lock ref",
-  and the note
-  "cli-git:
+  and the note "cli-git:
   commit saved locally,
   but auto-push to origin failed;
   run `git push` when ready."
@@ -1372,8 +1246,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   yes:
   the lock is another program's (a sibling worktree's service),
   a cause "designed out" by the owner,
-  and
-  this is a retry.
+  and this is a retry.
 
 ### Claim take rounds, 64
 
@@ -1402,8 +1275,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   how many times an item whose holder stopped renewing its claim is run again before it is given up.
 - When hit:
   "the commit service stopped 3 times before it finished pushing {branch} (a restart,
-  a kill or a crash each
-  time),
+  a kill or a crash each time),
   so it g[ave up]" (`service_work.rs:187`).
 - Fails or waits:
   the item is failed and a notice is left.
@@ -1435,21 +1307,18 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   (`startWaitMs` longest 1041 ms,
   90th percentile 213 ms,
   median 47 ms);
-  the 70 commits that asked an older service to retire
-  all reached the service within the same 1041 ms (`reachMs`).
+  the 70 commits that asked an older service to retire all reached the service within the same 1041 ms (`reachMs`).
 - Follow-up outcome (coordinator's pick under the delegation,
   2026-11-03;
   open to the owner's veto):
   a unit the manager reports `inactive` once `START_WAIT` has passed,
-  while the socket holds the client's connection and nothing
-  starts the service,
+  while the socket holds the client's connection and nothing starts the service,
   is asked to start through the manager (the same watch that reads `ActiveState`,
   now a `state` function
   and a `start` function),
   again after each further `START_WAIT`,
   and the client goes on waiting.
-  A unit that is `activating`
-  is left alone.
+  A unit that is `activating` is left alone.
   No new number:
   the interval is the existing `START_WAIT`.
 
@@ -1457,8 +1326,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Superseded 2026-11-03 by the owner's rule "nothing should ever wait forever or indefinitely" and his answers of
   about 12:45-05:00 (see the "Every wait has a bound" section):
   a start the manager reports as under way is waited for until `START_CEILING`,
-  60 seconds (58 times the slowest observed
-  start,
+  60 seconds (58 times the slowest observed start,
   1.04 s),
   then "The commit service did not start".
 
@@ -1469,46 +1337,47 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   open to the owner's veto):
   `COMMIT_WAIT` and its message "raise the waiting limit in the settings for the wrapper" (`WaitedTooLong`) are gone.
   The service sends a `heartbeat` line once a second (`HEARTBEAT_EVERY`,
-  `service_protocol.rs`)
-  to every client whose request is
-  queued or landing,
+  `service_protocol.rs`) to every client whose request is queued or landing,
   from the thread that read the request (`service_reply.rs`);
   the protocol version is 6.
   The client waits for the answer for as long as it keeps hearing from the service.
   A service silent for `HEARTBEAT_SILENCE` (5 seconds) is taken for stopped:
-  the client prints "The commit service stopped
-  answering;
+  the client prints "The commit service stopped answering;
   asking it again with the same commit,
   which cannot land twice.",
-  connects again and sends the same request
-  identity.
+  connects again and sends the same request identity.
+  Since 2026-11-11 that sentence reads "the commit service has said nothing for 5 seconds,
+  so the same commit is being sent to it again;
+  a commit cannot land twice,
+  and this command goes on by itself,
+  so there is nothing for you to do" (`service_messages_of_a_wait_for_the_service.rs`,
+  `silent_notice`):
+  the record of a commit that printed the older words showed a service that had been landing it the whole time,
+  so the sentence names the quiet instead of claiming a stop,
+  and says that nothing is asked of the reader
+  (`doc/troubleshooting/git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
   A service that greets nothing then ends the command with `ServiceSilent`:
   "The commit service stopped answering
   while this commit waited,
   and it did not answer when asked again,
   so it is not known whether the commit was made."
-  followed by
-  `git log -1`,
+  followed by `git log -1`,
   `git status`,
   the journal command and the restart command.
 - Citation:
   queue waits the journal shows reach 89.9 s (`queued_ms`,
   1,332 requests,
   99th percentile 0 ms),
-  so no fixed client
-  bound near the old 600 s is supported either way;
+  so no fixed client bound near the old 600 s is supported either way;
   the beat replaces it.
   `HEARTBEAT_EVERY` is the pace of the other waiting notices;
-  300 one-second timers on this host fired a median of 1.0 ms and
-  at most 2.2 ms late,
+  300 one-second timers on this host fired a median of 1.0 ms and at most 2.2 ms late,
   so five missed beats (`HEARTBEAT_SILENCE`) are a stopped process and not a late timer,
-  and a wrong call
-  costs one resend of a request the service recognizes by identity.
+  and a wrong call costs one resend of a request the service recognizes by identity.
 - Limit of the beat:
   it is sent by the thread that read the request,
   so it proves the process and the connection live,
-  not that
-  the landing thread makes progress;
+  not that the landing thread makes progress;
   a stuck Git child is ended by the step bounds,
   not by this.
 
@@ -1521,8 +1390,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   751 s).
   It withdraws the request (protocol 7,
   `withdraw`/`withdrawn`):
-  the service answers
-  between two landings,
+  the service answers between two landings,
   so the commit either landed (success) or never will;
   the error says it will not land by itself.
 
@@ -1530,9 +1398,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 
 - Outcome:
   unchanged.
-  A connection that closes before an answer (the service died)
-  is sent the same request again up to five
-  times;
+  A connection that closes before an answer (the service died) is sent the same request again up to five times;
   a silence is asked again once per try as well,
   and the reach after a silence is bound by the same silence.
   Still uncited.
@@ -1541,8 +1407,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 
 - Outcome (delegated pick 6):
   `REQUEST_READ_TIMEOUT` (10 s) is unchanged and now cited:
-  the request line of 1,332 requests took
-  at most 99 ms to arrive (`read_ms`;
+  the request line of 1,332 requests took at most 99 ms to arrive (`read_ms`;
   median 0,
   99th percentile 0),
   so 10 s is about a hundred times the slowest.
@@ -1565,11 +1430,9 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   the next commit after an idle exit pays a service start (up to the start wait).
 - Citation:
   none.
-  The comment cites Bazel's `--max_idle_secs` default as "this value's precedent"
-  (`service_server.rs:47`),
+  The comment cites Bazel's `--max_idle_secs` default as "this value's precedent" (`service_server.rs:47`),
   and `doc/planning/cli-git-resident-service.md:862` repeats it;
-  a precedent is not a
-  measurement or an owner decision.
+  a precedent is not a measurement or an owner decision.
 - Conflict:
   none found;
   the cost of the first commit after idle is not measured against "should not take 5s longer".
@@ -1578,8 +1441,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   the coordinator's pick under delegation,
   open to the owner's veto):
   cited,
-  value
-  kept.
+  value kept.
   Measured cost of exceeding it:
   the 10 commits that followed an idle gap of more than three hours reached the service
   in at most 70 ms after a start wait of at most 47 ms;
@@ -1588,8 +1450,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   ("Measurement record",
   service housekeeping).
   The data would also allow a much shorter idle exit at a cost of tens of milliseconds per cold start;
-  that is a
-  trade between memory and a few milliseconds that only the owner can value,
+  that is a trade between memory and a few milliseconds that only the owner can value,
   so it is listed as an open question.
 
 ### Batch size, 64
@@ -1609,12 +1470,9 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   partial.
   `doc/planning/cli-git-resident-service.md:274` to `276` measured,
   in a prototype,
-  batches that
-"grow from 1 under light load to 21 to 64 in a burst,
+  batches that "grow from 1 under light load to 21 to 64 in a burst,
   the section stays 49 to 68 ms";
-  the largest observed batch
-  equals
-  the cap,
+  the largest observed batch equals the cap,
   so the measurement does not show where the cap should be.
 - Conflict:
   none found.
@@ -1622,35 +1480,27 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  the data
-  cannot support a value.
+  the data cannot support a value.
   Of 1,302 answered requests in the service journal every one was a batch of one with position 1,
-  so no observation of
-  this build reaches the cap or shows where it should be.
+  so no observation of this build reaches the cap or shows where it should be.
   The prototype's burst measurement stays the only basis.
   The comment at `src/native/service_server.rs:41` says so;
-  the options are in the question "Sizes and ages of the
-  service's own housekeeping".
+  the options are in the question "Sizes and ages of the service's own housekeeping".
 
 - After the follow-up pick (option B,
   picked by the coordinator under the owner's delegation,
-  open to the owner's
-  veto):
+  open to the owner's veto):
   measured and changed to 256 (`BATCH_COST_KNEE`).
   A burst of simultaneous requests against a throwaway service landed in 71 to 76 ms for 62 to 63 requests,
-  82 to 85
-  ms for
-  126,
+  82 to 85 ms for 126,
   104 to 109 ms for 253 to 255,
   193 to 204 ms for 509 to 511 and 525 to 547 ms for 1,021 to 1,023
   ("Measurement record",
   batch burst).
   The added cost of a request is 0.16 ms up to 254 requests,
   0.36 ms to 510 and 0.66 ms to 1,022,
-  so the cost per
-  request had not doubled at 256,
-  and a burst of 128 that waited 243 to 249 ms in three landings at the old cap of 64
-  waited 176 to 206 ms in one.
+  so the cost per request had not doubled at 256,
+  and a burst of 128 that waited 243 to 249 ms in three landings at the old cap of 64 waited 176 to 206 ms in one.
   Production never reached a batch of more than one request,
   so the cap bites only in a burst.
 
@@ -1659,8 +1509,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Where:
   `src/native/service_protocol.rs:27` (`MAX_LINE_BYTES` 1 MiB;
   checks at `397` and `572`,
-  read bound at
-`service_server.rs:268`) and `30` (`MAX_CHANGES` 4096;
+  read bound at `service_server.rs:268`) and `30` (`MAX_CHANGES` 4096;
   `service_protocol.rs:445`,
   `src/native/service_prepare.rs:161`).
 - Value:
@@ -1680,8 +1529,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Conflict:
   the fallback is the opposite of "Invoke real git as rarely as possible" (handover owner quote),
   but only
-  for
-  commits above the bound.
+  for commits above the bound.
 
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
@@ -1716,8 +1564,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit:
   no message;
   the item runs again,
-  or after `MAX_TRIES` is failed with the notice quoted in "Work item
-  tries,
+  or after `MAX_TRIES` is failed with the notice quoted in "Work item tries,
   3".
 - Fails or waits:
   waits up to the lease after a kill.
@@ -1731,49 +1578,38 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  the data
-  cannot support a value.
+  the data cannot support a value.
   The user journal of this host (19 boots) holds no kill,
   out-of-memory stop or failed result of a `cli-git@` unit,
-  so
-  the cost of waiting out a lease after a kill was never observed.
+  so the cost of waiting out a lease after a kill was never observed.
   The renewal runs on its own thread,
-  so a landing that stalled for 119.8 s (the longest `total_ms` in the service
-  journal) does not stop renewals.
+  so a landing that stalled for 119.8 s (the longest `total_ms` in the service journal) does not stop renewals.
   The comment at `src/native/service_work.rs` says so;
-  the options are in the question "Sizes and ages of the
-  service's own housekeeping".
+  the options are in the question "Sizes and ages of the service's own housekeeping".
 
 - After the follow-up pick (option B,
   picked by the coordinator under the owner's delegation,
-  open to the owner's
-  veto):
+  open to the owner's veto):
   measured,
   value kept.
   A throwaway service that held a claim on a push was killed with SIGKILL,
   and the push was made again 119.57,
   119.56
-  and
-  119.55 s after the kill in three runs ("Measurement record",
+  and 119.55 s after the kill in three runs ("Measurement record",
   claim recovery),
-  so the cost of a kill is the lease to
-  within
-  half a second.
+  so the cost of a kill is the lease to within half a second.
   The other side of the trade,
   a live holder losing its claim,
-  needs a stall of the whole process longer than the 80 s a
-  renewal may be late;
+  needs a stall of the whole process longer than the 80 s a renewal may be late;
   the longest landing stall seen was 119.8 s but the renewal thread is separate,
-  and a stall of the
-  process itself was not observed or produced.
+  and a stall of the process itself was not observed or produced.
   The value is kept at 120 s with both facts beside it (`src/native/service_work.rs`).
 
 ### Journal retention and capture memory
 
 - Where:
   `src/native/service_journal.rs:258` (`DONE_RETAINED` 1024),
-  `src/native/service_captures.rs:25` (`REMEMBERED`
-  128).
+  `src/native/service_captures.rs:25` (`REMEMBERED` 128).
 - Value:
   1024 finished batches;
   128 landed captures per worktree.
@@ -1783,8 +1619,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit:
   an older resend or capture is unknown (`REMEMBERED`:
   "older ones are forgotten,
-  which makes them
-  unknown").
+  which makes them unknown").
 - Fails or waits:
   neither;
   may re-land.
@@ -1801,14 +1636,29 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   cited,
   values kept.
   In the service journal the busiest `cli-git@` unit landed 4 batches in its busiest 10 seconds,
-  4 in its busiest
-  minute and 15 in its busiest ten minutes,
+  4 in its busiest minute and 15 in its busiest ten minutes,
   and 349 in the whole window,
   so 1024 finished batches reach back over
   sixty times the busiest ten minutes and 128 remembered captures cover eight times it.
   The derivation in the old comment from `RECONNECTS` and `START_WAIT` stays;
-  those two belong to the pick on service
-  waits.
+  those two belong to the pick on service waits.
+
+- After the owner's answer of 2026-11-12T12:11:18-05:00,
+  "Age and count together (Recommended)" (`doc/handover/cli-git-rust-implementation.md`,
+  "How long the commit service remembers a finished request"):
+  a finished record now goes only when it is both past `A_FINISHED_RECORD_IS_READ`
+  and beyond `DONE_RETAINED`.
+  The age is the whole life of a client of the record,
+  `ANSWER_CEILING` plus `SHORT_EXTRA_WAIT` plus `WITHDRAW_CEILING` plus `LOOKING_FOR_A_LANDED_COMMIT`,
+  30 minutes 17 seconds,
+  and it is what decides whether a request sent again is recognised,
+  so the count above is no longer the width of that window.
+  The count is what a repository that lands rarely keeps for ever,
+  and so what bounds the journal of one that lands rarely;
+  the measurement above is what shows a burst past 1024 batches is ordinary for a busy unit,
+  which is why the count alone took a record a client of it still had.
+  A journal a service is still writing is bounded by the age only,
+  because the removal runs at a start.
 
 ### Stale temporary and scratch ages
 
@@ -1841,32 +1691,26 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   The longest journal write step of 1,302 landings was 40,188 ms,
   so the ten minute grace is fifteen times it.
   The longest command in the commit timing log took 750.6 s and the longest worktree add 539.7 s,
-  so a day is about a
-  hundred times the longest command;
+  so a day is about a hundred times the longest command;
   the 1,800 s lock wait and the 3,600 s patience are longer than the longest command
   measured and still far under a day.
 - Follow-up outcome (coordinator's pick under the delegation,
   2026-11-03;
   open to the owner's veto):
-  the live-lock wait no longer
-  has a bound,
+  the live-lock wait no longer has a bound,
   so a day is no longer above every wait.
-  A command that waits now renews the modification time of its scratch
-  directory (`scratch_location::renew`,
+  A command that waits now renews the modification time of its scratch directory (`scratch_location::renew`,
   every `SCRATCH_REFRESH_EVERY`,
   a twenty-fourth of `SCRATCH_STALE_AFTER`,
-  at each message
-  from the service),
+  at each message from the service),
   so the sweep,
   which removes entries by age,
-  never removes the directory of a command that is still
-  waiting;
+  never removes the directory of a command that is still waiting;
   a directory whose command died stops being renewed and ages out as before.
   Scratch files with no name are not swept.
   The waiter's own liveness is what keeps the directory,
   with no lock and no record of the process.
-  The renewal covers the commit
-  wait on the service;
+  The renewal covers the commit wait on the service;
   other waits hold only unnamed files.
 
 ### Earlier-service retirement wait
@@ -1879,9 +1723,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   how long the earlier single service may take to stop.
 - When hit (`service_provision.rs:339`):
   "the earlier commit service ({unit}) is still stopping after {n} seconds;
-  run
-  the
-  commit again in a moment,
+  run the commit again in a moment,
   or stop it with `systemctl --user stop ...`".
 - Fails or waits:
   waits,
@@ -1961,8 +1803,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   yes,
   on main:
   "Wait while connected (Recommended)" (bytes on the socket count;
-  keep waiting while
-  connected).
+  keep waiting while connected).
   `SPEC.md:1505` to `1509` itself says a server that checks the push before answering "is stopped" after the window.
   A slow remote is on the owner's "designed out" list.
   The unmerged branch changes the progress rule and keeps 30.
@@ -1984,8 +1825,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   and `bounded_push.rs` and `SPEC.md` say so beside it.
   The journal of the commit service (read-only,
   2026-10-20 to 2026-11-03,
-  794 pushes that landed) gives whole-push times
-  of p50 3.5 s,
+  794 pushes that landed) gives whole-push times of p50 3.5 s,
   p99 26.4 s and maximum 72.4 s,
   which include connected time.
   No silence of a disconnected push is logged,
@@ -2018,10 +1858,8 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - When hit (`bounded_push.rs:564`):
   "cli-git:
   git push was still running after {n} seconds,
-  though it kept moving
-  data,
-  and
-  was stopped (limit=ceiling,
+  though it kept moving data,
+  and was stopped (limit=ceiling,
   ...);
   ... Hint:
   your commit is already saved;
@@ -2055,8 +1893,7 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
 - Where:
   `src/native/bounded_push.rs:69` and `72` (`LOW_SPEED_LIMIT`,
   `LOW_SPEED_TIME`),
-  applied at
-  `bounded_push.rs:216` to `222` from `src/native/lfs_bounded_push.rs:91` (the push) and
+  applied at `bounded_push.rs:216` to `222` from `src/native/lfs_bounded_push.rs:91` (the push) and
   `src/native/auto_push_reconcile.rs:154` (the fetch);
   `SPEC.md:1565`.
 - Value:
@@ -2088,12 +1925,112 @@ The one interim the owner approved ("Ship interim now") names the index-lock wai
   shown by `the_reconcile_fetch_sets_no_low_speed_abort`.
   A value the person sets in the environment or in `http.lowSpeedLimit` and `http.lowSpeedTime` still reaches Git.
 
+### Push minimum rate, 1024 bytes per connected window
+
+Added 2026-11-12 by the owner's answer "Minimum rate (Recommended)" (`doc/handover/cli-git-rust-implementation.md`,
+"A slow server and a typed push"),
+after the audits of `0.6.1-alpha.12` (F14:
+a server that drips its answer holds a push for ever) and of `0.6.1-alpha.14` (F3:
+a hook that never answers is held alive by Git's keepalive,
+five bytes every five seconds).
+
+- Where:
+  `src/native/push/push_minimum_rate.rs` (`DEFAULT_PUSH_MINIMUM_RATE_BYTES`,
+  `PUSH_MINIMUM_RATE_VARIABLE`),
+  judged by `src/native/push/push_progress.rs` (`Clock::check`,
+  `with_minimum_rate`),
+  read by `src/native/push/bounded_push.rs` (`run_bounded_push_awaiting`) and
+  `src/native/lfs/lfs_upload.rs` (`await_upload`),
+  `SPEC.md`,
+  "The least traffic that counts as progress".
+- Value:
+  1024 bytes in one window:
+  `CONNECTED_PUSH_QUIET_WINDOW`,
+  150 seconds,
+  while a connection is open,
+  which is about 7 bytes per second,
+  and `CLI_GIT_PUSH_DEADLINE_SECONDS`,
+  30 seconds by default,
+  for a remote that is a path,
+  which is about 34 bytes per second;
+  variable `CLI_GIT_PUSH_MINIMUM_RATE_BYTES`,
+  a positive whole number of bytes,
+  per run.
+- What counts:
+  the bytes the transport carried in either direction:
+  `tcpi_bytes_acked` plus `tcpi_bytes_received` of the sockets a process of the run holds,
+  and,
+  for a remote that is a path,
+  the bytes the run's own processes read and wrote on the pipe to `receive-pack`,
+  which is where a path push's keepalive and sideband arrive.
+  Never the holder's own output,
+  and never Git's progress lines.
+- Bounds:
+  the push,
+  the reconcile fetch and the Git LFS upload.
+  Every other wait keeps the floor at zero.
+- When a window carries less than the floor:
+  it is not progress,
+  so the run is judged as silent and the existing window ends it
+  (`limit=connected`,
+  150 seconds;
+  or `limit=stall` for a run with no connection),
+  and the stop says how many bytes the connection carried,
+  names the floor,
+  and names `CLI_GIT_PUSH_MINIMUM_RATE_BYTES` as the setting that lets a slower line through.
+  Exit code 124,
+  the service plans a new try.
+- Citation:
+  measured on 2026-11-12,
+  and the F3 shape of it measured the same day through the built wrapper:
+  a push to a path whose hook never answers ends at the stall window with `receive.keepAlive` at 1,
+  as it did with the keepalive at 0,
+  and is held for ever without the floor.
+  The timing records of this repository's Git directory carry durations and no byte counts,
+  so the bytes came from real pushes of this repository's own sizes to loopback servers serving Git's own
+  `git http-backend`,
+  shaped by the pace the relay reads and writes at:
+  a push of 100 KiB read at 256 bytes every 100 ms carried 105,287 bytes in 41.4 seconds
+  (2.5 KB/s) and landed,
+  and a push of 4 MiB read at 64 KiB every 100 ms carried 4,195,988 bytes in 77.3 seconds
+  (54 KB/s) and landed.
+  One push of this repository's commits packs to 0.35 MB (one commit),
+  0.72 MB (ten) and 5.5 MB (a hundred),
+  measured with `git pack-objects` on this checkout.
+  The commit service's journal records `push_ms` per landed push
+  (bounded read of one unit,
+  2026-11-12):
+  3,524 ms,
+  3,715 ms,
+  3,527 ms and 17,081 ms in the hour read,
+  with the 794-push population in `SPEC.md` at p50 3.5 s,
+  p99 26.4 s and 72.4 s at most.
+  Git's own keepalive is five bytes every five seconds by default
+  (`receive.keepAlive`,
+  `builtin/receive-pack.c`),
+  that is 150 bytes in the window,
+  and never more than 750 bytes at the chattiest setting the option allows (one second).
+  A drip of one byte every three seconds (F14) is 50 bytes in the window.
+  So 1024 is seven times above the chattiest keepalive a server can be configured to send,
+  twenty times above the audit's drip,
+  and four hundred times below the slowest honest push measured here.
+- Conflict:
+  it replaces the pause in the rule "Stop only on no progress" where a trickle was progress,
+  by the owner's later decision.
+  The former low-speed abort (1000 bytes per second over 60 seconds) is not restored:
+  the floor is judged over the connected window,
+  which is what bounds a server's silent phase,
+  so no honest server check is cut sooner than it was.
+- Cost:
+  a transfer below the floor is stopped and retried,
+  where it would have finished sooner or later;
+  the slowest line the default lets through is 1024 bytes per 150 seconds.
+
 ### Push output cap, 4 MiB
 
 Status after picks 5 and 12:
 unchanged.
-`bounded_push.rs` and `SPEC.md` now say beside the value that no citation
-exists.
+`bounded_push.rs` and `SPEC.md` now say beside the value that no citation exists.
 
 - Where:
   `src/native/bounded_push.rs:62` (`MAX_PUSH_OUTPUT`),
@@ -2144,8 +2081,7 @@ exists.
 
 - Where:
   `src/native/bounded_query.rs:35` (`QUERY_CEILING`),
-  deadline `65` (the shorter of the push deadline and the
-  ceiling),
+  deadline `65` (the shorter of the push deadline and the ceiling),
   `SPEC.md:1574`.
 - Value:
   120 seconds,
@@ -2157,8 +2093,7 @@ exists.
   `remote get-url`,
   `merge-base` before a push.
 - When hit (`src/native/auto_push_single_flight.rs:74`):
-  "git {args} did not finish within {n} seconds and was
-  stopped;
+  "git {args} did not finish within {n} seconds and was stopped;
   {clause}".
 - Fails or waits:
   waits then the push attempt fails;
@@ -2172,31 +2107,24 @@ exists.
 - Outcome (picks 4 and 9,
   scope added by the coordinator,
   the coordinator's under the owner's delegation,
-  open to the
-  owner's veto):
+  open to the owner's veto):
   `QUERY_CEILING` is removed.
   A read-only query is judged by the push meter with the push's stall window
   (`CLI_GIT_PUSH_DEADLINE_SECONDS`,
   30 seconds,
   uncited and unchanged by this pick),
   has no wall-clock stop,
-  and is
-  never
-  judged where nothing is measured.
-  The journal's `git status` stopped at 2026-11-03T08:28 with `outcome=retrying
-  push_ms=97398` is the case it ends:
+  and is never judged where nothing is measured.
+  The journal's `git status` stopped at 2026-11-03T08:28 with `outcome=retrying push_ms=97398` is the case it ends:
   it stopped for being slow and now stops only for being quiet.
   The failure reads "git {args} showed no sign of work for {n} seconds and was stopped",
-  and the query's longest quiet
-  gap
-  is kept in the ledger.
+  and the query's longest quiet gap is kept in the ledger.
 
 ### Push retry pauses, 10 seconds to 10 minutes
 
 - Where:
   `src/native/push_retry.rs:35` (`FIRST_PAUSE`) and `38` (`LONGEST_PAUSE`),
-  variable
-  `CLI_GIT_PUSH_RETRY_SECONDS` (`28`),
+  variable `CLI_GIT_PUSH_RETRY_SECONDS` (`28`),
   `SPEC.md:1268`,
   `README.md:1275`.
 - Value:
@@ -2206,8 +2134,7 @@ exists.
   the service's own new tries of a push that was stopped or failed for a reason that can pass.
 - When hit (`src/native/service_work.rs:256`):
   "cli-git:
-  the commit service tries this push again by itself in {n}
-  seconds (try {n}),
+  the commit service tries this push again by itself in {n} seconds (try {n}),
   and keeps trying with longer pauses until the push lands or a conflict needs you."
 - Fails or waits:
   waits;
@@ -2216,18 +2143,46 @@ exists.
   none for the values.
 The owner decision "Offline is retried,
   but auth and server hook declines stop until your next commit."
-  decides which
-  causes retry,
+  decides which causes retry,
   not the pauses.
 - Conflict:
   partial.
   The retried causes include a held lock and a stall ("Being offline,
   a stall,
-  the ceiling and a
-  held
-  lock are tried again",
+  the ceiling and a held lock are tried again",
   `SPEC.md:1272`);
   a held lock is another program's and a slow remote is designed out.
+- Outcome (owner decision 2026-11-11,
+  "Make the wrapper auto retry on GH006"):
+  the pauses keep these values and stay uncounted for every cause but one.
+  A push GitHub refuses with `GH006: Protected branch update failed for <ref>` is now retried,
+  which the owner's decision of 2026-11-03 had kept out,
+  and a push answered with it is given `PROTECTED_BRANCH_TRIES` tries in all instead of until it passes,
+  because a branch rule that refuses every push refuses every try.
+  The count is the push's own and not a count of the refusals,
+  since the plan names a try and not a cause,
+  so a try the push spent on a stall counts too.
+  With the default first pause the last try comes 150 seconds after the first refusal,
+  past the two minutes the refusal recorded at `2026-11-11T06:42-05:00` took to clear
+  (`doc/troubleshooting/github-protected-branch-refusal-that-cleared.md`).
+  The words of the fifth refusal name what the server said,
+  the count of tries and the span of their pauses.
+  A second cause takes these pauses and stays uncounted,
+  by the owner's answer of 2026-11-29
+  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  "A push GitHub refuses with GH009:
+  keep trying"):
+  a push GitHub could not check the Git LFS objects of is answered with
+  `GH009: Git LFS object integrity could not be checked`,
+  and that refusal is tried until it lands or something moves the branch,
+  so the sentence above holds:
+  the pauses keep these values and stay uncounted for every cause but one,
+  and the one counted cause is still `GH006`.
+  The count cannot be borrowed from that figure,
+  because the one timed clearance of this refusal is an upper bound of 204 seconds,
+  past the 150 seconds the five tries cover
+  (`doc/troubleshooting/github-lfs-integrity-rejection.md`).
+  A hook decline whose output carries neither code is still final.
 
 ### LFS server-error retry, 2 and 5 seconds
 
@@ -2247,8 +2202,7 @@ The owner decision "Offline is retried,
 - When hit (`lfs_server_retry.rs:167`):
   "cli-git:
   `git-lfs push` failed with a server error,
-  so it is run again in {n}
-  seconds (retry {n} of {total});
+  so it is run again in {n} seconds (retry {n} of {total});
   objects the server already has are not sent twice."
 - Fails or waits:
   waits seven seconds in all,
@@ -2259,8 +2213,7 @@ The owner decision "Offline is retried,
   unclear.
   An HTTP 5xx is a remote answering,
   which the owner's two lists do not name;
-  "the remote refusing"
-  lists auth,
+  "the remote refusing" lists auth,
   a server hook,
   GH009 and branch protection,
   and "a slow remote" is designed out.
@@ -2332,18 +2285,15 @@ The owner decision "Offline is retried,
   none.
 - Conflict:
   possible with "The owner's rule is that auto-push must land" (`src/native/push_retry.rs:5`):
-  a branch far
-  ahead is not handed over at all.
+  a branch far ahead is not handed over at all.
 
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
   cited,
-  value
-  kept.
+  value kept.
   The 439 most recent merges on `main` of this repository brought in a median of 8 commits (90th percentile 50,
-  99th
-  percentile 317,
+  99th percentile 317,
   largest 6,542);
   only 1 of 439 exceeded 4,096.
   The comment is at `src/native/auto_push_trigger.rs:42`.
@@ -2365,8 +2315,7 @@ The owner decision "Offline is retried,
 - Citation:
   none;
   the comment says "the bound `SPEC.md` gives",
-  and `SPEC.md` gives it without a measurement or an
-  owner quote.
+  and `SPEC.md` gives it without a measurement or an owner quote.
 - Conflict,
   yes in part:
   "make sure we're running everything that can be run in parallel in parallel."
@@ -2383,34 +2332,27 @@ The owner decision "Offline is retried,
 - Bounds:
   one run of the in-process Markdown linter.
 - When hit (`markdown_linter.rs:184`):
-  "monochromatic-lint did not finish within 60000 milliseconds and cli-git
-  stopped
+  "monochromatic-lint did not finish within 60000 milliseconds and cli-git stopped
   waiting for it (its thread stays in this process until the command ends);
   run the command again,
-  run
-  monochromatic-lint by hand on the file to see why it stalls,
-  or set the policy markdown/autofix to off to skip the
-  check",
+  run monochromatic-lint by hand on the file to see why it stalls,
+  or set the policy markdown/autofix to off to skip the check",
   after a notice "still waiting for {file} after {n} seconds;
-  giving up on it after {n} seconds"
-  (`markdown_linter_guard.rs:104`).
+  giving up on it after {n} seconds" (`markdown_linter_guard.rs:104`).
 - Fails or waits:
   waits then the policy check fails.
 - Citation:
   partial.
   `markdown_linter.rs:53` to `58`:
   "Measured on the host with the former child process,
-  one run
-  takes about 11 milliseconds warm and 227 cold ... the host has run at load averages of 40 to 90.
+  one run takes about 11 milliseconds warm and 227 cold ... the host has run at load averages of 40 to 90.
   A minute leaves room."
   The typical case is measured;
   60 s is a judgement three orders above it.
 - Conflict:
   yes in part,
   "Commits should never fail" (a hung linter in this process cannot be killed,
-  so the bound is
-  the
-  only exit).
+  so the bound is the only exit).
 - Outcome (pick 9,
   option A,
   the coordinator's under the owner's delegation,
@@ -2423,12 +2365,9 @@ The owner decision "Offline is retried,
   processor ticks,
   state),
   in `src/native/thread_quiet.rs`;
-  a linter that works is waited for however
-  long it
-  takes,
+  a linter that works is waited for however long it takes,
   and a thread that shows none is abandoned as before (it cannot be ended from outside,
-  and the command starts no
-  second linter thread).
+  and the command starts no second linter thread).
   Its longest quiet gap is kept under `monochromatic-lint`.
 
 ### Markdown output bounds
@@ -2443,9 +2382,7 @@ The owner decision "Offline is retried,
 - When hit (`markdown_linter_output.rs:228`,
   `235`):
   "monochromatic-lint produced a fixed source of {n} bytes,
-  over
-  the
-  67108864 bytes cli-git accepts" or the findings equivalent.
+  over the 67108864 bytes cli-git accepts" or the findings equivalent.
 - Fails or waits:
   the check fails.
 - Citation:
@@ -2494,8 +2431,7 @@ The owner decision "Offline is retried,
   with a caveat.
   `src/native/service_review.rs:26` to `27` bases it on "several times the largest figure on record (1.4 s in
 `doc/audit/standards-review-gate-shadow.md`)";
-  that file shows a wall-clock cost of 1.4 s at line 2562 for one logged
-  review,
+  that file shows a wall-clock cost of 1.4 s at line 2562 for one logged review,
   and I did not check that it is the largest.
 - Conflict:
   none found;
@@ -2505,28 +2441,21 @@ The owner decision "Offline is retried,
   the coordinator's under the owner's delegation,
   open to the owner's veto):
   `CALL_QUIET_WINDOW` (renamed from `CALL_DEADLINE`) keeps 10 seconds as a labelled unmeasured quiet window;
-  the
-  caveat above
-  stands,
+  the caveat above stands,
   because 1.4 s is a whole time.
   The total deadline is gone.
   The call ends on its transport's own idle timeouts:
   resolving,
   connecting,
   and each read
-  and write
-  of the connection (TLS handshake,
+  and write of the connection (TLS handshake,
   request,
   response head and body) may stay silent for the window
-  (`timeout_per_read` and
-  `timeout_per_write` of `ureq` 3.5.0,
+  (`timeout_per_read` and `timeout_per_write` of `ureq` 3.5.0,
   `Cargo.lock`;
   they restart at each read or write),
-  so a reply that keeps
-  arriving is read
-  whole.
-  The call's quiet gap is measured beside it by a sampler of the calling thread and the process's connected
-  sockets
+  so a reply that keeps arriving is read whole.
+  The call's quiet gap is measured beside it by a sampler of the calling thread and the process's connected sockets
   (`thread_quiet.rs`),
   not by the judge,
   and kept under `standards review gateway call`.
@@ -2544,15 +2473,13 @@ The owner decision "Offline is retried,
   the review that runs after a commit.
 - When hit:
   the item is failed;
-  the log says "The operation was aborted due to timeout"
-  (`standards_review_client.rs:107`).
+  the log says "The operation was aborted due to timeout" (`standards_review_client.rs:107`).
 - Fails or waits:
   the review fails;
   the commit is unaffected.
 - Citation:
   none (30 s is inherited from the old script,
-  20 s from "a third of the script's 30 s" argument at
-  `service_review.rs:26` to `27`).
+  20 s from "a third of the script's 30 s" argument at `service_review.rs:26` to `27`).
 - Conflict:
   none found.
 - Outcome (pick 9,
@@ -2560,19 +2487,14 @@ The owner decision "Offline is retried,
   the coordinator's under the owner's delegation,
   open to the owner's veto):
   `SCRIPT_QUIET_WINDOW` (renamed from `SCRIPT_DEADLINE`) keeps 30 seconds as the default quiet window of the script's
-  own
-  options,
+  own options,
   labelled unmeasured;
   the service overrides it with `CALL_QUIET_WINDOW`.
   The `BUDGET` of 20 seconds around the whole review is removed:
-  a wall clock around steps that each end on no
-  progress is still
-  a wall-clock bound.
+  a wall clock around steps that each end on no progress is still a wall-clock bound.
   Its Git reads end under the watch of `child_watch.rs`,
   its call on the idle timeouts,
-  and
-  `run_within` is
-  now `run_contained`,
+  and `run_within` is now `run_contained`,
   which contains a panic and waits.
   What is left with no judge is the local write of the log entry
   (a write blocked in the kernel has no bound);
@@ -2614,9 +2536,7 @@ The owner decision "Offline is retried,
   one package-manager tool the add runs to repair a new worktree.
 - When hit (`package_repair_report.rs:92`):
   the finding "it ran past its time limit and was stopped",
-  with the command
-  to
-  run instead.
+  with the command to run instead.
 - Fails or waits:
   the repair is reported failed;
   the worktree add itself succeeds.
@@ -2633,21 +2553,13 @@ The owner decision "Offline is retried,
   open to the owner's veto):
   `TOOL_QUIET_WINDOW` (renamed from `TOOL_LIMIT`;
   `RepairEnvironment::quiet_window`,
-  renamed from `tool_limit`) keeps
-  600
-  seconds as a labelled unmeasured quiet window.
+  renamed from `tool_limit`) keeps 600 seconds as a labelled unmeasured quiet window.
   A tool is judged on the leader of its process group with the push meter and ends with its whole group;
-  an install that
-  downloads for a long time is never reported as having run past a limit.
-  The finding now reads "it showed no sign of
-  work for
-  the quiet window and was stopped",
+  an install that downloads for a long time is never reported as having run past a limit.
+  The finding now reads "it showed no sign of work for the quiet window and was stopped",
   with the command to run instead.
-  The largest whole time of a repair tool in the add
-  timing log is 117.7 s (see "Quiet gaps in the existing logs").
-  The add timing record carries each tool's longest
-  quiet gap
-  under `quiet`.
+  The largest whole time of a repair tool in the add timing log is 117.7 s (see "Quiet gaps in the existing logs").
+  The add timing record carries each tool's longest quiet gap under `quiet`.
 - Amended 2026-11-04T09:35:19-05:00 by the owner's answer "Silence plus a ceiling (Recommended)":
   a tool is also ended with its whole process group at `REPAIR_TOOL_CEILING`,
   18 minutes
@@ -2655,11 +2567,9 @@ The owner decision "Offline is retried,
   whatever it shows,
   with a finding that names the tool,
   what it was doing,
-  the seconds and
-  the command to run.
+  the seconds and the command to run.
   The same answer adds `LINT_CEILING` (4 minutes),
-  `REVIEW_CALL_CEILING` (1 minute) and `REVIEW_CEILING` (2 minutes) to the Markdown
-  linter,
+  `REVIEW_CALL_CEILING` (1 minute) and `REVIEW_CEILING` (2 minutes) to the Markdown linter,
   the standards-review call and the whole review.
   The measurements,
   the margin rule (the smallest whole number of minutes at least five times the longest run) and the limits of the
@@ -2669,12 +2579,10 @@ The owner decision "Offline is retried,
   The quiet windows are unchanged;
   the longest quiet gaps measured (12 add records:
   `cargo clean` 30.3 s,
-  `mpm-shadow install`
-  7.6 s,
+  `mpm-shadow install` 7.6 s,
   `cargo metadata` and `pnpm install` 0.5 s;
   116 commit records:
-  the Markdown linter 404 ms) are recorded there as the margin
-  of each window,
+  the Markdown linter 404 ms) are recorded there as the margin of each window,
   not as new windows.
 
 ### Configuration file size
@@ -2714,8 +2622,7 @@ The owner decision "Offline is retried,
 - Citation:
   cited.
 The comment records a measurement on 2026-11-03 "on a btrfs volume (32 worktrees of about ten thousand files each,
-  28
-threads,
+  28 threads,
   other sessions running,
   medians of three or more runs at 1,
   2,
@@ -2727,8 +2634,7 @@ threads,
   19,
   14,
   12
-  and 12
-  seconds ...)" (`worktree_convert_command.rs:76` to `82`).
+  and 12 seconds ...)" (`worktree_convert_command.rs:76` to `82`).
 - Conflict:
   none;
   the cap sits at the measured plateau.
@@ -2748,8 +2654,7 @@ threads,
 - Citation:
   cited.
   "measured on 2026-11-03 at 7484 KiB resident for a worktree of 16 thousand files (about 0.45 KiB per file),
-  which is
-  about 90 MiB at two hundred thousand files" (`worktree_convert_command.rs:66` to `68`),
+  which is about 90 MiB at two hundred thousand files" (`worktree_convert_command.rs:66` to `68`),
   rounded up.
   The host and volume are not named beside it,
   only the worktree size.
@@ -2773,8 +2678,7 @@ threads,
 - Citation:
   cited.
 Owner decision "Pass only if unset" (`SPEC.md:651`,
-  `src/native/checkout_workers.rs:4` to `5`) and a measurement
-  beside it:
+  `src/native/checkout_workers.rs:4` to `5`) and a measurement beside it:
   "a checkout of twenty thousand files measured several times faster".
 - Conflict:
   none.
@@ -2792,8 +2696,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
 - Value:
   eight threads at most;
   fewer than 4096 entries stay on one thread;
-  removal splits three levels deep on up to
-  eight threads.
+  removal splits three levels deep on up to eight threads.
 - Bounds:
   parallelism of the ignored-state copy,
   install and stage removal.
@@ -2803,23 +2706,19 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   waits.
 - Citation:
   none ("Cloning is a metadata operation bound by the filesystem's locks more than by CPU,
-  and other
-  sessions
-  share this host";
+  and other sessions share this host";
   no figure).
 - Conflict,
   yes in part:
   "make sure we're running everything that can be run in parallel in parallel",
-  on a 28-thread
-  host;
+  on a 28-thread host;
   and the owner's normal-here rule on load,
   which says a loaded host does not excuse a cap.
 
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  the cap of
-  eight is cited and kept;
+  the cap of eight is cited and kept;
   the thresholds are not changed.
   `clone_tree` (the same file-making primitive as the copy stage) took 1,549,
   880,
@@ -2831,38 +2730,31 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   and 16 workers for 22,718 entries (three runs each;
   "Measurement record",
   parallelism),
-  so more than eight workers
-  were never faster,
+  so more than eight workers were never faster,
   at 9,301 and at 4,723 entries as well.
   The parallel path won at every size it was allowed to run (555 entries and up),
-  by 26 ms at 555 entries and by 230
-  ms at 4,723,
+  by 26 ms at 555 entries and by 230 ms at 4,723,
   so the thresholds of 512 (clone),
-  1024 (install) and 4096 (copy) give up that much on copies just
-  under them.
+  1024 (install) and 4096 (copy) give up that much on copies just under them.
   Only `clone_tree` was run at these sizes;
   the copy stage and the install were not,
-  so their thresholds are kept and
-  listed as an open question.
+  so their thresholds are kept and listed as an open question.
 - Not measured at all:
   `REMOVAL_SPLIT_DEPTH` (3).
 
 - After the follow-up pick (option A,
   picked by the coordinator under the owner's delegation,
-  open to the owner's
-  veto):
+  open to the owner's veto):
   the thresholds are measured on the real functions and changed.
   The copy stage (`copy_manifest_entries`),
   the install (`install_snapshot`) and `clone_tree`,
   each forced to 1,
   2,
   4
-  and 8
-  workers,
+  and 8 workers,
   were never slower in parallel from 16 entries up,
   so the three thresholds (4096,
-  1024 and 512) are now one
-  value,
+  1024 and 512) are now one value,
   `PARALLEL_BREAK_EVEN_ENTRIES`,
   16 ("Measurement record",
   thresholds).
@@ -2874,8 +2766,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   304,
   325,
   437
-  and
-  512 ms,
+  and 512 ms,
   depths 2 and 3 overlapping;
   kept.
   The tree has no very large subtrees,
@@ -2903,8 +2794,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
 
 - After the follow-up pick (option A,
   picked by the coordinator under the owner's delegation,
-  open to the owner's
-  veto):
+  open to the owner's veto):
   measured,
   value kept.
   With a recorder that appends each batch to a file and syncs twice,
@@ -2917,12 +2807,9 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   1,024,
   4,096,
   16,384 and one batch,
-  so a batch costs about 16 ms of syncs and
-  4096
-  entries add 12 percent to the install.
+  so a batch costs about 16 ms of syncs and 4096 entries add 12 percent to the install.
   The real journal's append was not run,
-  and how many entries an interrupted owner may leave unrecorded is the owner's
-  trade,
+  and how many entries an interrupted owner may leave unrecorded is the owner's trade,
   so the value is kept.
 
 ### Free space preflight, 5 GiB
@@ -2937,8 +2824,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   whether the migration to a subvolume may start.
 - When hit (`subvolume_preflight.rs:164`):
   "{parent} has {free} bytes free,
-  fewer than the {n} bytes the migration
-  requires
+  fewer than the {n} bytes the migration requires
   for its metadata".
 - Fails or waits:
   the command refuses and changes nothing.
@@ -2969,29 +2855,25 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   free-space preflight);
   the filesystem keeps two copies of metadata (`Metadata ratio: 2.00`).
   The checkout's entries are counted by listing every directory once (`src/native/subvolume_entry_count.rs`),
-  so the
-  dry run now reads directory listings of the whole tree,
+  so the dry run now reads directory listings of the whole tree,
   without opening a file.
   A small checkout no longer needs 5 GiB free;
   a checkout of two million entries needs about 3.8 GiB,
-  and one of four
-  million about 7.6 GiB.
+  and one of four million about 7.6 GiB.
   Cost of the walk:
   `find package -xdev -printf .` listed 149,589 entries of this repository in 0.60,
   0.42 and 0.43 s
   (2.8 to 4.0 microseconds an entry,
   warm cache,
   `IOWeight=10`),
-  so a checkout of two million entries takes about 6 to 8
-  s warm;
+  so a checkout of two million entries takes about 6 to 8 s warm;
   a cold cache was not measured.
   The count and the comparison now run only where the checkout is on btrfs.
   Limits:
   the metadata of the copy is assumed to need a new chunk,
   because the free space the check reads did not move
   with the metadata in the runs (preallocated metadata chunks absorbed it);
-  the cost of the later passes and the index
-  rewrite was not added;
+  the cost of the later passes and the index rewrite was not added;
   a filesystem with one copy of metadata is over-estimated by two.
 
 ### Changing-file copy attempts, 3
@@ -3005,9 +2887,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
 - When hit (`subvolume_sync.rs:526`):
   "it changed while it was being copied,
   3 times in a row;
-  stop the programs
-  writing to
-  it and run the command again".
+  stop the programs writing to it and run the command again".
 - Fails or waits:
   the pass fails.
 - Citation:
@@ -3015,8 +2895,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
 - Conflict:
   none that is clear;
   the cause is another program writing,
-  which the owner's adopted reading ("races caused
-  by
+  which the owner's adopted reading ("races caused by
   other processes changing files ... are outside what it defends against",
   veto open) places outside the wrapper.
 
@@ -3038,9 +2917,7 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
 - Bounds:
   how many repositories the service drains side by side,
   how many queries,
-  trash entries and index rewrites
-  run at
-  once (`worker_budget`).
+  trash entries and index rewrites run at once (`worker_budget`).
 - When hit:
   fewer workers.
 - Fails or waits:
@@ -3056,33 +2933,26 @@ Owner decision "Pass only if unset" (`SPEC.md:651`,
   yes in part:
   "make sure we're running everything that can be run in parallel in parallel."
 - Interaction with the unit caps:
-  `SPEC.md:2515` computes "two repositories at once" from the unit's two CPUs and one
-  gibibyte.
+  `SPEC.md:2515` computes "two repositories at once" from the unit's two CPUs and one gibibyte.
 Once the caps are removed,
-  the round width is set by the host's CPUs less one in eight and by half the available
-  memory
-  divided by 64 MiB,
+  the round width is set by the host's CPUs less one in eight and by half the available memory divided by 64 MiB,
   so these estimates are the only memory number left.
 
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
   - `REPOSITORY_MEMORY` changed from 64 MiB to 128 MiB:
-    the 90th percentile of the `MemoryPeak` of 28 commit services
-    is 130,482,176 bytes (median 33 MB,
+    the 90th percentile of the `MemoryPeak` of 28 commit services is 130,482,176 bytes (median 33 MB,
     75th percentile 49 MB),
-    rounded up to a power of two as `CONVERSION_MEMORY`
-    is.
+    rounded up to a power of two as `CONVERSION_MEMORY` is.
   - `ENTRY_MEMORY` changed from 64 MiB to 128 MiB:
-    removing a flat directory of a million names grew the resident
-    size by 97,320 KiB (99 bytes a name,
+    removing a flat directory of a million names grew the resident size by 97,320 KiB (99 bytes a name,
     against the 64 the old comment assumed).
   - `QUERY_MEMORY` kept at 32 MiB and now derived:
     `git rev-list --all` on this repository peaks at 29.0 MB resident
     plus 1.4 MB of output.
   - `SLICE_MEMORY` kept at 16 MiB as a conservative bound:
-    `clone_tree` of 22,718 entries at 16 workers grew by 1.9
-    MiB in all;
+    `clone_tree` of 22,718 entries at 16 workers grew by 1.9 MiB in all;
     the copy stage itself was not measured.
   - `MOST_CONCURRENT_QUERIES` kept at 4:
     local queries still gained 37 and 18 percent from four to eight at once,
@@ -3090,28 +2960,22 @@ Once the caps are removed,
   - `INDEX_REWRITE_COPIES` is not measured.
   - `CPU_MARGIN_DIVISOR` and `MEMORY_SHARE_DIVISOR` are shares,
     not quantities;
-    neither binds on this host (25 workers
-    against measured ceilings of 8 and 16;
+    neither binds on this host (25 workers against measured ceilings of 8 and 16;
     more than 180 items against memory),
     and the owner's words "make sure we're
     running everything that can be run in parallel in parallel" are cited beside them.
 
 - After the follow-up picks (options A and B,
   picked by the coordinator under the owner's delegation,
-  open to the
-  owner's veto):
+  open to the owner's veto):
   - `MOST_CONCURRENT_QUERIES` is split:
-    `MOST_CONCURRENT_LOCAL_QUERIES` is 8 (`git ls-tree -r` took 80 and 50 ms at
-    four and
-    eight at once,
+    `MOST_CONCURRENT_LOCAL_QUERIES` is 8 (`git ls-tree -r` took 80 and 50 ms at four and eight at once,
     `git rev-list` 231 and 190 ms,
     and no less at sixteen) and `MOST_CONCURRENT_REMOTE_QUERIES`,
-    the
-    `git ls-remote` queries that open a connection,
+    the `git ls-remote` queries that open a connection,
     stays 4.
   - `INDEX_REWRITE_COPIES` (4) was measured:
-    an index of 2,786,564 bytes grew the process by 13,123,584 bytes and one of
-    1,066,894 bytes by 7,929,856 bytes,
+    an index of 2,786,564 bytes grew the process by 13,123,584 bytes and one of 1,066,894 bytes by 7,929,856 bytes,
     which is 3.0 copies plus about 4.7 MB that does not grow with the index;
     kept.
 
@@ -3137,8 +3001,7 @@ Once the caps are removed,
   then,
   while the folder is over 1 GiB,
   the oldest first;
-  nothing younger than 24
-  hours.
+  nothing younger than 24 hours.
 - Bounds:
   the folder `cli-git/discarded/` of copies the wrapper saved before a conflict-side command replaced a file.
 - When hit:
@@ -3152,8 +3015,7 @@ Once the caps are removed,
   "Prune by both age and size."
   (`doc/handover/cli-git-logging.md:269`).
   The same section says "The coordinator's defaults" (line 272);
-  neither 30 days nor 1 GiB is an owner value or a
-  measurement.
+  neither 30 days nor 1 GiB is an owner value or a measurement.
   The README sentence that gave this audit its "1 GiB" example (`README.md:756`) describes this folder.
 - Conflict:
   this is the one place the wrapper deletes content it called "the only remaining content of replaced files"
@@ -3167,17 +3029,13 @@ Once the caps are removed,
   option C:
   "defaults set from the measured growth").
   The window is about one day,
-  because the feature landed on
-  2026-11-02 (`1d2f4bec8e` at 14:08:46 -05:00 takes a side of a
+  because the feature landed on 2026-11-02 (`1d2f4bec8e` at 14:08:46 -05:00 takes a side of a
   conflicted file after saving it;
   `177fb4ca9b` at 16:20:34 -05:00 bounds the folder).
   - Command:
-    `find /var/home/user -maxdepth 3 -name .git -type d`
-    lists eleven repositories;
-    `test -e <repo>/.git/cli-git/discarded`
-    on each finds the folder in none of them.
-    The linked worktrees under `.claude/worktrees` share the
-    main repository's common Git directory,
+    `find /var/home/user -maxdepth 3 -name .git -type d` lists eleven repositories;
+    `test -e <repo>/.git/cli-git/discarded` on each finds the folder in none of them.
+    The linked worktrees under `.claude/worktrees` share the main repository's common Git directory,
     so they add no folder.
   - Command:
     `jq -c 'select(.copies or .outcome=="saved-conflict" or .outcome=="pruned")' .git/cli-git-audit.jsonl | wc -l`
@@ -3186,22 +3044,18 @@ Once the caps are removed,
     The other repository with an audit file (`xinyanchen-portfolio/portfolio-xinyanchen0124`) holds 607 bytes of
     `allowed` lines.
   - The user's state directory (`~/.local/state/cli-git`) holds the service's per-repository state,
-    `scratch` and
-    `trust`,
+    `scratch` and `trust`,
     and no audit file,
     timing log or saved copy:
-    the logs and the copies live in each repository's common Git
-    directory,
+    the logs and the copies live in each repository's common Git directory,
     not in an XDG state directory.
   - The only proxy for how often a person takes a side of a conflicted file is the audit file's refusals:
-    `jq` over
-    the lines whose arguments match `--theirs` or `--ours` finds 12,
+    `jq` over the lines whose arguments match `--theirs` or `--ours` finds 12,
     all form `CheckoutPaths` and outcome `rejected`,
     on 6 different days from 2026-10-21T09:09Z to 2026-11-02T08:28Z,
     all before the carve-out landed that evening.
     That is fewer than one a day,
-    and some may not have been
-    conflicts;
+    and some may not have been conflicts;
     it says nothing about the size of a file or a save.
   - Verdict:
     there is no growth to measure,
@@ -3213,29 +3067,24 @@ Once the caps are removed,
   a saved copy can be the only copy of a person's work.
   `save_copies` (`src/native/conflict_sides.rs`) copies the worktree file as it is when the person runs
   `git checkout --theirs` or `--ours` (or `git restore` with them) on a conflicted path.
-  That file is the merged text with its conflict markers plus
-  any hand edits;
+  That file is the merged text with its conflict markers plus any hand edits;
   the index holds only the base,
-  ours and theirs
-  stages,
+  ours and theirs stages,
   and no commit holds the merged text.
   After the command the file is replaced by one side,
   so the copy is the only place those bytes are,
-  until a person
-  commits or stages the same bytes.
+  until a person commits or stages the same bytes.
   This is the case "never discard user data" (`SPEC.md:1645`) names,
   and the owner decided it knowingly:
   the handover
   section the owner answered says the copies are "the only remaining content of a file the command replaced" and that
   "pruning user data is the owner's decision" (`doc/handover/cli-git-logging.md:85` to `87`),
-  and the owner chose
-  "Prune by both age and size."
+  and the owner chose "Prune by both age and size."
   (`doc/handover/cli-git-logging.md:269`).
   The coordinator's brief for this work says age and size limits must never delete such a copy;
   the code is unchanged,
   because honoring that would reverse an informed owner decision for every save,
-  and that is a choice for the
-  coordinator and the owner,
+  and that is a choice for the coordinator and the owner,
   not for the number-setting this pick asked for
   (see "Defaults for saved conflict copies" under "Questions for the owner").
 
@@ -3251,11 +3100,9 @@ Once the caps are removed,
   check `278`,
   move aside `348` to `372`.
 On `fix/git-policy-cli-audit-rotation-race` (`2eb2cf1bfc`) the same bound is at its lines 27 and 28 and the rotation
-  is at
-  its lines 430 to 475.
+  is at its lines 430 to 475.
   On `feat/git-policy-cli-saved-copies-and-audit-generations-measured` the bound is `discard_audit.rs:36`,
-  the history
-  bound `AUDIT_HISTORY_BYTES` is at `45`,
+  the history bound `AUDIT_HISTORY_BYTES` is at `45`,
   the check `298`,
   and the generations are in `discard_audit_generations.rs`
   (`install_generation` `121`,
@@ -3266,16 +3113,13 @@ On `fix/git-policy-cli-audit-rotation-race` (`2eb2cf1bfc`) the same bound is at 
 - Value:
   at 1 MiB the live file is renamed to `.1`,
   replacing the previous `.1`;
-  so at most two files exist and every
-  rotation after the second drops the oldest history.
+  so at most two files exist and every rotation after the second drops the oldest history.
   The one shared appender (`append_line`) serves five records:
   `cli-git-audit.jsonl` (discard decisions),
 `cli-git-commit-timing.jsonl`,
   `cli-git-worktree-add-timing.jsonl`,
   `cli-git-push-trigger.jsonl`,
-  and the prune lines
-  the
-  saved-copies pass writes into the audit file (`src/native/commit_timing.rs:403`,
+  and the prune lines the saved-copies pass writes into the audit file (`src/native/commit_timing.rs:403`,
   `add_timing.rs:278`,
   `push_trigger_log.rs:161`,
   `discarded_prune.rs:512`).
@@ -3286,8 +3130,7 @@ On `fix/git-policy-cli-audit-rotation-race` (`2eb2cf1bfc`) the same bound is at 
   the oldest generation is overwritten.
   The race fix's text says "Nothing is deleted,
   so no line is lost by the rotation" (branch `discard_audit.rs`,
-  line
-  436),
+  line 436),
   which is true of the rotation step and false of the next rotation,
   which replaces `.1`.
 - Fails or waits:
@@ -3296,21 +3139,16 @@ On `fix/git-policy-cli-audit-rotation-race` (`2eb2cf1bfc`) the same bound is at 
 - Citation:
   none.
   `doc/handover/cli-git-logging.md:65` records the behavior ("moves to `.1` at one mebibyte,
-  replacing
-  the
-  older copy"),
+  replacing the older copy"),
   not a decision or a measurement.
 The audit file exists so that a loss of uncommitted work "is attributable" (`src/native/discard_audit.rs:5` to `7`),
-  and
-each audit line names the saved copies by path (`doc/handover/cli-git-logging.md:79` and `84`),
-  so a dropped
-  generation can leave
-  a saved copy with no line that names it.
+  and each audit line names the saved copies by path (`doc/handover/cli-git-logging.md:79` and `84`),
+  so a dropped generation can leave a saved copy with no line that names it.
   By contrast the standards-review shadow log "has no rotation" (`README.md:2010`) and is unbounded.
+  Since 2026-11-10 it rotates into numbered generations under the same 32 MiB bound as every other log.
 - Conflict:
   possible with "never discard user data" (`SPEC.md:1645`);
-  see "The audit and timing logs' history" in the
-  questions.
+  see "The audit and timing logs' history" in the questions.
 - Measurement,
   2026-11-03T14:55Z,
   read-only,
@@ -3329,27 +3167,27 @@ each audit line names the saved copies by path (`doc/handover/cli-git-logging.md
     about 23 KB a day on average.
     One mebibyte is therefore about 45 days of audit lines at the mean rate and about 15 days at the busiest day.
     Lines grew with the schema:
-    the mean line over the whole
-    file is 340 bytes,
+    the mean line over the whole file is 340 bytes,
     the newest day's 67 lines are 489 bytes each.
   - Commit timing:
     1,040 lines and 760,605 bytes from 2026-11-02T09:01:37Z to 2026-11-03T14:55:02Z (about 30 hours),
-    so
-    one mebibyte arrives in about two days.
+    so one mebibyte arrives in about two days.
     Worktree-add timing:
     46 lines and 87,158 bytes since 2026-11-03T08:55:46Z.
     Push trigger:
     141 lines and 64,785 bytes from 2026-11-02T19:48:24Z.
     These windows are short:
     the commit timing file has no `.1` and starts one day ago,
-    so it may have been started or
-    emptied then;
+    so it may have been started or emptied then;
     the rate is the only thing measured.
 - Outcome of the delegated pick 11,
   option C (the coordinator's pick under the owner's delegation,
-  open to the owner's
-  veto):
-  implemented in `src/native/discard_audit.rs` and `src/native/discard_audit_generations.rs`.
+  open to the owner's veto):
+  implemented in `src/native/discard_audit.rs` and `src/native/discard_audit_generations.rs`,
+  which on 2026-11-10 became `foundation/log_lines_appended_without_a_lock.rs` and
+  `foundation/log_generations_kept_to_a_bound.rs`,
+  with the four mebibytes replaced by the owner's 32 MiB
+  (see "The audit and timing logs' history").
   - Each rotation of the audit file keeps its file under the next free number
     (`.1`,
     `.2`,
@@ -3360,11 +3198,9 @@ each audit line names the saved copies by path (`doc/handover/cli-git-logging.md
   - After a rotation,
     a pass removes the oldest generations
     until the generations that name no saved copy on disk,
-    and the
-    files a killed rotation left at a private name,
+    and the files a killed rotation left at a private name,
     total at most `AUDIT_HISTORY_BYTES` (4 MiB).
-    A generation with a `saved-conflict` line whose copy place
-    exists,
+    A generation with a `saved-conflict` line whose copy place exists,
     that cannot be read,
     or whose line cannot be parsed
     or shows a place as unreadable text,
@@ -3373,8 +3209,7 @@ each audit line names the saved copies by path (`doc/handover/cli-git-logging.md
     (readers go by number),
     and counts like any generation from then on;
     its second name,
-    when a kill came
-    between the link and the removal,
+    when a kill came between the link and the removal,
     is removed,
     and so is the higher of two numbers that name one file
     (fixed 2026-11-07 on `fix/git-policy-cli-flakes-and-open-findings`;
@@ -3382,19 +3217,16 @@ each audit line names the saved copies by path (`doc/handover/cli-git-logging.md
   - The timing logs and the push trigger log keep one generation,
     `.1`,
     as before.
+    Since 2026-11-10 they keep numbered generations up to 32 MiB too,
+    as every log of the wrapper does.
   - The 4 MiB is derived,
     not measured:
-    the busiest measured
-    day in the current line size is about 211 x 489 = 103 KB,
-    30
-    days of it (the age default of the saved copies the lines
-    explain) is about 3.0 MiB,
-    and four generations hold that with
-    one to spare.
+    the busiest measured day in the current line size is about 211 x 489 = 103 KB,
+    30 days of it (the age default of the saved copies the lines explain) is about 3.0 MiB,
+    and four generations hold that with one to spare.
   - The citation class of the rotation size stays partial:
     the rate is measured,
-    and the rotation size and the history
-    horizon are judgements on it.
+    and the rotation size and the history horizon are judgements on it.
 - Conflict:
   resolved for the audit file by delegated pick 11,
   because no generation that explains a copy on disk is dropped.
@@ -3414,9 +3246,7 @@ each audit line names the saved copies by path (`doc/handover/cli-git-logging.md
   the content comparison that decides whether a path is clean.
 - When hit (`worktree_clean_content.rs:419`):
   "{path} is larger than 33554432 bytes,
-  which is more than is read to
-  compare it
-by content" and the path is not judged clean;
+  which is more than is read to compare it by content" and the path is not judged clean;
   an over-large index makes the guard decline
   (`conflict_side_guard.rs:122`).
 - Fails or waits:
@@ -3453,31 +3283,25 @@ by content" and the path is not judged clean;
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  changed to
-  four seconds.
+  changed to four seconds.
   `MARGIN` is the whole second above `LONGEST_LIVE_REF_STEP`,
   3,438 ms,
-  the largest reference step of 1,302
-  landings in the service journal (1 above 2 s).
+  the largest reference step of 1,302 landings in the service journal (1 above 2 s).
   Real Git on a throwaway repository held a reference lock for at most 2.8 ms over 7,700 traced updates,
-  so the
-  journal tail is the loaded case.
+  so the journal tail is the loaded case.
   The longest of a sample understates the tail;
   whether to use a multiple of it is an open question.
   `SPEC.md` states the new value.
 
 - After the follow-up pick (option B,
   picked by the coordinator under the owner's delegation,
-  open to the owner's
-  veto):
+  open to the owner's veto):
   changed again,
   to seven seconds.
   `MARGIN` is `MARGIN_MULTIPLE` (2) times `LONGEST_LIVE_REF_STEP` (3,438 ms),
   rounded up to a whole second,
   7 s;
-  a
-  stale lock
-  is left that long before it is judged.
+  a stale lock is left that long before it is judged.
   The binary tests whose sleeps follow `MARGIN` run that much longer.
 
 ### Boot proof slack, one hour
@@ -3502,26 +3326,22 @@ by content" and the path is not judged clean;
 - After the delegated pick (option A,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  changed to
-  `ZONE_OFFSET` plus `MARGIN`,
+  changed to `ZONE_OFFSET` plus `MARGIN`,
   3604 s.
   `chronyd` stepped this host by -3599.507590 s on 2026-11-01,
   0.49 s short of an hour,
-  so a step in the other direction
-  can be as far over the hour;
+  so a step in the other direction can be as far over the hour;
   the old slack of exactly an hour left no room.
   The same journal shows a step of 2,934,868 s (34 days,
   2026-10-17,
   a hardware clock far behind),
-  which no slack can
-  cover without refusing every real reboot;
+  which no slack can cover without refusing every real reboot;
   that case stays the one left,
   as `SPEC.md` already says.
   The other two constants of the entry are kept with measurements beside them:
   `REUSE_SLACK_MS` (100 ms) against a
   start-time error of at most 2.331 ms beyond the 20 ms resolution (two runs of 1,000 spawns),
-  and the kernel tick of
-  1 ms (`CONFIG_HZ=1000`).
+  and the kernel tick of 1 ms (`CONFIG_HZ=1000`).
 
 - After the follow-up pick on the margin:
   `BOOT_SLACK` follows `MARGIN`,
@@ -3568,26 +3388,20 @@ by content" and the path is not judged clean;
   and `COARSE_CLOCK_SLACK` (50 ms) is about thirty times the longest lag of a new file's birth time behind a
   clock read (1.729 ms in two runs of 10,000).
   The load average of 80 to 145 that the commit-timeouts record names was not present during the runs,
-  so the factors
-  are not a proof for it.
+  so the factors are not a proof for it.
 
 - Retired (the branch of this fix,
   `fix/git-policy-cli-never-removes-a-live-lock`):
-  `EMPTY_LOCK_SETTLE` and
-  `COARSE_CLOCK_SLACK` are gone with the removal of an empty lock without a pid file.
+  `EMPTY_LOCK_SETTLE` and `COARSE_CLOCK_SLACK` are gone with the removal of an empty lock without a pid file.
   A live writer of another Git holds such a lock with no descriptor open for as long as its transaction lasts,
-  so no settle
-  time,
+  so no settle time,
   however long,
   tells it from a left one (cross-vendor review finding S-1).
   The sweep after a stop now removes a lock only on the proofs of `SPEC.md`,
-  "Reference locks left by a Git that was
-  killed".
+  "Reference locks left by a Git that was killed".
   `COARSE_CLOCK_SLACK` (50 ms,
-  measurement unchanged in `Empty-lock settle time, one second`) returned in
-  `stale_ref_lock_judge.rs` for one use:
-  telling a lock
-  born in a stopped child's life from an older one,
+  measurement unchanged in `Empty-lock settle time, one second`) returned in `stale_ref_lock_judge.rs` for one use:
+  telling a lock born in a stopped child's life from an older one,
   in the wrapper's own proof for a child it stopped and saw end.
 
 ## In-process readers, parsers and chunking
@@ -3621,16 +3435,14 @@ That cost is against "Invoke real git as rarely as possible" only when the bound
   (1024);
   `src/native/repo_read_object.rs:17` (256 MiB) and `102` (512 KiB inflate input);
 `src/native/candidate_batch.rs:63` (128-byte reply header);
-  `src/native/systemd_dbus.rs:42` is listed with the manager
-  exchange.
+  `src/native/systemd_dbus.rs:42` is listed with the manager exchange.
 - Value:
   as listed.
 - Bounds:
   the largest file a reader looks at.
 - When hit:
   "anything bigger is left to Git" (`repo_read_object.rs:16`),
-  "a bigger file is left to Git"
-  (`sequencer_marker.rs:25`),
+  "a bigger file is left to Git" (`sequencer_marker.rs:25`),
   or the check answers "not a match".
 - Fails or waits:
   falls back,
@@ -3644,15 +3456,13 @@ That cost is against "Invoke real git as rarely as possible" only when the bound
 - After the delegated pick (option B,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  the reader
-  bounds that make the reader decline and Git answer are classed
+  the reader bounds that make the reader decline and Git answer are classed
   exempt with their reason beside each constant (see "Exempt limits").
   The bounds on journals and registration files that the wrapper itself writes (`worktree_convert_journal.rs`,
   `worktree_convert.rs`,
   `worktree_trash_dispose.rs`,
   `single_owner_claim.rs`,
-  `service_index_marker.rs`) were not
-  classed:
+  `service_index_marker.rs`) were not classed:
   what a hit does there was not read for this pick,
   so they stay uncited.
 
@@ -3668,8 +3478,7 @@ That cost is against "Invoke real git as rarely as possible" only when the bound
   `src/native/repo_read_query_refs.rs:29`
 and `src/native/lfs_object_plan.rs:64` (peel 8,
   5);
-  `src/native/repo_read_pack.rs:23` (`DELTA_DEPTH_LIMIT` 100) and
-  `27`
+  `src/native/repo_read_pack.rs:23` (`DELTA_DEPTH_LIMIT` 100) and `27`
   (`CACHE_BYTE_LIMIT` 32 MiB);
   `src/native/repo_read_tree.rs:23` (256),
   `26` (4,000,000 entries),
@@ -3694,12 +3503,10 @@ and `src/native/lfs_object_plan.rs:64` (peel 8,
 - Fails or waits:
   falls back.
 - Citation:
-  partial for the ones the comment calls "Git's own limit" (`INCLUDE_DEPTH_LIMIT` 10 and the alternate depth
-  5):
+  partial for the ones the comment calls "Git's own limit" (`INCLUDE_DEPTH_LIMIT` 10 and the alternate depth 5):
 the owner's practice is to cite the Git 2.56.0 file and line (handover,
   "Recorded here only"),
-  and none is beside
-  them.
+  and none is beside them.
   The rest:
   none.
 - Conflict:
@@ -3744,8 +3551,7 @@ the owner's practice is to cite the Git 2.56.0 file and line (handover,
 - Bounds:
   how many paths one Git start takes,
   how many items a message names,
-  and how many characters a log field
-  keeps.
+  and how many characters a log field keeps.
 - When hit:
   more Git starts,
   or "and {n} more",
@@ -3765,13 +3571,11 @@ the owner's practice is to cite the Git 2.56.0 file and line (handover,
 - After the delegated pick (option B,
   the coordinator's pick under delegation,
   open to the owner's veto):
-  classed
-  exempt beside each constant (see "Exempt limits").
+  classed exempt beside each constant (see "Exempt limits").
   The three chunk sizes of argument lists are now one value (`ATTRIBUTE_CHUNK_SIZE` and `COMMIT_CHUNK_SIZE` derive from
   `PATHSPEC_CHUNK_SIZE`,
   rule `MGN`),
-  and a control checks a chunk of the longest arguments against half the operating
-  system's argument limit.
+  and a control checks a chunk of the longest arguments against half the operating system's argument limit.
 
 ## Every wait has a bound
 
@@ -3781,8 +3585,7 @@ about 2026-11-03T12:37-05:00 (quoted):
 The inventory of every wait,
 with the options for the ones not decided,
 is `doc/planning/cli-git-no-unbounded-waits.md`;
-the bounds are in
-`src/native/wait_ceilings.rs`,
+the bounds are in `src/native/wait_ceilings.rs`,
 each with its measurement beside it:
 
 - `ANSWER_CEILING` 20 minutes;
@@ -3800,14 +3603,12 @@ each with its measurement beside it:
   644,710 to 1,200,776 ms,
   every one stopped).
   No wait a holder released came near the ten minutes,
-  and the longest of those four is just past the client's
-  twenty-minute `ANSWER_CEILING`.
+  and the longest of those four is just past the client's twenty-minute `ANSWER_CEILING`.
   No wait takes it:
   it stays as the basis of `FOREIGN_OWNER_PATIENCE` (twice this),
   which another change owns,
   and the three waits it once bounded take `MERGE_LOCK_CEILING`,
-  `SETTLE_LOCK_CEILING` and
-  `RECONCILE_LOCK_CEILING`,
+  `SETTLE_LOCK_CEILING` and `RECONCILE_LOCK_CEILING`,
   one minute each.
   See "The lock ceiling and the three waits it fed" in the measurement record.
 - `CONNECTED_PUSH_QUIET_WINDOW` 150 seconds:
@@ -3819,24 +3620,20 @@ each with its measurement beside it:
   `OBJECT_STEP_CEILING` 600 s,
   `REFERENCE_STEP_CEILING` 60 s:
   the longest one Git step runs,
-  whatever it
-  shows (the coordinator's pick,
+  whatever it shows (the coordinator's pick,
   under the owner's delegation,
   veto open).
   Measured:
   longest read step 9,663 ms (`reads_ms`,
-  1,651
-  landings),
+  1,651 landings),
   longest client preparation 250,280 ms (`prepareMs`,
   1,400 records),
   longest object step 1,358 ms,
-  longest reference
-  update 3,438 ms (`ref_ms`).
+  longest reference update 3,438 ms (`ref_ms`).
 - The data read on 2026-11-03:
   the timing log of this repository (1,329 records;
   `answerWaitMs` longest 308,267 ms,
-  `totalMs` longest
-  750,604 ms,
+  `totalMs` longest 750,604 ms,
   `startWaitMs` longest 1,041 ms) and the service journal (715 logged holds,
   longest 119,721 ms;
   794 pushes,
@@ -3847,20 +3644,17 @@ The owner's answers of about 12:45-05:00:
 at a bound "Return with an error";
 the saved commit does not land later,
 "No,
-keep it for
-a retry (Recommended)";
+keep it for a retry (Recommended)";
 pushes "Bound it,
 keep retrying (Recommended)".
 These replace the unbounded waits of the delegated picks 2
 and 6,
 the follow-up pick that waited for an unproven owner with no bound,
 and "Wait while connected".
-Open for the coordinator
-to pick,
+Open for the coordinator to pick,
 with options and rankings in the inventory:
 a ceiling for Git steps that keep working or are never stopped,
-the person's
-own Git and hooks,
+the person's own Git and hooks,
 the value of the connected window,
 and a person's `git commit` with an editor open at the lock ceiling.
 
@@ -3868,12 +3662,10 @@ and a person's `git commit` with an editor open at the lock ceiling.
 
 The pick on "Which limits need a citation under LQM" is option B (the coordinator's pick under the owner's delegation,
 open to the owner's veto):
-a limit needs a citation when it can change a command's result or its duration by more than
-a poll.
+a limit needs a citation when it can change a command's result or its duration by more than a poll.
 Limits that cannot are classed here once,
 with the reason,
-and each carries a comment that names its class and points
-here.
+and each carries a comment that names its class and points here.
 They still follow rule `MGN`:
 no value is a bare literal,
 and a value that equals another is derived from it.
@@ -3909,8 +3701,7 @@ and a value that equals another is derived from it.
 - Reader fallback:
   `HEAD_LIMIT` and `LOOSE_REF_LIMIT` (`ref_files.rs`);
   `LOOSE_LIMIT`,
-  `PACKED_LIMIT` and
-  `SYMBOLIC_DEPTH_LIMIT` (`repo_read_refs.rs`);
+  `PACKED_LIMIT` and `SYMBOLIC_DEPTH_LIMIT` (`repo_read_refs.rs`);
   `ALTERNATE_DEPTH_LIMIT`,
   `ALTERNATES_LIMIT` and `PACKED_REFS_LIMIT`
   (`repo_read_odb.rs`);
@@ -3954,8 +3745,7 @@ and a value that equals another is derived from it.
   that has no watch (delegated follow-up pick 2,
   2026-11-03:
   the merge wait,
-  the landing and the forwarded writers' wait for the
-  service's hold poll instead of failing or waiting blind).
+  the landing and the forwarded writers' wait for the service's hold poll instead of failing or waiting blind).
   It sets how soon a release is noticed,
   never whether a wait ends,
   and 50 ms is within the 15 to 100 ms holds measured for Git's own short commands.
@@ -3966,21 +3756,17 @@ and a value that equals another is derived from it.
 
 - Constants in files that other agents own:
   the look counts and pauses of the lock wait,
-  the class graces and bounds of
-  Git child steps,
+  the class graces and bounds of Git child steps,
   the notice grace and waits of the service client,
   the push and LFS polls and pauses,
-  and the
-  tool deadlines.
+  and the tool deadlines.
 - Bounds whose hit was not read for this pick,
   such as the include depth copies,
   `MAX_ALIAS_EXPANSIONS`,
-  the peel
-  limits,
+  the peel limits,
   the delta depth and cache bytes,
   the tree entry bounds,
-  the record and journal size limits of files the
-  wrapper writes,
+  the record and journal size limits of files the wrapper writes,
   and `CLOSURE_ENTRY_BUDGET`:
   they stay in "Uncited limits".
 - The 64-character journald field-name bound is journald's own rule,
@@ -3991,14 +3777,12 @@ and a value that equals another is derived from it.
 All figures were taken on 2026-11-03 on this host (28 threads,
 a btrfs volume,
 other sessions running,
-load average 3 to
-20 during the runs) and under the load there was;
+load average 3 to 20 during the runs) and under the load there was;
 no quiet host was waited for and no synthetic load was made.
 Scratch scripts were under `${HOME}/temp/agent/limits`;
 the real logs,
 `.git`,
-systemd user directory and service were
-read only.
+systemd user directory and service were read only.
 
 ### Free-space preflight
 
@@ -4008,11 +3792,9 @@ read only.
   Copy arm:
   `btrfs filesystem sync`,
   `btrfs filesystem df --block-size=1`,
-  eight `cp --archive --reflink=always` of a
-  tree of 22,719 entries (`git archive HEAD` of this repository,
+  eight `cp --archive --reflink=always` of a tree of 22,719 entries (`git archive HEAD` of this repository,
   825 MB apparent,
-  on the same volume) into a throwaway
-  directory,
+  on the same volume) into a throwaway directory,
   sync,
   `btrfs filesystem df` again.
   Control arm:
@@ -4025,8 +3807,7 @@ read only.
   `Metadata, DUP` used delta over 181,752 entries:
   178,995,200,
   177,930,240 and 174,096,384 bytes,
-  which is
-  984.8,
+  which is 984.8,
   979.0 and 957.9 bytes an entry;
   wall time 11.6,
   11.9 and 12.1 s.
@@ -4037,14 +3818,12 @@ read only.
 - `btrfs filesystem usage`:
   `Metadata ratio: 2.00`.
 - The statfs free figure did not follow the metadata delta (preallocated metadata chunks absorbed it),
-  so the check
-  assumes the metadata needs new chunks.
+  so the check assumes the metadata needs new chunks.
 
 ### Reference lock timing
 
 - Command:
-  `strace -f -ttt` on `/usr/bin/git -c core.lockfilePid=true update-ref` (Git 2.56.0) in a throwaway
-  repository,
+  `strace -f -ttt` on `/usr/bin/git -c core.lockfilePid=true update-ref` (Git 2.56.0) in a throwaway repository,
   300 runs then four arms of 2,000,
   alternating;
   strace slows each call,
@@ -4062,8 +3841,7 @@ read only.
   The arm `armA` produced 1,700 usable runs because 300 of its refs already existed.
 - Service journal:
   `journalctl --user --output=json SYSLOG_IDENTIFIER=cli-git-service`,
-  1,302 `answered` entries from
-  2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z;
+  1,302 `answered` entries from 2026-11-02T09:01:38Z to 2026-11-03T15:11:58Z;
   `ref_ms` median 2,
   90th percentile 4,
   99th percentile 64,
@@ -4090,12 +3868,10 @@ read only.
 ### Parallelism
 
 - Command:
-  a probe test (not committed) calling `clone_tree` on reflinked trees made from `git ls-files` of this
-  repository,
+  a probe test (not committed) calling `clone_tree` on reflinked trees made from `git ls-files` of this repository,
   destinations on the same volume,
   orders alternating by round,
-  run through
-  `mise run //package/git-policy/cli:native:test:host` in a scope with `CPUQuota=1800%`,
+  run through `mise run //package/git-policy/cli:native:test:host` in a scope with `CPUQuota=1800%`,
   `MemoryMax=12G`,
   `TasksMax=600`,
   `IOWeight=10`.
@@ -4109,8 +3885,7 @@ read only.
   880,
   555,
   397,
-  415 (16 workers
-  ranged 383 to 444).
+  415 (16 workers ranged 383 to 444).
 - 9,301 entries:
   619,
   363,
@@ -4138,9 +3913,7 @@ read only.
   13.5,
   13.0.
 - Below 512 leaves the function stays on one thread by design;
-  296 entries took 20.6 ms and 167 took 10.7 ms on one
-  thread
-  in all columns.
+  296 entries took 20.6 ms and 167 took 10.7 ms on one thread in all columns.
 - Resident size of the probe process:
   21.6 MiB before a 16 worker clone of 22,718 entries,
   23.5 MiB at the peak.
@@ -4159,8 +3932,7 @@ read only.
   2,
   4,
   8,
-  16
-  at once:
+  16 at once:
   218,
   114,
   80,
@@ -4176,14 +3948,11 @@ read only.
   resident 29,164,
   29,032 and 28,848 KiB,
   1,413,721 bytes of output;
-  `git
-  ls-tree -r`
-  of `main`:
+  `git ls-tree -r` of `main`:
   26,080 KiB,
   2,459,743 bytes.
 - Service peaks:
-  `systemctl --user show 'cli-git@*.service' --property=MemoryPeak,MemoryCurrent` for the 28 running
-  services;
+  `systemctl --user show 'cli-git@*.service' --property=MemoryPeak,MemoryCurrent` for the 28 running services;
   peaks sorted:
   5.7,
   11.1,
@@ -4212,8 +3981,7 @@ read only.
   130.5,
   280.9,
   355.2 and 1073.8 MB;
-  the last ran under the old one
-  gibibyte cap;
+  the last ran under the old one gibibyte cap;
   `MemoryCurrent` summed to 222,420,992 bytes.
 
 ### Service housekeeping
@@ -4221,14 +3989,12 @@ read only.
 - Command:
   `journalctl --user --output=json --output-fields=MESSAGE,CLI_GIT_RELEASE,_SYSTEMD_USER_UNIT
   SYSLOG_IDENTIFIER=cli-git-service` into a scratch file,
-  5,424 entries from 2026-11-01T13:22:38Z to
-  2026-11-03T15:12:02Z,
+  5,424 entries from 2026-11-01T13:22:38Z to 2026-11-03T15:12:02Z,
   of which 1,302 are `answered` and 1,085 belong to `cli-git@` units.
 - Commit timing log:
   `.git/cli-git-commit-timing.jsonl`,
   1,050 rows at the first read (1,051 at the last;
-  the file
-  grew),
+  the file grew),
   2026-11-02T09:01:37Z to 2026-11-03T15:10:12Z;
   `totalMs` median 829,
   90th percentile 8,552,
@@ -4248,8 +4014,7 @@ read only.
   99th percentile 3,792,
   maximum 40,188;
   `landing_ms` median 69,
-  90th percentile
-  535,
+  90th percentile 535,
   maximum 119,836.
 - Bursts of the `cli-git@` units:
   busiest unit 4 landings in 10 s,
@@ -4264,21 +4029,18 @@ read only.
   `signal-15` 8.
 - Cold start:
   commits after an idle gap over 3 h (10 commits) had `reachMs` at most 70 and `startWaitMs` at most 47;
-  over
-  1 h (13 commits) `startWaitMs` at most 47.
+  over 1 h (13 commits) `startWaitMs` at most 47.
 - Changes per commit:
   `git log --no-merges --format=@%H --name-only --all --since=2026-09-01`,
   21,696 commits,
-  176,042
-  paths:
+  176,042 paths:
   median 2,
   90th percentile 7,
   99th percentile 38,
   99.9th percentile 377,
   maximum 8,178,
   10 over 4,096;
-  path
-  length median 58,
+  path length median 58,
   90th percentile 86,
   99th percentile 118,
   99.9th percentile 159,
@@ -4287,32 +4049,26 @@ read only.
   `git log --first-parent --merges -n 1500 main`,
   439 merges;
   commits brought in per merge median 8,
-  99th
-  percentile 317,
+  99th percentile 317,
   maximum 6,542,
   1 over 4,096.
 - Kills:
   `journalctl --user --grep` for killed,
   out-of-memory,
-  failed result or main-process-exit lines of `cli-git@`
-  units found none in 19 boots.
+  failed result or main-process-exit lines of `cli-git@` units found none in 19 boots.
 
 ## Quiet gaps in the existing logs
 
 This section is the measurement the quiet windows of picks 4 and 9 need,
 and what it found.
 Read-only reads of `/var/home/user/Monochromatic/.git` at 2026-11-03T10:53-05:00;
-no other repository on the host
-holds a
-timing log (checked for every directory in `/var/home/user`).
+no other repository on the host holds a timing log (checked for every directory in `/var/home/user`).
 
 **Finding.**
 No log held a quiet gap before this change.
 The commit timing record held the time of each phase,
 and the add timing record held the time of each step,
-and
-neither says
-how long a step showed no sign of work.
+and neither says how long a step showed no sign of work.
 A whole time is an upper bound of a gap,
 never the gap,
 so the logs cannot set an interval.
@@ -4323,8 +4079,7 @@ Commit timing,
 `cli-git-commit-timing.jsonl`:
 
 - Command:
-  `jq -s '{count:length, first:(map(.startMillis)|min), last:(map(.startMillis)|max)}'
-  cli-git-commit-timing.jsonl`.
+  `jq -s '{count:length, first:(map(.startMillis)|min), last:(map(.startMillis)|max)}' cli-git-commit-timing.jsonl`.
 - Window:
   2026-11-02T09:01:37Z (`startMillis` 1793610097597,
   release 0.5.10) to 2026-11-03T15:52:58Z (release 0.5.27).
@@ -4346,17 +4101,13 @@ Commit timing,
   maximum 750.6 s;
   prepare maximum 250.3 s;
   build maximum 183.3 s;
-  submit maximum 308.3
-  s of which
-  the answer wait is 308.3 s;
+  submit maximum 308.3 s of which the answer wait is 308.3 s;
   gate maximum 38.6 s;
   after landing maximum 43.1 s.
 - What it says:
   nothing about one step.
   A phase holds many steps and the waits for the queue and for locks,
-  so a long
-  phase is
-  not a long quiet gap of a Git child.
+  so a long phase is not a long quiet gap of a Git child.
 
 Add timing,
 `cli-git-worktree-add-timing.jsonl`:
@@ -4380,22 +4131,16 @@ Add timing,
   `git ls-files` 53 records,
   119 calls,
   maximum 59.9 s
-  for three
-  calls (19.98 s a call at most on average);
+  for three calls (19.98 s a call at most on average);
   `git worktree` maximum 0.33 s;
   `git diff-files` maximum 29 ms;
-  `git
-  diff-index`
-  maximum 7 ms;
+  `git diff-index` maximum 7 ms;
   `git check-ignore` 2 ms.
   No quick-class step appears:
   the quick steps run in process on those paths.
-  The slow steps reported by the
-  coordinator on the
-  commit path (`diff-index --cached --quiet HEAD` over 50 s,
+  The slow steps reported by the coordinator on the commit path (`diff-index --cached --quiet HEAD` over 50 s,
   `git add` over 50 s,
-  `read-tree --reset` over 20 s) are
-  in no log.
+  `read-tree --reset` over 20 s) are in no log.
 - Tools,
   whole time:
   the `repair` step of the add has median 26.2 s,
@@ -4403,57 +4148,43 @@ Add timing,
   `repairCargo` maximum 117.7 s,
   `repairPnpm` 45.8 s,
   `repairToolchain` 28.5 s;
-  one `cargo clean` averages at most
-  26.2 s a call
+  one `cargo clean` averages at most 26.2 s a call
   and one `cargo metadata` of a worktree 2.9 s.
 - Sampling:
   a healthy bulk step took at most 59.9 s whole,
   one fifth of the 300 s window,
-  and a healthy tool at most
-  117.7 s whole,
+  and a healthy tool at most 117.7 s whole,
   one fifth of the 600 s window.
   Those are upper bounds of the gaps,
   and the gaps may be far shorter.
 
 The Markdown linter and the review call have no log of their own (the audit's 11 ms warm and 227 ms cold,
 and 1.4 s,
-are whole
-times from other documents).
+are whole times from other documents).
 
 What now collects the gap:
 every Git step the wrapper starts,
 every read-only query,
 the object reader,
-every package
-tool,
+every package tool,
 every linter run and the gateway call note their longest quiet gap in `src/native/quiet_ledger.rs`,
-and the commit
-timing record
+and the commit timing record
 writes `longestQuietMs` and `quietMs` and the add timing record writes `quiet` when the command ends.
-A step that was
-ended for
+A step that was ended for
 being quiet is listed apart under a name ending in ` [ended for being quiet]` and left out of `longestQuietMs`,
-so the
-figures
-are of healthy runs.
+so the figures are of healthy runs.
 The resolution is the 500 millisecond sampling interval of the meter.
 A real wrapped commit under the controls already writes figures,
 for example `git add` 12.9 ms,
-`git cat-file --batch`
-14.3 ms
+`git cat-file --batch` 14.3 ms
 and `git version` 15.2 ms (`binary_commit_timing_tests.rs`,
-the record printed by
-`a_wrapped_commit_leaves_one_record_and_the_service_one_line_for_it`).
+the record printed by `a_wrapped_commit_leaves_one_record_and_the_service_one_line_for_it`).
 The commit service's landing steps run in the service process,
-so the `answered` line of each request in its journal
-ends
-with `quiet_ms` and `quiet_steps` (the ledger is shared,
+so the `answered` line of each request in its journal ends with `quiet_ms` and `quiet_steps` (the ledger is shared,
 so the first answer after a batch holds the batch's figures).
 The slow steps the design record names (`fast-import`,
 `update-ref`,
-the follow-up `diff-tree` and `reset`) are
-therefore
-collected in the service's journal and not in the client's record,
+the follow-up `diff-tree` and `reset`) are therefore collected in the service's journal and not in the client's record,
 which shows only trivial gaps.
 
 The gateway call's other transport timeouts default to none in the locked `ureq` 3.5.0 (`Timeouts::default` in its
@@ -4462,9 +4193,7 @@ The gateway call's other transport timeouts default to none in the locked `ureq`
 `per_call`,
 `send_body`,
 `recv_response` and `recv_body` are `None`;
-only the one second
-wait for a
-`100 Continue` is set,
+only the one second wait for a `100 Continue` is set,
 which the call never sends),
 so no hidden total deadline remains.
 
@@ -4474,9 +4203,7 @@ with the coordinator's ranking (for the coordinator to pick):
 - A.
   Keep the labelled windows and collect from ordinary use,
   healthy runs only,
-  then set each class's window above
-  the longest
-  healthy gap by a margin the owner approves,
+  then set each class's window above the longest healthy gap by a margin the owner approves,
   recording the file,
   the count and the margin beside the constant.
   Pro:
@@ -4484,13 +4211,11 @@ with the coordinator's ranking (for the coordinator to pick):
   and the margin is the owner's.
   Con:
   slow,
-  and a rarely quiet step may not appear for
-  a long time.
+  and a rarely quiet step may not appear for a long time.
 - B.
   Collect on purpose:
   time the slow steps on a stat-dirty large checkout during the work the host already does,
-  with the
-  new records on.
+  with the new records on.
   Pro:
   fast.
   Con:
@@ -4504,15 +4229,11 @@ with the coordinator's ranking (for the coordinator to pick):
   Con:
   it reads a whole time as a gap,
   so it is a guess,
-  and it would cut a quick step's
-  window to a
-  figure no quick step has ever shown.
+  and it would cut a quick step's window to a figure no quick step has ever shown.
 
 Ranking:
 A > B > C,
-because A is the only one whose figure is a quiet gap on the person's own hosts and loads with the
-owner's
-margin;
+because A is the only one whose figure is a quiet gap on the person's own hosts and loads with the owner's margin;
 B > C because B at least measures gaps,
 while C relabels elapsed time as quiet time.
 
@@ -4526,8 +4247,7 @@ the margin above the longest healthy gap is the owner's to approve on return.
 Also picked for the same branch's open items:
 a quiet step that is safe to run twice is redone once (R1,
 the owner's "redone";
-a hang that repeats on the same input
-goes to the embedded path of the commits-never-fail design);
+a hang that repeats on the same input goes to the embedded path of the commits-never-fail design);
 `update-ref` stays out of the ended set until the eighth design review confirms how a killed child's lock is handled;
 the review's local log write is left without a judge.
 
@@ -4537,14 +4257,11 @@ All on 2026-11-03 on this host,
 under the load there was.
 Probe code was scratch and is not committed;
 the throwaway targets were a fixture repository,
-a service started by the
-fixture,
+a service started by the fixture,
 and reflinked copies of `git archive HEAD` of this repository (20,768 files,
-22,717 entries) under
-`${HOME}/temp/agent/limits`.
+22,717 entries) under `${HOME}/temp/agent/limits`.
 Every run was in `systemd-run --user --scope` with `IOWeight=10` and a `CPUQuota`,
-`MemoryMax` and `TasksMax` sized to
-it
+`MemoryMax` and `TasksMax` sized to it
 (burst:
 800%,
 8G,
@@ -4554,19 +4271,16 @@ thresholds:
 12G,
 600 tasks).
 The claim-kill run's scope had ended by the time its tests ran,
-so it was bounded only by the test's own five
-minutes;
+so it was bounded only by the test's own five minutes;
 it ran one fixture service and sleeping hooks.
 
 #### Batch burst
 
 - Command:
-  the native binary test harness (`cargo nextest --test native_binary`) with a scratch test that starts the
-  real
+  the native binary test harness (`cargo nextest --test native_binary`) with a scratch test that starts the real
   `cli-git-service` on an abstract socket in a fixture repository,
   prepares N commit requests,
-  releases N client threads
-  at one barrier,
+  releases N client threads at one barrier,
   and reads the service's `answered` lines;
   `MAX_BATCH` was raised to 4096 for the second run.
 - Old cap of 64,
@@ -4574,8 +4288,7 @@ it ran one fixture service and sleeping hooks.
   16,
   32,
   64 and 128 clients:
-  makespan 139 to 149 ms for 8
-  clients,
+  makespan 139 to 149 ms for 8 clients,
   145 to 146 for 16,
   150 to 159 for 32,
   155 to 159 for 64,
@@ -4592,9 +4305,7 @@ it ran one fixture service and sleeping hooks.
   313 to 331 for 512 (once 2,119 ms,
   a host stall),
   673 to 697 for 1024;
-  landing times as in the
-  entry
-  "Batch size,
+  landing times as in the entry "Batch size,
   64".
   All requests landed in every run.
 - The probes were a debug build.
@@ -4604,17 +4315,13 @@ it ran one fixture service and sleeping hooks.
 - Command:
   the native binary test harness with a scratch test (three tests,
   2026-11-03):
-  a fixture repository with a
-  bare
-  remote whose `pre-receive` hook sleeps 20 s;
+  a fixture repository with a bare remote whose `pre-receive` hook sleeps 20 s;
   a push item is recorded and the service woken;
-  when the item appears in
-  `claimed`,
+  when the item appears in `claimed`,
   1.5 s pass,
   the service is killed with SIGKILL together with its process group,
   the hook is removed,
-  a new
-  service is started and woken,
+  a new service is started and woken,
   and the time until the item is in `done` is read.
 - Result:
   119.57,
@@ -4629,8 +4336,7 @@ it ran one fixture service and sleeping hooks.
   `clone_tree`,
   `remove_tree_split` and `refresh_index_file` with the worker count,
   the batch size or the depth forced,
-  five runs per
-  cell in alternating orders,
+  five runs per cell in alternating orders,
   medians;
   destinations on the same btrfs volume as the sources,
   removed after each run.
@@ -4646,9 +4352,7 @@ it ran one fixture service and sleeping hooks.
   2.8,
   2.1,
   1.9;
-  296
-  entries
-  13.4,
+  296 entries 13.4,
   9.3,
   7.2,
   5.9;
@@ -4682,8 +4386,7 @@ it ran one fixture service and sleeping hooks.
   11.1,
   9.1,
   8.9;
-  1,077
-  entries 54.7,
+  1,077 entries 54.7,
   37.6,
   31.3,
   25.9;
@@ -4695,8 +4398,7 @@ it ran one fixture service and sleeping hooks.
   182.5,
   144.1,
   129.7;
-  9,301
-  entries 500.2,
+  9,301 entries 500.2,
   349.3,
   277.6,
   244.9.
@@ -4711,9 +4413,7 @@ it ran one fixture service and sleeping hooks.
   0.8,
   0.7,
   0.7;
-  30
-  entries
-  1.8,
+  30 entries 1.8,
   1.5,
   1.2,
   1.2;
@@ -4729,8 +4429,7 @@ it ran one fixture service and sleeping hooks.
   13.7,
   9.5,
   8.1;
-  555 entries
-  39.2,
+  555 entries 39.2,
   23.4,
   16.4,
   13.4.
@@ -4743,10 +4442,8 @@ it ran one fixture service and sleeping hooks.
   437,
   512 ms (ranges 360 to 377,
   251 to 305,
-  253 to
-  309,
-  307
-  to 339,
+  253 to 309,
+  307 to 339,
   418 to 451,
   495 to 525).
 - Install batches,
@@ -4756,27 +4453,23 @@ it ran one fixture service and sleeping hooks.
   2,265,
   983,
   746,
-  688 and
-  663 ms
+  688 and 663 ms
   for batches of 64,
   256,
   1,024,
   4,096,
   16,384 and one batch;
   the ranges of the five runs were 6,301 to 7,925,
-  2,064 to
-  5,389,
+  2,064 to 5,389,
   976 to 2,355,
   730 to 4,407,
   655 to 2,604 and 640 to 752 ms.
 - Index rewrite,
   fresh process,
   resident size sampled every 0.2 ms:
-  index 2,786,564 bytes grew 13,123,584 bytes (4.71
-  times);
+  index 2,786,564 bytes grew 13,123,584 bytes (4.71 times);
   index 1,066,894 bytes grew 7,929,856 bytes (7.43 times);
-  later runs in the same process reuse freed memory and
-  grew less.
+  later runs in the same process reuse freed memory and grew less.
 
 ### The lock ceiling and the three waits it fed (2026-11-08T16:01:42-05:00)
 
@@ -4918,8 +4611,7 @@ No value changed.
 
 - Command:
   read-only reads of both generations of the commit timing log
-  (`<common Git dir>/monochromatic-git-policy-cli-commit-timing.jsonl` and its `.1`)
-  and of the service's journal,
+  (`<common Git dir>/monochromatic-git-policy-cli-commit-timing.jsonl` and its `.1`) and of the service's journal,
   by one scratch script under `${HOME}/temp/agent/lock-ceiling-journal`,
   not committed.
   The journal was taken with
@@ -4954,8 +4646,7 @@ No value changed.
   99th percentile 14,875 ms,
   longest 1,200,776 ms.
   Six records hold a waiting notice for another program's hold on the index:
-  two landed (3,636 and 23,783 ms of answer time)
-  and four stopped at the lock that never went (644,710,
+  two landed (3,636 and 23,783 ms of answer time) and four stopped at the lock that never went (644,710,
   756,215,
   1,087,175 and 1,200,776 ms).
   Five name the holder kind `unproven` and the sixth names none;
@@ -5101,8 +4792,7 @@ picks 5 and 12 removed the push ceiling,
 the low-speed abort and the LFS retry,
 and picks 4 and 9 removed `QUERY_CEILING` and the review `BUDGET` and turned the other time limits of Git steps,
 tools
-and
-checks into labelled unmeasured quiet windows (the review call's window moved from "cited,
+and checks into labelled unmeasured quiet windows (the review call's window moved from "cited,
 with a caveat" to "none,
 unmeasured",
 because 1.4 s is a whole time),
@@ -5113,16 +4803,14 @@ which the totals below still count as they were.
   the conversion memory estimate
 (`worktree_convert_command.rs:62`),
   the `checkout.workers=0` setting (`src/native/checkout_workers.rs:3` to `5`),
-  and
-  the review gateway call deadline (`src/native/service_review.rs:26`,
+  and the review gateway call deadline (`src/native/service_review.rs:26`,
   with the caveat in its entry).
 - partial: 7.
 The quick and bulk child bounds,
   the push stall window,
   the batch size,
   the Markdown linter deadline,
-  the saved-copies
-  age and size defaults,
+  the saved-copies age and size defaults,
   and the depth and loop bounds of the readers.
 - decided to be removed,
   removal unmerged:
@@ -5164,20 +4852,17 @@ the first count is unchanged and describes main at the audited commit.
   foreign-owner patience,
   idle exit,
   frame and change bounds,
-  journal retention and capture
-  memory,
+  journal retention and capture memory,
   stale temporary and scratch ages,
   auto-push walk budget,
   the copy worker cap of eight,
-  the empty-lock settle
-  time and the clock and reuse slacks,
+  the empty-lock settle time and the clock and reuse slacks,
   `QUERY_MEMORY`.
 - Newly cited,
   value changed:
   lock age margin (2 s to 4 s),
   boot proof slack (3600 s to 3604 s),
-  `REPOSITORY_MEMORY` (64
-  to 128 MiB),
+  `REPOSITORY_MEMORY` (64 to 128 MiB),
   `ENTRY_MEMORY` (64 to 128 MiB),
   and the free-space preflight (5 GiB to 2048 bytes an entry).
 - Classed exempt:
@@ -5192,8 +4877,7 @@ the first count is unchanged and describes main at the audited commit.
   `INSTALL_BATCH_ENTRIES`,
   `INDEX_REWRITE_COPIES`,
   `SLICE_MEMORY` (measured to be conservative),
-  and
-  `MOST_CONCURRENT_QUERIES`.
+  and `MOST_CONCURRENT_QUERIES`.
 - Owned by other agents and unchanged:
   everything under pushes and LFS,
   saved copies and log history,
@@ -5329,8 +5013,7 @@ free space 5 GiB,
   `subvolume_preflight.rs:26`;
   changing-file copy attempts 3,
   `subvolume_sync.rs:43`;
-  parallel budget
-  divisors and memory estimates,
+  parallel budget divisors and memory estimates,
   `parallel_budget.rs:17`.
 - Saved copies 30 days and 1 GiB (partial),
   `discarded_prune.rs:35`;
@@ -5371,12 +5054,10 @@ Covers:
 the pacing and display constants (polls of 10 ms to 100 ms,
 notice intervals,
 argument chunk sizes,
-truncation
-caps,
+truncation caps,
 journald field caps),
 the reader bounds that make the wrapper fall back to Git,
-and the format and protocol
-constants already left out of this list.
+and the format and protocol constants already left out of this list.
 `LQM` says "unit caps,
 timeouts,
 size bounds" and does not say whether a 50 ms poll or a 2048-path chunk is one.
@@ -5386,8 +5067,7 @@ size bounds" and does not say whether a 50 ms poll or a 2048-path chunk is one.
   Visible result:
   roughly 58 entries gain a sentence;
   polls and truncation caps get a measured or decided value,
-  which
-  costs measurements of constants that change nothing a person sees.
+  which costs measurements of constants that change nothing a person sees.
 - B.
   Only limits that can change a command's result or its duration by more than a stated slop need a citation;
   polls,
@@ -5408,22 +5088,17 @@ Ranking:
 B > A > C,
 because B spends measurement where the unit incident happened (a bound that changed what a person
 saw) and A spends the same effort on constants whose value no person can observe;
-and A > C because C is the
-arrangement
-under which an unmeasured cap was written and merged.
+and A > C because C is the arrangement under which an unmeasured cap was written and merged.
 
 ### What a live or unproven index lock holder costs
 
 Covers:
 `DEFAULT_LIVE_WAIT` 1800 s (`wait_limit.rs:26`) for the merge,
-the forwarded writers and the service's
-landing;
-the
-same 1800 s for an owner that cannot be proven alive;
+the forwarded writers and the service's landing;
+the same 1800 s for an owner that cannot be proven alive;
 `service_hold_retry::ATTEMPTS` 50.
 The 5 x 100 ms index reconciliation of a no-change commit is a minor sibling and follows whichever option is chosen.
-The decision record says an owner proven alive gets "an unbounded wait with one line naming the holder" and an
-unproven
+The decision record says an owner proven alive gets "an unbounded wait with one line naming the holder" and an unproven
 one gets backoff up to 1000 ms;
 the code does neither,
 and the doctor says the 1000 ms key "does nothing".
@@ -5432,37 +5107,27 @@ and the doctor says the 1000 ms key "does nothing".
   Follow the record:
   a proven-alive holder is waited for without a bound,
   with the line naming it;
-  an unproven or
-  dead
-  owner gets 1000 ms of backoff and then a diagnostic that lists the evidence.
+  an unproven or dead owner gets 1000 ms of backoff and then a diagnostic that lists the evidence.
   Visible result:
   a merge or commit behind a live program waits as long as the program holds the lock,
-  repeating the
-holder's line every notice interval,
+  repeating the holder's line every notice interval,
   and never prints "giving up after 1800 seconds";
-  behind a stale lock the person
-  gets
-  the diagnostic after a second instead of thirty minutes of silence.
+  behind a stale lock the person gets the diagnostic after a second instead of thirty minutes of silence.
   The record then needs no amendment.
 - B.
   Build the owner's answer "Same as the ref lock (Recommended)":
-  a commit lands and exits 0 and the index catches
-  up
+  a commit lands and exits 0 and the index catches up
   when the lock is free;
   a merge saves its result on a side ref and finishes the checkout later.
 Visible result:
   no wait line and no `IndexInUse` failure for a live foreign lock;
-  the command exits 0 with a line
-  saying
-  the index will catch up.
+  the command exits 0 with a line saying the index will catch up.
   A is the interim and B the replacement,
   so "A,
   then B" is reachable.
 - C.
   Keep a bounded wait and cite its number (the owner names it,
-  or a measurement of how long live holders hold the
-  lock
-  on this host).
+  or a measurement of how long live holders hold the lock on this host).
   Visible result:
   unchanged messages,
   plus a stated reason for the number;
@@ -5472,33 +5137,25 @@ Visible result:
 Ranking:
 B > A > C,
 because B removes the failure the owner calls a design defect and the wait with it,
-while A
-removes
-the failure but still waits ("You should (almost) never be waiting.");
-and A > C because C leaves a commit failing at
-a
+while A removes the failure but still waits ("You should (almost) never be waiting.");
+and A > C because C leaves a commit failing at a
 number for a cause (another program's lock) that the owner put on the designed-out list.
 
 Outcome (delegated pick 2,
 option A,
 built on `feat/git-policy-cli-index-lock-and-service-waits`;
-the coordinator picked while
-the owner was away,
+the coordinator picked while the owner was away,
 open to the owner's veto):
 a holder proven alive is waited for with no bound and a line that names it;
-an owner that cannot be proven alive first got
-a measured 1000 ms and a diagnostic,
+an owner that cannot be proven alive first got a measured 1000 ms and a diagnostic,
 and now gets the same unbounded wait (the coordinator's follow-up pick,
 below);
-a dead owner
-gets the diagnostic at once;
+a dead owner gets the diagnostic at once;
 `CLI_GIT_LOCK_WAIT_SECONDS`,
 `DEFAULT_LIVE_WAIT` and `src/native/wait_limit.rs` are gone.
 Option B ("Same as the ref lock (Recommended)":
 a commit lands and exits 0,
-the index catches up when the lock frees)
-is not
-built;
+the index catches up when the lock frees) is not built;
 it comes with the commits-never-fail design.
 
 Open questions this pick raised,
@@ -5507,13 +5164,10 @@ for the owner:
 - Resolved by the coordinator's follow-up pick (2026-11-03,
   open to the owner's veto):
   the backoff is gone,
-  and an owner
-  nothing proves alive is waited for like a proven one.
+  and an owner nothing proves alive is waited for like a proven one.
   This is option c of the question that stood here,
-  which ranked it below
-  keeping 1000 ms;
-  the coordinator picked it because an editor-held `git commit` would otherwise make ours fail after
-  a second.
+  which ranked it below keeping 1000 ms;
+  the coordinator picked it because an editor-held `git commit` would otherwise make ours fail after a second.
   A leftover from a killed program now waits until a person removes the lock;
   the repeated line names the file.
 - Should a dead owner wait like any other owner,
@@ -5522,41 +5176,33 @@ for the owner:
   because the PID file names a process that cannot let go.
   Options:
   (a) at once (built);
-  (b)
-  wait like the
-  others,
+  (b) wait like the others,
   as the record says.
   Ranking:
   a > b,
   because b would wait for nothing,
   with no end.
 - Is 150 seconds the right age for the service's own hold when its holder cannot be asked about?
-  (Awaiting the owner's
-  approval;
+  (Awaiting the owner's approval;
   the coordinator did not pick it.)
   Pick 2 said "short backoff";
-  the measurement (live holds up to 119.7 s)
-  says a short age takes a live service for a leftover.
+  the measurement (live holds up to 119.7 s) says a short age takes a live service for a leftover.
   Options:
   (a) 150 seconds (built);
   (b) 1000 ms like the foreign owner;
   (c) no age at all,
-  wait while the lock carries the
-  service's mark.
+  wait while the lock carries the service's mark.
   Ranking:
   a > c > b,
   because a is cited and still ends a dead service's leftover;
   c never ends it;
-  b would
-  refuse a `git add` during any landing longer than a second from a container.
+  b would refuse a `git add` during any landing longer than a second from a container.
 - `service_hold_retry::ATTEMPTS` (50 starts of a forwarded index writer while the service takes the index first)
-  is unchanged and
-  still uncited.
+  is unchanged and still uncited.
 - Resolved by the coordinator's follow-up pick (2026-11-03,
   open to the owner's veto):
   where no inotify watch can be set,
-  the
-  waits poll every `POLL_PAUSE` instead of failing the commit or running the command into Git's refusal.
+  the waits poll every `POLL_PAUSE` instead of failing the commit or running the command into Git's refusal.
 
 ### Retry counts for moved branches and contended locks
 
@@ -5568,9 +5214,7 @@ merge `MAX_ROUNDS` 20,
 `PUSH_LOCK_RETRIES` 3.
 Their causes (other commits moving the branch,
 a sibling worktree's service holding a ref lock,
-the remote advancing)
-are
-not on the owner's "outside our control" list.
+the remote advancing) are not on the owner's "outside our control" list.
 "Ship interim now" covers the moved-head loop in general,
 not these numbers.
 
@@ -5581,25 +5225,19 @@ not these numbers.
 Visible result:
   the same failure texts,
   now with a recorded basis;
-  "The branch ... changed 3 times" still appears
-  under
-  enough contention.
+  "The branch ... changed 3 times" still appears under enough contention.
 - B.
   Remove the counts:
   repeat on the new head until it stops moving,
   naming each round and the cause.
 Visible result:
   no "changed N times" failure and no "merges in a row" stop;
-  under a branch that never rests the
-  command
-  keeps running and prints a line per round.
+  under a branch that never rests the command keeps running and prints a line per round.
 - C.
   Extend the owner's "Stack on the new head (Recommended)",
   which names an amend,
   a conclusion and a revert,
-  to
-  every
-  moved branch:
+  to every moved branch:
   the commit or merge is built on the head as it is when the ref moves,
   so there is no round to count.
   Visible result:
@@ -5612,25 +5250,19 @@ C > B > A,
 because C designs the failure out,
 as "never fail doesn't primarily mean retries!"
 asks,
-and B
-removes
-the failure but keeps a loop whose end depends on the other writers;
-and B > A because A still fails a commit or merge
-at a
-number the owner has not seen.
+and B removes the failure but keeps a loop whose end depends on the other writers;
+and B > A because A still fails a commit or merge at a number the owner has not seen.
 
 ### Time limits on Git child steps of a commit
 
 Covers:
 `PLUMBING_CHILD_WAIT` 60 s and `OBJECT_CHILD_WAIT` 300 s (`child_class.rs:34`,
 `39`),
-the override
-`CLI_GIT_CHILD_WAIT_SECONDS`,
+the override `CLI_GIT_CHILD_WAIT_SECONDS`,
 the signal guard wait,
 the refused-start retry of 5 s.
 The commit-timeouts record measured the steps on one 20,207-file clone at load 80 to 145 (worst quick step 44 ms;
-stat-dirty
-bulk steps 2.8 to 5.8 s),
+stat-dirty bulk steps 2.8 to 5.8 s),
 which does not produce 60 or 300.
 A killed step fails the commit,
 and "Commits should never fail" and "Git's own crashes or bugs" are designed out.
@@ -5638,8 +5270,7 @@ and "Commits should never fail" and "Git's own crashes or bugs" are designed out
 - A.
   Notice only:
   no kill;
-  the step is waited for with the "still waiting" lines until it ends or the person
-  interrupts.
+  the step is waited for with the "still waiting" lines until it ends or the person interrupts.
   Visible result:
   no "did not finish within N seconds" failure;
   a truly hung Git holds the commit and the service lane
@@ -5648,19 +5279,16 @@ and "Commits should never fail" and "Git's own crashes or bugs" are designed out
   Kill only on no progress,
   with the same signs the push uses (bytes moved,
   processor time,
-  a task running or in
-  disk wait),
+  a task running or in disk wait),
   and no wall-clock bound.
 Visible result:
   a hung child is stopped after a stall window and the commit fails with a message naming the stall;
-  a
-  slow
+  a slow
   but working step is never cut.
   A child wedged in the kernel counts as alive under those signs,
   so it is waited for.
 - C.
-  Keep 60 and 300 and write beside them a measurement taken under load (the largest step times on a stat-dirty
-  large
+  Keep 60 and 300 and write beside them a measurement taken under load (the largest step times on a stat-dirty large
   repository on a loaded host,
   and the factor used).
   Visible result:
@@ -5671,23 +5299,20 @@ Visible result:
 Ranking:
 B > C > A,
 because B ends real hangs without cutting slow work and uses a mechanism the push already has;
-C >
-A
+C > A
 because C keeps an end for a hang,
 which A removes and thereby lets one stuck child hold every later commit.
 
 Outcome under the delegation (the coordinator picked option B,
 the owner may veto it):
-implemented on
-`feat/git-policy-cli-steps-end-only-on-no-progress`.
+implemented on `feat/git-policy-cli-steps-end-only-on-no-progress`.
 A Git child step is ended only on no progress,
 judged with the push's signs,
 with no wall-clock bound.
 The windows (60 and 300 seconds,
 `CLI_GIT_CHILD_WAIT_SECONDS`) are labelled unmeasured;
 see the entries for the limits
-and
-"Quiet gaps in the existing logs".
+and "Quiet gaps in the existing logs".
 Open for the coordinator,
 with the owner's veto:
 how often an ended step is redone.
@@ -5695,27 +5320,23 @@ how often an ended step is redone.
   Once (built):
   the owner said "redone";
   a deterministic hang still fails after two windows,
-  and the person sees
-  why.
+  and the person sees why.
 - R2.
   Until it ends:
   nothing fails,
   but a deterministic hang loops with a notice each round and waits for the person.
 - R3.
   Doubling the window each round (the earlier attempt on `fix/git-policy-cli-commits-never-fail`):
-  invents a
-  growth rule.
+  invents a growth rule.
 Ranking:
   R1 > R2 > R3,
   because R1 keeps "redone" and invents no growth rule,
   and still fails loudly;
-  R2 > R3 because
-R2 adds no number.
+  R2 > R3 because R2 adds no number.
 Also open:
   whether `update-ref` (a compare-and-swap,
   safe twice by the design record) joins the steps that are ended,
-and
-starting the object reader again after it was ended (not built;
+and starting the object reader again after it was ended (not built;
   its request fails with the stall sentence).
 
 ### Push stall window, ceiling and Git's low-speed abort
@@ -5724,8 +5345,7 @@ Covers:
 `DEFAULT_PUSH_DEADLINE` 30 s,
 `DEFAULT_PUSH_CEILING` 1800 s,
 `LOW_SPEED_LIMIT` 1000 and `LOW_SPEED_TIME` 60
-(still set for
-the push on main),
+(still set for the push on main),
 `MAX_PUSH_OUTPUT` 4 MiB,
 `STOP_GRACE` 5 s,
 `QUERY_CEILING` 120 s.
@@ -5736,37 +5356,31 @@ A slow remote is on the designed-out list.
 - A.
   Adopt the decision whole:
   a push that has an open connection is never stopped for time;
-  the stall window applies
-  only to a
-  push with no connection and no other sign of work;
+  the stall window applies only to a push with no connection and no other sign of work;
   no ceiling;
   no low-speed abort for the push.
 Visible result:
   no "limit=stall" or "limit=ceiling" for a slow server,
   one line naming the wait,
   and the push ends
-  when the
-  server answers or the connection drops.
+  when the server answers or the connection drops.
 - B.
   Merge the branch as it is and cite the two numbers with a measurement (a push to a deliberately slow remote that
   keeps the socket open).
 Visible result:
-  a slow server is waited for as long as bytes move on the socket and stopped at thirty seconds of
-  silence
+  a slow server is waited for as long as bytes move on the socket and stopped at thirty seconds of silence
   or thirty minutes in all,
   with a cited basis.
 - C.
   Keep main as it is.
 Visible result:
   a hook or server check longer than thirty seconds still prints "made no progress for 30 seconds",
-  and
-  curl's "Operation too slow" can still end a push.
+  and curl's "Operation too slow" can still end a push.
 
 Ranking:
 A > B > C,
 because A is the owner's decision with no leftover number to cite;
-B follows the decision for
-progress
+B follows the decision for progress
 but leaves two numbers that end a connected push;
 C contradicts the decision on main.
 
@@ -5778,8 +5392,7 @@ see the outcomes under "Pushes".
 The coordinator picked it under the owner's delegation,
 and the owner may veto it.
 The stop grace,
-output cap and query ceiling are memory and cleanup bounds and can be cited by measurement under any
-option.
+output cap and query ceiling are memory and cleanup bounds and can be cited by measurement under any option.
 
 ### Waits on the commit service itself
 
@@ -5788,8 +5401,7 @@ Covers:
 `COMMIT_WAIT` 600 s,
 `RETIREMENT_WAIT` 10 s,
 `EXCHANGE_WAIT` 20 s,
-`REQUEST_READ_TIMEOUT`
-10 s,
+`REQUEST_READ_TIMEOUT` 10 s,
 `RECONNECTS` 5.
 `DESIGN.md:124` says a slow start and a version mismatch are "resolved without the user".
 The message for `COMMIT_WAIT` tells the person to "raise the waiting limit in the settings",
@@ -5797,9 +5409,7 @@ and no setting exists.
 
 - A.
   No wall-clock client bound:
-  heartbeats from the service while it works (the unbuilt design's "heartbeats instead
-  of
-  `COMMIT_WAIT`"),
+  heartbeats from the service while it works (the unbuilt design's "heartbeats instead of `COMMIT_WAIT`"),
   and a start that waits until the manager reports failure.
 Visible result:
   no "waited N minutes ... not made" and no "did not start" for a slow start;
@@ -5807,8 +5417,7 @@ Visible result:
 - B.
   Keep the bounds and cite them with measurements (a cold start of the service,
   the queue time at many committers:
-  the
-  commit-timeouts record measured makespans of up to about 17 s at 32 at once).
+  the commit-timeouts record measured makespans of up to about 17 s at 32 at once).
   Visible result:
   the same failures at measured numbers.
 - C.
@@ -5822,26 +5431,21 @@ Visible result:
 Ranking:
 A > B > C,
 because A removes the failure the owner's rule says the system should resolve,
-and B keeps it but
-bases it on evidence;
+and B keeps it but bases it on evidence;
 B > C because C makes the message honest without giving the number a basis.
 
 Outcome (delegated pick 6,
 option A,
 built on `feat/git-policy-cli-index-lock-and-service-waits`;
-the coordinator picked while
-the owner was away,
+the coordinator picked while the owner was away,
 open to the owner's veto):
 the client waits on heartbeats from the service and has no wall-clock bound of its own;
-`COMMIT_WAIT` and the message that named a
-setting that does not exist are gone.
+`COMMIT_WAIT` and the message that named a setting that does not exist are gone.
 A service that stops sending for five seconds is asked again with the same request identity;
-one that then greets nothing ends the
-command with "The commit service stopped answering while this commit waited ...
+one that then greets nothing ends the command with "The commit service stopped answering while this commit waited ...
 it is not known whether the commit was made".
 The start waits without a clock where the client can ask the service manager,
-and ends when the manager reports the unit
-`failed` twice in a row.
+and ends when the manager reports the unit `failed` twice in a row.
 
 Open questions this pick raised,
 for the owner:
@@ -5849,38 +5453,30 @@ for the owner:
 - Resolved by the coordinator's follow-up pick (2026-11-03,
   open to the owner's veto):
   after `START_WAIT`,
-  a unit the manager
-  reports `inactive` is asked to start (option b of the question that stood here).
+  a unit the manager reports `inactive` is asked to start (option b of the question that stood here).
 - The beat proves the service process and the connection live,
   not that the landing thread makes progress.
   Options:
   (a) as built;
-  (b) the landing thread increments a counter at each phase and the beat stops while it does
-  not move.
+  (b) the landing thread increments a counter at each phase and the beat stops while it does not move.
   Ranking:
   a > b for now,
   because b needs a clock for "does not move",
   which the beat was chosen to avoid,
-  and stuck Git children
-  are ended by the step bounds of another branch.
+  and stuck Git children are ended by the step bounds of another branch.
 - `EXCHANGE_WAIT` (20 s) and `RETIREMENT_WAIT` (10 s) are in this question's list and are unchanged here.
 - A connection thread now lives through the whole queue and landing of its request,
-  so the service's thread count during a
-  batch is the queue depth plus the acceptors,
+  so the service's thread count during a batch is the queue depth plus the acceptors,
   and the 0.5.27 unit sets no `TasksMax`.
   It is not a limit this change ships.
 - With a manager watch the read for the first greeting times out every second instead of at `START_WAIT`,
-  so a slow
-  socket-activated start leaves one idle backlog connection per second until the service greets;
-  the service's acceptor drains
-  them harmlessly.
+  so a slow socket-activated start leaves one idle backlog connection per second until the service greets;
+  the service's acceptor drains them harmlessly.
 - What the controls prove:
-  the scripted listener of `binary_service_heartbeat_tests.rs` exercises the manager watch
-  with a
+  the scripted listener of `binary_service_heartbeat_tests.rs` exercises the manager watch with a
   function standing in for the manager;
   no test calls the real D-Bus `unit_has_failed`,
-  and only the `start_watch: None` path
-  runs against a real `cli-git-service`.
+  and only the `start_watch: None` path runs against a real `cli-git-service`.
 
 ### Foreign-owner patience
 
@@ -5892,9 +5488,7 @@ one hour".
 Covers:
 `FOREIGN_OWNER_PATIENCE` 3600 s (`pid_namespace.rs:19`).
 `doc/planning/cli-git-spawn-and-sync-reduction.md:713` already calls it an open value call for the owner:
-a fresh
-ownerless
-directory stops every guarded command for up to an hour,
+a fresh ownerless directory stops every guarded command for up to an hour,
 and a shorter bound widens the window in which a live wrapper
 whose record was removed by hand could lose its directory.
 
@@ -5902,9 +5496,7 @@ whose record was removed by hand could lose its directory.
   Keep an hour as the owner's decision.
 Visible result:
   unchanged;
-  a stuck directory blocks guarded commands up to an hour with a message that names the
-  manual
-  way out.
+  a stuck directory blocks guarded commands up to an hour with a message that names the manual way out.
 - B.
   Tie it to the live-lock wait (30 minutes in the planning document's suggestion).
   Visible result:
@@ -5912,26 +5504,22 @@ Visible result:
   the risk window for a live idle wrapper doubles.
 - C.
   Measure the longest time a live wrapper sits with no file open (from the service and timing logs) and set the
-  patience
-  from it.
+  patience from it.
   Visible result:
   a number with a basis;
   the block lasts as long as the longest observed idle.
 
 Ranking:
 C > B > A,
-because both trade waiting against a risk to a live wrapper's data and C is the only option that
-measures the risk;
+because both trade waiting against a risk to a live wrapper's data and C is the only option that measures the risk;
 B > A because "You should (almost) never be waiting."
-favors the shorter bound once the risk is
-stated.
+favors the shorter bound once the risk is stated.
 
 ### Parallelism caps and memory estimates
 
 Applied under the delegation:
 option A;
-see the entries "Copy and clone thread caps and thresholds" and "Parallel
-budget divisors and memory estimates",
+see the entries "Copy and clone thread caps and thresholds" and "Parallel budget divisors and memory estimates",
 and "Measurement record".
 
 Covers:
@@ -5943,14 +5531,12 @@ install and clone thresholds,
 `REPOSITORY_MEMORY` 64 MiB,
 `QUERY_MEMORY` 32 MiB,
 `SLICE_MEMORY` 16 MiB,
-`ENTRY_MEMORY` 64
-MiB.
+`ENTRY_MEMORY` 64 MiB.
 With the unit caps gone,
 these are the only numbers that size how many repositories the service drains at once.
 The owner said "make sure we're running everything that can be run in parallel in parallel."
 `CONVERSION_STORAGE_CEILING` and `CONVERSION_MEMORY` show the pattern the other numbers lack:
-a measurement beside the
-value.
+a measurement beside the value.
 
 - A.
   Measure each:
@@ -5959,9 +5545,7 @@ value.
   4,
   8,
   16 workers on a realistic repository for the thread caps,
-  and the resident
-  peak of
-  one item for each memory estimate,
+  and the resident peak of one item for each memory estimate,
   and write the result beside the value.
   Visible result:
   the numbers may change;
@@ -5981,9 +5565,7 @@ value.
 Ranking:
 A > B > C,
 because A meets `LQM` and the owner's parallelism request with evidence;
-B meets the request but
-trades
-one unmeasured number for another;
+B meets the request but trades one unmeasured number for another;
 C does not meet `LQM`.
 
 ### Deadlines for tools and checks that are not Git
@@ -5991,8 +5573,7 @@ C does not meet `LQM`.
 Covers:
 `TOOL_LIMIT` 600 s for a package-manager tool during a worktree add,
 `LINT_DEADLINE` 60 s,
-the review
-`SCRIPT_DEADLINE` 30 s and `BUDGET` 20 s.
+the review `SCRIPT_DEADLINE` 30 s and `BUDGET` 20 s.
 The owner chose "Install online during the add",
 so an install can legitimately run long.
 
@@ -6001,12 +5582,10 @@ so an install can legitimately run long.
   no wall clock.
 Visible result:
   a long install is never reported as "ran past its time limit";
-  a hung tool is stopped after the
-  window.
+  a hung tool is stopped after the window.
 - B.
   Keep the deadlines and measure them (a cold `pnpm install` of this repository,
-  the slowest lint of a large
-  Markdown file).
+  the slowest lint of a large Markdown file).
   Visible result:
   the same failures at numbers with a basis.
 - C.
@@ -6017,55 +5596,43 @@ Visible result:
 Ranking:
 A > B > C,
 because A never cuts work that is making progress,
-and B cuts at a number that a heavier
-repository
-will exceed;
+and B cuts at a number that a heavier repository will exceed;
 B > C because C lets a hung tool hold the add with no end ("a hung tool must not hold an add forever").
 
 Amended by the owner 2026-11-04T09:35:19-05:00,
 "Silence plus a ceiling (Recommended)" ("Keep ending on silence,
-and add a generous
-overall ceiling per tool,
+and add a generous overall ceiling per tool,
 measured from real runs,
 after which it's ended with an error naming the tool.
 Con:
-an extremely slow but
-working run on a huge repository can hit the ceiling."):
+an extremely slow but working run on a huge repository can hit the ceiling."):
 the four tools below also have a ceiling on their whole run now
 (`REPAIR_TOOL_CEILING`,
 `LINT_CEILING`,
 `REVIEW_CALL_CEILING`,
 `REVIEW_CEILING`;
-see
-`doc/planning/cli-git-no-unbounded-waits.md`,
+see `doc/planning/cli-git-no-unbounded-waits.md`,
 "Branch write and tool ceilings,
 2026-11-04T09:35:19-05:00"),
-so the text of the
-outcome below that says a tool "is never ended for being slow" is superseded.
+so the text of the outcome below that says a tool "is never ended for being slow" is superseded.
 
 Outcome under the delegation (the coordinator picked option A,
 the owner may veto it):
-implemented on
-`feat/git-policy-cli-steps-end-only-on-no-progress`,
+implemented on `feat/git-policy-cli-steps-end-only-on-no-progress`,
 for the package repair tool,
 the Markdown linter,
-the gateway
-call and the
-whole review (the 20 second budget is removed),
+the gateway call and the whole review (the 20 second budget is removed),
 with the read-only Git queries added by the coordinator.
 The numbers (600,
 60,
 10 and 30 seconds) are labelled unmeasured quiet windows.
 Open for the coordinator:
 the local write of the review's log entry has no judge now;
-a write blocked in the kernel is
-waited
+a write blocked in the kernel is waited
 for.
 Options:
 leave it (the log is local and the write is small),
-judge the review's thread with `thread_quiet.rs` (it
-would
-also judge the waits for Git children,
+judge the review's thread with `thread_quiet.rs` (it would also judge the waits for Git children,
 which have their own watch),
 or bound the write with a quiet window of its own.
 Ranking:
@@ -6097,23 +5664,19 @@ The pass deletes copies that are "the only remaining content of replaced files".
   defaults change to those numbers.
 - C.
   Measure how large and how old the saved-copies folders get across the repositories in use,
-  and set the defaults
-  from
-  the distribution.
+  and set the defaults from the distribution.
   Visible result:
   defaults with a basis;
   possibly larger than 1 GiB if the data say a 30-day copy is routinely bigger.
 
 Ranking:
 C > B > A,
-because the folder holds the last copy of a person's replaced file and only C bases the loss
-threshold
+because the folder holds the last copy of a person's replaced file and only C bases the loss threshold
 on how the folder actually grows;
 B > A because A approves numbers the owner has not seen.
 
 Outcome under the delegation (the coordinator's,
-open to the
-owner's veto):
+open to the owner's veto):
 option C was attempted and the data are too thin.
 The folder does not exist on this host,
 there is no `saved-conflict` or `pruned` line,
@@ -6121,8 +5684,7 @@ and the window is about one day;
 see the measurement in the entry for the limit.
 No number was invented:
 `DEFAULT_MAX_AGE_DAYS`,
-`DEFAULT_MAX_BYTES` and `YOUNG_FLOOR_MILLISECONDS` are unchanged and
-each carries the measurement beside it.
+`DEFAULT_MAX_BYTES` and `YOUNG_FLOOR_MILLISECONDS` are unchanged and each carries the measurement beside it.
 
 The measurement also confirms what the owner already knew when choosing the rule:
 any saved copy can be the only copy of a person's work (see "Only-copy finding" in the entry for the limit),
@@ -6145,13 +5707,10 @@ with the owner's veto open:
   Con:
   asks the owner to reverse an informed decision ("Prune by both age and size.")
   for now;
-  a folder that grows has
-  no bound and no disposal command exists yet.
+  a folder that grows has no bound and no disposal command exists yet.
 - O2.
   Keep pruning,
-  but never remove a save unless every file
-  in it is byte-identical to a blob in the repository's object
-  database.
+  but never remove a save unless every file in it is byte-identical to a blob in the repository's object database.
   Visible result:
   only copies whose bytes were committed or staged elsewhere can be pruned.
   Pro:
@@ -6159,15 +5718,13 @@ with the owner's veto open:
   Con:
   needs an object lookup per file that the wrapper does not do today;
   the only copies stay forever,
-  so the folder
-  has no bound either,
+  so the folder has no bound either,
   and the same disposal command is missing.
 - O3.
   Keep the rule and the numbers;
   measure for a stated window
   (for example until a number of saves exist),
-  then set the
-  numbers from the data.
+  then set the numbers from the data.
   Visible result:
   nothing changes now.
   Pro:
@@ -6194,8 +5751,7 @@ asked for,
 while O1 asks the owner to reverse an informed decision,
 although it is the safer option for the data;
 O1 > O2 because O1 loses nothing and needs no object lookup,
-whereas O2 adds the lookup and still leaves the folder
-unbounded;
+whereas O2 adds the lookup and still leaves the folder unbounded;
 O2 > O4 because O4 cites numbers with no basis and keeps deleting possibly-only copies.
 O1 and O2 depart from the owner's recorded rule;
 O3 and O4 keep it.
@@ -6210,21 +5766,22 @@ shared by `cli-git-audit.jsonl`,
 `cli-git-commit-timing.jsonl`,
 `cli-git-worktree-add-timing.jsonl`,
 `cli-git-push-trigger.jsonl`.
+Since 2026-11-10 that limit is `ROTATE_AT_BYTES` in `foundation/log_lines_appended_without_a_lock.rs`,
+and every log named here keeps numbered generations under `LOG_HISTORY_BYTES`
+(`foundation/log_generations_kept_to_a_bound.rs`),
+as the outcome below records.
 The next rotation replaces `.1`,
 so older history is dropped;
-the race fix on `fix/git-policy-cli-audit-rotation-race`
-does not change that.
+the race fix on `fix/git-policy-cli-audit-rotation-race` does not change that.
 The audit file exists to attribute lost uncommitted work and each line names the saved copies it made.
-The standards-review log has no rotation at all.
+The standards-review log had no rotation at all.
 Does "never discard user data" cover this audit history?
 
 - A.
   Keep one generation as today.
 Visible result:
   nothing changes;
-  after two rotations the earliest decisions and the names of the saved copies they
-  made
-  are gone,
+  after two rotations the earliest decisions and the names of the saved copies they made are gone,
   and a saved copy can remain with no line that names it.
 - B.
   Keep every generation (`.1`,
@@ -6236,23 +5793,18 @@ Visible result:
   at a rate nobody has measured.
 - C.
   Keep generations up to a measured or owner-chosen total size,
-  and never drop an audit generation that names a
-  saved
-  copy that still exists;
+  and never drop an audit generation that names a saved copy that still exists;
   the timing logs stay at one generation.
 Visible result:
   the audit trail lasts as long as the copies it explains;
   the timing logs are unchanged;
-  the size bound
-  has a
-  basis.
+  the size bound has a basis.
 
 Ranking:
 C > B > A,
 because C keeps the part of the history that explains user data and still bounds the rest;
 B > A
-because
-B never loses a line but has no size basis,
+because B never loses a line but has no size basis,
 while A silently drops what a person needs to find their copy.
 
 Outcome under the delegation (the coordinator's,
@@ -6261,19 +5813,47 @@ option C,
 implemented.
 See "Outcome of the delegated pick 11" in the entry for the limit,
 with the measurement and its commands.
-The audit generations are kept up to `AUDIT_HISTORY_BYTES` (4 MiB,
-derived from the measured rate and the 30-day age
-default of the copies),
-and a generation that names a saved
-copy still on disk is never removed;
-the timing logs keep one
-generation.
-The standards-review shadow log (`README.md:2010`),
-still unrotated,
-is outside this pick.
+The audit generations were kept up to `AUDIT_HISTORY_BYTES` (4 MiB,
+derived from the measured rate and the 30-day age default of the copies),
+and a generation that names a saved copy still on disk is never removed;
+the timing logs kept one generation,
+and the standards-review shadow log was outside this pick.
+
+The owner answered the question on 2026-11-10 in the question tool,
+"Keep more,
+capped (Recommended)":
+32 MiB per log,
+about six days of commit timing at today's pace,
+and an audit line naming a saved copy that still exists is never dropped.
+That answer replaced the four mebibytes and the timing logs' single `.1` generation:
+every log of the wrapper (audit,
+commit timing,
+worktree-add timing,
+push trigger and the standards-review shadow log,
+which had no rotation at all) now keeps numbered generations up to `LOG_HISTORY_BYTES` (32 MiB),
+and only the audit log pins one.
+The pace it rests on was measured on this host on 2026-11-10T14:31Z:
+the commit timing log held 1,143,526 bytes in
+229 records from 2026-11-10T09:08:07Z to 2026-11-10T14:31:41Z (about 0.21 MiB an hour,
+so 32 MiB is about six days),
+and the audit log held 782,685 bytes in 1,619 lines from 2026-10-21 to 2026-11-10 (about 42 KB a day,
+so the bound is the whole history of an ordinary repository).
+The reading that decides whether an audit generation pins costs,
+on this host,
+a median of 13 ms and a 99th percentile of 254 ms when it drops one generation,
+and a median of 369 ms and a 99th percentile of 432 ms when every generation pins
+and is read to its last line,
+so it runs on a thread of its own and the command that rotated the log pays a
+median of 385 us and a 99th percentile of 580 us
+(`foundation/log_rotation_cost_measurement_tests.rs`,
+`mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture rotation_cost_measurement`).
+The bound counts every generation of one log,
+so a pinned generation spends part of it and the others shrink;
+the newest generation is never removed.
 
 Left for the coordinator,
-with the owner's veto open:
+with the owner's veto open,
+and settled by the answer of 2026-11-10 unless the owner says otherwise:
 
 - The horizon of the 4 MiB.
   The rate is measured;
@@ -6281,29 +5861,29 @@ with the owner's veto open:
   Options:
   a horizon in days times the measured peak rate (chosen,
   with the 30 days the copies are kept by default);
-  a
-  fixed count of generations;
+  a fixed count of generations;
   no bound for the audit file,
   which is small.
+  The answer of 2026-11-10 set 32 MiB for every log,
+  which is the whole history of an ordinary audit log.
   Ranking:
   days times the peak rate > a count of generations
   > no bound,
-  > because the first states its own basis and tracks
-  the measurement,
+  > because the first states its own basis and tracks the measurement,
   > the second states none,
   > and the third lets the common Git directory grow with no basis at all.
 - The timing logs' window.
   At about 760 KB in 30 hours,
-  the commit timing file rotates
-  about every two days and keeps three to four days of history
-  in total.
+  the commit timing file rotates about every two days and keeps three to four days of history in total.
   The investigation of the 60-second steps reads these files;
   if it needs a longer window,
-  give the commit timing log more
-  generations (the same retention,
+  give the commit timing log more generations (the same retention,
   with no copy to pin).
   This is a finding;
   nothing was changed.
+  The answer of 2026-11-10 settled it:
+  every log keeps its generations up to 32 MiB,
+  and the commit timing file now reaches about six days back at the pace measured on that day.
 
 ### LFS server-error retry
 
@@ -6314,16 +5894,13 @@ An HTTP 5xx from the LFS server is not on either of the owner's lists.
 - A.
   Treat 5xx as outside our control:
   keep a bounded retry,
-  with the numbers cited by the server's observed recovery
-  time.
+  with the numbers cited by the server's observed recovery time.
   Visible result:
   the "run again in 2.0 seconds (retry 1 of 2)" line stays.
 - B.
   Treat it as designed out:
   end the step at once and let the service's push retry plan (10 s pauses,
-  growing to 600
-  s)
-  try the push again.
+  growing to 600 s) try the push again.
   Visible result:
   the first 5xx prints the failure and the plan note;
   there is one retry mechanism.
@@ -6339,15 +5916,13 @@ C > B > A,
 because the classification decides which of the others is allowed,
 so it comes first;
 B > A
-because B
-removes a second retry mechanism and its two uncited numbers,
+because B removes a second retry mechanism and its two uncited numbers,
 while A keeps both.
 
 Delegated pick,
 2026-11-03:
 the classification "outside our control" (the owner's list,
-like "Network down")
-and B's single mechanism,
+like "Network down") and B's single mechanism,
 built;
 see the outcome under "LFS server-error retry".
 The coordinator picked it under the owner's delegation,
@@ -6358,10 +5933,8 @@ and the owner may veto it.
 Applied under the delegation:
 option A,
 where the data allow;
-see the entries of the same names and "Measurement
-record".
-The questions under the `Follow-up questions after the delegated picks` heading
-list what the data could not settle.
+see the entries of the same names and "Measurement record".
+The questions under the `Follow-up questions after the delegated picks` heading list what the data could not settle.
 
 Covers:
 `MAX_BATCH` 64,
@@ -6369,8 +5942,7 @@ Covers:
 `MAX_CHANGES` 4096,
 `CLAIM_LEASE` 120 s,
 `DONE_RETAINED` 1024,
-`REMEMBERED`
-128,
+`REMEMBERED` 128,
 `IDLE_EXIT` 3 h,
 `TEMPORARY_GRACE` 10 min,
 `STRAY_TEMPORARY_AGE` and `SCRATCH_STALE_AFTER` 24 h,
@@ -6383,9 +5955,7 @@ and its largest observed batch equals the cap.
   Measure each from the service's own journal and timing logs (batch sizes,
   request sizes,
   hold times,
-  restarts)
-  and
-  write the result beside the value.
+  restarts) and write the result beside the value.
   Visible result:
   a basis for each;
   some numbers may move.
@@ -6403,9 +5973,7 @@ and its largest observed batch equals the cap.
 Ranking:
 A > B > C,
 because the logs already hold the distributions A needs;
-B > C because C leaves unmeasured numbers
-in
-place and a limit that was removed once might be needed.
+B > C because C leaves unmeasured numbers in place and a limit that was removed once might be needed.
 
 ### Margins for removing left-behind locks
 
@@ -6440,8 +6008,7 @@ with no duration.
 Ranking:
 A > B,
 because a wrong margin can remove a live lock,
-which is the one error the section's own rules treat as
-unacceptable,
+which is the one error the section's own rules treat as unacceptable,
 and only A bases the margin on the host.
 
 ### The free-space preflight
@@ -6454,18 +6021,15 @@ see the entry "Free space preflight,
 Covers:
 `MIN_FREE_BYTES` 5 GiB (`subvolume_preflight.rs:26`),
 "about 1 KiB per entry is an assumption,
-not a
-measurement".
+not a measurement".
 
 - A.
-  Compute the need from the entry count with a measured cost per entry (convert a real worktree and read the
-  metadata
+  Compute the need from the entry count with a measured cost per entry (convert a real worktree and read the metadata
   growth).
 Visible result:
   a small repository no longer needs 5 GiB free;
   a large one may need more;
-  the refusal names the
-  figure.
+  the refusal names the figure.
 - B.
   Keep 5 GiB as the owner's decision.
   Visible result:
@@ -6479,8 +6043,7 @@ Ranking:
 A > B > C,
 because A matches the need to the repository and cites a measurement;
 B > C because refusing
-before the
-migration starts is safer than failing in the middle,
+before the migration starts is safer than failing in the middle,
 even when the number is the owner's.
 
 ### Questions raised while building picks 5 and 12
@@ -6627,8 +6190,7 @@ so neither value has data behind it.
   Measure a deliberate burst against a throwaway service (8,
   16,
   32,
-  64 and 128 simultaneous commit requests) for the
-  batch size,
+  64 and 128 simultaneous commit requests) for the batch size,
   and kill a throwaway service during a claim for the lease.
   Visible result:
   a curve or a recovery time beside each value;
@@ -6636,12 +6198,10 @@ so neither value has data behind it.
 
 Ranking:
 B > A for the batch size,
-because a burst is one cheap real operation and the cap is the only value the
-prototype measured at a single point;
+because a burst is one cheap real operation and the cap is the only value the prototype measured at a single point;
 A > B for the lease,
 because no kill has been seen,
-so recovery time is not yet a
-cost anyone pays.
+so recovery time is not yet a cost anyone pays.
 
 #### Idle exit
 
@@ -6654,8 +6214,7 @@ cost anyone pays.
   Thirty minutes.
   Visible result:
   fewer resident services,
-  and a cold start (at most 70 ms measured) after any idle gap past thirty
-  minutes.
+  and a cold start (at most 70 ms measured) after any idle gap past thirty minutes.
 - C.
   Ten minutes.
   Visible result:
@@ -6689,8 +6248,7 @@ B > C because it pays fewer cold starts for the same kind of saving.
 
 Ranking:
 B > A > C,
-because B takes the measured gain without an unmeasured remote risk and fits "make sure we're
-running
+because B takes the measured gain without an unmeasured remote risk and fits "make sure we're running
 everything that can be run in parallel in parallel";
 A > C because C trades an unmeasured risk for the same gain.
 
@@ -6707,8 +6265,7 @@ Covers:
 - A.
   Measure each on the real stage,
   install,
-  removal and index rewrite (a worktree add by the copy route on a throwaway
-  copy,
+  removal and index rewrite (a worktree add by the copy route on a throwaway copy,
   three to five runs,
   alternating arms).
   Visible result:
@@ -6718,8 +6275,7 @@ Covers:
   Move the two thresholds to 512 on the strength of `clone_tree` alone.
   Visible result:
   copies of 512 to 4095 entries finish tens to hundreds of milliseconds sooner;
-  the stage itself is not
-  measured.
+  the stage itself is not measured.
 - C.
   Keep the values with their comments.
   Visible result:
@@ -6729,8 +6285,7 @@ Covers:
 Ranking:
 A > B > C,
 because A is the only option that measures the code that runs;
-B > C because the proxy and the
-primitive agree and the cost of being wrong is a few threads started early.
+B > C because the proxy and the primitive agree and the cost of being wrong is a few threads started early.
 
 #### Foreign-owner patience and the live lock wait
 
@@ -6750,17 +6305,13 @@ and the wait belongs to another pick.
   Shorten it to a multiple of the measured 750.6 s.
   Visible result:
   a stuck directory clears sooner;
-  a wrapper that waits for a lock longer than the patience could lose
-  its
-  directory.
+  a wrapper that waits for a lock longer than the patience could lose its directory.
 
 Ranking:
 A > B > C,
 because A and B are complements (A now,
 then B) and neither risks a live owner's data;
-C shortens
-the
-block by trading it against that risk,
+C shortens the block by trading it against that risk,
 which the planning document already marks as the owner's call.
 
 #### Lock age margin
@@ -6782,9 +6333,7 @@ which the planning document already marks as the owner's call.
 
 Ranking:
 B > A > C,
-because the sample maximum understates the tail and a wrong removal costs more than a few seconds
-of a
-stale lock;
+because the sample maximum understates the tail and a wrong removal costs more than a few seconds of a stale lock;
 A > C because C adds delay without evidence.
 
 #### Free-space preflight scope
@@ -6801,8 +6350,7 @@ A > C because C adds delay without evidence.
   Visible result:
   no walk;
   ignored files such as `node_modules` and `target` are not counted,
-  so large checkouts are
-  under-estimated.
+  so large checkouts are under-estimated.
 - C.
   A as built plus the later passes and the index rewrite.
   Visible result:
@@ -6811,8 +6359,7 @@ A > C because C adds delay without evidence.
 Ranking:
 A > C > B,
 because A counts what the copy writes;
-C adds costs that were not measured here and so needs another
-measurement first;
+C adds costs that were not measured here and so needs another measurement first;
 B is cheap and wrong where the entries are.
 
 #### Picked for these follow-ups
@@ -6840,13 +6387,10 @@ veto open:
 
 Applied on branch `fix/git-policy-cli-limits-cite-measurements`:
 batch size 64 to 256 (measured burst),
-claim lease kept at
-120 s (measured kill recovery 119.55 to 119.57 s),
+claim lease kept at 120 s (measured kill recovery 119.55 to 119.57 s),
 idle exit and foreign-owner patience and preflight unchanged,
-local
-per-update queries 8 and remote 4,
+local per-update queries 8 and remote 4,
 the three parallel thresholds 16,
-install batch and removal depth and index rewrite
-copies measured and kept,
+install batch and removal depth and index rewrite copies measured and kept,
 lock age margin 7 s.
 See "After the follow-up picks" and "Follow-up measurements".

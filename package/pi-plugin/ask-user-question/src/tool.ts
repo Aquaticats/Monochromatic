@@ -5,7 +5,10 @@ import type {
   Theme,
   ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
-import { Text, } from '@earendil-works/pi-tui';
+import {
+  type Component,
+  Text,
+} from '@earendil-works/pi-tui';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignHostCapability, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import {
@@ -184,7 +187,7 @@ function createAskUserQuestionTool(
         args: { readonly question: string; },
         theme: ForeignHostCapability<Theme>,
         _context: unknown,
-      ) {
+      ): Component {
       /**
        Complete question with terminal controls made visible instead of executable.
        */

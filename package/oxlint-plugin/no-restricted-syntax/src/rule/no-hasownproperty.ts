@@ -15,7 +15,6 @@ import { methodCallBanRule, } from './_method-call-ban-rule.ts';
  ```ts
  // Bad
  obj.hasOwnProperty('key');
- Object.prototype.hasOwnProperty.call(obj, 'key');
  
  // Good
  Object.hasOwn(obj, 'key');

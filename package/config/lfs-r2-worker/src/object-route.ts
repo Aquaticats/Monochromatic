@@ -15,7 +15,10 @@ import {
 
 import { authorized, } from './authorize.ts';
 import { healIndex, } from './batch-presence.ts';
-import type { WorkerEnv, } from './store.ts';
+import {
+  R2_BAD_DIGEST_CODE,
+  type WorkerEnv,
+} from './store.ts';
 
 /**
  Cache policy for content-addressed objects: a year, and never revalidate.
@@ -28,7 +31,7 @@ export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export const NOT_MODIFIED = 304;
 
 /**
- HTTP status for a write whose body is missing.
+ HTTP status for a write whose body is missing or does not hash to its oid.
  */
 export const BAD_REQUEST = 400;
 
@@ -318,7 +321,7 @@ export type StoreObjectParams = {
    */
   readonly request: Request;
   /**
-   Worker env exposing the store and upload secret.
+   Worker env exposing the store, the clients database and the shared secret.
    */
   readonly env: WorkerEnv;
   /**
@@ -328,18 +331,37 @@ export type StoreObjectParams = {
 };
 
 /**
+ Whether a caught failure is R2's checksum mismatch for the write.
+
+ @param error - caught value from `BUCKET.put`
+
+ @returns `true` when the platform refused the body's SHA-256
+ */
+function isR2BadDigest(error: unknown,): boolean {
+  return Error.isError(error,)
+    && error.message
+      .endsWith(
+      R2_BAD_DIGEST_CODE,
+      );
+}
+
+/**
  Store an uploaded object under its oid after checking the upload token.
+
+ The platform verifies the streamed body against the oid as its SHA-256
+ checksum, so a body that does not hash to the oid is refused without leaving
+ anything readable under that key and without being recorded in the index.
 
  @param oid - sha256 object id used as the store key
 
  @param request - upload PUT whose body is the object bytes
 
- @param env - Worker env exposing the store and upload secret
+ @param env - Worker env exposing the store, the clients database and the shared secret
 
  @param l - logger for the store decision
 
  @returns empty 200 on success, 401 when unauthorized, or 400 when the PUT
-   carries no body
+   carries no body or its bytes do not hash to `oid`
 
  @example
  ```ts
@@ -359,7 +381,7 @@ export async function storeObject({
     tag: storeObject.name,
     l,
   },);
-  if (!authorized({
+  if (!await authorized({
     request,
     env,
     l: sl,
@@ -381,11 +403,25 @@ export async function storeObject({
       { status: BAD_REQUEST, },
     );
   }
-  await env.BUCKET
-    .put(
-    oid,
-    body,
-    );
+  try {
+    await env.BUCKET
+      .put(
+      oid,
+      body,
+      { sha256: oid, },
+      );
+  }
+  catch (error) {
+    if (isR2BadDigest(error,)) {
+      sl.warn(`PUT for ${oid} refused: body sha256 does not match the oid (${String(error,)})`,);
+      return new Response(
+        'Digest mismatch',
+        { status: BAD_REQUEST, },
+      );
+    }
+    sl.error(`PUT for ${oid} failed: ${String(error,)}`,);
+    throw error;
+  }
   sl.info(`stored ${oid}`,);
   await healIndex({
     env,

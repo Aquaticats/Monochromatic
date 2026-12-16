@@ -1,12 +1,12 @@
 # Plan: resource-limited Pi command execution
 
 Status:
- confirmed implementation plan from grill-me review.
- Not built.
- Authored 2026-08-29.
+confirmed implementation plan from grill-me review.
+Not built.
+Authored 2026-08-29.
 
 Tracking issue:
- [#470](https://github.com/Aquaticat/Monochromatic/issues/470).
+[#470](https://github.com/Aquaticat/Monochromatic/issues/470).
 
 ## Goal
 
@@ -55,8 +55,7 @@ No user preference questions remain open.
 ### Pi extension seams
 
 Installed Pi is `@earendil-works/pi-coding-agent` `0.84.3`.
-The inspected workspace link under
-`package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/`
+The inspected workspace link under `package/pi-plugin/advisor/node_modules/@earendil-works/pi-coding-agent/`
 resolves to the same pnpm store directory as the package read during investigation.
 The compared extension document and Bash implementation hashes are identical.
 Its extension documentation states:
@@ -159,8 +158,7 @@ It also proves that the existing `pi-processes` child-spawn mechanism remains bo
 A second disposable probe started an automatically synthesized user slice,
 applied runtime cgroup properties with `systemctl --user set-property`,
 and read those values back successfully.
-The same interface rejected `StopWhenUnneeded` with
-`Cannot set property StopWhenUnneeded, or unknown property`.
+The same interface rejected `StopWhenUnneeded` with `Cannot set property StopWhenUnneeded, or unknown property`.
 The implementation can create a unique limited slice before starting Pi without a persistent user unit file,
 but crash cleanup needs an explicit package-owned stale-unit reaper.
 
@@ -177,10 +175,8 @@ mean 7.6 ms, standard deviation 0.3 ms, range 6.9 ms to 8.3 ms
 The built command adapter must repeat this measurement with its acknowledgement helper.
 Its 95th-percentile added startup time must remain at or under 25 ms on this host.
 
-The repository already has a narrower systemd precedent at
-`package/nested-wayland-session/cli/src/systemd.rs:137-196`.
-It wraps a hosted process with
-`systemd-run --user --scope --collect --quiet`,
+The repository already has a narrower systemd precedent at `package/nested-wayland-session/cli/src/systemd.rs:137-196`.
+It wraps a hosted process with `systemd-run --user --scope --collect --quiet`,
 applies `CPUQuota` and `CPUWeight`,
 and degrades to a direct command with a warning.
 The Pi package should share the policy shape,
@@ -922,7 +918,7 @@ Cons:
 - The user explicitly selected visible degradation and continued execution.
 
 Ranking:
- whole-session hierarchy with fixed child profiles > known-path interception > Bash-only extension.
+whole-session hierarchy with fixed child profiles > known-path interception > Bash-only extension.
 The hierarchy ranks first because it covers both current and future subprocess surfaces.
 Known-path interception ranks above Bash-only because it covers more of the confirmed scope,
 but both leave direct extension spawns unbounded.

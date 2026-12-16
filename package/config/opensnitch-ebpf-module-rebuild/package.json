@@ -1,0 +1,40 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/config-opensnitch-ebpf-module-rebuild",
+  "description": "Rebuilds OpenSnitch's eBPF kernel program from the local recipe when the default kernel's headers are installed or upgraded.",
+  "type": "module",
+  "files": [
+    "dist/final",
+    "pacman",
+    "config",
+    "LICENSES"
+  ],
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:",
+    "@monochromatic-dev/config-rolldown": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/config/opensnitch-ebpf-module-rebuild"
+  },
+  "private": true,
+  "sideEffects": true,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/opensnitch-ebpf-module-rebuild",
+  "main": "src/index.ts",
+  "module": "dist/final/node/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/final/node/index.d.mts",
+      "default": "./dist/final/node/index.mjs"
+    },
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "bin": {
+    "opensnitch-ebpf-module-rebuild": "dist/final/node/rebuild.mjs"
+  }
+}

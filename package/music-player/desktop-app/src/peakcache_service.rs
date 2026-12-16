@@ -3,26 +3,18 @@
 //!
 //! A dedicated `std::thread` owns a current-thread tokio runtime and the shared
 //! `truepeak_core::DecisionCache` (a Turso-backed `decisions.db`).
-//!  It drains two
-//! request channels (reads and writes) in a `biased` `select!` that favors reads,
-//!  so a
-//! controller lookup never queues behind a cold sweep's thousands of upserts.
-//!  Everything
-//! else in the player stays synchronous and reaches this actor through the blocking
+//!  It drains two request channels (reads and writes) in a `biased` `select!` that favors reads,
+//!  so a controller lookup never queues behind a cold sweep's thousands of upserts.
+//!  Everything else in the player stays synchronous and reaches this actor through the blocking
 //! `CacheHandle` (see `peakcache_handle.rs`);
-//!  the realtime audio callback and the engine
-//! park/unpark loop never touch async.
+//!  the realtime audio callback and the engine park/unpark loop never touch async.
 //!  The cache's decision schema,
-//!  its exact-over-probe
-//! precedence,
+//!  its exact-over-probe precedence,
 //!  and every SQL statement live in the shared crate now;
-//!  this actor is only the
-//! sync-to-async bridge that owns the connection on one thread.
-//!  If the database cannot be
-//! opened the actor runs DEGRADED (reads answer `None`,
+//!  this actor is only the sync-to-async bridge that owns the connection on one thread.
+//!  If the database cannot be opened the actor runs DEGRADED (reads answer `None`,
 //!  the exact set stays empty,
-//!  writes
-//! drop) so callers never hang.
+//!  writes drop) so callers never hang.
 
 /// What:
 ///      `use std::collections::HashSet;`.
@@ -67,8 +59,7 @@ use std::thread;
 ///  `send` is synchronous
 ///           (non-blocking),
 ///  so sync callers can enqueue without an `await`;
-///  the actor
-///           `recv().await`s.
+///  the actor `recv().await`s.
 /// Why:
 ///       Carry read and write requests from sync callers to the async actor.
 ///
@@ -76,15 +67,18 @@ use std::thread;
 /// ```ts
 /// // an unbounded queue with sync push and async pull
 /// ```
-use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
+use tokio::sync::mpsc::{
+    self,
+    UnboundedReceiver,
+    UnboundedSender,
+};
 
 /// What:
 ///      `use tokio::sync::oneshot;`.
 ///  A single-value reply channel.
 /// Why:
 ///       A read request carries a `oneshot::Sender` the actor answers on;
-///  the caller
-///           blocks on the matching receiver.
+///  the caller blocks on the matching receiver.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,21 +88,23 @@ use tokio::sync::oneshot;
 
 /// What:
 ///      `use truepeak_core::{CacheIdentity, Decision, DecisionCache};`.
-///  The shared cache
-///           identity tuple,
+///  The shared cache identity tuple,
 ///  the cached value,
 ///  and the Turso-backed store.
 /// Why:
 ///       The actor opens a `DecisionCache`,
-///  keys every operation on the desktop's
-///           `CacheIdentity`,
+///  keys every operation on the desktop's `CacheIdentity`,
 ///  and reads/writes `Decision`s.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { CacheIdentity, Decision, DecisionCache } from "truepeak-core";
 /// ```
-use truepeak_core::{CacheIdentity, Decision, DecisionCache};
+use truepeak_core::{
+    CacheIdentity,
+    Decision,
+    DecisionCache,
+};
 
 /// What:
 ///      `use truepeak_core::WRITE_BATCH_LIMIT;`.
@@ -126,18 +122,14 @@ use truepeak_core::WRITE_BATCH_LIMIT;
 
 /// What:
 ///      `pub(super) enum Read { Get { .. }, Known { .. } }`.
-///  The two read requests the
-///           actor answers:
+///  The two read requests the actor answers:
 ///  one point lookup,
 ///  one exact-decision fingerprint snapshot.
-///  Each
-///           carries a `oneshot` reply sender.
-///  `pub(super)` so the sibling handle module can
-///           build them.
+///  Each carries a `oneshot` reply sender.
+///  `pub(super)` so the sibling handle module can build them.
 /// Why:
 ///       Reads share one channel kept separate from writes,
-///  so `select!` can bias them
-///           ahead of a write backlog.
+///  so `select!` can bias them ahead of a write backlog.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +140,7 @@ use truepeak_core::WRITE_BATCH_LIMIT;
 pub(super) enum Read {
     /// What:
     ///      `Get { fingerprint: u64, reply: oneshot::Sender<Option<Decision>> }`.
-    ///  Look
-    ///           up one decision by its fingerprint.
+    ///  Look up one decision by its fingerprint.
     /// Why:
     ///       `peak_swap` reads the current track's cached decision.
     ///
@@ -184,8 +175,7 @@ pub(super) enum Read {
     },
     /// What:
     ///      `Known { reply: oneshot::Sender<HashSet<u64>> }`.
-    ///  Ask for a snapshot of every
-    ///           fingerprint whose decision is already exact.
+    ///  Ask for a snapshot of every fingerprint whose decision is already exact.
     /// Why:
     ///       The sweep seeds its skip-check from this set and re-scans only the rest.
     ///
@@ -196,8 +186,7 @@ pub(super) enum Read {
     Known {
         /// What:
         ///      `reply: oneshot::Sender<HashSet<u64>>`.
-        ///  Where the exact-fingerprint set
-        ///           is sent.
+        ///  Where the exact-fingerprint set is sent.
         /// Why:
         ///       Hand the caller an owned snapshot it reads without locking.
         ///
@@ -211,15 +200,12 @@ pub(super) enum Read {
 
 /// What:
 ///      `pub(super) struct Upsert { fingerprint: u64, decision: Decision }`.
-///  One
-///           fire-and-forget write request:
+///  One fire-and-forget write request:
 ///  store or upgrade a resolved decision.
 /// Why:
 ///       Writes are a separate channel with no reply,
-///  so a worker never blocks on
-///           persistence;
-///  the shared cache's precedence keeps an exact row from being
-///           downgraded to a probe.
+///  so a worker never blocks on persistence;
+///  the shared cache's precedence keeps an exact row from being downgraded to a probe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -275,8 +261,7 @@ pub(super) enum Write {
 /// What:
 ///      `pub(super) fn spawn(path: Option<PathBuf>) -> (UnboundedSender<Read>, UnboundedSender<Write>)`.
 ///           Start the actor thread for the database at `path` (`None` => degraded,
-///  no
-///           persistence) and hand back the read and write senders.
+///  no persistence) and hand back the read and write senders.
 /// Why:
 ///       The handle's constructors call this once and wrap the two senders.
 ///
@@ -303,7 +288,9 @@ pub(super) fn spawn(path: Option<PathBuf>) -> (UnboundedSender<Read>, UnboundedS
     // startWorker(() => runtime.blockOn(run(path, readRx, writeRx)));
     // ```
     thread::spawn(move || {
-        let built = tokio::runtime::Builder::new_current_thread().enable_all().build();
+        let built = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build();
         if let Err(error) = &built {
             tracing::error!(error = %error, "could not build cache runtime");
         }
@@ -318,17 +305,15 @@ pub(super) fn spawn(path: Option<PathBuf>) -> (UnboundedSender<Read>, UnboundedS
     // ```ts
     // return [readTx, writeTx];
     // ```
-    return (read_tx, write_tx)
+    return (read_tx, write_tx);
 }
 
 /// What:
 ///      `async fn run(path, mut read_rx, mut write_rx)`.
 ///  The actor body:
-///  open the
-///           decision cache,
+///  open the decision cache,
 ///  compute the desktop identity once,
-///  then serve requests until
-///           both channels close.
+///  then serve requests until both channels close.
 /// Why:
 ///       One place owns the cache,
 ///  the identity,
@@ -395,15 +380,12 @@ async fn run(
 
 /// What:
 ///      `async fn open_cache(path: Option<PathBuf>) -> Option<DecisionCache>`.
-///  Open the
-///           shared decision cache at `path`,
+///  Open the shared decision cache at `path`,
 ///  creating parent dirs,
-///  or `None` on
-///           absence/failure.
+///  or `None` on absence/failure.
 /// Why:
 ///       Centralize the open-or-degrade dance;
-///  any failure degrades to a no-op cache
-///           rather than aborting the actor.
+///  any failure degrades to a no-op cache rather than aborting the actor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,14 +442,13 @@ async fn open_cache(path: Option<PathBuf>) -> Option<DecisionCache> {
         Ok(cache) => return Some(cache),
         Err(error) => {
             tracing::warn!(error = %error, "cache open failed; running degraded");
-            return None
+            return None;
         }
     }
 }
 
 /// What:
-///      `async fn serve_read(cache: Option<&DecisionCache>, identity: CacheIdentity,
-///           request: Read)`.
+///      `async fn serve_read(cache: Option<&DecisionCache>, identity: CacheIdentity, request: Read)`.
 ///  Answer one read request on its `oneshot`.
 /// Why:
 ///       Keep the loop body small and the two read cases in one place.
@@ -476,7 +457,11 @@ async fn open_cache(path: Option<PathBuf>) -> Option<DecisionCache> {
 /// ```ts
 /// async function serveRead(cache, identity, request) { ... }
 /// ```
-async fn serve_read(cache: Option<&DecisionCache>, identity: CacheIdentity, request: Read) {
+async fn serve_read(
+    cache: Option<&DecisionCache>,
+    identity: CacheIdentity,
+    request: Read,
+) {
     // What:     Branch on the request; each arm sends exactly one reply. `let _ =` ignores a
     //           send error (the caller may have stopped waiting).
     // Why:      A dropped receiver is normal (the caller moved on); never panic.
@@ -486,21 +471,24 @@ async fn serve_read(cache: Option<&DecisionCache>, identity: CacheIdentity, requ
     // if (request.kind === "get") reply(await get(cache, identity, fp)); else reply(await known(cache, identity));
     // ```
     match request {
-        Read::Get { fingerprint, reply } => {
+        Read::Get {
+            fingerprint,
+            reply,
+        } => {
             let _ = reply.send(get(cache, identity, fingerprint).await);
         }
-        Read::Known { reply } => {
+        Read::Known {
+            reply,
+        } => {
             let _ = reply.send(known(cache, identity).await);
         }
     }
 }
 
 /// What:
-///      `async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint:
-///           u64) -> Option<Decision>`.
+///      `async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint: u64) -> Option<Decision>`.
 ///  Point-read a decision,
-///  or `None` on
-///           miss/degraded/error.
+///  or `None` on miss/degraded/error.
 /// Why:
 ///       Serves `Read::Get`;
 ///  a read failure is a cache miss,
@@ -510,7 +498,11 @@ async fn serve_read(cache: Option<&DecisionCache>, identity: CacheIdentity, requ
 /// ```ts
 /// async function get(cache, identity, fingerprint) { ... }
 /// ```
-async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint: u64) -> Option<Decision> {
+async fn get(
+    cache: Option<&DecisionCache>,
+    identity: CacheIdentity,
+    fingerprint: u64,
+) -> Option<Decision> {
     // What:     `let decision_cache = cache?;`. Degraded run has no cache. The present
     //           reference gets its own name so it never shadows the `Option` parameter.
     // Why:      Answer a miss without touching a database.
@@ -532,17 +524,15 @@ async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint
         Ok(decision) => return decision,
         Err(error) => {
             tracing::warn!(error = %error, "cache get failed; treating as miss");
-            return None
+            return None;
         }
     }
 }
 
 /// What:
-///      `async fn known(cache: Option<&DecisionCache>, identity: CacheIdentity) ->
-///           HashSet<u64>`.
+///      `async fn known(cache: Option<&DecisionCache>, identity: CacheIdentity) -> HashSet<u64>`.
 ///  Snapshot every exact-decision fingerprint,
-///  or the empty set on
-///           degraded/error.
+///  or the empty set on degraded/error.
 /// Why:
 ///       Serves `Read::Known`;
 ///  an empty snapshot just means the sweep re-measures.
@@ -551,7 +541,10 @@ async fn get(cache: Option<&DecisionCache>, identity: CacheIdentity, fingerprint
 /// ```ts
 /// async function known(cache, identity) { ... }
 /// ```
-async fn known(cache: Option<&DecisionCache>, identity: CacheIdentity) -> HashSet<u64> {
+async fn known(
+    cache: Option<&DecisionCache>,
+    identity: CacheIdentity,
+) -> HashSet<u64> {
     // What:     `let Some(decision_cache) = cache else { return HashSet::new(); };`. Degraded
     //           run has nothing cached. The present reference gets its own name so it never
     //           shadows the `Option` parameter.
@@ -576,7 +569,7 @@ async fn known(cache: Option<&DecisionCache>, identity: CacheIdentity) -> HashSe
         Ok(set) => return set,
         Err(error) => {
             tracing::warn!(error = %error, "cache scan failed; empty skip-check");
-            return HashSet::new()
+            return HashSet::new();
         }
     }
 }
@@ -605,7 +598,10 @@ async fn known(cache: Option<&DecisionCache>, identity: CacheIdentity) -> HashSe
 /// ```ts
 /// function drainWrites(first: Write, writeRx: Queue<Write>): Upsert[] { ... }
 /// ```
-pub(super) fn drain_writes(first: Write, write_rx: &mut UnboundedReceiver<Write>) -> Vec<Upsert> {
+pub(super) fn drain_writes(
+    first: Write,
+    write_rx: &mut UnboundedReceiver<Write>,
+) -> Vec<Upsert> {
     // What:     `let mut batch: Vec<Upsert> = Vec::new();`. An empty owned list that this function grows.
     //           `mut` allows the pushes below.
     // Why:      Collect the upserts in arrival order.
@@ -648,7 +644,7 @@ pub(super) fn drain_writes(first: Write, write_rx: &mut UnboundedReceiver<Write>
     // ```ts
     // return batch;
     // ```
-    return batch
+    return batch;
 }
 
 /// What:
@@ -665,7 +661,11 @@ pub(super) fn drain_writes(first: Write, write_rx: &mut UnboundedReceiver<Write>
 /// ```ts
 /// async function writeBatch(cache, identity, batch) { ... }
 /// ```
-async fn write_batch(cache: Option<&DecisionCache>, identity: CacheIdentity, batch: Vec<Upsert>) {
+async fn write_batch(
+    cache: Option<&DecisionCache>,
+    identity: CacheIdentity,
+    batch: Vec<Upsert>,
+) {
     // What:     `let Some(decision_cache) = cache else { return; };`. Degraded run drops the
     //           writes. The present reference gets its own name so it never shadows the
     //           `Option` parameter.

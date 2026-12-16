@@ -6,8 +6,7 @@ Input:
 Verdicts:
 0 monorepo manager,
 2 component (both borderline),
-100 category mismatch (24 of them marked ambiguous and
-quoted).
+100 category mismatch (24 of them marked ambiguous and quoted).
 Entries keep input order.
 
 ## Promoted (monorepo manager or component)

@@ -8,15 +8,13 @@ Every `mise.no-env.toml` citation below keeps the text of its time and its line 
 ## Pandoc renderer recurrence on Node 26.12.0
 
 On 2026-10-18,
-the private Depot research renderer invoked Pandoc through `execFileSync`
-with its default output buffer.
+the private Depot research renderer invoked Pandoc through `execFileSync` with its default output buffer.
 The JSON AST for `doc/handover/depot-trial-grilling.md` exceeded that bound,
 and Node reported `Error: spawnSync pandoc ENOBUFS` with child signal `SIGTERM`.
 This was a parent capture limit,
 not a Markdown parse failure or a reason to accept a stale rendered output.
 
-The read-only Node 26.12.0 source checkout resolves to
-`26e72d85a611e222e3f06025de8a3c496923bacd`.
+The read-only Node 26.12.0 source checkout resolves to `26e72d85a611e222e3f06025de8a3c496923bacd`.
 `lib/child_process.js:99` sets the bound:
 
 ```js
@@ -112,8 +110,7 @@ node --input-type=module --eval "import { execFileSync } from 'node:child_proces
 # spawnSync /var/home/user/.local/share/mise/installs/node/26.4.0/bin/node ENOBUFS
 ```
 
-`mise.no-env.toml:302` and `mise.no-env.toml:303` now set a larger buffer for the package-local
-fanout helper:
+`mise.no-env.toml:302` and `mise.no-env.toml:303` now set a larger buffer for the package-local fanout helper:
 
 ```toml
 const MISE_TASKS_JSON_MAX_BUFFER = 16 * 1024 * 1024

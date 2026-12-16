@@ -85,8 +85,7 @@ diagnostics.push({
 });
 ```
 
-`apps/oxlint/src-js/plugins/report.ts:336` resolves those line and column values against module-global
-`sourceText`,
+`apps/oxlint/src-js/plugins/report.ts:336` resolves those line and column values against module-global `sourceText`,
 which is the current linted file:
 
 ```ts

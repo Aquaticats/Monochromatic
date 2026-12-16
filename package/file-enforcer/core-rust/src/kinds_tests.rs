@@ -12,19 +12,45 @@
 //! ```
 
 use crate::run::RunMode;
-use crate::test_support::{count_code, read_text, run_config, scratch_dir, write_files};
+use crate::test_support::{
+    count_code,
+    read_text,
+    run_config,
+    scratch_dir,
+    write_files,
+};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
 /// Check mode with no expected directory.
 fn check() -> RunMode {
-    return RunMode::Check { expected_dir: None };
+    return RunMode::Check {
+        expected_dir: None,
+    };
 }
+
+/// What:
+///  The `json-keys` rule the tests drive:
+///  the repository object owned from where each manifest sits,
+///  plus the homepage link.
+/// Why:
+///  Every json-keys test exercises one shape of manifest against the same rule,
+/// so the rule text lives in one place.
+const JSON_KEYS_CONFIG: &str = r#"{"rules": [{"kind": "json-keys", "id": "meta", "manifests": ["package/*/*/package.json"],
+    "edits": [
+      {"guard": ["repository"], "path": ["repository", "type"], "value": "git"},
+      {"guard": ["repository"], "path": ["repository", "url"], "value": "https://new.example/mono.git"},
+      {"guard": ["repository"], "path": ["repository", "directory"], "value": {"var": "dir"}},
+      {"guard": ["repository"], "path": ["homepage"], "value": {"concat": ["https://new.example/tree/", {"var": "dir"}]}}
+    ]}]}"#;
 
 #[test]
 fn concat_joins_parts_sets_the_mode_and_converges() {
     let dir = scratch_dir();
-    write_files(dir.path(), &[("pre.md", "preamble\n\n"), ("AGENTS.md", "body\n")]);
+    write_files(
+        dir.path(),
+        &[("pre.md", "preamble\n\n"), ("AGENTS.md", "body\n")],
+    );
     let config = r#"{"rules": [{"kind": "concat", "id": "claude", "output": "CLAUDE.md", "mode": "0600",
         "parts": [{"file": "pre.md"}, {"file": "AGENTS.md"}]}]}"#;
     let (code1, _) = run_config(dir.path(), config, check());
@@ -32,7 +58,11 @@ fn concat_joins_parts_sets_the_mode_and_converges() {
     let (code2, _) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code2, 0);
     assert_eq!(read_text(dir.path(), "CLAUDE.md"), "preamble\n\nbody\n");
-    let mode = fs::metadata(dir.path().join("CLAUDE.md")).expect("exists").permissions().mode() & 0o777;
+    let mode = fs::metadata(dir.path().join("CLAUDE.md"))
+        .expect("exists")
+        .permissions()
+        .mode()
+        & 0o777;
     assert_eq!(mode, 0o600);
     let (code3, events3) = run_config(dir.path(), config, check());
     assert_eq!(code3, 0, "{events3:?}");
@@ -41,17 +71,26 @@ fn concat_joins_parts_sets_the_mode_and_converges() {
 #[test]
 fn mode_only_repairs_an_existing_file_and_never_creates_one() {
     let dir = scratch_dir();
-    let config = r#"{"rules": [{"kind": "mode-only", "id": "m", "path": "secret.txt", "mode": "0600"}]}"#;
+    let config =
+        r#"{"rules": [{"kind": "mode-only", "id": "m", "path": "secret.txt", "mode": "0600"}]}"#;
     let (code1, _) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code1, 0);
     assert!(!dir.path().join("secret.txt").exists());
     write_files(dir.path(), &[("secret.txt", "x")]);
-    fs::set_permissions(dir.path().join("secret.txt"), fs::Permissions::from_mode(0o644)).expect("chmod");
+    fs::set_permissions(
+        dir.path().join("secret.txt"),
+        fs::Permissions::from_mode(0o644),
+    )
+    .expect("chmod");
     let (code2, events2) = run_config(dir.path(), config, check());
     assert_eq!(code2, 1);
     assert_eq!(count_code(&events2, "drift-mode"), 1, "{events2:?}");
     run_config(dir.path(), config, RunMode::Write);
-    let mode = fs::metadata(dir.path().join("secret.txt")).expect("exists").permissions().mode() & 0o777;
+    let mode = fs::metadata(dir.path().join("secret.txt"))
+        .expect("exists")
+        .permissions()
+        .mode()
+        & 0o777;
     assert_eq!(mode, 0o600);
 }
 
@@ -64,11 +103,17 @@ fn package_licenses_copies_required_texts_and_prunes_only_owned_ones() {
             ("LICENSES/GPL-3.0-or-later.txt", "gpl"),
             ("LICENSES/LGPL-3.0-or-later.txt", "lgpl"),
             ("LICENSES/CC-BY-SA-4.0.txt", "cc"),
-            ("package/a/b/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
+            (
+                "package/a/b/package.json",
+                r#"{"license": "LGPL-3.0-or-later"}"#,
+            ),
             ("package/c/d/Cargo.toml", "[package]\nlicense = \"MIT\"\n"),
             ("package/c/d/LICENSES/GPL-3.0-or-later.txt", "old"),
             ("package/c/d/LICENSES/MIT.txt", "hand kept"),
-            ("package/c/d/node_modules/e/package.json", r#"{"license": "LGPL-3.0-or-later"}"#),
+            (
+                "package/c/d/node_modules/e/package.json",
+                r#"{"license": "LGPL-3.0-or-later"}"#,
+            ),
         ],
     );
     let config = r#"{"rules": [{"kind": "package-licenses", "id": "lic", "directory": "LICENSES",
@@ -79,11 +124,30 @@ fn package_licenses_copies_required_texts_and_prunes_only_owned_ones() {
                      {"operand": "CC-BY-SA-4.0", "texts": ["CC-BY-SA-4.0"]}]}]}"#;
     let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code1, 0, "{events1:?}");
-    assert_eq!(read_text(dir.path(), "package/a/b/LICENSES/GPL-3.0-or-later.txt"), "gpl");
-    assert_eq!(read_text(dir.path(), "package/a/b/LICENSES/LGPL-3.0-or-later.txt"), "lgpl");
-    assert!(!dir.path().join("package/c/d/LICENSES/GPL-3.0-or-later.txt").exists(), "owned stale text is pruned");
-    assert_eq!(read_text(dir.path(), "package/c/d/LICENSES/MIT.txt"), "hand kept");
-    assert!(!dir.path().join("package/c/d/node_modules/e/LICENSES").exists(), "the glob is exactly two levels deep");
+    assert_eq!(
+        read_text(dir.path(), "package/a/b/LICENSES/GPL-3.0-or-later.txt"),
+        "gpl"
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/a/b/LICENSES/LGPL-3.0-or-later.txt"),
+        "lgpl"
+    );
+    assert!(
+        !dir.path()
+            .join("package/c/d/LICENSES/GPL-3.0-or-later.txt")
+            .exists(),
+        "owned stale text is pruned"
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/c/d/LICENSES/MIT.txt"),
+        "hand kept"
+    );
+    assert!(
+        !dir.path()
+            .join("package/c/d/node_modules/e/LICENSES")
+            .exists(),
+        "the glob is exactly two levels deep"
+    );
     let (code2, _) = run_config(dir.path(), config, check());
     assert_eq!(code2, 0);
 }
@@ -359,17 +423,29 @@ fn mirror_makes_the_target_equal_and_leaves_siblings_alone() {
             (".claude/other/keep.txt", "keep"),
         ],
     );
-    let config = r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": ".claude/skills"}]}"#;
+    let config =
+        r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": ".claude/skills"}]}"#;
     let (code1, events1) = run_config(dir.path(), config, check());
     assert_eq!(code1, 1);
-    assert!(count_code(&events1, "drift-extra-directory") >= 1, "{events1:?}");
+    assert!(
+        count_code(&events1, "drift-extra-directory") >= 1,
+        "{events1:?}"
+    );
     let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code2, 0, "{events2:?}");
     assert_eq!(read_text(dir.path(), ".claude/skills/one/SKILL.md"), "one");
     assert_eq!(read_text(dir.path(), ".claude/skills/two.md"), "two");
     assert!(!dir.path().join(".claude/skills/gone").exists());
-    assert!(!dir.path().join(".claude/skills/.agents-mirror-manifest.json").exists());
-    assert_eq!(read_text(dir.path(), ".claude/other/keep.txt"), "keep", "a sibling of the target is never touched");
+    assert!(
+        !dir.path()
+            .join(".claude/skills/.agents-mirror-manifest.json")
+            .exists()
+    );
+    assert_eq!(
+        read_text(dir.path(), ".claude/other/keep.txt"),
+        "keep",
+        "a sibling of the target is never touched"
+    );
     let (code3, events3) = run_config(dir.path(), config, check());
     assert_eq!(code3, 0, "{events3:?}");
 }
@@ -383,22 +459,39 @@ fn mirror_rejects_a_symlink_in_the_source_and_removes_one_in_the_target() {
     let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code1, 1);
     assert_eq!(count_code(&events1, "symlink-rejected"), 1, "{events1:?}");
-    assert!(!dir.path().join("dst").exists(), "a failing run writes nothing");
+    assert!(
+        !dir.path().join("dst").exists(),
+        "a failing run writes nothing"
+    );
     fs::remove_file(dir.path().join("src/link.md")).expect("remove");
     write_files(dir.path(), &[("dst/a.md", "a")]);
-    std::os::unix::fs::symlink("../outside.txt", dir.path().join("dst/planted.md")).expect("symlink");
+    std::os::unix::fs::symlink("../outside.txt", dir.path().join("dst/planted.md"))
+        .expect("symlink");
     let (code2, _) = run_config(dir.path(), config, RunMode::Write);
     assert_eq!(code2, 0);
-    assert!(fs::symlink_metadata(dir.path().join("dst/planted.md")).is_err(), "the link is removed as a link");
-    assert_eq!(read_text(dir.path(), "outside.txt"), "outside", "the link target is never touched");
+    assert!(
+        fs::symlink_metadata(dir.path().join("dst/planted.md")).is_err(),
+        "the link is removed as a link"
+    );
+    assert_eq!(
+        read_text(dir.path(), "outside.txt"),
+        "outside",
+        "the link target is never touched"
+    );
 }
 
 #[test]
 fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
     let dir = scratch_dir();
     let manifest = "# my crate\n[package]\nname = \"a\"\nedition = \"2021\" # old\nlicense = \"MIT\"\n\n[lints.clippy]\nimplicit_return = \"warn\"\n";
-    write_files(dir.path(), &[("package/x/y/Cargo.toml", manifest), ("package/x/z/Cargo.toml", "[package]\nname = \"z\"\n"),
-        ("block.toml", "[workspace]\n")]);
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/y/Cargo.toml", manifest),
+            ("package/x/z/Cargo.toml", "[package]\nname = \"z\"\n"),
+            ("block.toml", "[workspace]\n"),
+        ],
+    );
     let config = r#"{"rules": [{"kind": "toml-keys", "id": "cargo", "manifests": ["package/*/*/Cargo.toml"],
         "edits": [
           {"guard": ["package"], "path": ["package", "edition"], "value": "2024"},
@@ -412,11 +505,20 @@ fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
     assert_eq!(code1, 0, "{events1:?}");
     let first = read_text(dir.path(), "package/x/y/Cargo.toml");
     assert!(first.starts_with("# my crate\n"), "{first}");
-    assert!(first.contains("edition = \"2024\" # old"), "the trailing comment survives: {first}");
+    assert!(
+        first.contains("edition = \"2024\" # old"),
+        "the trailing comment survives: {first}"
+    );
     assert!(first.contains("license = \"LGPL-3.0-or-later\""), "{first}");
     assert!(first.contains("implicit_return = \"deny\""), "{first}");
-    assert!(first.contains("homepage = \"https://example/tree/package/x/y\""), "{first}");
-    assert!(!first.contains("publish"), "a key whose guard is absent is not added: {first}");
+    assert!(
+        first.contains("homepage = \"https://example/tree/package/x/y\""),
+        "{first}"
+    );
+    assert!(
+        !first.contains("publish"),
+        "a key whose guard is absent is not added: {first}"
+    );
     assert!(first.ends_with("\n[workspace]\n"), "{first}");
     assert!(read_text(dir.path(), "package/x/z/Cargo.toml").contains("edition = \"2024\""));
     let (code2, events2) = run_config(dir.path(), config, check());
@@ -424,11 +526,279 @@ fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
 }
 
 #[test]
+fn json_keys_sets_guarded_members_and_keeps_the_rest_of_the_manifest() {
+    let dir = scratch_dir();
+    let nested = "{\n  \"name\": \"a\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"https://old.example/mono.git\"\n  }\n}\n";
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/y/package.json", nested),
+            ("package/x/z/package.json", "{\n  \"name\": \"z\"\n}\n"),
+            (
+                "package/x/e/package.json",
+                "{\n  \"name\": \"e\",\n  \"repository\": {}\n}\n",
+            ),
+        ],
+    );
+    let config = JSON_KEYS_CONFIG;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let written = read_text(dir.path(), "package/x/y/package.json");
+    let expected = concat!(
+        "{\n",
+        "  \"name\": \"a\",\n",
+        "  \"repository\": {\n",
+        "    \"type\": \"git\",\n",
+        "    \"url\": \"https://new.example/mono.git\",\n",
+        "    \"directory\": \"package/x/y\"\n",
+        "  },\n",
+        "  \"homepage\": \"https://new.example/tree/package/x/y\"\n",
+        "}\n",
+    );
+    assert_eq!(written, expected, "only the owned members change");
+    let empty_object = read_text(dir.path(), "package/x/e/package.json");
+    let expected_empty = concat!(
+        "{\n",
+        "  \"name\": \"e\",\n",
+        "  \"repository\": {\n",
+        "    \"type\": \"git\",\n",
+        "    \"url\": \"https://new.example/mono.git\",\n",
+        "    \"directory\": \"package/x/e\"\n",
+        "  },\n",
+        "  \"homepage\": \"https://new.example/tree/package/x/e\"\n",
+        "}\n",
+    );
+    assert_eq!(
+        empty_object, expected_empty,
+        "a member is added to an empty record"
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/x/z/package.json"),
+        "{\n  \"name\": \"z\"\n}\n",
+        "a manifest whose guard is absent is never written"
+    );
+    let (code2, events2) = run_config(dir.path(), config, check());
+    assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
+fn json_keys_names_a_manifest_that_is_not_json_and_writes_nothing() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/y/package.json", "{\n  \"repository\": {\n"),
+            ("package/x/z/package.json", "{}\n"),
+        ],
+    );
+    let config = r#"{"rules": [{"kind": "json-keys", "id": "meta", "manifests": ["package/*/*/package.json"],
+        "edits": [{"guard": [], "path": ["homepage"], "value": "https://new.example"}]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "manifest-invalid"), 1, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/x/z/package.json"),
+        "{}\n",
+        "a failing run writes nothing"
+    );
+}
+
+#[test]
+fn json_keys_fails_check_on_a_repository_that_is_not_an_object() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            (
+                "package/x/s/package.json",
+                "{\n  \"name\": \"s\",\n  \"repository\": \"github:Aquaticat/Monochromatic\"\n}\n",
+            ),
+            (
+                "package/x/n/package.json",
+                "{\n  \"name\": \"n\",\n  \"repository\": null\n}\n",
+            ),
+            (
+                "package/x/a/package.json",
+                "{\n  \"name\": \"a\",\n  \"repository\": []\n}\n",
+            ),
+        ],
+    );
+    let (code1, events1) = run_config(dir.path(), JSON_KEYS_CONFIG, check());
+    assert_eq!(code1, 1, "{events1:?}");
+    let findings: Vec<&str> = events1
+        .iter()
+        .filter(|event| return event.code == "manifest-shape")
+        .map(|event| return event.message.as_str())
+        .collect();
+    assert_eq!(findings.len(), 3, "{events1:?}");
+    for (manifest, held) in [
+        (
+            "package/x/s/package.json",
+            "\"github:Aquaticat/Monochromatic\"",
+        ),
+        ("package/x/n/package.json", "null"),
+        ("package/x/a/package.json", "[]"),
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|message| return message.contains(manifest) && message.contains(held)),
+            "no finding names {manifest} holding {held}: {findings:?}"
+        );
+    }
+}
+
+#[test]
+fn json_keys_write_adds_no_homepage_beside_a_repository_that_is_not_an_object() {
+    let dir = scratch_dir();
+    let unmanaged = "{\n  \"name\": \"w\",\n  \"repository\": \"github:old/mono\"\n}\n";
+    write_files(dir.path(), &[("package/x/w/package.json", unmanaged)]);
+    let (code1, events1) = run_config(dir.path(), JSON_KEYS_CONFIG, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "manifest-shape"), 1, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/x/w/package.json"),
+        unmanaged,
+        "no homepage lands beside a repository the rule cannot manage"
+    );
+}
+
+#[test]
+fn json_keys_never_edits_a_copy_a_later_duplicate_key_shadows() {
+    let dir = scratch_dir();
+    let duplicate = concat!(
+        "{\n",
+        "  \"name\": \"e\",\n",
+        "  \"repository\": {\n",
+        "    \"url\": \"https://old.example/e.git\"\n",
+        "  },\n",
+        "  \"repository\": \"github:old/e\"\n",
+        "}\n",
+    );
+    write_files(dir.path(), &[("package/x/e/package.json", duplicate)]);
+    let (code1, events1) = run_config(dir.path(), JSON_KEYS_CONFIG, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "manifest-shape"), 1, "{events1:?}");
+    assert_eq!(
+        read_text(dir.path(), "package/x/e/package.json"),
+        duplicate,
+        "the shadowed repository object and the manifest stay as they are"
+    );
+}
+
+#[test]
+fn json_keys_reports_each_manifest_it_cannot_parse_and_the_later_rule_still_runs() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/one/package.json", "{\n  \"repository\": {\n"),
+            ("package/x/two/package.json", "{\n  \"repository\": \n"),
+            (
+                "package/x/good/package.json",
+                "{\n  \"name\": \"g\",\n  \"repository\": {}\n}\n",
+            ),
+            ("src/a.md", "a"),
+            ("outside.txt", "outside"),
+        ],
+    );
+    std::os::unix::fs::symlink("../outside.txt", dir.path().join("src/link.md")).expect("symlink");
+    let config = r#"{"rules": [
+        {"kind": "json-keys", "id": "meta", "manifests": ["package/*/*/package.json"],
+         "edits": [{"guard": ["repository"], "path": ["homepage"], "value": "https://new.example"}]},
+        {"kind": "mirror", "id": "mirror", "from": "src", "to": "dst"}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    let findings: Vec<&str> = events1
+        .iter()
+        .filter(|event| return event.code == "manifest-invalid")
+        .map(|event| return event.message.as_str())
+        .collect();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .any(|message| return message.contains("package/x/one/package.json")),
+        "{findings:?}"
+    );
+    assert!(
+        findings
+            .iter()
+            .any(|message| return message.contains("package/x/two/package.json")),
+        "{findings:?}"
+    );
+    for message in &findings {
+        assert!(
+            message.contains("comments") && message.contains("trailing commas"),
+            "the message says what the parser accepts: {message}"
+        );
+    }
+    assert_eq!(
+        count_code(&events1, "symlink-rejected"),
+        1,
+        "the rule after the failing one still ran: {events1:?}"
+    );
+    assert_eq!(
+        read_text(dir.path(), "package/x/good/package.json"),
+        "{\n  \"name\": \"g\",\n  \"repository\": {}\n}\n",
+        "a run with findings writes nothing"
+    );
+}
+
+#[test]
+fn json_keys_accepts_a_utf8_byte_order_mark_and_keeps_it() {
+    let dir = scratch_dir();
+    let manifest = "\u{feff}{\n  \"name\": \"b\",\n  \"repository\": {\n    \"url\": \"https://old.example/b.git\"\n  }\n}\n";
+    write_files(dir.path(), &[("package/x/b/package.json", manifest)]);
+    let (code1, events1) = run_config(dir.path(), JSON_KEYS_CONFIG, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let written = read_text(dir.path(), "package/x/b/package.json");
+    assert!(
+        written.starts_with('\u{feff}'),
+        "the mark survives: {written:?}"
+    );
+    assert!(
+        written.contains("\"url\": \"https://new.example/mono.git\""),
+        "{written}"
+    );
+    assert!(
+        written.contains("\"homepage\": \"https://new.example/tree/package/x/b\""),
+        "{written}"
+    );
+}
+
+#[test]
+fn json_keys_refuses_a_manifest_over_its_size_bound_by_name() {
+    let dir = scratch_dir();
+    let padding = "x".repeat(70 * 1024);
+    let oversized = format!(
+        "{{\n  \"name\": \"big\",\n  \"description\": \"{padding}\",\n  \"repository\": {{}}\n}}\n"
+    );
+    write_files(dir.path(), &[("package/x/big/package.json", &oversized)]);
+    let (code1, events1) = run_config(dir.path(), JSON_KEYS_CONFIG, check());
+    assert_eq!(code1, 1, "{events1:?}");
+    let messages: Vec<&str> = events1
+        .iter()
+        .filter(|event| return event.code == "file-too-large")
+        .map(|event| return event.message.as_str())
+        .collect();
+    assert_eq!(messages.len(), 1, "{events1:?}");
+    assert!(
+        messages[0].contains("package/x/big/package.json"),
+        "{messages:?}"
+    );
+    assert!(messages[0].contains("65536"), "{messages:?}");
+}
+
+#[test]
 fn mise_path_list_lists_sorted_non_empty_directories_only() {
     let dir = scratch_dir();
     write_files(
         dir.path(),
-        &[("package/b/c/node_modules/.bin/tool", "x"), ("package/a/c/node_modules/.bin/tool", "x")],
+        &[
+            ("package/b/c/node_modules/.bin/tool", "x"),
+            ("package/a/c/node_modules/.bin/tool", "x"),
+        ],
     );
     fs::create_dir_all(dir.path().join("package/z/c/node_modules/.bin")).expect("empty bin");
     let config = r##"{"rules": [{"kind": "mise-path-list", "id": "bin", "output": ".config/mise/conf.d/10-bin.local.toml",
@@ -440,6 +810,128 @@ fn mise_path_list_lists_sorted_non_empty_directories_only() {
         text,
         "# generated\n[env]\n_.path = [\n  \"package/a/c/node_modules/.bin\",\n  \"package/b/c/node_modules/.bin\",\n]\n"
     );
+}
+
+#[test]
+fn split_lines_splits_overflow_on_paragraph_boundaries_and_prunes_stale_chunks() {
+    let dir = scratch_dir();
+    let source = concat!(
+        "AAA:\n first rule line.\n\n",
+        "BBB:\n second rule line one,\n second rule line two.\n\n",
+        "CCC:\n third rule line.\n\n",
+        "DDD:\n fourth rule line.\n",
+    );
+    write_files(
+        dir.path(),
+        &[
+            ("AGENTS.md", source),
+            (".agents/rules/agents-overflow-99.md", "stale chunk\n"),
+            (".agents/rules/custom-handwritten.md", "keep me\n"),
+        ],
+    );
+    // skipBytes = 42 lands inside BBB (after "second rule line one,\n"), so overflow backs up to BBB:.
+    let config = r#"{"rules": [{"kind": "split-lines", "id": "overflow", "source": "AGENTS.md",
+        "directory": ".agents/rules", "prefix": "agents-overflow-", "suffix": ".md",
+        "skipBytes": 42, "maxBytes": 90,
+        "header": {"concat": ["part ", {"var": "part"}, "/", {"var": "total"}, "\n"]}}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, check());
+    assert_eq!(code1, 1, "{events1:?}");
+    let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    let part1 = read_text(dir.path(), ".agents/rules/agents-overflow-01.md");
+    let part2 = read_text(dir.path(), ".agents/rules/agents-overflow-02.md");
+    assert!(part1.len() <= 90, "part1 len {}", part1.len());
+    assert!(part2.len() <= 90, "part2 len {}", part2.len());
+    assert!(
+        part1.starts_with("part 1/2\nBBB:\n"),
+        "overflow backs up to BBB paragraph: {part1:?}"
+    );
+    assert!(
+        part1.contains("CCC:\n third rule line.\n"),
+        "part1 includes CCC: {part1:?}"
+    );
+    assert!(
+        part2.starts_with("part 2/2\nDDD:\n"),
+        "part2 starts cleanly at DDD: {part2:?}"
+    );
+    assert!(
+        !dir.path()
+            .join(".agents/rules/agents-overflow-99.md")
+            .exists(),
+        "stale owned chunk is pruned"
+    );
+    assert_eq!(
+        read_text(dir.path(), ".agents/rules/custom-handwritten.md"),
+        "keep me\n",
+        "unowned sibling rule survives"
+    );
+    let (code3, events3) = run_config(dir.path(), config, check());
+    assert_eq!(code3, 0, "{events3:?}");
+
+    // When source shrinks below skipBytes, all owned overflow chunks are pruned while siblings survive.
+    write_files(dir.path(), &[("AGENTS.md", "short\n")]);
+    let (code4, events4) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code4, 0, "{events4:?}");
+    assert!(!dir.path().join(".agents/rules/agents-overflow-01.md").exists());
+    assert!(!dir.path().join(".agents/rules/agents-overflow-02.md").exists());
+    assert_eq!(
+        read_text(dir.path(), ".agents/rules/custom-handwritten.md"),
+        "keep me\n"
+    );
+}
+
+#[test]
+fn split_lines_preserves_fenced_code_blocks_and_handles_no_blank_lines() {
+    let dir = scratch_dir();
+    let fenced = concat!(
+        "intro\n\n",
+        "```txt\nline1\n\nline2\n```\n\n",
+        "after\n",
+    );
+    write_files(dir.path(), &[("DOC.md", fenced)]);
+    let config = r#"{"rules": [{"kind": "split-lines", "id": "doc", "source": "DOC.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 25}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let p1 = read_text(dir.path(), "out/p-01.md");
+    let p2 = read_text(dir.path(), "out/p-02.md");
+    let p3 = read_text(dir.path(), "out/p-03.md");
+    assert_eq!(p1, "intro\n");
+    assert_eq!(p2, "```txt\nline1\n\nline2\n```\n");
+    assert_eq!(p3, "after\n");
+
+    // No blank lines before skipBytes falls back to exact line boundary rather than re-emitting byte 0.
+    let dense = "line-a\nline-b\nline-c\nline-d\n";
+    write_files(dir.path(), &[("DENSE.md", dense)]);
+    let dense_config = r#"{"rules": [{"kind": "split-lines", "id": "dense", "source": "DENSE.md",
+        "directory": "dense-out", "prefix": "d-", "suffix": ".md", "skipBytes": 14, "maxBytes": 50}]}"#;
+    let (code2, events2) = run_config(dir.path(), dense_config, RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    assert_eq!(read_text(dir.path(), "dense-out/d-01.md"), "line-c\nline-d\n");
+}
+
+#[test]
+fn split_lines_refuses_missing_source_and_oversized_header_or_line() {
+    let dir = scratch_dir();
+    let missing_config = r#"{"rules": [{"kind": "split-lines", "id": "m", "source": "NONE.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 100}]}"#;
+    let (code1, events1) = run_config(dir.path(), missing_config, check());
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "input-missing"), 1, "{events1:?}");
+
+    write_files(dir.path(), &[("BIG.md", "0123456789abcdef\n")]);
+    let tiny_line_config = r#"{"rules": [{"kind": "split-lines", "id": "l", "source": "BIG.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 10}]}"#;
+    let (code2, events2) = run_config(dir.path(), tiny_line_config, check());
+    assert_eq!(code2, 1, "{events2:?}");
+    assert_eq!(count_code(&events2, "chunk-too-large"), 1, "{events2:?}");
+
+    let tiny_header_config = r#"{"rules": [{"kind": "split-lines", "id": "h", "source": "BIG.md",
+        "directory": "out", "prefix": "p-", "suffix": ".md", "maxBytes": 10,
+        "header": "header longer than ten bytes\n"}]}"#;
+    let (code3, events3) = run_config(dir.path(), tiny_header_config, check());
+    assert_eq!(code3, 1, "{events3:?}");
+    assert_eq!(count_code(&events3, "chunk-too-large"), 1, "{events3:?}");
 }
 
 #[test]

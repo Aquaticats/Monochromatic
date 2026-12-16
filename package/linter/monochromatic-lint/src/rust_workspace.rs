@@ -10,27 +10,45 @@
 
 /// Re-export the preparation choice and manifest discovery,
 /// which the closure check and the no-semantic build share.
-pub use crate::rust_manifest::{WorkspacePreparation, discover_manifest};
+pub use crate::rust_manifest::{
+    WorkspacePreparation,
+    discover_manifest,
+};
 /// Import typed setup failures,
 ///  session ownership and validated toolchain discovery.
 use crate::rust_semantic_error::SemanticError;
 /// Import the semantic session that the workspace loader fills in.
 use crate::rust_semantic_session::RustSemanticSession;
 /// Import the toolchain model and discovery that choose which compiler loads the workspace.
-use crate::rust_toolchain::{RustToolchain, absolute_utf8, discover_toolchain};
+use crate::rust_toolchain::{
+    RustToolchain,
+    absolute_utf8,
+    discover_toolchain,
+};
 /// Import the exact inspected backend loaders and their owned result types.
 use ra_ap_ide_db::RootDatabase;
 /// Import the rust-analyzer workspace loader and its configuration types.
-use ra_ap_load_cargo::{LoadCargoConfig, ProcMacroServerChoice, load_workspace};
+use ra_ap_load_cargo::{
+    LoadCargoConfig,
+    ProcMacroServerChoice,
+    load_workspace,
+};
 /// Import the procedural-macro client type that workspace loading produces.
 use ra_ap_proc_macro_api::ProcMacroClient;
 /// Import the project-model types that describe the manifest and build settings.
 use ra_ap_project_model::{
-    CargoConfig, ProjectManifest, ProjectWorkspace, RustLibSource, TargetDirectoryConfig,
+    CargoConfig,
+    ProjectManifest,
+    ProjectWorkspace,
+    RustLibSource,
+    TargetDirectoryConfig,
     WorkspaceBuildScripts,
 };
 /// Import the virtual file system types that the workspace loader populates.
-use ra_ap_vfs::{AbsPathBuf, Vfs};
+use ra_ap_vfs::{
+    AbsPathBuf,
+    Vfs,
+};
 /// Import the path types used to name the manifest and the workspace root.
 use std::path::Path;
 
@@ -38,16 +56,12 @@ use std::path::Path;
 ///  The backend's Cargo settings for one validated toolchain.
 /// Why:
 ///  Each field is a policy the backend would otherwise decide by itself.
-///  `sysroot_src` names the
-/// standard-library source `discover_toolchain` checked;
-///  without it the backend reads `RUST_SRC_PATH`
-/// first.
+///  `sysroot_src` names the standard-library source `discover_toolchain` checked;
+///  without it the backend reads `RUST_SRC_PATH` first.
 ///  `--offline --locked` goes to `cargo metadata` and to the build-script `cargo check`:
-///  Cargo
-/// fetches nothing,
+///  Cargo fetches nothing,
 ///  and a stale or missing lockfile is reported instead of resolved again.
-///  The
-/// backend's own build output stays in a subdirectory of the target directory.
+///  The backend's own build output stays in a subdirectory of the target directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

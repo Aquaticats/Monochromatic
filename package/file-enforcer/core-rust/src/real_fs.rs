@@ -15,14 +15,20 @@
 use crate::diagnostic::Diagnostic;
 /// Imports `Digest`,
 /// `Sha256` from `sha2`.
-use sha2::{Digest, Sha256};
+use sha2::{
+    Digest,
+    Sha256,
+};
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `PermissionsExt` from `std::os::unix::fs`.
 use std::os::unix::fs::PermissionsExt;
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  What a path holds on disk right now.
@@ -134,7 +140,10 @@ pub fn kind_of(metadata: &fs::Metadata) -> EntryKind {
 /// ```ts
 /// function absolute(root: string, rel: string): string { return path.join(root, rel); }
 /// ```
-pub fn absolute(root: &Path, rel: &str) -> PathBuf {
+pub fn absolute(
+    root: &Path,
+    rel: &str,
+) -> PathBuf {
     return root.join(rel);
 }
 
@@ -149,7 +158,10 @@ pub fn absolute(root: &Path, rel: &str) -> PathBuf {
 /// ```ts
 /// function ancestorsAreDirectories(root: string, rel: string): boolean // throws on a link
 /// ```
-pub fn ancestors_are_real_directories(root: &Path, rel: &str) -> Result<bool, Diagnostic> {
+pub fn ancestors_are_real_directories(
+    root: &Path,
+    rel: &str,
+) -> Result<bool, Diagnostic> {
     let mut current = root.to_path_buf();
     let segments: Vec<&str> = rel.split('/').collect();
     let ancestor_count = segments.len().saturating_sub(1);
@@ -159,11 +171,17 @@ pub fn ancestors_are_real_directories(root: &Path, rel: &str) -> Result<bool, Di
             Ok(metadata) => match kind_of(&metadata) {
                 EntryKind::Directory => {}
                 EntryKind::Symlink => {
-                    let message = format!("{} is a symbolic link; paths are never followed through links", current.display());
+                    let message = format!(
+                        "{} is a symbolic link; paths are never followed through links",
+                        current.display()
+                    );
                     return Err(Diagnostic::new("symlink-rejected", &message).with_path(rel));
                 }
                 _ => {
-                    let message = format!("{} is not a directory, so {rel} cannot exist", current.display());
+                    let message = format!(
+                        "{} is not a directory, so {rel} cannot exist",
+                        current.display()
+                    );
                     return Err(Diagnostic::new("path-blocked", &message).with_path(rel));
                 }
             },
@@ -186,7 +204,40 @@ pub fn ancestors_are_real_directories(root: &Path, rel: &str) -> Result<bool, Di
 /// ```ts
 /// function readReal(root: string, rel: string): RealState
 /// ```
-pub fn read_real(root: &Path, rel: &str) -> Result<RealState, Diagnostic> {
+pub fn read_real(
+    root: &Path,
+    rel: &str,
+) -> Result<RealState, Diagnostic> {
+    // `u64::MAX` is every size a filesystem reports, so this is the unbounded read.
+    return read_real_at_most(root, rel, u64::MAX);
+}
+
+/// What:
+///  Read what `rel` holds under `root` without following links,
+/// refusing a file larger than `max_bytes` by name before its bytes are copied,
+/// and once more after the read for a file that grew meanwhile.
+///  `u64` is an unsigned 64-bit integer,
+///  the width a file size wants
+/// (siblings:
+///  `usize`,
+/// `u32`).
+/// Why:
+///  A rule that parses a file keeps several copies of it,
+/// so a bounded read turns a file far larger than the shapes the rule was written for into one named
+/// finding instead of a memory spike.
+/// Gotcha:
+///  The reading side is what must bound the read;
+/// a caller that checks the size itself still copies whatever the file grew to in between.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readRealAtMost(root: string, rel: string, maxBytes: number): RealState
+/// ```
+pub fn read_real_at_most(
+    root: &Path,
+    rel: &str,
+    max_bytes: u64,
+) -> Result<RealState, Diagnostic> {
     if !ancestors_are_real_directories(root, rel)? {
         return Ok(RealState::Absent);
     }
@@ -201,6 +252,9 @@ pub fn read_real(root: &Path, rel: &str) -> Result<RealState, Diagnostic> {
     };
     match kind_of(&metadata) {
         EntryKind::File => {
+            if metadata.len() > max_bytes {
+                return Err(too_large(rel, metadata.len(), max_bytes));
+            }
             let content = match fs::read(&full) {
                 Ok(content) => content,
                 Err(error) => {
@@ -208,12 +262,42 @@ pub fn read_real(root: &Path, rel: &str) -> Result<RealState, Diagnostic> {
                     return Err(Diagnostic::new("io-failure", &message).with_path(rel));
                 }
             };
-            return Ok(RealState::File { content, mode: metadata.permissions().mode() & 0o7777 });
+            // The file may have grown between the size check and the read; the read is what bounds memory.
+            if content.len() as u64 > max_bytes {
+                return Err(too_large(rel, content.len() as u64, max_bytes));
+            }
+            return Ok(RealState::File {
+                content,
+                mode: metadata.permissions().mode() & 0o7777,
+            });
         }
         EntryKind::Directory => return Ok(RealState::Directory),
         EntryKind::Symlink => return Ok(RealState::Symlink),
         EntryKind::Other => return Ok(RealState::Other),
     }
+}
+
+/// What:
+///  The finding that names a file too large for the reader's bound.
+/// Why:
+///  One message shape keeps the file,
+/// its size and the limit in every report of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tooLarge(rel: string, size: number, maxBytes: number): Diagnostic
+/// ```
+pub fn too_large(
+    rel: &str,
+    size: u64,
+    max_bytes: u64,
+) -> Diagnostic {
+    let message = format!(
+        "{rel} is {size} bytes, over the {max_bytes}-byte limit this rule reads; it names the file instead"
+    );
+    return Diagnostic::new("file-too-large", &message)
+        .with_path(rel)
+        .with_hint("shrink the file, or manage it with a rule that does not read it whole");
 }
 
 /// What:
@@ -228,13 +312,20 @@ pub fn read_real(root: &Path, rel: &str) -> Result<RealState, Diagnostic> {
 /// ```ts
 /// function listReal(root: string, rel: string): [string, EntryKind][]
 /// ```
-pub fn list_real(root: &Path, rel: &str) -> Result<Vec<(String, EntryKind)>, Diagnostic> {
+pub fn list_real(
+    root: &Path,
+    rel: &str,
+) -> Result<Vec<(String, EntryKind)>, Diagnostic> {
     let mut entries: Vec<(String, EntryKind)> = Vec::new();
     let probe = format!("{rel}/x");
     if !rel.is_empty() && !ancestors_are_real_directories(root, &probe)? {
         return Ok(entries);
     }
-    let full = if rel.is_empty() { root.to_path_buf() } else { absolute(root, rel) };
+    let full = if rel.is_empty() {
+        root.to_path_buf()
+    } else {
+        absolute(root, rel)
+    };
     let reader = match fs::read_dir(&full) {
         Ok(reader) => reader,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(entries),

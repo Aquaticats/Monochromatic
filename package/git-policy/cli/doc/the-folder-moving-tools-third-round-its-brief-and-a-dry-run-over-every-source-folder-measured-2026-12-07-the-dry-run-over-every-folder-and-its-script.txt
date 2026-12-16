@@ -1,0 +1,107 @@
+The dry run of the tool that moves folders over every source folder of main, taken by a read-only round late on the night of 2026-12-07 (its log carries the UTC date), and the script that made it, kept as text and not as a program of this repository. One line for each folder: its exit status, the files placed, the files refused, the first refusal's sentence. Unapproved and non-final.
+
+==================== dry-run-every-folder.sh ====================
+#!/usr/bin/env bash
+# One dry run of the mover over every source folder main holds, one line per folder: its exit code,
+# how many files it placed, how many it refused, and the first refusal's own sentence.
+# Run from the worktree. Writes nothing but its own output.
+set -uo pipefail
+cd .claude/worktrees/pi-survey-briefs-for-build-the-tool-that-moves-the-wrapper-s-source-files-from-the-placement-data-of-2026-12-07-late-night/package/git-policy/cli || exit 1
+node=.cache/toolchain-bin/node
+folders=$(cd src/native && ls -d */ | sed 's#/##' | grep -v '^uses$')
+deeper=$(cd src/native && ls -d */*/ 2>/dev/null | sed 's#/$##' | grep -v '/uses$' | grep -v '^uses/')
+for folder in $folders $deeper; do
+  out=$(env --unset=OVH_ENDPOINT --unset=OVH_APPLICATION_KEY --unset=OVH_APPLICATION_SECRET --unset=OVH_CONSUMER_KEY --unset=MVM_OVH_PROJECT_ID \
+    timeout 90 "$node" bin/native-move-source-folder.ts --source-folder "native/$folder" --dry-run 2>&1)
+  status=$?
+  placed=$(printf '%s\n' "$out" | sed -n 's/^placements: \([0-9]*\) placed, \([0-9]*\) refused$/\1/p' | head -1)
+  refused=$(printf '%s\n' "$out" | sed -n 's/^placements: \([0-9]*\) placed, \([0-9]*\) refused$/\2/p' | head -1)
+  first=$(printf '%s\n' "$out" | grep -m1 'REFUSED' | cut -c1-160)
+  fatalsentence=$(printf '%s\n' "$out" | grep -m1 '^native-move-source-folder: ' | cut -c1-160)
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "native/$folder" "$status" "${placed:-none}" "${refused:-none}" "$first" "$fatalsentence"
+done
+
+==================== dry-run-every-folder-on-main-2026-12-08.log ====================
+native/account_companion	0	31	0		native-move-source-folder: dry run of src/native/account_companion
+native/binary	1	71	196	  REFUSED 'native/binary/binary_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its fol	native-move-source-folder: dry run of src/native/binary
+native/candidate	1	53	2	  REFUSED 'native/candidate/candidate_consumer_tests.rs' has no placement: no `#[path]` line declares it and no module of its folder is a name it begins, so its	native-move-source-folder: dry run of src/native/candidate
+native/checkout_boot_units	0	18	0		native-move-source-folder: dry run of src/native/checkout_boot_units
+native/checkout_propagation	1	23	3	  REFUSED 'native/checkout_propagation/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes	native-move-source-folder: dry run of src/native/checkout_propagation
+native/clone_holder_scan	0	19	0		native-move-source-folder: dry run of src/native/clone_holder_scan
+native/command	1	110	1	  REFUSED 'native/command/mod.rs' is the index of a folder the data places into 4 target folders (reading_options_the_way_git_does, rules_about_where_a_command_	native-move-source-folder: dry run of src/native/command
+native/commit	1	141	2	  REFUSED 'native/commit/mod.rs' is the index of a folder the data places into 5 target folders (log_lines_of_the_commit_service, rules_about_what_a_commit_may_	native-move-source-folder: dry run of src/native/commit
+native/config	1	27	1	  REFUSED 'native/config/mod.rs' is the index of a folder the data places into 2 target folders (git_settings_read_once, the_settings_file_cli_git_config_jsonc)	native-move-source-folder: dry run of src/native/config
+native/conflict	1	44	1	  REFUSED 'native/conflict/mod.rs' is the index of a folder the data places into 3 target folders (reading_branches_tags_and_markers, saving_copies_of_what_a_co	native-move-source-folder: dry run of src/native/conflict
+native/dependent_version	1	none	none		native-move-source-folder: 'native/dependent_version/dependent_version_bundled.rs' places into crate 'dependent-version-bump-check', and this tool moves the pro
+native/foundation	1	none	none		native-move-source-folder: 'native/foundation/a_panic_that_ends_one_item.rs' places into crate 'parallel-work-within-a-budget', and this tool moves the program 
+native/group_drop_report	1	4	1	  REFUSED 'native/group_drop_report/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes	native-move-source-folder: dry run of src/native/group_drop_report
+native/health	1	91	45	  REFUSED 'native/health/backup_coverage_checks.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target f	native-move-source-folder: dry run of src/native/health
+native/index	1	56	1	  REFUSED 'native/index/mod.rs' is the index of a folder the data places into 3 target folders (landing_commits, reading_and_writing_the_index_file_of_git, sett	native-move-source-folder: dry run of src/native/index
+native/invocation	1	109	3	  REFUSED 'native/invocation/mod.rs' is the index of a folder the data places into 9 target folders (environment_variables_for_git_children, finding_the_real_gi	native-move-source-folder: dry run of src/native/invocation
+native/kept_references	0	19	0		native-move-source-folder: dry run of src/native/kept_references
+native/landing	1	370	1	  REFUSED 'native/landing/mod.rs' is the index of a folder the data places into 12 target folders (after_commit_work_of_the_service, asking_the_commit_service_t	native-move-source-folder: dry run of src/native/landing
+native/lfs	1	35	1	  REFUSED 'native/lfs/mod.rs' is the index of a folder the data places into 2 target folders (lines_about_worktrees_and_large_files, uploading_large_files): its	native-move-source-folder: dry run of src/native/lfs
+native/lock	1	none	none		native-move-source-folder: 'native/lock/holder_scan_evidence.rs' places into crate 'starting-and-watching-programs', and this tool moves the program crate's fol
+native/machine_route_facts	1	45	1	  REFUSED 'native/machine_route_facts/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes	native-move-source-folder: dry run of src/native/machine_route_facts
+native/markdown	0	13	0		native-move-source-folder: dry run of src/native/markdown
+native/merge	1	183	1	  REFUSED 'native/merge/mod.rs' is the index of a folder the data places into 4 target folders (merging_text_by_line_and_by_word, merging_without_touching_your_	native-move-source-folder: dry run of src/native/merge
+native/mount_namespace_scan	0	7	0		native-move-source-folder: dry run of src/native/mount_namespace_scan
+native/process	1	none	none		native-move-source-folder: 'native/process/captured_child_run_to_its_end.rs' places into crate 'starting-and-watching-programs', and this tool moves the program
+native/push	1	none	none		native-move-source-folder: 'native/push/child_watch.rs' places into crate 'starting-and-watching-programs', and this tool moves the program crate's folder only:
+native/reading_what_a_commit_would_save	1	0	6	  REFUSED 'native/reading_what_a_commit_would_save/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's inde	native-move-source-folder: dry run of src/native/reading_what_a_commit_would_save
+native/repair	1	none	none		native-move-source-folder: 'native/repair/package_repair.rs' places into crate 'fix-packages-after-copying-a-folder', and this tool moves the program crate's fo
+native/repo_read	1	99	2	  REFUSED 'native/repo_read/mod.rs' is the index of a folder the data places into 9 target folders (answering_questions_without_starting_git, finding_the_git_fo	native-move-source-folder: dry run of src/native/repo_read
+native/repository_link_check	0	17	0		native-move-source-folder: dry run of src/native/repository_link_check
+native/running_every_check_in_order	1	39	56	  REFUSED 'native/running_every_check_in_order/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it	native-move-source-folder: dry run of src/native/running_every_check_in_order
+native/safe_file_saving	1	0	4	  REFUSED 'native/safe_file_saving/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes	native-move-source-folder: dry run of src/native/safe_file_saving
+native/service	1	none	none		native-move-source-folder: 'native/service/systemd_dbus.rs' places into crate 'talking-to-the-systemd-user-manager', and this tool moves the program crate's fol
+native/shadow	1	47	1	  REFUSED 'native/shadow/mod.rs' is the index of a folder the data places into 2 target folders (replaying_changes_onto_new_commits, the_hidden_second_git_folde	native-move-source-folder: dry run of src/native/shadow
+native/source_guard	1	0	70	  REFUSED 'native/source_guard/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes	native-move-source-folder: dry run of src/native/source_guard
+native/standards_review	0	27	0		native-move-source-folder: dry run of src/native/standards_review
+native/start_probe	0	70	0		native-move-source-folder: dry run of src/native/start_probe
+native/subvolume	1	none	none		native-move-source-folder: 'native/subvolume/fs_beneath.rs' places into crate 'linux-file-and-disk-calls', and this tool moves the program crate's folder only: 
+native/testing	1	none	none		native-move-source-folder: 'native/testing/a_child_that_reports_itself.rs' places into crate 'disposable-test-folders', and this tool moves the program crate's 
+native/the_dataset_the_checkout_sits_on	1	none	none		native-move-source-folder: 'native/the_dataset_the_checkout_sits_on/underlay_entry_immutable_guest_tests.rs' already holds a file: the target of 'native/the_dat
+native/transaction	1	none	none		native-move-source-folder: 'native/transaction/recovery_error.rs' places into crate 'safe-file-saving', and this tool moves the program crate's folder only: the
+native/understanding_the_git_command_you_typed	1	0	4	  REFUSED 'native/understanding_the_git_command_you_typed/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder	native-move-source-folder: dry run of src/native/understanding_the_git_command_you_typed
+native/worktree	1	none	none		native-move-source-folder: 'native/worktree/shell_quote.rs' places into crate 'fix-packages-after-copying-a-folder', and this tool moves the program crate's fol
+native/worktree_clone_add_route	0	70	0		native-move-source-folder: dry run of src/native/worktree_clone_add_route
+native/worktree_clone_binding_record	0	38	0		native-move-source-folder: dry run of src/native/worktree_clone_binding_record
+native/worktree_clone_cancel_and_settle_commands	1	16	1	  REFUSED 'native/worktree_clone_cancel_and_settle_commands/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target fold	native-move-source-folder: dry run of src/native/worktree_clone_cancel_and_settle_commands
+native/worktree_clone_forced_removal	0	115	0		native-move-source-folder: dry run of src/native/worktree_clone_forced_removal
+native/worktree_clone_link_repair	0	5	0		native-move-source-folder: dry run of src/native/worktree_clone_link_repair
+native/worktree_clone_managed_lock	0	31	0		native-move-source-folder: dry run of src/native/worktree_clone_managed_lock
+native/worktree_clone_mount	0	38	0		native-move-source-folder: dry run of src/native/worktree_clone_mount
+native/worktree_clone_mount_event_filter	1	8	1	  REFUSED 'native/worktree_clone_mount_event_filter/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's ind	native-move-source-folder: dry run of src/native/worktree_clone_mount_event_filter
+native/worktree_clone_mount_handler	0	96	0		native-move-source-folder: dry run of src/native/worktree_clone_mount_handler
+native/worktree_clone_mount_protocol	0	55	0		native-move-source-folder: dry run of src/native/worktree_clone_mount_protocol
+native/worktree_clone_mount_sweep_merge	1	11	1	  REFUSED 'native/worktree_clone_mount_sweep_merge/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's inde	native-move-source-folder: dry run of src/native/worktree_clone_mount_sweep_merge
+native/worktree_clone_move_refusal	0	3	0		native-move-source-folder: dry run of src/native/worktree_clone_move_refusal
+native/worktree_clone_origin_cleanup	0	24	0		native-move-source-folder: dry run of src/native/worktree_clone_origin_cleanup
+native/worktree_clone_prune_pointer	0	11	0		native-move-source-folder: dry run of src/native/worktree_clone_prune_pointer
+native/worktree_clone_record_settling	0	26	0		native-move-source-folder: dry run of src/native/worktree_clone_record_settling
+native/worktree_clone_removal_cancel	0	31	0		native-move-source-folder: dry run of src/native/worktree_clone_removal_cancel
+native/worktree_clone_removal_finish_pass	0	24	0		native-move-source-folder: dry run of src/native/worktree_clone_removal_finish_pass
+native/worktree_clone_removal_proof_and_plan	0	132	0		native-move-source-folder: dry run of src/native/worktree_clone_removal_proof_and_plan
+native/worktree_clone_shutdown_unmount_pass	1	18	1	  REFUSED 'native/worktree_clone_shutdown_unmount_pass/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's 	native-move-source-folder: dry run of src/native/worktree_clone_shutdown_unmount_pass
+native/worktree_clone_slot_state	0	15	0		native-move-source-folder: dry run of src/native/worktree_clone_slot_state
+native/worktree_clone_snapshot_batch	0	16	0		native-move-source-folder: dry run of src/native/worktree_clone_snapshot_batch
+native/worktree_clone_unmount	0	44	0		native-move-source-folder: dry run of src/native/worktree_clone_unmount
+native/worktree_clone_watch_rebinding	0	3	0		native-move-source-folder: dry run of src/native/worktree_clone_watch_rebinding
+native/worktree_copying	1	156	2	  REFUSED 'native/worktree_copying/mod.rs' is the index of a folder the data places into 3 target folders (copying_ignored_files_around_one_git_command, copying	native-move-source-folder: dry run of src/native/worktree_copying
+native/worktree_removal_deferred_origin_check	0	22	0		native-move-source-folder: dry run of src/native/worktree_removal_deferred_origin_check
+native/zfs_compatibility_gate	0	10	0		native-move-source-folder: dry run of src/native/zfs_compatibility_gate
+native/zfs_mounted_dataset	0	7	0		native-move-source-folder: dry run of src/native/zfs_mounted_dataset
+native/dependent_version/dependent_version_fixtures	0	0	0		native-move-source-folder: dry run of src/native/dependent_version/dependent_version_fixtures
+native/health/doctor_zfs_route	0	97	0		native-move-source-folder: dry run of src/native/health/doctor_zfs_route
+native/health/sanoid_coverage	0	22	0		native-move-source-folder: dry run of src/native/health/sanoid_coverage
+native/invocation/typed_network_command_relay	0	12	0		native-move-source-folder: dry run of src/native/invocation/typed_network_command_relay
+native/merge/word_merge_corpus	0	0	0		native-move-source-folder: dry run of src/native/merge/word_merge_corpus
+native/merge/word_merge_refusals	0	0	0		native-move-source-folder: dry run of src/native/merge/word_merge_refusals
+native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index	1	0	5	  REFUSED 'native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/direct_fix_install_preparing.rs' has no placement: no row of t	native-move-source-folder: dry run of src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+native/running_every_check_in_order/checking_version_bumps_in_a_commit	1	0	2	  REFUSED 'native/running_every_check_in_order/checking_version_bumps_in_a_commit/mod.rs' is the index of a folder the data gives no target, so the tool cannot 	native-move-source-folder: dry run of src/native/running_every_check_in_order/checking_version_bumps_in_a_commit
+native/running_every_check_in_order/running_policies_and_settling_their_corrections	1	0	27	  REFUSED 'native/running_every_check_in_order/running_policies_and_settling_their_corrections/content_offered_to_policies.rs' has no placement: no row of the p	native-move-source-folder: dry run of src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
+native/running_every_check_in_order/the_built_in_policies	1	39	18	  REFUSED 'native/running_every_check_in_order/the_built_in_policies/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which ta	native-move-source-folder: dry run of src/native/running_every_check_in_order/the_built_in_policies
+native/running_every_check_in_order/the_list_of_checks_every_commit_runs	1	0	8	  REFUSED 'native/running_every_check_in_order/the_list_of_checks_every_commit_runs/fixing_files_in_place_command.rs' has no placement: no row of the planning d	native-move-source-folder: dry run of src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
+native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file	1	0	3	  REFUSED 'native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/mod.rs' is the index of a folder the data gives no target, so the tool cannot tel	native-move-source-folder: dry run of src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper	1	0	3	  REFUSED 'native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/mod.rs' is the index of a folder the data gives no target, so the too	native-move-source-folder: dry run of src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper

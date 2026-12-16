@@ -12,7 +12,7 @@ await describe({
     //region Re-export integrity: load the built bundle by-name, check the export type without invoking it
 
     // Importing launch.mjs and reading typeof executes the lib bundle but never CALLS launchTerminal (which would
-    // spawn a real terminal emulator). The bin entry (index.mjs, execvp-replaces the process) is never run by any test.
+    // spawn a real terminal emulator). The KDE selection tests run the CLI with disposable stand-ins.
     it({
       name: 'exposes launchTerminal as a function (without invoking it)',
       fn: async () => {

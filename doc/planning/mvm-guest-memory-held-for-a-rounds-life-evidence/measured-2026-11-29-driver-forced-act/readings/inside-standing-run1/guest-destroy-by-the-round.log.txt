@@ -1,0 +1,5 @@
+# The round's own `mise run //package/mvm/cli:run -- --backend ovh destroy yd-i1`, issued at
+# 2026-11-29T22:18:19-05:00 after the arm's own failure. These are the lines that command printed, filtered to the
+# destroy's own; the round's transcript does not hold the other lines of it.
+[info] [2026-11-30T03:18:54.662Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yd-i1; waiting for the project's listing to let it go
+[info] [2026-11-30T03:19:06.926Z] [mvm] [ovhDestroy] VM yd-i1 destroyed and gone from the project's listing

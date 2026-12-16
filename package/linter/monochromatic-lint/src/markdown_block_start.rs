@@ -1,5 +1,5 @@
 //! What:
-//!  Conservative block-start detection before inserting prose line breaks.
+//!  Conservative block-start detection before wrapping or aligning prose.
 //! Why:
 //!  A newline that replaces a space can still turn inline text into a heading,
 //!  list,
@@ -20,6 +20,36 @@ fn boundary(byte: Option<u8>) -> bool {
 }
 
 /// What:
+/// Distinguish a footnote definition from an ordinary reference.
+/// Why:
+/// Moving a definition to the margin can remove visible text from the paragraph.
+/// Stop at the next unescaped bracket or line ending so adjacent candidates never rescan a long suffix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startsFootnote(line: Uint8Array): boolean;
+/// ```
+fn starts_footnote(line: &[u8]) -> bool {
+    // Slice past the two ASCII opening bytes only when both are present.
+    let Some(label) = line.strip_prefix(b"[^") else {
+        return false;
+    };
+    // An odd run of backslashes escapes a bracket. A pair quotes itself.
+    let mut escaped: bool = false;
+    for (index, byte) in label.iter().copied().enumerate() {
+        // Definitions cannot cross physical lines. The next unescaped bracket closes this scan.
+        match byte {
+            b'\n' | b'\r' => return false,
+            b'[' if !escaped => return false,
+            b']' if !escaped => return label[index..].starts_with(b"]:"),
+            _ => {}
+        }
+        escaped = !escaped && byte == b'\\';
+    }
+    return false;
+}
+
+/// What:
 ///  Check only as far as a candidate marker requires,
 ///  without rescanning every remaining line suffix.
 /// Why:
@@ -29,7 +59,10 @@ fn boundary(byte: Option<u8>) -> bool {
 /// ```ts
 /// function startsBlockConstruct(source, at): boolean;
 /// ```
-pub(crate) fn starts_block_construct(source: &str, at: usize) -> bool {
+pub(crate) fn starts_block_construct(
+    source: &str,
+    at: usize,
+) -> bool {
     // The text scanner supplies a UTF-8 boundary inside the source, so this slice cannot split a character.
     // The standard trim drops the horizontal spacing before a candidate marker; no index is stepped by hand.
     // Bytes (u8, not char) suffice afterwards because every Markdown marker is ASCII.
@@ -40,6 +73,10 @@ pub(crate) fn starts_block_construct(source: &str, at: usize) -> bool {
     };
     // Newline bytes match no marker or digit branch and reach the ordinary false result.
     if first == b'>' || first == b'<' || first == b'|' {
+        return true;
+    }
+    // A table column may open with a left alignment colon. A footnote needs a definition colon.
+    if line.starts_with(b":-") || starts_footnote(line) {
         return true;
     }
     // Count the first written marker's run; non-ASCII leading bytes never match the ASCII marker catalog.
@@ -65,6 +102,10 @@ pub(crate) fn starts_block_construct(source: &str, at: usize) -> bool {
         // Uniform rule lines contain no further prose break points, so this scan cannot repeat per punctuation.
         for current in &line[width..] {
             if *current == b'\n' || *current == b'\r' {
+                return true;
+            }
+            // A dash run followed by a column separator or a right alignment colon can start a table.
+            if first == b'-' && matches!(*current, b'|' | b':') {
                 return true;
             }
             if *current != first && *current != b' ' && *current != b'\t' {

@@ -6,6 +6,10 @@ run = "node bin/verify-evidence.ts"
 description = "Render scanner READMEs and native-verification evidence through the installed CommonMark HTML-tree pipeline"
 run = "node bin/render-docs.ts"
 
+[tasks."test:scripts"]
+description = "Check the porter field-line readers and the walker that uses them with node:test"
+run = "node --test bin/port-betterleaks-parse.test.ts"
+
 [tasks."dependencies:fetch"]
 description = "Fetch the existing locked dependency archives before offline container verification"
 run = "cargo fetch --locked"
@@ -141,6 +145,13 @@ if (child.exitCode !== 0) throw new Error(`forbidden-strings exited ${String(chi
 description = "Type-check the Rust crate's TypeScript: the bins in bin and the pattern conversions in src"
 extends = "lint:types"
 
+[tasks."lint:types"]
+description = "Type-check the Rust crate's TypeScript: the bins in bin and the pattern conversions in src"
+extends = "lint:types"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:scripts:oxlint"]
 description = "Lint the scanner's TypeScript script paths with Oxlint (default: src and bin)"
 usage = 'arg "[paths]" var=#true help="Package-relative files or directories to lint (default: src and bin)"'
@@ -148,12 +159,13 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const files = parseUsageArgs(process.env.usage_paths ?? '')
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
 // Defaulting to the two source roots keeps `lint` enforcing the bans on every
 // package TypeScript file; an explicit path still narrows a one-off run.
 const paths = files.length > 0 ? files : ['src', 'bin']
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', paths)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:scripts:oxlint"]
@@ -163,10 +175,11 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-const files = parseUsageArgs(process.env.usage_paths ?? '')
+const files = parseUsageArgs(process.env.usage_paths ?? forwardedArgumentWords())
 if (files.length === 0) { throw new Error('format:scripts:oxlint requires at least one file') }
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', ...files])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lock:members"]

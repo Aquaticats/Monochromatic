@@ -106,8 +106,7 @@ CLASS EIGHTY-FIVE FIXED:
 `page-apparatus-clause.ts` (one wording:
 what the page carries and the original is silent about is kept,
 carrying it adds nothing,
-leaving it out drops page content)
-on the slate faithfulness criterion,
+leaving it out drops page content) on the slate faithfulness criterion,
 the consolidation and translate writers and `CONTEST_POLICY`;
 the consolidation writer's tense rule names the house rule's past first;
 guards red first `7e433ff86`,
@@ -323,8 +322,7 @@ details under the pass log heading of 09:35 UTC.
 THE EARLIER XINGZ621 LAUNCH NOTE:
 XINGZ621 RAN (frozen `93b11aef9`,
 pid 1949843,
-launched 06:11 UTC 2026-09-22)
-as the second entry of the resumed queue:
+launched 06:11 UTC 2026-09-22) as the second entry of the resumed queue:
 the verse chunks and the closing poem (slice 91) first (attribution inside the quote,
 no pair finding in `artifacts/XingZ60.json`),
 classes sixty-five to sixty-nine and seventy-six,
@@ -361,8 +359,7 @@ details under the pass log heading of 06:15 UTC.
 THE EARLIER MIKAELA7 LAUNCH NOTE:
 MIKAELA7 RAN (frozen `93b11aef9`,
 pid 1944780,
-launched 05:24 UTC 2026-09-22)
-as the first entry of the resumed queue on the newest build:
+launched 05:24 UTC 2026-09-22) as the first entry of the resumed queue on the newest build:
 the Epilogue (slice 28,
 nine lines) as regression for the pair bound and the line-rule clause on a slice with no pair,
 classes seventy to seventy-seven and the survived-attempt clause,
@@ -395,8 +392,7 @@ details under the pass log heading of 05:30 UTC.
 THE EARLIER SHI_YUMIAOYA13 LAUNCH NOTE:
 SHI_YUMIAOYA13 RAN (frozen `93b11aef9`,
 pid 1928249,
-launched 05:01 UTC 2026-09-22)
-to read the block-level pair bound live:
+launched 05:01 UTC 2026-09-22) to read the block-level pair bound live:
 the log must carry a `LINE-STRUCTURED` finding quoting "once in Chinese and once in English directly beside it;
 that pair is ONE line"
 and `translate-candidate-refused` on the candidates carrying the Chinese line raw or rendered again;
@@ -431,8 +427,7 @@ details under the pass log heading of 05:05 UTC.
 THE EARLIER SHI_YUMIAOYA12 LAUNCH NOTE:
 SHI_YUMIAOYA12 RAN (frozen `873104d8f`,
 pid 1903793,
-launched 04:24 UTC 2026-09-22)
-to read class eighty's second arm live:
+launched 04:24 UTC 2026-09-22) to read class eighty's second arm live:
 the closing blockquote must carry two lines,
 the film's English line and "From *The Truman Show*",
 and the translate floor must name the pair on any three-line candidate
@@ -472,8 +467,7 @@ details under the pass log heading of 04:30 UTC.
 THE EARLIER SHI_YUMIAOYA11 LAUNCH NOTE:
 SHI_YUMIAOYA11 RAN (frozen `8f5e28ad4`,
 pid 1878666,
-launched 03:47 UTC 2026-09-22)
-to read class eighty live:
+launched 03:47 UTC 2026-09-22) to read class eighty live:
 the closing blockquote must carry the film's English line once and "From *The Truman Show*" once,
 no Chinese line and no second English wording of it;
 then class seventy-nine (the January 16 sentence an attempt),
@@ -509,8 +503,7 @@ details under the pass log heading of 03:50 UTC.
 THE EARLIER SHI_YUMIAOYA10 LAUNCH NOTE:
 SHI_YUMIAOYA10 RAN (frozen `d29feecd5`,
 pid 1846495,
-launched 02:51 UTC 2026-09-22)
-to read class seventy-nine live:
+launched 02:51 UTC 2026-09-22) to read class seventy-nine live:
 the January 16 sentence must read as an attempt
 ("tried to end her life" or "attempted suicide"),
 never "ended her life",
@@ -544,8 +537,7 @@ full suite green.
 THE EARLIER SHI_YUMIAOYA9 LAUNCH NOTE
 (frozen `545bff7b9`,
 pid 1820803,
-launched 02:14 UTC 2026-09-22)
-read class seventy-eight live:
+launched 02:14 UTC 2026-09-22) read class seventy-eight live:
 the `CORPUS NAMES` line names 口香糖 and 单片 with their entries' renderings,
 so the ICU paragraph should ship "Chewing Gum" (or "Magic Chewing Gum") and "Danpian",
 and 贴贴计划 should stay a plan
@@ -674,8 +666,7 @@ one attempt,
 979 seats,
 18 retry rounds,
 every check as the archive,
-but the archive block review replaced the label
-"English translation of the preceding email conversation:"
+but the archive block review replaced the label "English translation of the preceding email conversation:"
 with a four-block plain-text letter cut mid-sentence,
 chosen 2.5 of 5 as "the actual email translation content required for the block":
 the review admitted a revision of any shape.
@@ -693,8 +684,7 @@ the full suite green at `8c2dc7e74` (exit 0,
 no FAIL line).
 `zheermao3` (frozen `0f9cd44da`,
 pid 1734549,
-launched 00:12 UTC)
-runs to read the label standing,
+launched 00:12 UTC) runs to read the label standing,
 the three other archive blocks (Arts letter retained,
 its label "letter from Arts",
 the reply blockquote revised from the transcript),

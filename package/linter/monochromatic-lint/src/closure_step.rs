@@ -8,6 +8,11 @@
 //!  and the command that fixes it,
 //!  so a skip is counted like any warning and never hides behind a green run,
 //!  and a package that cannot be checked for any other reason fails the run with status 2.
+//!  A check that exited `0` without printing one record of a compile is one of those:
+//!  the package was never seen by the compiler.
+//!  Every skip and failure carries the rule's closing line,
+//!  so the end of the run names the rule,
+//!  the plain cause and what to do even when a finding is hidden.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,81 +20,56 @@
 //! function runClosureStep(plans: FilePlan[], cwd: Path, fix: boolean): ClosureOutcome;
 //! ```
 
+/// Re-export the outcome a step collects,
+///  so the caller of the step asks this module for it.
+pub use crate::closure_step_package::ClosureOutcome;
+/// Import the per-package steps the step runs and merges.
+use crate::closure_step_package::{
+    SkipCause,
+    absorb,
+    check_package,
+    closure_processing_failure,
+    skip_packages,
+};
 /// Import the processes,
-///  the grouping,
-///  the mapping and the failure finding of the check.
+///  the grouping and the failure finding of the check.
 use crate::{
     closure_cargo::{
-        DylintRun, ProbeFailure, cargo_program, dependencies_missing, dylint_probe, run_dylint,
-        rustc_dev_missing,
+        CompilerCheck,
+        ProbeFailure,
+        cargo_program,
+        compiler_check,
+        compiler_program_for,
+        dylint_probe,
     },
     closure_driver::{
-        DriverGaps, DriverSite, driver_gaps, driver_site_from_environment, gaps_hold_library,
+        DriverGaps,
+        DriverSite,
+        driver_gaps,
+        driver_site_from_environment,
+        gaps_hold_library,
+        unknown_reason,
     },
-    closure_findings::{RULE, Targets, findings_from, targets_of},
-    closure_manifest::{Prerequisite, read_prerequisites},
-    closure_packages::{ClosurePackage, group_packages},
-    closure_probe::{PackageSetup, Readiness, prepare},
-    closure_report::{Parsed, parse_records},
-    diagnostic::{Diagnostic, Severity},
-    run_failure::{file_start, processing_failure},
-    run_paths::display_name,
+    closure_findings::{
+        RULE,
+        Targets,
+        targets_of,
+    },
+    closure_packages::{
+        ClosurePackage,
+        group_packages,
+    },
+    diagnostic::Diagnostic,
     run_plan::FilePlan,
 };
 /// Import the borrowed operating-system string and native paths.
 use std::{
     ffi::OsString,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
-
-/// What:
-///  What the step adds to a run.
-/// Why:
-///  Findings and skips both join the run's JSONL,
-///  notes join the `--debug` notes;
-///  skips are kept apart from findings so that a caller can tell a package that was not checked
-///  from a package that was checked and reported.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ClosureOutcome = { findings: Diagnostic[]; skips: Diagnostic[]; notes: string[] };
-/// ```
-#[derive(Debug, Default)]
-pub struct ClosureOutcome {
-    /// Findings of the check,
-    ///  including processing failures.
-    pub findings: Vec<Diagnostic>,
-    /// One warning finding per package that was not checked,
-    ///  each naming the package and the command that fixes the gap.
-    pub skips: Vec<Diagnostic>,
-    /// Execution notes for `--debug`.
-    pub notes: Vec<String>,
-}
-
-/// What:
-///  Build the warning finding of a package that was not checked.
-/// Why:
-///  The owner decided on 2026-11-07 that a skip is a warning and never a silent message,
-///  because a cold-cache skip once hid five packages' findings behind a green run;
-///  the finding sits at the start of the package's `Cargo.toml`,
-///  one wording keeps the findings searchable by the rule name,
-///  and the severity is fixed because the configured severity belongs to the closure reports.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function skipFinding(manifest: string, subject: string, reason: string): Diagnostic;
-/// ```
-fn skip_finding(manifest: &str, subject: &str, reason: &str) -> Diagnostic {
-    return Diagnostic::new(
-        RULE,
-        Severity::Warn,
-        format!(
-            "{RULE} skipped {subject}: {reason}. Nothing in this package was checked by this rule, so a run without findings says nothing about its closures."
-        ),
-        String::from(manifest),
-        file_start(),
-    );
-}
 
 /// What:
 ///  The packages that are checked with one Dylint library.
@@ -115,171 +95,6 @@ fn packages_of_library<'packages>(
 }
 
 /// What:
-///  Skip each of several packages for one reason.
-/// Why:
-///  A machine-wide gap or a missing driver costs every package of a group,
-///  and the warning must name each package so that the report shows how much went unchecked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function skipPackages(packages: ClosurePackage[], reason: string, cwd: Path): Diagnostic[];
-/// ```
-fn skip_packages(packages: &[&ClosurePackage], reason: &str, cwd: &Path) -> Vec<Diagnostic> {
-    let mut skips: Vec<Diagnostic> = Vec::<Diagnostic>::new();
-    for package in packages {
-        let Some(directory) = package.manifest.parent() else {
-            continue;
-        };
-        skips.push(skip_finding(
-            display_name(&package.manifest, cwd).as_str(),
-            display_name(directory, cwd).as_str(),
-            reason,
-        ));
-    }
-    return skips;
-}
-
-/// What:
-///  The last lines of a tool's standard error.
-/// Why:
-///  Cargo prints build progress first and its explanation last.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function tail(text: string, count: number): string;
-/// ```
-fn tail(text: &str, count: usize) -> String {
-    let lines: Vec<&str> = text.lines().collect::<Vec<&str>>();
-    let start: usize = lines.len().saturating_sub(count);
-    return lines[start..].join("\n");
-}
-
-/// What:
-///  Explain a `cargo dylint` run that exited unsuccessfully.
-/// Why:
-///  The explanation names the first compiler error when the records hold one,
-///  and the end of cargo's own messages otherwise.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function failureMessage(run: DylintRun, parsed: Parsed): string;
-/// ```
-fn failure_message(run: &DylintRun, parsed: &Parsed) -> String {
-    let detail: String = match &parsed.compiler_error {
-        Some(error) => format!("The first compiler error was:\n{error}"),
-        None => format!(
-            "The end of cargo's messages was:\n{}",
-            tail(&run.stderr, 12)
-        ),
-    };
-    return format!(
-        "{RULE} could not check this package: `cargo dylint` exited with {}. The result is incomplete, so the run cannot be trusted. {detail}",
-        run.status
-    );
-}
-
-/// What:
-///  Check one package that passed the machine-wide checks.
-/// Why:
-///  The order is manifest,
-/// offline dependencies,
-/// prerequisites,
-/// then the run itself;
-///  each can end the package early with a skip or a failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkPackage(package: ClosurePackage, context): ClosureOutcome;
-/// ```
-fn check_package(
-    package: &ClosurePackage,
-    cargo: &Path,
-    search: &OsString,
-    targets: &Targets,
-    cwd: &Path,
-) -> ClosureOutcome {
-    let mut outcome: ClosureOutcome = ClosureOutcome::default();
-    let Some(directory) = package.manifest.parent() else {
-        return outcome;
-    };
-    let subject: String = display_name(directory, cwd);
-    let manifest_name: String = display_name(&package.manifest, cwd);
-    let prerequisites: Vec<Prerequisite> = match read_prerequisites(directory) {
-        Ok(found) => found,
-        Err(reason) => {
-            outcome.findings.push(processing_failure(
-                manifest_name.as_str(),
-                file_start(),
-                format!("{RULE} could not read the prerequisites of {subject}: {reason}"),
-            ));
-            return outcome;
-        }
-    };
-    if let Some(reason) = dependencies_missing(cargo, &package.manifest) {
-        outcome
-            .skips
-            .push(skip_finding(manifest_name.as_str(), &subject, &reason));
-        return outcome;
-    }
-    let setup: PackageSetup = match prepare(
-        prerequisites.as_slice(),
-        directory,
-        cargo,
-        search.as_os_str(),
-    ) {
-        Readiness::Ready(ready) => ready,
-        Readiness::Skipped(reason) => {
-            outcome
-                .skips
-                .push(skip_finding(manifest_name.as_str(), &subject, &reason));
-            return outcome;
-        }
-    };
-    let run: DylintRun = match run_dylint(cargo, &package.library, &package.manifest, &setup) {
-        Ok(done) => done,
-        Err(reason) => {
-            outcome.findings.push(processing_failure(
-                manifest_name.as_str(),
-                file_start(),
-                format!("{RULE} could not check this package: {reason}"),
-            ));
-            return outcome;
-        }
-    };
-    let parsed: Parsed = parse_records(run.stdout.as_slice());
-    outcome
-        .findings
-        .extend(findings_from(parsed.reports.as_slice(), directory, targets));
-    outcome.notes.push(format!(
-        "{RULE} checked {subject}: {} report(s) from the compiler",
-        parsed.reports.len()
-    ));
-    if !run.success {
-        outcome.findings.push(processing_failure(
-            manifest_name.as_str(),
-            file_start(),
-            failure_message(&run, &parsed),
-        ));
-    }
-    return outcome;
-}
-
-/// What:
-///  Merge one package's outcome into the step's outcome.
-/// Why:
-///  A package outcome has the same three parts as the step's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function absorb(total: ClosureOutcome, part: ClosureOutcome): void;
-/// ```
-fn absorb(total: &mut ClosureOutcome, part: ClosureOutcome) {
-    total.findings.extend(part.findings);
-    total.skips.extend(part.skips);
-    total.notes.extend(part.notes);
-}
-
-/// What:
 ///  Report libraries named in configuration that do not exist.
 /// Why:
 ///  A missing library directory is a configuration error of the repository,
@@ -298,16 +113,48 @@ fn missing_libraries(packages: &[ClosurePackage]) -> Vec<Diagnostic> {
             continue;
         }
         reported.push(package.library.clone());
-        findings.push(processing_failure(
+        // What: the missing-library configuration error, with the rule's closing line naming the bad option.
+        // Why: a configured rule whose library directory has no manifest did not run at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // findings.push(closureProcessingFailure(
+        //   configuration,
+        //   `${RULE} option library names ${library}, which holds no Cargo.toml of a Dylint library; ...`,
+        //   `the configured library directory ${library} has no Cargo.toml of a Dylint library; fix the \`library\` option`,
+        // ));
+        // ```
+        findings.push(closure_processing_failure(
             package.configuration.as_str(),
-            file_start(),
             format!(
-                "{RULE} option library names {}, which holds no Cargo.toml of a Dylint library; no package was checked with it. Fix the path, which is relative to this configuration file.",
+                "{RULE} option library names {}, which holds no Cargo.toml of a Dylint library; no package was checked with it. Fix the path, which is resolved against this configuration's base folder: the working directory for `--config`, and the file's own folder for a discovered configuration.",
                 package.library.display()
             ),
+            format!("the configured library directory {} has no Cargo.toml of a Dylint library; fix the `library` option", package.library.display()),
         ));
     }
     return findings;
+}
+
+/// What:
+///  Turn one unknown driver reason into the sentence a silent package reports.
+/// Why:
+///  A package that prints no record must name the cause already known,
+///  and a named function keeps the optional mapping free of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function uncheckedSentence(reason: string): string { return `The Dylint driver check could not be made: ${reason}. `; }
+/// ```
+fn unchecked_sentence(reason: &str) -> String {
+    // What: the sentence itself, built from the reason string.
+    // Why: the unchecked message quotes it when the compiler never saw the package.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `The Dylint driver check could not be made: ${reason}. `;
+    // ```
+    return format!("The Dylint driver check could not be made: {reason}. ");
 }
 
 /// What:
@@ -320,7 +167,11 @@ fn missing_libraries(packages: &[ClosurePackage]) -> Vec<Diagnostic> {
 /// ```ts
 /// function runClosureStep(plans: FilePlan[], cwd: Path, fix: boolean): ClosureOutcome;
 /// ```
-pub fn run_closure_step(plans: &[FilePlan], cwd: &Path, fix: bool) -> ClosureOutcome {
+pub fn run_closure_step(
+    plans: &[FilePlan],
+    cwd: &Path,
+    fix: bool,
+) -> ClosureOutcome {
     return run_closure_step_with(plans, cwd, fix, &cargo_program());
 }
 
@@ -360,6 +211,31 @@ pub fn run_closure_step_at(
     cargo: &Path,
     site: &DriverSite,
 ) -> ClosureOutcome {
+    return run_closure_step_at_with(plans, cwd, fix, cargo, site, compiler_program_for(cargo));
+}
+
+/// What:
+///  Run the closure check with a given `cargo`,
+///  driver facts and compiler program.
+/// Why:
+///  The compiler is its own parameter so a control can pass a stand-in
+///  and reach the arm that reads a compiler which exists and cannot answer,
+///  which the machine's own name for `cargo` otherwise decides.
+///  Nothing means the machine's compiler is not the one to ask,
+///  which is the case when a replacement `cargo` stands for the whole toolchain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runClosureStepAtWith(plans: FilePlan[], cwd: Path, fix: boolean, cargo: Path, site: DriverSite, compiler: Path | undefined): ClosureOutcome;
+/// ```
+pub fn run_closure_step_at_with(
+    plans: &[FilePlan],
+    cwd: &Path,
+    fix: bool,
+    cargo: &Path,
+    site: &DriverSite,
+    compiler: Option<&Path>,
+) -> ClosureOutcome {
     let mut outcome: ClosureOutcome = ClosureOutcome::default();
     if fix {
         outcome.notes.push(format!("{RULE} is not run under --fix"));
@@ -377,25 +253,74 @@ pub fn run_closure_step_at(
     }
     let probe: Result<String, ProbeFailure> = dylint_probe(cargo);
     if let Err(ProbeFailure::Broken(reason)) = &probe {
-        outcome.findings.push(processing_failure(
+        // What: the broken-probe failure, with a plain closing line telling the reader to reinstall the tools.
+        // Why: a cargo that cannot answer `cargo dylint --version` means the rule did not run for any package.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.findings.push(closureProcessingFailure(
+        //   configuration,
+        //   `${RULE} could not check any package, and fails instead of skipping because nothing was checked: ${reason}`,
+        //   '`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `mise run chromapm:install` to reinstall the locked tools',
+        // ));
+        // ```
+        outcome.findings.push(closure_processing_failure(
             grouping.packages[0].configuration.as_str(),
-            file_start(),
             format!(
                 "{RULE} could not check any package, and fails instead of skipping because nothing was checked: {reason}"
             ),
+            String::from("`cargo dylint --version` could not run because cargo or cargo-dylint is broken or older than the lock; run `mise run chromapm:install` to reinstall the locked tools"),
         ));
         return outcome;
     }
+    // What: the compiler check, whose answer can be a gap, a check that could not be made, or nothing at all.
+    // Why: a missing component is a machine gap that skips every package;
+    // a compiler that could not be read says nothing is absent,
+    // so its cause is kept as a note and as the sentence a package that printed no record reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let compilerSentence: string | undefined;
+    // let machineGap = probe.kind === 'absent' ? probe.reason : undefined;
+    // ```
+    let mut compiler_sentence: Option<String> = None;
     let machine_gap: Option<String> = match &probe {
         Err(failure) => Some(failure.reason().to_string()),
-        Ok(_) => rustc_dev_missing(cargo),
+        Ok(_) => match compiler {
+            None => None,
+            Some(program) => match compiler_check(program) {
+                CompilerCheck::Ready => None,
+                CompilerCheck::Missing(reason) => Some(reason),
+                CompilerCheck::Unreadable(reason) => {
+                    outcome
+                        .notes
+                        .push(format!("the compiler check did not run: {reason}"));
+                    compiler_sentence =
+                        Some(format!("The compiler check could not be made: {reason}. "));
+                    None
+                }
+            },
+        },
     };
     if let Some(reason) = machine_gap {
         let everything: Vec<&ClosurePackage> =
             grouping.packages.iter().collect::<Vec<&ClosurePackage>>();
-        outcome
-            .skips
-            .extend(skip_packages(everything.as_slice(), reason.as_str(), cwd));
+        // What: a machine-wide gap is a cause the record of 2026-11-29 names on neither side,
+        //  so its packages keep the status a skip had.
+        // Why: the decision gives the missing driver a status of its own and leaves every other cause as it was,
+        // and a machine without `cargo-dylint` is not a driver gap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.skips.push(...skipPackages(everything, reason, cwd, 'package-prerequisite', reason));
+        // ```
+        outcome.skips.extend(skip_packages(
+            everything.as_slice(),
+            reason.as_str(),
+            cwd,
+            SkipCause::PackagePrerequisite,
+            reason.as_str(),
+        ));
         return outcome;
     }
     let gaps: DriverGaps = driver_gaps(
@@ -409,9 +334,22 @@ pub fn run_closure_step_at(
     for gap in &gaps.gaps {
         let affected: Vec<&ClosurePackage> =
             packages_of_library(grouping.packages.as_slice(), &gap.library);
-        outcome
-            .skips
-            .extend(skip_packages(affected.as_slice(), gap.reason.as_str(), cwd));
+        // What: every `DriverState::Missing` is a driver gap, and it is the cause the owner gave a status on 2026-11-29.
+        // Why: the cause is known here, where the finding is built,
+        //  and carrying it on the finding is what the status reads;
+        //  the message keeps its words, so nothing a consumer parses changes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outcome.skips.push(...skipPackages(affected, gap.reason, cwd, 'missing-driver', gap.reason));
+        // ```
+        outcome.skips.extend(skip_packages(
+            affected.as_slice(),
+            gap.reason.as_str(),
+            cwd,
+            SkipCause::MissingDriver,
+            gap.reason.as_str(),
+        ));
     }
     let targets: Targets = targets_of(plans);
     let search: OsString = std::env::var_os("PATH").unwrap_or_default();
@@ -419,9 +357,26 @@ pub fn run_closure_step_at(
         if gaps_hold_library(gaps.gaps.as_slice(), &package.library) {
             continue;
         }
+        // What: the driver check's unknown reason turned into an optional sentence for a silent run.
+        // Why: a package that prints no record must name the cause already known, and the named function keeps the mapping closure-free.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unchecked = unknownReason(...)?.map(uncheckedSentence);
+        // ```
+        let unchecked: Option<String> =
+            unknown_reason(gaps.unknown.as_slice(), &package.library).map(unchecked_sentence);
         absorb(
             &mut outcome,
-            check_package(package, cargo, &search, &targets, cwd),
+            check_package(
+                package,
+                cargo,
+                &search,
+                &targets,
+                cwd,
+                compiler_sentence.as_deref(),
+                unchecked.as_deref(),
+            ),
         );
     }
     return outcome;

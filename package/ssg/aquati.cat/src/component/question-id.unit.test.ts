@@ -301,6 +301,7 @@ await describe({
         const { html, } = QuestionRadio({
           scenario: RADIO_SCENARIO,
           options: RADIO_OPTIONS,
+          lang: 'en',
         },);
 
         expect(html,).toContain(`name="q-${expectedId}"`,);
@@ -323,6 +324,7 @@ await describe({
         const { html, } = QuestionCheckbox({
           scenario: CHECKBOX_SCENARIO,
           options: CHECKBOX_OPTIONS,
+          lang: 'en',
         },);
 
         expect(html,).toContain(`name="q-${expectedId}"`,);
@@ -345,6 +347,7 @@ await describe({
         const { html: originalHtml, } = QuestionCheckbox({
           scenario: CHECKBOX_SCENARIO,
           options: CHECKBOX_OPTIONS,
+          lang: 'en',
         },);
         /**
          Checkbox question HTML after explanation-only edits.
@@ -352,6 +355,7 @@ await describe({
         const { html: rewrittenHtml, } = QuestionCheckbox({
           scenario: CHECKBOX_SCENARIO,
           options: CHECKBOX_OPTIONS_WITH_REWRITTEN_EXPLANATIONS,
+          lang: 'en',
         },);
 
         expect(originalHtml,).toContain(`name="q-${expectedId}"`,);
@@ -368,6 +372,7 @@ await describe({
           return QuestionRadio({
             scenario: RADIO_SCENARIO,
             options: TOO_FEW_RADIO_OPTIONS,
+            lang: 'en',
           },);
         },);
         /**
@@ -377,6 +382,7 @@ await describe({
           return QuestionRadio({
             scenario: RADIO_SCENARIO,
             options: NO_CORRECT_RADIO_OPTIONS,
+            lang: 'en',
           },);
         },);
 
@@ -394,6 +400,7 @@ await describe({
           return QuestionCheckbox({
             scenario: CHECKBOX_SCENARIO,
             options: TOO_FEW_CHECKBOX_OPTIONS,
+            lang: 'en',
           },);
         },);
         /**
@@ -403,6 +410,7 @@ await describe({
           return QuestionCheckbox({
             scenario: CHECKBOX_SCENARIO,
             options: NO_CORRECT_CHECKBOX_OPTIONS,
+            lang: 'en',
           },);
         },);
 
@@ -449,6 +457,7 @@ await describe({
         const { html: radioHtml, } = QuestionRadio({
           scenario: RADIO_SCENARIO,
           options: RADIO_OPTIONS,
+          lang: 'en',
         },);
         /**
          Rendered checkbox question HTML.
@@ -456,6 +465,7 @@ await describe({
         const { html: checkboxHtml, } = QuestionCheckbox({
           scenario: CHECKBOX_SCENARIO,
           options: CHECKBOX_OPTIONS,
+          lang: 'en',
         },);
 
         expect(radioHtml,).toContain(`<p class="scenario" id="q-${radioId}-scenario">`,);

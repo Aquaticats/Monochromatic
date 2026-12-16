@@ -1,0 +1,9 @@
+mvm-fm-s1
+PRETTY_NAME="Ubuntu 24.04.4 LTS"
+VERSION_ID="24.04"
+6.8.0-136-generic
+2
+MemTotal:        7937936 kB
+MemAvailable:    7519324 kB
+SwapTotal:             0 kB
+model name	: AMD EPYC-Milan Processor

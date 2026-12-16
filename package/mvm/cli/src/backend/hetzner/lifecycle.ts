@@ -16,6 +16,20 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
+  type NetworkMode,
+  refuseNetworkNoneOnRentedMachine,
+} from '../../network-mode.ts';
+import {
+  floorsInEffect,
+  memoryGiBArgument,
+  overrideWords,
+  refuseNamedSizeOnClone,
+  refuseSizeAndOverride,
+  sizeRequest,
+  vcpusArgument,
+  type SizeRequest,
+} from '../size-request.ts';
+import {
   HetznerApiError,
   waitForAction,
 } from './api.ts';
@@ -34,13 +48,23 @@ import {
   MVM_LABEL_SELECTOR,
   MVM_LABEL_VALUE,
   resolveLocations,
+  SERVER_TYPE_ENV,
   serverTypeOverride,
   validateHetznerName,
 } from './config.ts';
 import { resolveHetznerImage, } from './images.ts';
-import { resolveCheapestServerType, } from './server-types.ts';
+import {
+  chooseServerTypeName,
+  resolveCheapestServerType,
+} from './server-types.ts';
+import { HETZNER_CLONE_OVERRIDE_OPTIONS, } from './server-type-fit.ts';
+import { describeChosenMachine, } from './size-line.ts';
+import { priceCurrency, } from './server-type-price.ts';
 import { ensureSshKeyId, } from './ssh-key.ts';
 import { waitForSsh, } from './ssh.ts';
+import type {
+  CreatedMachine,
+} from '../types.ts';
 import type {
   HetznerAction,
   HetznerServer,
@@ -205,9 +229,18 @@ export async function createWithFallback(
  
  @param name - VM name without the mvm- prefix
  
+ @param network - whether the guest gets a network device; a Hetzner server is an
+ instance the provider starts with a network interface, so `none` is refused here
+ 
+ @param overrideFlag - the option the calling command parses to name a size
+ outright, or omitted when it parses none
+ 
  @param serverType - per-invocation server type override
  
- @throws Error on invalid name, unsupported image, or exhausted locations
+ @returns the line naming the size the server was made with
+ 
+ @throws Error on invalid name, unsupported image, exhausted locations, or a call
+ that asked for a guest with no network device, which a Hetzner server cannot be
  
  @example
  ```ts
@@ -219,15 +252,29 @@ export async function hetznerCreate(
   {
     image,
     location,
+    memoryGiB,
     name,
+    network,
+    overrideFlag,
     serverType,
+    vcpus,
   }: {
     readonly name: string;
     readonly image?: string;
+    readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly serverType?: string;
     readonly location?: string;
+    readonly overrideFlag?: string;
+    readonly vcpus?: number;
   },
-): Promise<void> {
+): Promise<CreatedMachine> {
+  // Refused before the name is read or a token is used, so a call that cannot be
+  // honoured makes nothing that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'hetzner',
+    ...(network === undefined ? {} : { network, }),
+  },);
   validateHetznerName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -249,17 +296,59 @@ export async function hetznerCreate(
    */
   const locations = resolveLocations(location,);
   /**
-   Explicit server-type override, or `''` to pick the cheapest type.
+   Explicit server-type override, or `''` to pick a type from the catalogue.
    */
   const explicitType = serverTypeOverride(serverType,);
   /**
-   Server type to provision: the override, or the cheapest non-deprecated type
-   offered in the target locations (the image is by name, so any architecture
-   matches).
+   The floors this create wrote; empty when it wrote neither number, which the
+   walk fills with the default floors.
    */
-  const serverTypeName = (explicitType !== '')
-    ? explicitType
-    : await resolveCheapestServerType({ locations, },);
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiBArgument(memoryGiB,),
+    vcpus: vcpusArgument(vcpus,),
+  },);
+  /**
+   How the calling command can name a type outright: the flag it parses, if it
+   parses one, and the environment variable every command reads.
+   */
+  const overrideOptions = overrideWords({
+    environmentVariable: SERVER_TYPE_ENV,
+    ...((overrideFlag === undefined) ? {} : { flag: overrideFlag, }),
+  },);
+  refuseSizeAndOverride({
+    override: explicitType,
+    overrideOptions,
+    request,
+  },);
+  /**
+   Server type to provision: the override, or the smallest type that meets the
+   floors in effect, which the default fills when the caller wrote neither number
+   (the image is by name, so any architecture matches).
+   */
+  const chosen = await chooseServerTypeName({
+    explicitType,
+    locations,
+    overrideOptions,
+    request,
+  },);
+  /**
+   Whether the default set the floors this machine meets, which decides whether the
+   line names the hour as well as the size.
+   */
+  const { fromDefault, } = chosen.floors;
+  /**
+   The line naming the size this create makes, which the answer an MCP caller gets
+   also carries. A type a person named is made exactly as typed and has no record
+   this walk read, so its line says only which type it is; a walk the default floors
+   set says so and names the hour, so a caller who wrote no number sees what was
+   chosen for them and what it costs.
+   */
+  const sizeLine = describeChosenMachine({
+    chosen,
+    currency: (fromDefault) ? await priceCurrency({ rl, },) : '',
+    locations,
+  },);
+  rl.info(sizeLine,);
   /**
    Created server plus boot action, after location fallback.
    */
@@ -268,7 +357,7 @@ export async function hetznerCreate(
     image: imageSlug,
     locations,
     rl,
-    serverType: serverTypeName,
+    serverType: chosen.serverTypeName,
     sshKeyId,
   },);
   await waitForAction({ id: created.action
@@ -281,6 +370,7 @@ export async function hetznerCreate(
   rl.info(
     `VM ${name} is ready at ${ip}. Connect with: mvm --backend hetzner shell ${name}`,
   );
+  return { sizeLine, };
 }
 
 //endregion Create
@@ -379,18 +469,28 @@ async function provisionFromSnapshot(
    */
   const locations = resolveLocations();
   /**
-   Explicit server-type override, or `''` to pick the cheapest type.
+   Explicit server-type override, or `''` to pick a type.
    */
   const explicitType = serverTypeOverride();
   /**
-   Server type for the clone: the override, or the cheapest non-deprecated
-   type of the snapshot's architecture (the snapshot image is arch-specific).
+   The floors a clone picks its type by: a clone takes no numbers of its own, so a
+   clone that picks a type is given the default floors.
+   */
+  const cloneFloors = floorsInEffect({
+    named: explicitType !== '',
+    request: {},
+  },);
+  /**
+   Server type for the clone: the override, or the cheapest non-deprecated type of
+   the snapshot's architecture (the snapshot image is arch-specific) that meets the
+   floors in effect.
    */
   const serverTypeName = (explicitType !== '')
     ? explicitType
     : await resolveCheapestServerType({
       architecture,
       locations,
+      request: cloneFloors.request,
     },);
   /**
    Destination server provisioned from the snapshot image.
@@ -416,6 +516,12 @@ async function provisionFromSnapshot(
  
  @param destination - destination VM name without the mvm- prefix
  
+ @param network - whether the guest gets a network device; a Hetzner server is an
+ instance the provider starts with a network interface, so `none` is refused here
+ 
+ @param serverType - size a caller named outright for the clone, which a clone
+ cannot be made at
+ 
  @param source - source VM name without the mvm- prefix
  
  @throws Error on invalid name, missing source, or provisioning failure
@@ -428,12 +534,26 @@ async function provisionFromSnapshot(
 export async function hetznerClone(
   {
     destination,
+    network,
+    serverType,
     source,
   }: {
     readonly destination: string;
+    readonly network?: NetworkMode;
+    readonly serverType?: string;
     readonly source: string;
   },
 ): Promise<void> {
+  // Refused before the source is read, so a clone that cannot honour either the size
+  // or the network choice never snapshots anything that would bill for it.
+  refuseNetworkNoneOnRentedMachine({
+    backend: 'hetzner',
+    ...(network === undefined ? {} : { network, }),
+  },);
+  refuseNamedSizeOnClone({
+    words: HETZNER_CLONE_OVERRIDE_OPTIONS,
+    ...((serverType === undefined) ? {} : { serverType, }),
+  },);
   validateHetznerName(destination,);
   /**
    Logger scoped to this clone so steps are namespaced.
@@ -480,108 +600,3 @@ export async function hetznerClone(
 }
 
 //endregion Clone
-
-//region Destroy and list
-
-/**
- Destroys a single mvm-managed server by name.
- 
- @param name - VM name without the mvm- prefix
- 
- @throws Error when no single mvm-managed server matches
- 
- @example
- ```ts
- await hetznerDestroy({ name: 'dev-01' });
- ```
- */
-export async function hetznerDestroy({ name, }: { readonly name: string; },): Promise<void> {
-  validateHetznerName(name,);
-  /**
-   Logger scoped to this destroy so steps are namespaced.
-   */
-  const rl = tagged({
-    tag: hetznerDestroy.name,
-    l,
-  },);
-  /**
-   Target server, resolved label-scoped and exact so unrelated servers are safe.
-   */
-  const server = await getMvmServerByName({ name, },);
-  rl.info(`destroying ${name} (id ${String(server.id,)})`,);
-  await deleteServer({ id: server.id, },);
-  rl.info(`VM ${name} destroyed`,);
-}
-
-/**
- Destroys every mvm-managed server, then sweeps mvm-managed snapshot images as
- a backstop against leaked clone snapshots. Both are scoped by the ownership
- label selector, never by name prefix.
- 
- @throws Error when a delete fails
- 
- @example
- ```ts
- await hetznerDestroyAll();
- ```
- */
-export async function hetznerDestroyAll(): Promise<void> {
-  /**
-   Logger scoped to this bulk destroy so steps are namespaced.
-   */
-  const rl = tagged({
-    tag: hetznerDestroyAll.name,
-    l,
-  },);
-  /**
-   Every mvm-labelled server, the only deletion scope.
-   */
-  const servers = await listMvmServers();
-  if (servers.length === 0) {
-    rl.info('no VMs to destroy',);
-  }
-  else {
-    rl.info(`destroying all ${String(servers.length,)} VMs`,);
-    for (const server of servers) {
-      // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-      await deleteServer({ id: server.id, },);
-    }
-  }
-
-  /**
-   mvm-labelled snapshot images; swept so an interrupted clone cannot leak one.
-   */
-  const images = await listImages({
-    labelSelector: MVM_LABEL_SELECTOR,
-    type: 'snapshot',
-  },);
-  for (const image of images) {
-    // oxlint-disable-next-line no-await-in-loop -- sequential to avoid hammering the API
-    await deleteImage({ id: image.id, },);
-  }
-}
-
-/**
- Lists mvm-managed servers (by ownership label) with their state.
- 
- @returns VM entries with the unprefixed name and Hetzner status
- 
- @example
- ```ts
- const vms = await hetznerList();
- ```
- */
-export async function hetznerList(): Promise<readonly VmInfo[]> {
-  return (await listMvmServers()).map(function toVmInfo(server,) {
-    return {
-      name: server.name
-        .startsWith(VM_PREFIX,)
-        ? server.name
-          .slice(VM_PREFIX.length,)
-        : server.name,
-      state: server.status,
-    };
-  },);
-}
-
-//endregion Destroy and list

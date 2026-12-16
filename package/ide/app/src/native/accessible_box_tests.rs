@@ -1,16 +1,14 @@
 //! The find box,
 //!  the search box,
 //!  and their clear controls as an assistive tool reaches them:
-//!  through
-//! Slint's element handles,
+//!  through Slint's element handles,
 //!  which read the accessible role,
 //!  label,
 //!  value,
 //!  placeholder,
 //!  and description,
 //! and invoke the accessible set-value and default actions,
-//!  the same properties and actions the
-//! platform accessibility bridge exposes.
+//!  the same properties and actions the platform accessibility bridge exposes.
 
 /// The window type generated from the shipped markup.
 use super::AppWindow;
@@ -20,19 +18,30 @@ use super::find_clear_tests::opened;
 /// Typing into whatever has keyboard focus,
 ///  one key press,
 ///  and the bounded wait for a condition.
-use super::find_tests::{key, type_text};
+use super::find_tests::{
+    key,
+    type_text,
+};
 /// The bounded wait for native navigation state and the tree-row lookup.
 use super::navigation_tests::row;
 /// The search reader and the double-Shift opening of the search overlay.
-use super::search_tests::{open, reader};
+use super::search_tests::{
+    open,
+    reader,
+};
 /// An exact window size and settled layout.
-use super::sidebar_tests::{resize, settle};
+use super::sidebar_tests::{
+    resize,
+    settle,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
-use crate::native::waiting_tests::{NAVIGATION_UNREACHED, Waiting};
+use crate::native::waiting_tests::{
+    NAVIGATION_UNREACHED,
+    Waiting,
+};
 /// What:
 ///  `ElementHandle` is Slint's test-only handle on one element of a live window;
-///  `AccessibleRole`
-/// is the toolkit's enum of accessible roles (`TextInput`,
+///  `AccessibleRole` is the toolkit's enum of accessible roles (`TextInput`,
 ///  `Button`,
 ///  `Slider`,
 ///  `List`,
@@ -48,29 +57,37 @@ use crate::native::waiting_tests::{NAVIGATION_UNREACHED, Waiting};
 /// ```ts
 /// import { ElementHandle, AccessibleRole } from 'slint-testing';
 /// ```
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+};
 /// Window ownership,
 ///  row counts of the result model,
 ///  and the toolkit's key names.
-use slint::{ComponentHandle, Model, platform::Key};
+use slint::{
+    ComponentHandle,
+    Model,
+    platform::Key,
+};
 /// Fixture files for the disposable search project.
 use std::fs;
 
 /// What:
 ///  `window: &AppWindow` lends the window;
 ///  `label: &str` borrows the label text;
-///  the answer is an
-/// owned `ElementHandle`.
+///  the answer is an owned `ElementHandle`.
 /// Why:
 ///  Every check starts by finding exactly one element with a given accessible label;
-///  a second
-/// element with the same label would leave an assistive tool with two indistinguishable targets.
+///  a second element with the same label would leave an assistive tool with two indistinguishable targets.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function only(window: AppWindow, label: string): ElementHandle;
 /// ```
-pub(super) fn only(window: &AppWindow, label: &str) -> ElementHandle {
+pub(super) fn only(
+    window: &AppWindow,
+    label: &str,
+) -> ElementHandle {
     // What: `find_by_accessible_label` returns an iterator, a lazy sequence that hands out one match per
     // `next()` call; `mut` lets the calls advance it.
     // Why: The first `next()` takes the match and the second proves there is no other.
@@ -109,7 +126,10 @@ pub(super) fn only(window: &AppWindow, label: &str) -> ElementHandle {
 
 /// The number of visible elements with this accessible label;
 ///  hidden elements are not offered.
-pub(super) fn count(window: &AppWindow, label: &str) -> usize {
+pub(super) fn count(
+    window: &AppWindow,
+    label: &str,
+) -> usize {
     return ElementHandle::find_by_accessible_label(window, label).count();
 }
 
@@ -124,7 +144,10 @@ pub(super) fn count(window: &AppWindow, label: &str) -> usize {
 /// ```ts
 /// function assertClearButton(element: ElementHandle, name: string): void;
 /// ```
-fn assert_clear_button(element: &ElementHandle, name: &str) {
+fn assert_clear_button(
+    element: &ElementHandle,
+    name: &str,
+) {
     // What: `Some(AccessibleRole::Button)` is the present variant of `Option` holding the button role;
     // `assert_eq!` compares both sides and prints them on failure.
     // Why: The role tells an assistive tool that the element is activated, not edited.
@@ -149,11 +172,9 @@ fn assert_clear_button(element: &ElementHandle, name: &str) {
 
 /// The find box is a text input labelled "Find text" with its placeholder,
 ///  value,
-///  and the match count as
-/// its description;
+///  and the match count as its description;
 ///  setting its value runs find.
-///  The clear control is a 48px button labelled
-/// "Clear find text" that exists only while there is text,
+///  The clear control is a 48px button labelled "Clear find text" that exists only while there is text,
 ///  and its default action clears and keeps focus.
 #[test]
 fn find_box_and_clear_control_expose_role_label_value_and_actions() {
@@ -247,11 +268,9 @@ fn find_box_and_clear_control_expose_role_label_value_and_actions() {
 }
 
 /// The search box is a text input labelled "Search query" with its placeholder and value;
-///  setting its
-/// value searches.
+///  setting its value searches.
 ///  The clear control is a 48px button labelled "Clear search query";
-///  its default action
-/// clears the query and the results and keeps keyboard focus in the box.
+///  its default action clears the query and the results and keeps keyboard focus in the box.
 #[test]
 fn search_box_and_clear_control_expose_role_label_value_and_actions() {
     // What: `crate::test_scratch::scratch()` makes a disposable directory removed when the value is dropped.
@@ -360,7 +379,11 @@ fn search_box_and_clear_control_expose_role_label_value_and_actions() {
 /// ```ts
 /// function described(field: ElementHandle, expected: string, after: string): void;
 /// ```
-fn described(field: &ElementHandle, expected: &str, after: &str) {
+fn described(
+    field: &ElementHandle,
+    expected: &str,
+    after: &str,
+) {
     // What: `.unwrap_or_default()` takes the text out of the `Option`, or an empty text when there is none.
     // Why: An absent description and an empty one read the same to an assistive tool.
     //
@@ -377,12 +400,10 @@ fn described(field: &ElementHandle, expected: &str, after: &str) {
 }
 
 /// The search box's description counts the results for assistive tools,
-///  worded like the find box's match
-/// count:
+///  worded like the find box's match count:
 ///  nothing without a query,
 ///  "Searching" while results are pending,
-///  "Result 1 of N" for the selected
-/// row and following it,
+///  "Result 1 of N" for the selected row and following it,
 ///  and "No results" when nothing matches.
 #[test]
 fn search_box_description_counts_the_results() {

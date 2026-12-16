@@ -1,27 +1,26 @@
 # @monochromatic-dev/logger-core.fuzz
 
-Property-based verification campaign for
-[`@monochromatic-dev/logger-core`](../core/README.md).
+Property-based verification campaign for [`@monochromatic-dev/logger-core`](../core/README.md).
 
 Non-runtime sidecar,
- mirroring `jsonc-edit.fuzz` and `css-edit.fuzz`:
+mirroring `package/jsonc-edit/core-ts.fuzz` and `package/css/core-edit.fuzz`:
 the runtime package's `src` stays pure production code and ships in its tarball,
 while the scripted fake sinks,
- the reference model,
- the properties,
- the run-budget tooling,
- and the coverage gate live here and never publish.
+the reference model,
+the properties,
+the run-budget tooling,
+and the coverage gate live here and never publish.
 
 The logger differs from the parser campaigns in one structural way:
 its bugs are timing and interleaving bugs,
- not input bugs.
+not input bugs.
 So the generators are a scheduler over sink hook settlements,
- not a grammar,
- and every oracle is the reference model in `src/model.ts`.
+not a grammar,
+and every oracle is the reference model in `src/model.ts`.
 Decision record:
- `doc/decision/logger-fuzzing.md`.
+`doc/decision/logger-fuzzing.md`.
 Plan and grill record:
- `package/logger/core/bulletproofing.plan.md`.
+`package/logger/core/bulletproofing.plan.md`.
 
 ## Layout
 
@@ -72,13 +71,56 @@ Plan and grill record:
    every one imports the built runtime artifact through the package name,
    never the runtime package's source.
    `dist` is not committed,
-   so a build older than the runtime source runs the reference model against
-   code the source no longer has,
+   so a build older than the runtime source runs the reference model against code the source no longer has,
    and both layers therefore build the runtime first.
 - `src/artifact-freshness.unit.test.ts`:
    the guard for that import,
-   failing with the build task to run when the artifact is older than any
-   runtime source file it was built from.
+   failing with the build task to run when the artifact is older than any runtime source file it was built from.
+
+## Coverage baseline history
+
+Recorded 2026-12-06T11:50-05:00,
+unapproved and non-final:
+the round that repaired the gate wrote this section,
+and the coordinating session has not reviewed it.
+
+- First freeze,
+   2026-09-06:
+   3376 of 3623 code lines across 27 runtime source files,
+   as recorded in `../../../doc/decision/logger-fuzzing.md`.
+- Second freeze,
+   2026-12-06:
+   5525 of 6050 code lines across 42 runtime source files,
+   and one file's count fell,
+   `src/create-logger.ts` from 530 to 513.
+   Two commits moved covered code out of that file,
+   rather than deleting it:
+   `853a5c2e44` (2026-10-18) moved its write tracking into `pending-writes.ts`,
+   `ad819520e9` (2026-11-08) took the verify machinery into `sink-probe-watch.ts`,
+   `sink-verification-reports.ts`,
+   `with-host-timeout.ts`,
+   and `error-format.ts`,
+   and `9424fa43de` (2026-11-09) reshaped its flush wait.
+   The file holds 522 code lines today,
+   fewer than the 530 the first freeze demanded,
+   so that count was out of reach from `853a5c2e44` on.
+   Its nine uncovered lines are four internal guards:
+   a missing sink entry,
+   a duplicate verdict,
+   a second `initialize` call,
+   and a flush catch whose operation never rejects.
+   The first freeze recorded two of that kind.
+   Of the 27 files it measured,
+   26 are at or above the count it recorded;
+   `src/sink/file.ts` is one of them,
+   which this round's driver now reaches completely (267 of 267).
+   The second freeze also adds 15 modules the gate did not measure before.
+   The drop is not a Node or V8 counting shift:
+   the 10 files whose code is unchanged since the first freeze,
+   apart from indentation,
+   still report exactly the counts it recorded,
+   under Node 26.14.0 / V8 14.6.234,
+   while that freeze ran the floating `node = "latest"` of 2026-09-06.
 
 ## Running
 

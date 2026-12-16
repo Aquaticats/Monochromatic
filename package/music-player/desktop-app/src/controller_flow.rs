@@ -1,21 +1,17 @@
 //! Controller side of the playback flow around the edges:
 //! starting from nothing,
 //! stopping at the end of a folder,
-//! and
-//! reporting files that could not be played.
+//! and reporting files that could not be played.
 //!
 //! What:
 //! `impl Controller` methods for Play with nothing selected,
-//! the stop that In order makes at the end of its
-//! folder,
+//! the stop that In order makes at the end of its folder,
 //! and the list of files that failed to open.
 //! Why:
 //! the polish review found Play flipping to Pause with nothing playing (EM2),
-//! In order looping forever (PB4) and
-//! unreadable files skipped without a word (PB1).
+//! In order looping forever (PB4) and unreadable files skipped without a word (PB1).
 //! Each is a small decision the controller owns,
-//! kept apart from the
-//! large command handler.
+//! kept apart from the large command handler.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +46,7 @@ impl Controller {
     /// no current track,
     /// length zero).
     /// The button now starts the folder from its first track,
-    /// and
-    ///  tells the window the truth when there is nothing to play.
+    /// and tells the window the truth when there is nothing to play.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -80,10 +75,16 @@ impl Controller {
         // D128: a selected row that is not loaded (restored, or its open failed) is tried again where it stands; only
         // a Play with nothing selected walks past unreadable files to the first playable one.
         let loaded: bool = if selected.is_some() {
-            tracing::info!(index, "Play was asked with a selected row that is not loaded; loading that row");
+            tracing::info!(
+                index,
+                "Play was asked with a selected row that is not loaded; loading that row"
+            );
             self.load_selected()
         } else {
-            tracing::info!(index, "Play was asked with nothing loaded; starting the first track of the page");
+            tracing::info!(
+                index,
+                "Play was asked with nothing loaded; starting the first track of the page"
+            );
             self.queue.play_index(index);
             self.load_current()
         };
@@ -94,20 +95,17 @@ impl Controller {
     ///      `pub(crate) fn load_selected(&mut self) -> bool`.
     ///  Open the selected row's file and nothing else:
     /// on success install it paused at its start;
-    /// on failure keep the
-    ///  row selected with nothing loaded,
+    /// on failure keep the row selected with nothing loaded,
     /// report the file,
     /// and tell the window the row is current with no length.
     /// Why:
     ///       D128:
     /// a click,
     /// Enter or Search activation chooses a row,
-    /// so an unreadable row stays the current row (as on
-    ///  Android) and the next click retries it.
+    /// so an unreadable row stays the current row (as on Android) and the next click retries it.
     /// Playback-driven moves (Next,
     /// Previous,
-    /// the end of a track) keep using
-    ///  `load_current`,
+    /// the end of a track) keep using `load_current`,
     /// which walks past unreadable files.
     ///
     /// In TS you'd write (pseudocode):
@@ -143,8 +141,7 @@ impl Controller {
     ///  Drop the decoder and everything tied to it:
     /// the track queued behind it,
     /// the samples waiting to be written,
-    /// the
-    ///  file fingerprint,
+    /// the file fingerprint,
     /// the pending peak measurement and the clock.
     /// Why:
     ///       D128:
@@ -199,11 +196,9 @@ impl Controller {
     /// Why:
     ///       D2:
     /// In order plays to the end of the folder and stops (PB4).
-    /// The first track is loaded so the next Play
-    ///  starts the folder over,
+    /// The first track is loaded so the next Play starts the folder over,
     /// as a disc player does;
-    /// a decoder left at the end of the last file would end again at
-    ///  once and Play would look broken.
+    /// a decoder left at the end of the last file would end again at once and Play would look broken.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -230,8 +225,7 @@ impl Controller {
     /// a failure is explained,
     /// not silent (PB1).
     /// One update carries every file of one load,
-    /// so the report is
-    ///  one notification with a count (D9,
+    /// so the report is one notification with a count (D9,
     /// D122) and not one per file;
     /// D113:
     /// each file is told once,
@@ -241,7 +235,10 @@ impl Controller {
     /// ```ts
     /// reportUnplayable(failed: string[]): void { this.reportUnplayableOnce(failed); }
     /// ```
-    pub(crate) fn report_unplayable(&self, failed: Vec<PathBuf>) {
+    pub(crate) fn report_unplayable(
+        &self,
+        failed: Vec<PathBuf>,
+    ) {
         self.report_unplayable_once(failed);
     }
 
@@ -250,18 +247,23 @@ impl Controller {
     ///  Sends one update that names the files that could not be played.
     /// Why:
     ///       The window marks the rows and the desktop gets one notification for the whole list (D122);
-    /// callers have already left out the files
-    ///  the person was told about.
+    /// callers have already left out the files the person was told about.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// emitUnplayable(failed: string[]): void { if (failed.length) this.emit({ kind: "unplayable", paths: failed }); }
     /// ```
-    pub(crate) fn emit_unplayable(&self, failed: Vec<PathBuf>) {
+    pub(crate) fn emit_unplayable(
+        &self,
+        failed: Vec<PathBuf>,
+    ) {
         if failed.is_empty() {
             return;
         }
-        tracing::warn!(files = failed.len(), "files that could not be opened are reported to the window");
+        tracing::warn!(
+            files = failed.len(),
+            "files that could not be opened are reported to the window"
+        );
         self.emit(Update::Unplayable(failed));
     }
 }

@@ -4,6 +4,7 @@
  The session runs Pi's own agent loop and Bash tool against the built extension,
  so a denied Bash call is denied where a model would reach it,
  and the refusal names the command to run instead.
+ The editor arm runs in the same shape and asks for an editor whose call would never end.
  
  @module
  */
@@ -19,6 +20,15 @@ import { join, } from 'node:path';
 import { resolveRealGit, } from '@monochromatic-dev/git-executable-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import {
+  callSentence,
+  verifyLiteralRmGuardAtPiBoundary,
+  type LiteralRmSessionOutcome,
+} from './pi-runtime-verifier-literal-rm.ts';
+import {
+  type EditorSessionOutcome,
+  verifyEditorRefusalAtPiBoundary,
+} from './pi-runtime-verifier-editor.ts';
 import {
   createThrowawayRepository,
   type ThrowawayRepository,
@@ -152,16 +162,63 @@ async function verifyPiGuardrailRuntime({
    */
   const realGitPath = await resolveRealGit();
   /**
-   What the real session showed.
+   What the real Git session showed.
    */
-  const outcome = await verifyAbsoluteGitGuardAtPiBoundary({
+  const gitOutcome = await verifyAbsoluteGitGuardAtPiBoundary({
     packageDirectory,
     agentDirectory,
     sessionDirectory,
     repository,
     realGitPath,
   },);
-  return outcome.summary;
+  /**
+   Workspace the literal-path session writes its scripts in.
+   */
+  const literalWorkspace = join(
+    temporaryRoot,
+    'literal-rm-workspace',
+  );
+  await mkdir(
+    literalWorkspace,
+    { recursive: true, },
+  );
+  /**
+   What the literal-path session showed, and the tool calls it dispatched.
+   */
+  const literalOutcome: LiteralRmSessionOutcome = await verifyLiteralRmGuardAtPiBoundary({
+    packageDirectory,
+    agentDirectory,
+    sessionDirectory,
+    workspaceRoot: literalWorkspace,
+  },);
+  /**
+   Workspace the editor refusal's session runs its one call in.
+   */
+  const editorWorkspace = join(
+    temporaryRoot,
+    'editor-workspace',
+  );
+  await mkdir(
+    editorWorkspace,
+    { recursive: true, },
+  );
+  /**
+   What the editor session showed.
+   */
+  const editorOutcome: EditorSessionOutcome = await verifyEditorRefusalAtPiBoundary({
+    packageDirectory,
+    agentDirectory,
+    sessionDirectory,
+    workspaceRoot: editorWorkspace,
+  },);
+  return [
+    gitOutcome.summary,
+    literalOutcome.summary,
+    editorOutcome.summary,
+    `tool calls Pi dispatched: ${literalOutcome.recordedCalls
+      .map(callSentence,)
+      .join('; ',)}`,
+  ].join('\n',);
 }
 
 //endregion Verification

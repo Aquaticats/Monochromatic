@@ -1,5 +1,12 @@
 # Policy error names and typed ports
 
+Note 2026-12-15T21:20:30-05:00:
+this document describes the native implementation retired on 2026-10-19 (`build-lifecycle.md`);
+the package has no `native/` directory,
+`src/index.ts` is an export-free placeholder,
+and `mise.toml` defines no `test:native:*` task.
+The historical source paths live in the pre-rebuild worktree named in the README.
+
 ## Consumer behavior
 
 `PolicySlotBindingError` assigns `this.constructor.name` to `this.name`.
@@ -24,8 +31,7 @@ Its stated reason for rejecting `this.constructor.name` is minification safety.
 The exception applies to this declaration only,
 with the rule enabled immediately after the class.
 
-The installed release source was inspected at Oxc commit
-`6941b4ed45ead21c45bc2164cb80a180eed85b43`,
+The installed release source was inspected at Oxc commit `6941b4ed45ead21c45bc2164cb80a180eed85b43`,
 tag `oxlint_v1.88.0`:
 
 - `crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs:84`

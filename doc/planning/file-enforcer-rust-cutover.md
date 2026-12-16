@@ -72,16 +72,14 @@ Nothing in this document has been performed on the repository:
 no consumer was edited,
 no task was repointed,
 and the TypeScript tool still produces every managed file.
-The decision is [`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md)
-("Cutover",
+The decision is [`doc/decision/file-enforcer-rust-rewrite.md`](../decision/file-enforcer-rust-rewrite.md) ("Cutover",
 "Elsewhere" and "Consequences");
 the state is [`doc/handover/file-enforcer-rust-rewrite.md`](../handover/file-enforcer-rust-rewrite.md).
 
 Measured on 2026-10-31 in a worktree at commit `9805cb3cb5`,
 which is `main` plus the merged wiring branch (`worktree-agent-a23c3740c67ba36d9`:
 the three rule kinds in the cli crate,
-the browserslist lock at the repository root)
-and the merged core-hardening branch (`worktree-agent-ad604356a8bd46267`:
+the browserslist lock at the repository root) and the merged core-hardening branch (`worktree-agent-ad604356a8bd46267`:
 `file:line:col` config errors and a regenerated schema).
 
 Every line number in this document was measured with `rg --line-number` in that worktree;
@@ -116,8 +114,7 @@ not of importance.
 1.  Version bump and release of `monochromatic-jsonc-edit`.
     The published 0.1.1 (crates.io `max_version` 0.1.1,
     last updated 2026-10-06,
-    read with `curl`)
-    predates `parse_jsonc_with_spans`,
+    read with `curl`) predates `parse_jsonc_with_spans`,
     which the merged `package/jsonc-edit/core-rust/src/span.rs` adds as a new file
     and which `monochromatic-file-enforcer` now uses.
     `package/file-enforcer/core-rust/Cargo.toml:36` pins `=0.1.1`;
@@ -290,8 +287,7 @@ the `run` bodies are as listed.
 - `mise.no-env.toml:1082-1084`,
   `prepare:pnpm:others:files`:
   `description = "Sync file-enforcer managed files"`,
-  `run = "node file-enforcer.config.ts"`
-  becomes `run = "file-enforcer write"`.
+  `run = "node file-enforcer.config.ts"` becomes `run = "file-enforcer write"`.
   This is the line through which `mise run prepare` and `prepare:pnpm` run the sync.
 - `mise.no-env.toml:1149-1152`,
   `sync:files` (alias `file-enforcer`):
@@ -393,8 +389,7 @@ then local outputs separately"):
     see "Open decisions").
 2.  `file-enforcer check` before `task-run prepare:pnpm`.
     Measured on a fresh worktree,
-    `check` exits 1 with 26 `drift-missing` paths that all belong to four rules whose outputs
-    are gitignored:
+    `check` exits 1 with 26 `drift-missing` paths that all belong to four rules whose outputs are gitignored:
     `skills-claude` (12),
     `skills-factory` (12),
     `mise-bin-list` (1),
@@ -455,8 +450,7 @@ Command:
   Keep the install;
   reword the comment.
 - `Dockerfile:47-49`:
-  the comment and
-  `RUN export $(cat .env.local | xargs) && node package/file-enforcer/core/src/toolchain/sync.ts`
+  the comment and `RUN export $(cat .env.local | xargs) && node package/file-enforcer/core/src/toolchain/sync.ts`
   become a step that fetches the `mpm-shadow` archive,
   verifies its SHA-256 from the lock,
   and runs `mpm-shadow install`.
@@ -488,8 +482,7 @@ The launcher runs `node package/file-enforcer/core/src/toolchain/bin-paths.ts` i
   `pub const ENTRY_POINT: &str = "package/file-enforcer/core/src/toolchain/bin-paths.ts";`
   is both the file that marks a toolchain worktree (`entry_point`,
   `:177-195`,
-  walks ancestors for `is_file()`)
-  and the script `node` runs (`resolve_confined`,
+  walks ancestors for `is_file()`) and the script `node` runs (`resolve_confined`,
   `:229`,
   finds `node` with `command::find_node`).
   It becomes:
@@ -645,8 +638,7 @@ Measured facts for the choice:
 
 - `.config/mise/conf.d/` does not exist.
   Nothing generates `20-env.toml`;
-  the `mise-path-list` rule (`file-enforcer.config.jsonc:202-208`)
-  writes only the gitignored `10-bin.local.toml`,
+  the `mise-path-list` rule (`file-enforcer.config.jsonc:202-208`) writes only the gitignored `10-bin.local.toml`,
   the existing `package/*/*/node_modules/.bin` directories.
   In the decision's layout the fixed `_.path` prefix
   (`.cache/search-shadow-bin`,
@@ -710,14 +702,14 @@ The file-enforcer schema mapping is already in place (`.idea/jsonSchemas.xml:6-2
   whichever the version-keyed branch lands.
   The text at `:77,79,460` (`mise run toolchain:sync`,
   `toolchain:status`) names the tasks `toolchain:install` and `toolchain:list` now.
-- `doc/decision/mpm-toolchain-adoption.md`:
+- `doc/decision/chromapm-adoption.md`:
   the decision cites `:348`;
   the sentence measured there is the "Tradeoff" about a cached version pinned by `Cargo.lock`.
   The command in question is at `:361` (`mpm --config mpm.managers.toml --cargo-binstall-monochromatic-mpm-shadow install ...`),
   introduced by `:360`;
   `:343` also mentions `mpm.managers.toml` accepting `cleanup_cache`.
 - `doc/troubleshooting/cargo-binstall-compiles-when-github-api-rate-limited.md:5` and
-  `doc/troubleshooting/mpm-toolchain-migration.md:87,229-230` also name the files (historical records;
+  `doc/troubleshooting/previous-tool-manager-toolchain-migration.md:87,229-230` also name the files (historical records;
   add a pointer,
   do not rewrite).
 - `doc/runbook/rust-dependencies.md:16,54,65,78,101` (`mise run sync:files` stays valid;
@@ -731,10 +723,10 @@ The file-enforcer schema mapping is already in place (`.idea/jsonSchemas.xml:6-2
 
 Both records already carry a status banner for the amendment
 (`doc/decision/monorepo-manager-all-rust.md:20-23`,
-`doc/decision/mpm-toolchain-adoption.md:8-19`).
+`doc/decision/chromapm-adoption.md:8-19`).
 The body edits are not made.
 Command:
-`rg --line-number "^#{2,3} |HCL|mise.toml|file-enforcer" doc/decision/monorepo-manager-all-rust.md doc/decision/mpm-toolchain-adoption.md`.
+`rg --line-number "^#{2,3} |HCL|mise.toml|file-enforcer" doc/decision/monorepo-manager-all-rust.md doc/decision/chromapm-adoption.md`.
 
 For `doc/decision/monorepo-manager-all-rust.md`:
 
@@ -753,15 +745,14 @@ For `doc/decision/monorepo-manager-all-rust.md`:
   the perf fixture and the
   `prefer-readonly-parameter-type` read become "done at the Rust file-enforcer cutover" with the commit hash.
 
-For `doc/decision/mpm-toolchain-adoption.md`
+For `doc/decision/chromapm-adoption.md`
 (the decision cites `:92-112` and `:201-223`;
 the measured ranges are `:101-125` and `:213-239`):
 
 - `:101-107`,
   "Meta Package Manager owns",
   first bullet:
-  the restore manifest `mpm.packages.toml` generated from the typed plan
-  is deleted;
+  the restore manifest `mpm.packages.toml` generated from the typed plan is deleted;
   remove the bullet or mark it superseded.
 - `:213-239`,
   "Tool plan and generated artifacts":
@@ -946,8 +937,7 @@ and nothing yet installs the `file-enforcer` binary (open decision).
 The converter is `convert.ts` in the appendix (a Node script run by `node convert.ts`,
 TypeScript stripped by Node).
 It reads `ALL_TOOLS` from `plan.tools.data.ts` and writes `toolchain.plan.jsonc`,
-following
-`package/mpm-shadow/cli/README.md`,
+following `package/mpm-shadow/cli/README.md`,
 "What the cutover converter must write":
 
 - the `request` string is `<origin>@<range>`:
@@ -1149,8 +1139,7 @@ because upstream releases move `latest` entries and the version-keyed install br
 ### Global plan conversion
 
 The machine-global plan was rehearsed on a copy of the owner's real files on 2026-10-31.
-The coordinator copied these five files (modes kept) to `${HOME}/temp/agent/fe-rust/global-rehearsal/input/`
-at 00:39;
+The coordinator copied these five files (modes kept) to `${HOME}/temp/agent/fe-rust/global-rehearsal/input/` at 00:39;
 the real directory `~/.config/monochromatic-dev` was never read or written by the rehearsal:
 `plan.tools.data.ts` (mode 0600),
 `plan.artifacts.data.ts`,
@@ -1199,8 +1188,7 @@ What the real file holds:
 - Three commented-out declarations after the array
   (`cargo:xremap`,
   `github:BtbN/FFmpeg-Builds`,
-  `crush`)
-  and every `//` comment inside or directly before an entry survive as comments in the new file.
+  `crush`) and every `//` comment inside or directly before an entry survive as comments in the new file.
   The header block of the data module becomes `//` lines at the top.
 - The old file writes `null` for absent fields;
   the converter drops them
@@ -1382,8 +1370,7 @@ Results:
 
 - First `update --global` (before any fix):
   two lookups failed and no lock was written:
-  `github:lemonade-sdk/llamacpp-rocm` ("has no Linux asset")
-  and `deno` ("3 equally good assets for linux-arm64").
+  `github:lemonade-sdk/llamacpp-rocm` ("has no Linux asset") and `deno` ("3 equally good assets for linux-arm64").
   After the resolver fix and the `deno` hint the lock was written
   (60 tools),
   and the comparison showed `yt-dlp` and `tree-sitter` differences (see "Settled asset hints").
@@ -1488,8 +1475,7 @@ the results follow the adaptations.
 - The old-format lock blocks every command,
   found 2026-11-01.
   With `toolchain.plan.jsonc` in place beside the old `toolchain.lock.json`,
-  `mpm-shadow list --global` (read-only) prints
-  `tools.bin.request must be a string, found an object` and exits 2:
+  `mpm-shadow list --global` (read-only) prints `tools.bin.request must be a string, found an object` and exits 2:
   the lock reader rejects the old object-valued `request` before any comparison,
   so neither `install` nor `update` can replace that lock,
   and the procedure's step 6 ("the old lock is replaced") was wrong.
@@ -1592,8 +1578,7 @@ the results follow the adaptations.
   the install does not prune a tool that left the plan,
   so the old copy was still in place.
   `bin remove` took out `~/.local/share/monochromatic-dev/toolchain-global/bin/depot` (v2.103.5,
-  74842274 bytes)
-  and its entry in `bin.config.json`,
+  74842274 bytes) and its entry in `bin.config.json`,
   and `rm` took out the dangling link `~/.local/share/monochromatic-dev/toolchain-global/exposure/depot`.
   A `depot` shim from 2026-10-15 remains at `~/.local/share/mise/shims/depot`
   (it is not from this install;
@@ -1626,8 +1611,7 @@ Precondition on the binary:
 `MS` must be built from a revision that contains commit `7c7ca78478`
 (`fix(mpm-shadow)`:
 an `options.asset` glob lets a GPU build through).
-A binary without it fails step 4 and step 6 with
-`github:lemonade-sdk/llamacpp-rocm ... has no Linux asset`,
+A binary without it fails step 4 and step 6 with `github:lemonade-sdk/llamacpp-rocm ... has no Linux asset`,
 and writes no lock.
 Merge that commit into `main`,
 then build `MS` with `mise run //package/mpm-shadow/cli:build` in a checkout of that revision
@@ -1868,8 +1852,7 @@ It writes nothing in the worktree and left no server running.
   `sync --global` (now `install --global`) was not run,
   so the install side of the rerouted `yt-dlp`,
   the bare `.gz` of `tree-sitter`,
-  the `cargo-git` and `go-install`
-  routes and the `git` link is unrehearsed.
+  the `cargo-git` and `go-install` routes and the `git` link is unrehearsed.
 - No output of the TypeScript tool is without an owner or an explicit "stops being generated" record.
 
 ## Appendix: the converter
@@ -1880,8 +1863,7 @@ Scratch copies of the other scripts (`run.ts`,
 `compare.ts`,
 `map.ts`,
 `readme-check.ts`,
-`global-shapes.data.ts`)
-are in `${HOME}/temp/agent/fe-rust/cutover-rehearsal/`;
+`global-shapes.data.ts`) are in `${HOME}/temp/agent/fe-rust/cutover-rehearsal/`;
 the converter is reproduced here because the data file it reads is deleted by the switch commit.
 
 ```ts

@@ -12,11 +12,9 @@ Nothing here edits `AGENTS.md` before the user accepts.
 ## Proposal 1: TP1 probes facade subpaths and runtime bindings
 
 Spotted failure mode:
-a claim that `typescript@7.1.0-beta` has no `transpileModule`
-was built from the package root surface,
+a claim that `typescript@7.1.0-beta` has no `transpileModule` was built from the package root surface,
 which is only a version stub,
-while the classic API lives at the `typescript/sync` and `typescript/async`
-exports-map subpaths.
+while the classic API lives at the `typescript/sync` and `typescript/async` exports-map subpaths.
 The claim is retracted (user right,
 agent wrong).
 A second instance:
@@ -77,8 +75,7 @@ QIV:
 Evidence:
 41 words and 285 characters after whitespace normalization,
 so RLM fails on its character half and the landing splits the wording;
-the suite-reach check now names
-`semantic bridge teardown when the native channel dies`
+the suite-reach check now names `semantic bridge teardown when the native channel dies`
 and its three `it` names before any green claim.
 
 Risks:
@@ -109,8 +106,7 @@ PP1:
 Option B:
 keep PP1 as written and migrate bridges to `util.promisify`
 where the callback shape fits,
-leaving custom shapes (multi-argument and event callbacks)
-as the documented exception.
+leaving custom shapes (multi-argument and event callbacks) as the documented exception.
 
 Option C:
 keep PP1 as written and record the 73 files as accepted debt.
@@ -130,8 +126,7 @@ the wording above keeps that bound.
 
 A candidate gap about a `TS14` `.type.test.ts` clause did not ground:
 no `TS14` code exists in `AGENTS.md`,
-and the convention mismatch is already recorded in
-`doc/planning/module-i18n-compose.md`
+and the convention mismatch is already recorded in `doc/planning/module-i18n-compose.md`
 ("The plan's `*.type.test.ts` convention does not exist in this workspace").
 Nothing to propose.
 
@@ -139,8 +134,7 @@ Nothing to propose.
 
 The question tool recorded all three adoptions on 2026-10-22.
 Landing measured each adopted text against RLM first:
-the TP1 and QIV replacements came in at 279 and 285 characters
-against a 199-character largest existing rule,
+the TP1 and QIV replacements came in at 279 and 285 characters against a 199-character largest existing rule,
 so their oversized clauses split into fresh tagged rules (RLM's remedy):
 
 - TP1 stays as written;
@@ -164,8 +158,7 @@ while RLM's literal wording counts the whole rule;
 under that stricter reading 12 pre-existing rules measure 201 to 204 characters.
 All four landed rules pass under both readings.
 
-`CLAUDE.md` regenerated via `mise run sync:files` (WC2)
-and committed with the edit as `70cc839d92`.
+`CLAUDE.md` regenerated via `mise run sync:files` (WC2) and committed with the edit as `70cc839d92`.
 A commit-message correction (279 and 285,
 not 283 and 284) is posted
 as commit comment `206152288`.

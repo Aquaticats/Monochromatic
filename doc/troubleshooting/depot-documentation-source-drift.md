@@ -3,8 +3,7 @@
 ## Symptom
 
 On 2026-10-18,
-reading the public `depot/docs` main checkout alone
-incorrectly excluded deployed Depot CI and Sandbox capabilities.
+reading the public `depot/docs` main checkout alone incorrectly excluded deployed Depot CI and Sandbox capabilities.
 The checkout was `e40bfe1683ae561156d415513f2a648f89e82f12`,
 whose latest commit was dated 2026-09-11.
 The [deployed documentation][docs] gave different answers when fetched directly over HTTP.

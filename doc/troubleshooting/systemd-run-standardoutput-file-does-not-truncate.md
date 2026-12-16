@@ -31,8 +31,7 @@ The same page lists `append:path` as the append mode.
 ## Verification
 
 The probe starts two transient units in a row against one path,
-the first with a long line and the second with a short
-one,
+the first with a long line and the second with a short one,
 for each mode (`systemd-run --user --wait --collect --property=StandardOutput=<mode>:<log> echo <text>`):
 
 ```text
@@ -41,8 +40,7 @@ truncate: "second\n"
 ```
 
 With `file:`,
-the first run's `first r` is overwritten by `second\n` and the rest of `un with a long line of output\n`
-remains.
+the first run's `first r` is overwritten by `second\n` and the rest of `un with a long line of output\n` remains.
 With `truncate:`,
 only the second run's output remains.
 
@@ -52,8 +50,7 @@ only the second run's output remains.
   every unit whose log is read as the result of the latest run.
   Tradeoff:
   the manual notes that `truncate:` truncates on each command line of a unit,
-  so it suits a unit with a
-  single `ExecStart=` and no `ExecStartPost=` or `ExecStop=`,
+  so it suits a unit with a single `ExecStart=` and no `ExecStartPost=` or `ExecStop=`,
   which a plain `systemd-run` command is.
 - Or give each run its own log path (a timestamp or a run counter in the name).
   Tradeoff:
@@ -64,8 +61,7 @@ only the second run's output remains.
 - `file:` with the expectation that a rerun replaces the log:
   it overwrites in place only.
 - Reading the log's modification time as proof of freshness:
-  a rerun updates it even when the content is stale below
-  the new output.
+  a rerun updates it even when the content is stale below the new output.
 
 ## Upstream filing decision
 

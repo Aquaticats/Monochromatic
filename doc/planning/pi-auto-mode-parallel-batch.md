@@ -49,8 +49,7 @@ or disabled auto-mode.
 Keep ordinary Pi usable and explain material limitations without claiming guarantees the fallback lacks.
 Do not deadlock Pi while waiting for an event its scheduler cannot yet deliver.
 
-The [active rebuild plan](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md)
-owns current grouping,
+The [active rebuild plan](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md) owns current grouping,
 review budgets,
 and implementation work.
 The private prototypes recorded here are withdrawn historical experiments,
@@ -175,8 +174,7 @@ plus duplicate-identity rejection:
   malformed decision,
   and an unknown second member execute nothing.
 
-The tested host-loop SHA-256 is
-`65def8c7f3fa01e38fe05467520efc8673c22ea8197833a3b04b29c8a60cb1e3`.
+The tested host-loop SHA-256 is `65def8c7f3fa01e38fe05467520efc8673c22ea8197833a3b04b29c8a60cb1e3`.
 These controls do not qualify nested grouping,
 post-guard input mutation,
 production extension wiring,
@@ -277,8 +275,7 @@ It adds that event's verdict only after evaluation returns.
 The batch is retrospective context,
 not a complete pending execution set.
 
-Installed Pi 0.99.2 `dist/core/agent-session.js:308` forwards a per-call event
-containing call ID,
+Installed Pi 0.99.2 `dist/core/agent-session.js:308` forwards a per-call event containing call ID,
 tool name,
 input,
 and optional parent ID.

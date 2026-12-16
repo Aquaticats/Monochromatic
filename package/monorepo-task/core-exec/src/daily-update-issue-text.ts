@@ -5,7 +5,9 @@
  */
 
 import { causeOf, } from './daily-update-first-error.ts';
-import { reproduceCommand, } from './daily-update-package-check-discovery.ts';
+import {
+  reproduceCommands,
+} from './daily-update-package-check-discovery.ts';
 import type {
   FirstError,
   LockMove,
@@ -267,6 +269,8 @@ export function titleCauseOf(error: FirstError,): string {
 
  @param moves - what moved, per lock
 
+ @param buildFailed - whether the build that runs before the check is what stopped working, so the check never ran
+
  @returns the title, body, comment and labels
 
  @example
@@ -280,12 +284,14 @@ export function renderIssue({
   updateCommits,
   baselineCommit,
   moves,
+  buildFailed = false,
 }: {
   readonly check: PackageCheck;
   readonly firstError: FirstError;
   readonly updateCommits: readonly string[];
   readonly baselineCommit: string;
   readonly moves: readonly MoveSource[];
+  readonly buildFailed?: boolean;
 },): RenderedIssue {
   /**
    The hidden line later runs search for.
@@ -309,18 +315,53 @@ export function renderIssue({
    */
   const errorHeading = firstError.code === '' ? 'No error code' : `Code: \`${firstError.code}\``;
   /**
+   Originals a fuzz test package's fork is compared with that moved in this update, none for every other check.
+   */
+  const movedOriginals = check.originalPackages ?? [];
+  /**
+   Whether the check is a unit test suite the update ran because its original moved.
+   */
+  const isForkTest = movedOriginals.length > 0;
+  /**
+   The moved original packages as code spans.
+   */
+  const originals = movedOriginals.map(function backtick(name,) {
+    return `\`${name}\``;
+  },)
+    .join(', ',);
+  /**
+   Words that name what stopped working: the check itself, or the build that runs before it.
+   */
+  const subject = buildFailed
+    ? `the build that runs before the check \`${check.task}\` of \`${check.package}\``
+    : `the check \`${check.task}\` of \`${check.package}\``;
+  /**
+   What the body says about how the check came to fail.
+   */
+  const brokeLine = buildFailed
+    ? 'the build passed before the update and fails after it, so the check did not run.'
+    : isForkTest
+      ? `its ${movedOriginals.length === 1 ? 'original' : 'originals'} ${originals} moved in this update, and the unit test suite that compares the fork against ${movedOriginals.length === 1 ? 'it' : 'them'} fails now.`
+      : 'it passed before the update and fails after it.';
+  /**
+   Where the repository stood when the check passed, or before the update for a suite that had no earlier run.
+   */
+  const baselineLine = isForkTest
+    ? `- The repository was at \`${baselineCommit}\` before the update.`
+    : `- The repository was at \`${baselineCommit}\` when the check last passed, before the update.`;
+  /**
    Lines of the body.
    */
   const body = [
-    `The daily toolchain and dependency update broke the check \`${check.task}\` of \`${check.package}\`:`,
-    'it passed before the update and fails after it.',
+    `The daily toolchain and dependency update broke ${subject}:`,
+    brokeLine,
     'The update is kept, and this issue is the fix-forward report',
     '(`doc/planning/toolchain-always-latest.md`, section "Checking every package after the update").',
     '',
     '## Update',
     '',
     `- Update commits: ${commits}.`,
-    `- The repository was at \`${baselineCommit}\` when the check last passed, before the update.`,
+    baselineLine,
     '',
     '## What moved',
     '',
@@ -329,7 +370,7 @@ export function renderIssue({
       errorText: firstError.excerpt,
     },),
     '',
-    '## First error',
+    buildFailed ? '## First error of the build' : '## First error',
     '',
     errorHeading,
     '',
@@ -342,7 +383,10 @@ export function renderIssue({
     'From the repository root, on the update commit:',
     '',
     '```sh',
-    reproduceCommand(check,),
+    ...reproduceCommands({
+      check,
+      buildFailed,
+    },),
     '```',
     '',
     `This is a ${REPORT_SEARCH_PHRASE}.`,
@@ -354,20 +398,33 @@ export function renderIssue({
    Text of the comment for an open issue with the same marker.
    */
   const comment = [
-    `The same check (\`${check.task}\`) broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`,
+    buildFailed
+      ? `The same build before \`${check.task}\` broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`
+      : `The same check (\`${check.task}\`) broke again after a daily update, for the same cause (${titleCauseOf(firstError,)}).`,
     '',
     `- Update commits: ${commits}.`,
-    `- The repository was at \`${baselineCommit}\` when the check last passed.`,
+    isForkTest
+      ? `- The repository was at \`${baselineCommit}\` before the update.`
+      : `- The repository was at \`${baselineCommit}\` when the check last passed.`,
     '',
     '```text',
     firstError.excerpt,
     '```',
     '',
-    `Reproduce: \`${reproduceCommand(check,)}\``,
+    `Reproduce: ${reproduceCommands({
+      check,
+      buildFailed,
+    },)
+      .map(function backticked(command,) {
+        return `\`${command}\``;
+      },)
+      .join(', then ',)}`,
   ].join('\n',);
   return {
     marker,
-    title: `${check.package}: ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`,
+    title: buildFailed
+      ? `${check.package}: the build before ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`
+      : `${check.package}: ${check.task} fails after the daily update (${titleCauseOf(firstError,)})`,
     body,
     comment,
     labels: [REPORT_LABEL,],

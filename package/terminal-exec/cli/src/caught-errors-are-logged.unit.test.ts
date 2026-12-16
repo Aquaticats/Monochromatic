@@ -11,7 +11,7 @@
 
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readdir,
   readFile,
 } from 'node:fs/promises';
@@ -23,9 +23,11 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { logger, } from '@monochromatic-dev/logger-core/ts';
 
-import { parseConfigFiles, } from '../dist/final/node/launch.mjs';
+import {
+  flushTerminalLogs,
+  parseConfigFiles,
+} from '../dist/final/node/launch.mjs';
 
 /**
  Directory whose TypeScript sources are scanned.
@@ -335,13 +337,13 @@ await describe({
         /**
          Fresh scratch directory holding the unreadable candidate.
          */
-        const directory = await mkdtemp(join(scratchRoot(), 'terminal-exec-unreadable-config-',),);
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'terminal-exec-unreadable-config-',),);
         /**
          Directory path passed where a config file is expected, so the read
          fails with EISDIR.
          */
         const unreadable = join(
-          directory,
+          directory.path,
           'config-as-directory',
         );
         await mkdir(unreadable,);
@@ -352,7 +354,7 @@ await describe({
         const config = await parseConfigFiles({ paths: [unreadable,], },);
         expect(config.entryIds,).toEqual([],);
 
-        await logger.flush();
+        await flushTerminalLogs();
 
         /**
          Debug messages naming the unreadable path.

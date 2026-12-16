@@ -1,0 +1,4 @@
+Running as unit: run-p3350096-i66230276.scope; invocation ID: 26f5cb21798c4d44b4d77a16e541d78c
+[//package/git-policy/cli:native:rented:destroy] $ node bin/native-rented-machine.ts destroy de-r1
+zfs step 2 fixture: step 'destroy' finished; logs in /home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-relative-part-runtime-directory-control-names-its-hang-bounds-it-and-ends/package/git-policy/cli/target/rented-machine-logs
+git-policy rented machine: 'de-r1' is destroyed and nothing of it is left

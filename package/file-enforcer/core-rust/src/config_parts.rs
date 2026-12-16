@@ -15,7 +15,10 @@
 // The `JsonSchema` derive expands to `Result::unwrap` calls inside its generated `json_schema` function, which
 // the repository's `clippy.toml` disallows. Evidence and the failed configuration attempts:
 // doc/troubleshooting/schemars-derive-trips-disallowed-methods.md.
-#![expect(clippy::disallowed_methods, reason = "the schemars JsonSchema derive expands to Result::unwrap")]
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the schemars JsonSchema derive expands to Result::unwrap"
+)]
 
 /// Imports `JsonSchema` from `schemars`.
 use schemars::JsonSchema;
@@ -38,7 +41,11 @@ use std::collections::BTreeMap;
 /// type ValueExpr = string | boolean | number | ValueExpr[] | { file: ValueExpr } | { var: string } | { concat: ValueExpr[] };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(untagged, deny_unknown_fields, description = "A literal, a list, or a tagged object: file, var or concat.")]
+#[schemars(
+    untagged,
+    deny_unknown_fields,
+    description = "A literal, a list, or a tagged object: file, var or concat."
+)]
 pub enum ValueExpr {
     /// Literal text.
     Text(
@@ -93,7 +100,10 @@ pub enum ValueExpr {
 /// type LicenseRequirement = { operand: string; texts: string[] };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(deny_unknown_fields, description = "License texts a manifest license expression needs.")]
+#[schemars(
+    deny_unknown_fields,
+    description = "License texts a manifest license expression needs."
+)]
 pub struct LicenseRequirement {
     /// One SPDX license id the expression names,
     /// matched whole and never as a substring.
@@ -127,18 +137,22 @@ pub struct PackageText {
 }
 
 /// What:
-///  One guarded key assignment inside a `Cargo.toml`.
+///  One guarded key assignment inside a manifest.
 /// Why:
-///  The tool owns a key only where the crate already has its table or key,
-/// so crates that opt out stay untouched.
+///  The `toml-keys` and `json-keys` kinds own a key only where the manifest already has its table or key,
+/// so a package that opts out stays untouched,
+/// and both kinds share the assignment shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TomlEdit = { guard: string[]; path: string[]; value: ValueExpr };
+/// type KeyEdit = { guard: string[]; path: string[]; value: ValueExpr };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(deny_unknown_fields, description = "A key assignment applied only where the guard key path exists.")]
-pub struct TomlEdit {
+#[schemars(
+    deny_unknown_fields,
+    description = "A key assignment applied only where the guard key path exists."
+)]
+pub struct KeyEdit {
     /// Key path that must exist before the edit applies;
     /// empty means always.
     pub guard: Vec<String>,
@@ -162,7 +176,11 @@ pub struct TomlEdit {
 /// type TomlBlock = { absentPath: string[]; text: ValueExpr };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(deny_unknown_fields, rename_all = "camelCase", description = "A TOML block appended when a key path is absent.")]
+#[schemars(
+    deny_unknown_fields,
+    rename_all = "camelCase",
+    description = "A TOML block appended when a key path is absent."
+)]
 pub struct TomlBlock {
     /// Key path whose absence triggers the append.
     pub absent_path: Vec<String>,
@@ -182,7 +200,11 @@ pub struct TomlBlock {
 /// type HarperScopedServer = { id: string; name: string; fileNames: string[]; languageId: string; disabledLinters: string[] };
 /// ```
 #[derive(Clone, Debug, JsonSchema, PartialEq)]
-#[schemars(deny_unknown_fields, rename_all = "camelCase", description = "A language server scoped to named files.")]
+#[schemars(
+    deny_unknown_fields,
+    rename_all = "camelCase",
+    description = "A language server scoped to named files."
+)]
 pub struct HarperScopedServer {
     /// Server id in the IDE settings.
     pub id: String,

@@ -6,7 +6,6 @@
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import type { Task, } from '../../lib/types.ts';
 import { formatRunningTrackedTime, } from './format-tracked-time.ts';
-import { TASK_CARD_STYLES, } from './task-card-styles.ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   logger,
@@ -34,7 +33,7 @@ export type TaskCardOptions = {
    */
   readonly showBlockedBadge?: boolean;
   /**
-   Callback when the card body is clicked (navigates to task detail).
+   Callback when the task title or open control is activated (navigates to task detail).
    */
   readonly onOpen: (taskId: string,) => void;
   /**
@@ -53,7 +52,7 @@ export type TaskCardOptions = {
  @example
  ```ts
  const chips = buildChipTexts(task);
- // ['# shopping, errands', 'tracked: 1h30min0s', 'priority: high']
+ // ['# shopping, errands', 'tracked: 1:30:00', 'priority: high']
  ```
  */
 export function buildChipTexts(task: Task,): string[] {
@@ -112,10 +111,12 @@ export function buildChipTexts(task: Task,): string[] {
 export function renderTaskCardContent(
   {
     shadow,
+    styles,
     task,
     options,
   }: {
     readonly shadow: ShadowRoot;
+    readonly styles: string;
     readonly task: Task;
     readonly options: TaskCardOptions;
   },
@@ -145,7 +146,7 @@ export function renderTaskCardContent(
   shadow.replaceChildren(
     h({
       tag: 'style',
-      text: TASK_CARD_STYLES,
+      text: styles,
     },),
     h({
       tag: 'div',
@@ -154,7 +155,10 @@ export function renderTaskCardContent(
         h({
           tag: 'button',
           class: 'checkbox',
-          attrs: { title: 'Complete task', },
+          attrs: {
+            type: 'button',
+            title: 'Complete task',
+          },
           children: [h({
             tag: 'span',
             class: 'checkbox-box',
@@ -180,14 +184,18 @@ export function renderTaskCardContent(
           },
         },),
         h({
-          tag: 'span',
+          tag: 'button',
           class: 'title',
+          attrs: { type: 'button', },
           text: task.title,
+          on: {
+            click: function onTitleClick(event,): void {
+              event.stopPropagation();
+              options.onOpen(task.id,);
+            },
+          },
         },),
       ],
-      on: { click: function onRowClick(): void {
-        options.onOpen(task.id,);
-      }, },
     },),
     h({
       tag: 'div',

@@ -1,0 +1,2 @@
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/a11b094a9436ffc3/out/native_binary-a11b094a9436ffc3
+target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/be80d878f1b7bc69/out/native_candidates-be80d878f1b7bc69

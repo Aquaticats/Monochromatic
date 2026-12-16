@@ -1,12 +1,12 @@
 # Not Planned Improvements
 
 This document outlines improvements that were considered but are explicitly **NOT PLANNED** for implementation,
- along with the rationale for each decision.
+along with the rationale for each decision.
 
 ## 1. Error Handling & Retry Logic
 
 **Decision**:
- No automatic retry logic by design
+No automatic retry logic by design
 
 **Rationale**:
 
@@ -19,7 +19,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 2. User Experience Enhancements
 
 **Decision**:
- Not planned due to time constraints
+Not planned due to time constraints
 
 **Potential features not being implemented**:
 
@@ -43,7 +43,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 3. Security Enhancements
 
 **Decision**:
- Security handled at infrastructure level
+Security handled at infrastructure level
 
 **Already handled by Caddy**:
 
@@ -61,18 +61,22 @@ This document outlines improvements that were considered but are explicitly **NO
   - 3.6.3 Plugin execution
   - 3.6.4 Top navigation
   - 3.6.5 Same-origin access
+- 3.7 Top-level item links are normalized to absolute `http:` or `https:` URLs before rendering,
+   in the ignore API,
+   and in the browser's ignore request,
+   so other schemes fall back to `#`
 
 **Rationale**:
 
-- 3.7 Iframe sandboxing is considered sufficient for content isolation
-- 3.8 Additional HTML sanitization would be redundant
-- 3.9 Infrastructure-level security is more robust
-- 3.10 Separation of concerns between app and infrastructure
+- 3.8 Iframe sandboxing is considered sufficient for content isolation
+- 3.9 Additional HTML sanitization would be redundant and no workspace catalog library sanitizes HTML
+- 3.10 Infrastructure-level security is more robust
+- 3.11 Separation of concerns between app and infrastructure
 
 ## 4. Monitoring & Observability
 
 **Decision**:
- Not relevant for current use case
+Not relevant for current use case
 
 **Features not being implemented**:
 
@@ -94,7 +98,7 @@ This document outlines improvements that were considered but are explicitly **NO
 ## 5. Additional Features
 
 **Decision**:
- Users can fork for additional features
+Users can fork for additional features
 
 **Examples of features not in scope**:
 
@@ -140,7 +144,7 @@ These decisions align with the project's core philosophy:
 ## 7. Reconsidering Decisions
 
 While these items are not planned,
- they could be reconsidered if:
+they could be reconsidered if:
 
 - 7.1 The project scope significantly expands
 - 7.2 Multiple users request specific features

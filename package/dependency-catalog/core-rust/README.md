@@ -37,6 +37,7 @@ windows = "0.58"
   crates depend on them by `path`.
 
 Supply-chain settings use pnpm's names and pnpm's defaults:
+`catalogPrune` (`false`),
 `minimumReleaseAge` (1440),
 `minimumReleaseAgeExclude`,
 `minimumReleaseAgeExcludePrune` (`false`),
@@ -45,7 +46,8 @@ Supply-chain settings use pnpm's names and pnpm's defaults:
 `trustPolicy` (`off`),
 `trustPolicyExclude`,
 `trustPolicyExcludePrune` (`false`),
-and `trustPolicyIgnoreAfter`.
+`trustPolicyIgnoreAfter`,
+and `trustLockfile` (`false`).
 
 ## Errors
 
@@ -60,6 +62,13 @@ Invalid TOML throws `TomlEditError` from `@monochromatic-dev/toml-edit-core`.
 - `parseRustCatalog({ source, sourcePath })` validates catalog text.
 - `readRustCatalog({ rootDir })` reads `rust-catalog.toml` from a directory and returns its source and document.
 - `RUST_CATALOG_FILENAME` is `rust-catalog.toml`.
+- `parseCargoLock(source)` reads the `[[package]]` entries of a `Cargo.lock` into `LockedPackage` records;
+  `isRegistryPackage(locked)` reports whether one's `source` is a registry URL.
+- `parseVersion(text)` returns a `ParsedVersion`;
+  `formatVersion(version)` pads absent parts with `0`;
+  `compareVersions({ left, right })` compares two parsed versions by semver precedence;
+  `splitRequirement(requirement)` returns a single-comparator requirement's operator and parsed version;
+  and `satisfies({ version, requirement })` reports whether a full version satisfies a Cargo requirement.
 - `isCrateName`,
   `isVersion`,
   `isFloorRequirement`,

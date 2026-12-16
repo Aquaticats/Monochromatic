@@ -286,9 +286,9 @@ class PeakSweepService : Service() {
     /**
      * API 35+ time-limit signal for a dataSync foreground service: stop promptly, because the system raises
      * `ForegroundServiceDidNotStopInTimeException` and ends the app a few seconds after this callback if the
-     * service keeps running (measured on an API 37 emulator with the limit shortened to one minute). Measurements
-     * persist in batches, so a stop here loses at most one unflushed batch, and the next launch continues from the
-     * cache and the sweep ledger only records tracks of a run that finished.
+     * service keeps running (measured on an API 37 emulator with the limit shortened to one minute). The native
+     * decision cache commits each write itself, so a stop here loses at most the tracks being decoded, and the next
+     * launch continues from the cache while the sweep ledger only records tracks of a run that finished.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
         Log.w(TAG, "PeakSweepService hit the foreground-service time limit fgsType=$fgsType; stopping")
@@ -300,8 +300,8 @@ class PeakSweepService : Service() {
         /** Shared logcat tag with the rest of the sweep code. */
         private const val TAG = "PeakSweep"
 
-        /** Fresh measurements between disk flushes: small enough to bound loss when killed, large
-         *  enough that the full-file JSON rewrite stays cheap (the cache is about 120 KB). */
+        /** Fresh measurements between `onFlush` callbacks; the native decision cache commits each
+         *  write itself, so the callback only paces the sweep. */
         private const val FLUSH_BATCH = 32
 
         /** Visit count between progress reports, so the sweep reports without thrashing. */

@@ -10,6 +10,9 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  readFile,
+} from 'node:fs/promises';
+import {
   NEURALWATT_API,
   NEURALWATT_BASE_URL,
   NEURALWATT_ROUTE,
@@ -147,6 +150,34 @@ await describe({
         const model = projectNeuralWattModel({ facts: TEXT_ONLY_FACTS, },);
         expect(model.contextWindow).toBe(PI_SCHEMA_DEFAULT_CONTEXT_WINDOW);
         expect(model.maxTokens).toBe(PI_SCHEMA_DEFAULT_MAX_TOKENS);
+      },
+    }),
+    it({
+      name: 'serves the pair the build read from the installed Pi, both above zero',
+      fn: async () => {
+        expect(PI_SCHEMA_DEFAULT_CONTEXT_WINDOW,).toBeGreaterThan(0,);
+        expect(PI_SCHEMA_DEFAULT_MAX_TOKENS,).toBeGreaterThan(0,);
+      },
+    }),
+    it({
+      name: 'types neither number in the package source: constants re-exports the generated module',
+      fn: async () => {
+        /**
+         Source of the constants module, read as the checked-in text this test
+         guards.
+         */
+        const source = await readFile(new URL('constants.ts', import.meta.url,), 'utf8',);
+        expect(source,).toContain('from \'./generated/pi-default-limits.ts\'',);
+        /**
+         Declarations in the source that assign a value to either default, which
+         a typed number would be.
+         */
+        const typed = source.split('\n',)
+          .filter(function assigns(line: string,) {
+            return line.includes('PI_SCHEMA_DEFAULT_CONTEXT_WINDOW =')
+              || line.includes('PI_SCHEMA_DEFAULT_MAX_TOKENS =');
+          },);
+        expect(typed,).toEqual([],);
       },
     }),
     it({

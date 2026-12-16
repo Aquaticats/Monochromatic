@@ -1,0 +1,12 @@
+PROBE_START 2026-11-30T21:11:08+00:00 label=second-tree-reboot
+cgroup=/user.slice/user-1001.slice/user@1001.service/app.slice/zp-second-reboot.service
+uid=1001 user=za-second
+boot=60accd50-e05b-431f-bf7c-b1a960bebefc
+pkcheck org.freedesktop.login1.reboot exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.reboot-multiple-sessions exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.login1.power-off exit=2 polkit\56result=auth_admin_keep polkit\56retains_authorization_after_challenge=1 Authorization requires authentication and -u wasn't passed. 
+pkcheck org.freedesktop.systemd1.manage-units exit=2 polkit\56result=auth_admin Authorization requires authentication and -u wasn't passed. 
+/var/tmp/zp/guest-42-second-worker.sh: 20: cannot create /var/tmp/zp/results/routes.log: Permission denied
+Call to Reboot failed: Access denied as the requested operation requires interactive authentication. However, interactive authentication has not been enabled by the calling program.
+/var/tmp/zp/guest-42-second-worker.sh: 25: cannot create /var/tmp/zp/results/routes.log: Permission denied
+PROBE_DONE 2026-11-30T21:11:08+00:00 label=second-tree-reboot

@@ -13,18 +13,18 @@ This investigation follows the Nextest identity adapter campaign
 and the current platform source-ledger reconciliation.
 The identity adapter is terminal and its exact transport variant has been removed.
 
-The single admitted profile ran as `p4xj5dsh3s`
-from harness `cf2450e05fdbf904382d461c80eb02e216cc9a6e`.
+The single admitted profile ran as `p4xj5dsh3s` from harness `cf2450e05fdbf904382d461c80eb02e216cc9a6e`.
 A fresh exact-run status returned `finished` for its sole attempt `kwctfqx8qv`,
 with sandbox `s23ll6b8pg6kbpgw1t0d`.
-The finite terminal watcher returned at `2026-10-18T13:32:47.031Z`
-without invoking its cancellation watchdog.
+The finite terminal watcher returned at `2026-10-18T13:32:47.031Z` without invoking its cancellation watchdog.
 The original artifact is `01a14f36-f474-743c-a8ae-9b448f73f983`,
 named `arm64-repository-functional`,
 with API size `31598` bytes.
 Its original ZIP and actual consumer results are independently validated in the
 [functional receipt](../audit/depot-arm64-functional-2026-10-18.evidence.json)
-and [retained source archive](../audit/depot-arm64-functional-2026-10-18.sources.json.gz).
+and retained source archive (`../audit/depot-arm64-functional-2026-10-18.sources.json.gz`).
+`depot-arm64-functional-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The parent admitted one bounded Linux ARM64 profile from frozen application source
 `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
@@ -127,8 +127,7 @@ The job observed 8 online CPUs and `33606119424` memory bytes.
 Node `26.12.0` reported `arm64`,
 and its executable had ELF machine `183`.
 Its binary hash matches the independently exercised ARM Node archive consumer.
-`rustc --version --verbose` reported the expected nightly commit and host
-`aarch64-unknown-linux-gnu`.
+`rustc --version --verbose` reported the expected nightly commit and host `aarch64-unknown-linux-gnu`.
 The ELF receipt at `/home/runner/.cargo/bin/rustc` describes the resolved command entrypoint;
 the compiler implementation binary was not separately hashed.
 

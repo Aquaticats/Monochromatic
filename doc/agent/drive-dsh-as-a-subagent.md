@@ -54,7 +54,7 @@ Not run.
 ```sh
 # run from the directory that becomes the default workspace, inside a capped unit
 systemd-run --user --unit=dsh-web-trial --collect \
-  --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=400 --property=IOWeight=10 \
+  --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=400 --property=IOWeight=1 \
   --property=StandardOutput=file:/path/to/server.log --property=StandardError=file:/path/to/server.err \
   --setenv=PATH="$PATH" --setenv=HOME="$HOME" \
   dsh --profile web --no-open --port 0
@@ -106,16 +106,14 @@ and `session/list` names it `_request` because it ignores it.
   `{"request":{"requestId":"<unique>","sessionId":"<id>","mode":"queue"|"steer","content":[{"type":"text","text":"..."}]}}`
   returns `{ accepted: true }`.
   `requestId` makes a retry return the original acceptance.
-- `session/wait` with `{"request":{"sessionId":"<id>"}}`
-  returns when the session goes idle,
+- `session/wait` with `{"request":{"sessionId":"<id>"}}` returns when the session goes idle,
   with `reason`,
   `state`,
   and `output`.
 - `session/state` with the same shape returns `cursor`,
   `running`,
   and the pending `queue`.
-- `session/events` with
-  `{"request":{"address":{"kind":"session","sessionId":"<id>"}}}`
+- `session/events` with `{"request":{"address":{"kind":"session","sessionId":"<id>"}}}`
   returns `records` of `{ type: "event", event: { type, seq, time, data } }`.
   The address needs `kind: "session"`.
 
@@ -229,8 +227,7 @@ so `--port 0` is the safe default.
 
 ## Defaults to know before sending real work
 
-The owner's web profile composes `danger-full-access` and approval policy `never`
-into new sessions.
+The owner's web profile composes `danger-full-access` and approval policy `never` into new sessions.
 An agent started this way runs commands anywhere without asking.
 Create sessions in a disposable working directory,
 or choose another permission preset for the session.

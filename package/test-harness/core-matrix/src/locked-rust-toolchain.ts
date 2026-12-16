@@ -1,26 +1,23 @@
 /**
- The Rust toolchain that `toolchain.lock.json` records, for container builds that install Rust themselves.
+ The Rust toolchain that `chromapm.lock.json` records, for container builds that install Rust themselves.
 
  Rationale: the Containerfiles of `package/terminal/app`, `package/nested-wayland-session/cli`,
  `package/music-player/desktop-app` and `package/forbidden-strings/core` once carried a hand-kept copy of the lock's
  nightly that went stale; they now take it as a build argument from their callers, and this module is where callers read it.
  */
 
-import { readFile, } from 'node:fs/promises';
+import { dirname, } from 'node:path';
+
 import {
-  dirname,
-  join,
-} from 'node:path';
+  LOCK_FILE_NAME,
+  NO_LOCK_IN_DIRECTORY,
+  readLockIn,
+} from './reading-the-lock-file.ts';
 
 /**
  Name of the build argument the Containerfiles declare for the Rust toolchain.
  */
 export const RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME = 'RUST_TOOLCHAIN';
-
-/**
- Name of the lock file that records the toolchain.
- */
-export const TOOLCHAIN_LOCK_FILE_NAME = 'toolchain.lock.json';
 
 /**
  Thrown when no lock file is found above a directory or the lock carries no Rust toolchain.
@@ -40,7 +37,7 @@ export class LockedRustToolchainError extends Error {
 /**
  Parses the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns the parsed document, whose shape is not yet checked
 
@@ -51,7 +48,7 @@ function parseLock(lockText: string,): unknown {
     return JSON.parse(lockText,);
   }
   catch (error) {
-    throw new LockedRustToolchainError(`${TOOLCHAIN_LOCK_FILE_NAME} is not JSON: ${String(error,)}`,);
+    throw new LockedRustToolchainError(`${LOCK_FILE_NAME} is not JSON: ${String(error,)}`,);
   }
 }
 
@@ -80,7 +77,7 @@ function childOf({
 /**
  Reads the Rust toolchain name out of the lock's text.
 
- @param lockText - contents of `toolchain.lock.json`
+ @param lockText - contents of `chromapm.lock.json`
 
  @returns the dated toolchain name, for example `nightly-2026-11-07`
 
@@ -107,35 +104,9 @@ export function lockedRustToolchainFromText(lockText: string,): string {
     key: 'version',
   },);
   if (((typeof version) !== 'string') || (version === '')) {
-    throw new LockedRustToolchainError(`${TOOLCHAIN_LOCK_FILE_NAME} has no tools.rust.version string`,);
+    throw new LockedRustToolchainError(`${LOCK_FILE_NAME} has no tools.rust.version string`,);
   }
   return version;
-}
-
-/**
- Reads the lock in one directory.
-
- @param directory - directory that may hold `toolchain.lock.json`
-
- @returns the lock's text, or the empty string when the directory has no lock
- */
-async function readLockTextIn(directory: string,): Promise<string> {
-  try {
-    return await readFile(
-      join(
-        directory,
-        TOOLCHAIN_LOCK_FILE_NAME,
-      ),
-      'utf8',
-    );
-  }
-  catch (error) {
-    if ((Error.isError(error,)) && ('code' in error)
-      && (error.code === 'ENOENT')) {
-      return '';
-    }
-    throw error;
-  }
 }
 
 /**
@@ -157,10 +128,10 @@ async function readFromNearestLock({
   readonly startDirectory: string;
 },): Promise<string> {
   /**
-   Text of the lock in this directory, empty when there is none.
+   Lock text or the sentinel for a missing file in this directory.
    */
-  const lockText = await readLockTextIn(directory,);
-  if (lockText !== '') {
+  const lockText = await readLockIn(directory,);
+  if (lockText !== NO_LOCK_IN_DIRECTORY) {
     return lockedRustToolchainFromText(lockText,);
   }
 
@@ -170,7 +141,7 @@ async function readFromNearestLock({
   const parent = dirname(directory,);
   if (parent === directory) {
     throw new LockedRustToolchainError(
-      `no ${TOOLCHAIN_LOCK_FILE_NAME} in ${startDirectory} or any directory above it`,
+      `no ${LOCK_FILE_NAME} in ${startDirectory} or any directory above it`,
     );
   }
   return readFromNearestLock({

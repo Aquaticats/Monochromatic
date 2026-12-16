@@ -23,8 +23,8 @@ package dev.monochromatic.musicplayer
 //   - SMOKE-TEST probes that proved the cargo-ndk -> JNI toolchain on device: `nativePing`,
 //     `nativeOpusSelfTest`, `nativeSymphoniaSelfTest`, the decode benchmarks, and
 //     `nativeOutputLatencyProbe`.
-//   - the REAL engine surface the `RustEngine` drives: `nativeMeasureTruePeak` plus the
-//     `nativeEngine*` create/load/transport/query/release calls.
+//   - the REAL surface: the `nativeEngine*` create/load/transport/query/release calls `RustEngine`
+//     drives, and the decision-service calls `TruePeakGain`, `RustEngine` and the sweep make.
 //
 // `handle: Long` everywhere is an OPAQUE native engine pointer (a 64-bit address the Rust
 // side owns); `fd: Int` is a borrowed file descriptor. The JVM never dereferences either; it
@@ -230,7 +230,7 @@ object NativeBridge {
     //           TEST-ONLY JNI native function (no Kotlin body). It takes an in-memory `FloatArray` of
     //           interleaved `f32` PCM (`samples`) and the `channels` interleave width (`Int`), and
     //           returns the measured true peak (`Float`, 32-bit, matching the sample domain). Sibling
-    //           `nativeMeasureTruePeak` takes a file DESCRIPTOR and decodes; this one bypasses the
+    //           `nativeWarmTrack` takes a file DESCRIPTOR and decodes; this one bypasses the
     //           decoder so a caller can hand it a KNOWN signal.
     // Why:      The instrumented test (`NativeBridgeTest`) cannot assert a known golden peak through
     //           the decode path (that needs a real encoded file). This entry feeds a synthetic signal

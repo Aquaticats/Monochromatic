@@ -41,6 +41,9 @@ no fix after a processing failure,
 no emptied file,
 a fixed point once the loop settles,
 and a `core/fix-refused` finding on refusal.
+Its plans apply both fix classes,
+as the linter's own in-process and control entries do,
+because counted hosts such as `grouped.rs` and `suppressed.md` carry only content fixes.
 `markdown/lfs-image-url` is absent from that configuration because it reads the filesystem.
 Container campaigns run both generator controls and sidecar Clippy before instrumented compilation.
 The existing nonempty-to-empty rewrite refusal remains an explicit allowed error.
@@ -73,6 +76,27 @@ Run campaigns through the bounded container tasks.
 They tag their images with `MONOCHROMATIC_LINT_IMAGE_TAG`,
 `development` by default,
 so concurrent sessions can keep separate images.
+Both campaign images start from the newest CachyOS image this host's CPU can run,
+always on its `latest` tag,
+as `doc/decision/container-base-distro.md` decides:
+`bin/container.ts` asks the resolver in `package/test-harness/core-matrix`
+through `package/git-policy/cli/bin/native-fuzz-base-image.ts`,
+pulls that tag once per campaign
+(and continues on the copy the host holds,
+saying so,
+when the registry cannot be reached,
+or the pull runs past the deadline `native-fuzz-base-image.ts` gives it),
+and passes it to each Containerfile's `CACHYOS_IMAGE` argument,
+so no image ID,
+version tag or digest is written anywhere.
+That image already carries the compiler the AddressSanitizer build links with
+(`gcc`,
+`g++` and `make`;
+`libfuzzer-sys` compiles its bundled C++ through the `cc` crate),
+so neither image installs anything,
+and the mount-free run image copies the binaries onto the same base tag.
+A Containerfile whose base is not that argument form is refused before podman reads it,
+and `package/git-policy/cli/bin/native-test-base.unit.test.ts` covers that rule and the refusals.
 Retain and replay minimized failures.
 A clean campaign does not cover the file walker,
 configuration lookup on disk,

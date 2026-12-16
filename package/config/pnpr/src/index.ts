@@ -2,6 +2,8 @@
 // The package declares no entry points, so it never publishes itself.
 export {
   type BuildPlan,
+  BuiltFilesWithoutBuildTaskError,
+  MiseTomlParseError,
   MissingCiBuildTaskError,
   planPackageBuild,
 } from './build-plan.ts';
@@ -24,6 +26,16 @@ export {
   renderPnprConfigForWorkspace,
   type RenderedPnprConfig,
 } from './generated-config-sync.ts';
+export {
+  inspectPackedTarball,
+  missingEntryTargets,
+  PackedTarballEntryError,
+  type MissingEntryTarget,
+} from './packed-tarball.ts';
+export {
+  PackedTarballSmokeError,
+  smokeTestPackedTarballs,
+} from './smoke-packed-tarball.ts';
 export {
   isTypeScriptSourcePath,
   orderForPublishing,

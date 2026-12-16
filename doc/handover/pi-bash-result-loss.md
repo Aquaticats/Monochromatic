@@ -4,13 +4,12 @@
 
 The Pi priority investigation is complete through implementation and user-boundary verification.
 Todos `#31`,
- `#32`,
- and `#33` are complete.
+`#32`,
+and `#33` are complete.
 Todo `#34` is recording final handover and issue state.
 Cli-git issue `#353` may resume after `#34` closes.
 
-The durable diagnosis is
-`doc/troubleshooting/pi-bash-output-spool-write-failure.md`.
+The durable diagnosis is `doc/troubleshooting/pi-bash-output-spool-write-failure.md`.
 The applied dependency patch and companion source patch were removed at the user's request.
 
 ## Established cause
@@ -30,8 +29,7 @@ A post-change probe reported `460M` used,
 `16G` available,
 and `0K` in both quota and limit columns.
 
-Pi `0.80.6` writes complete truncated Bash output to
-`os.tmpdir()/pi-bash-*.log`.
+Pi `0.80.6` writes complete truncated Bash output to `os.tmpdir()/pi-bash-*.log`.
 `OutputAccumulator` opened and wrote its `WriteStream` without a durable `error` listener.
 The listener in `closeTempFile()` arrived too late for errors emitted while output was still streaming.
 An early error terminated Pi;

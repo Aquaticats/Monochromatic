@@ -4,10 +4,21 @@
 //!  on-demand start,
 //!  and the three failed starts.
 
-use crate::support::{self, PRODUCT_TIMEOUT, Probe, SERVER};
+use crate::support::{
+    self,
+    PRODUCT_TIMEOUT,
+    Probe,
+    SERVER,
+};
 use ide_app::language::{
-    reply::{RequestKind, RequestOutcome},
-    status::{DocumentState, ServerState},
+    reply::{
+        RequestKind,
+        RequestOutcome,
+    },
+    status::{
+        DocumentState,
+        ServerState,
+    },
 };
 
 /// A file without a recognized language,
@@ -122,7 +133,11 @@ fn server_starts_on_demand_and_is_opened_once_after_initialized() {
         1,
         "the server did not receive exactly one didOpen: {received:?}"
     );
-    assert!(received.contains(&"workspace/didChangeConfiguration".to_string()));
+    assert!(
+        received
+            .iter()
+            .any(|method| return method == "workspace/didChangeConfiguration")
+    );
     let initialize = support::first_received(&lines, "initialize").expect("initialize");
     let root_uri = format!("file://{}", root.display());
     assert_eq!(initialize["params"]["rootUri"], root_uri.as_str());
@@ -281,8 +296,7 @@ fn error_reply_to_initialize_is_a_failed_start_by_deadline() {
 }
 
 /// A server that answers `initialize` later than its request timeout,
-///  but within its start
-/// allowance of three request timeouts,
+///  but within its start allowance of three request timeouts,
 ///  is ready;
 ///  the late answer is not discarded.
 #[test]

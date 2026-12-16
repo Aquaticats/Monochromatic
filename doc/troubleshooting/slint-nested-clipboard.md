@@ -105,10 +105,8 @@ Primary selection remains unadvertised because its provider is not implemented.
   `zwlr_data_control_manager_v1` version 2 and `ext_data_control_manager_v1` version 1.
   This installed `wl-paste` selects ext-data-control for the actual readback.
 
-The native consumer probe is
-`/tmp/monochromatic-ide-native-8rNGro/clipboard-probe.mjs`;
-its inspected screenshot is
-`/tmp/monochromatic-ide-native-8rNGro/minimal-dark.png`.
+The native consumer probe is `/tmp/monochromatic-ide-native-8rNGro/clipboard-probe.mjs`;
+its inspected screenshot is `/tmp/monochromatic-ide-native-8rNGro/minimal-dark.png`.
 These are disposable local evidence,
 not tracked assets.
 The durable `inspect:clipboard` task adds standalone text/binary transfer,
@@ -123,19 +121,15 @@ A primary-selection probe also confirms the deliberately unsupported boundary.
 A separate disposable nested session retained its selected `é` throughout these tests.
 
 Version evidence from the generated Cargo lock:
-Slint 1.18.1 checksum
-`15e477d5ff6fec20909100ff8f7062432ebfbda7a62a0f37d0252aa126f38c83`;
-Arboard 3.6.1 checksum
-`0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf`.
+Slint 1.18.1 checksum `15e477d5ff6fec20909100ff8f7062432ebfbda7a62a0f37d0252aa126f38c83`;
+Arboard 3.6.1 checksum `0348a1c054491f4bfe6ab86a7b6ab1e44e45d899005de92f58b3df180b36ddaf`.
 
-Run the native lifecycle check with
-`mise run //package/nested-wayland-session/cli:inspect:clipboard`.
+Run the native lifecycle check with `mise run //package/nested-wayland-session/cli:inspect:clipboard`.
 It launches its own compositor and asserts that the child has a different Wayland display
 and no inherited X11 environment before invoking clipboard clients.
 It requires `wl-copy` and `wl-paste` on the host.
 
-The regression command is
-`mise run //package/nested-wayland-session/cli:test:container`.
+The regression command is `mise run //package/nested-wayland-session/cli:test:container`.
 Its pre-fix run failed specifically at the new X11 isolation assertion.
 
 ## Workaround and tradeoffs
@@ -150,6 +144,41 @@ primary selection,
 or clipboard persistence after its owner exits.
 Clipboard management is available to clients connected to the nested socket,
 not to a separately bridged host selection.
+
+## An app's own `arboard` needs the `wayland-data-control` feature
+
+The music player's own copy path had the same shape one crate later.
+`copy_text` (`package/music-player/desktop-app/src/ui_files.rs`) used `arboard` 3.7.0 with no features,
+and in a nested Wayland session without X11 the app logged
+`feedback message shown in the window id=error-1 kind=Error` at the copy.
+
+In `arboard` 3.7.0,
+`Clipboard::new` (`src/platform/linux/mod.rs`,
+lines 132 to 149 of that release)
+tries the Wayland data-control clipboard only under the crate's `wayland-data-control` feature,
+and otherwise uses X11,
+which such a session does not have.
+With the feature,
+the clipboard's default wait is `foreground(false)`
+(`src/platform/linux/wayland.rs` line 65 of that release),
+so the copied text outlives the `Clipboard` value.
+
+The app now builds `arboard` with `features = ["wayland-data-control"]` on Linux,
+with its lock entries.
+After that,
+`row/ctrl-shift-c` and `click-through/toast-wide` each passed alone in the nested session
+(1 passed,
+0 failed),
+where every earlier run of that evening had failed them.
+
+A failed copy also explains a second check's failure through one toast:
+`click-through/toast-wide` raises its toast with `Ctrl+Shift+C` and waits `NOTICE_GONE_MS`
+(5,200 ms in `package/music-player/desktop-e2e/src/wide-interaction.ts`)
+before its control click on the row under the toast,
+a wait sized for the "Copied" toast.
+A failed copy raised an Error toast instead (`id=error-6 duration_ms=10760` at 03:49:59),
+still showing at the control click,
+so the row could not answer and the check timed out.
 
 ## What does not work
 

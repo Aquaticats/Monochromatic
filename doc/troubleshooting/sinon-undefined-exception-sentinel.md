@@ -21,8 +21,7 @@ It is separate from Sinon's symbol-named spy diagnostic behavior.
 
 ## Root cause
 
-The inspected Sinon source is commit
-`ab289e92cdd76caf8cec2b0a8c9a391283e6c9df`,
+The inspected Sinon source is commit `ab289e92cdd76caf8cec2b0a8c9a391283e6c9df`,
 matching the session's `22.1.0` source checkout.
 In that checkout,
 `src/sinon/behavior.js:163` invokes the supplied factory and throws its result:
@@ -85,7 +84,7 @@ The later `main-merge-package-checks-63k9ap` run also passes the logger build,
 types,
 complete unit task and read-only lint after the merged conventions are applied.
 The local workaround has not been reviewed;
-[repository issue 509](https://github.com/Aquaticat/Monochromatic/issues/509) records that status.
+[repository issue 509](https://github.com/Aquaticats/Monochromatic/issues/509) records that status.
 This is bounded fixture evidence,
 not a claim about every Sinon assertion or future version.
 

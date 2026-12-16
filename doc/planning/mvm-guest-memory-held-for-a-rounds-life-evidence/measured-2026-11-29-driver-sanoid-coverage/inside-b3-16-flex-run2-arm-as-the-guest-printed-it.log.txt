@@ -1,0 +1,2 @@
+sanoid coverage arm passed 13 claim(s)
+[//package/git-policy/cli:e2e:sanoid-coverage] $ node e2e/sanoid-coverage-guest.ts arm --name yk-l2 --log-dir <round folder>/logs/inside-b3-16-flex-run2

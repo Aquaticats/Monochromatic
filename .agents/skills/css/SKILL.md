@@ -6,40 +6,40 @@ description: Use when editing CSS, writing component styles, or reviewing CSS in
 # CSS in Monochromatic
 
 Fires when editing CSS files,
- writing component styles,
- picking between CSS approaches,
+writing component styles,
+picking between CSS approaches,
 reviewing CSS in a PR,
- choosing sizing units,
- deciding on a selector strategy,
+choosing sizing units,
+deciding on a selector strategy,
 or adding inline styles to a component.
 
 Other surface phrases that should trigger the skill:
 "edit this CSS",
- "style this",
- "write a stylesheet",
- "add CSS to",
+"style this",
+"write a stylesheet",
+"add CSS to",
 "review CSS",
- "what's the right CSS for",
- "this component needs styles".
+"what's the right CSS for",
+"this component needs styles".
 The skill applies to `.css` files,
- CSS-in-JS,
- inline `style` attributes,
+CSS-in-JS,
+inline `style` attributes,
 and any styling work in the repo.
 
 Single source of truth for the browser baseline:
-see `PHILOSOPHY.browser-support.md` at the repo root.
+see `doc/philosophy/browser-support.md`.
 
 The skill encodes the platform-feature defaults,
 browser baseline,
- sizing rules,
- logical properties,
- shorthand rules,
+sizing rules,
+logical properties,
+shorthand rules,
 design-token colors,
- declaration discipline,
- accessibility minima,
- mixin shape,
+declaration discipline,
+accessibility minima,
+mixin shape,
 nesting depth,
- and state-attribute conventions.
+and state-attribute conventions.
 
 ## Browser baseline
 
@@ -49,10 +49,9 @@ Newer features that the baseline lacks need a feature query (`@supports`) and a 
 or they need to be deferred.
 
 When in doubt about a feature,
- check the Firefox ESR 140 caniuse percentage
+check the Firefox ESR 140 caniuse percentage
 before reaching for it.
-Anything supported in evergreen Firefox but not ESR 140
-is off-limits without a feature query.
+Anything supported in evergreen Firefox but not ESR 140 is off-limits without a feature query.
 
 ## Native platform features first
 
@@ -69,8 +68,7 @@ Pick the native option before reaching for a library:
 
 A library or framework that wraps these features adds weight without adding capability.
 Use the native form;
-reach for a library only when the native form has a documented incompatibility
-with the browser baseline.
+reach for a library only when the native form has a documented incompatibility with the browser baseline.
 
 ## Sizing
 
@@ -86,8 +84,8 @@ Derive related sizes with `calc()`:
 
 Never use `px` except in device-pixel-dependent contexts
 (1px borders,
- hairline dividers,
- sub-pixel positioning).
+hairline dividers,
+sub-pixel positioning).
 Even those cases should be audited;
 a 0.0625rem hairline is usually the right call.
 
@@ -99,14 +97,14 @@ Logical properties everywhere:
 - `margin-inline-end` instead of `margin-right`.
 - `inset-block-start` instead of `top`.
 - `inset-inline-end` instead of `right`.
+- `inset-block` and `inset-inline` instead of `inset`.
 - `text-align: start` instead of `text-align: left`.
 - `padding-inline`,
    `padding-block`,
    `margin-inline`,
    `margin-block`.
 
-Logical properties adapt to writing direction and language
-without per-locale overrides.
+Logical properties adapt to writing direction and language without per-locale overrides.
 Physical properties are forbidden in new code.
 
 ```css
@@ -137,12 +135,18 @@ No shorthand properties that combine unrelated axes or sub-properties:
   `margin: 1rem 2rem 3rem 4rem` hides which value lands on which axis;
   four longhand declarations make it explicit.
 
+`inset` is banned (owner decision, 2026-12-15, issue 2249):
+write `inset-block` and `inset-inline` instead.
+Reason in the project's words:
+"-block and -inline is more predictable than setting all 4.
+We frequently need -block and -inline to be different anyway.
+If they need to be the same, then stating it twice makes it more intentional."
+
 Single-axis or single-concept shorthands are fine:
 
 - `padding-inline`,
    `margin-block` (single-axis).
 - `border-radius`,
-   `inset`,
    `gap` (single-concept).
 
 ## Colors via design tokens
@@ -167,7 +171,7 @@ Fallbacks hide missing tokens;
 without them a missing token surfaces as an invalid declaration
 which is easier to spot in DevTools.
 The single exception:
- user-configurable properties
+user-configurable properties
 where the fallback represents the default user choice.
 
 ## Declarations and !important
@@ -175,7 +179,7 @@ where the fallback represents the default user choice.
 Keep declarations minimal.
 Each property appears once per rule
 (the cascade resolves duplicates,
- but the diff churns).
+but the diff churns).
 
 No `!important`.
 If a rule needs `!important` to win the cascade,
@@ -183,11 +187,10 @@ the cascade structure is wrong;
 fix `@layer` ordering or selector specificity instead.
 
 Prefer fluid approaches (`clamp()`,
- container queries,
- `calc()` with viewport units)
-over breakpoints.
+container queries,
+`calc()` with viewport units) over breakpoints.
 Breakpoints jump at specific widths;
- fluid scales smoothly.
+fluid scales smoothly.
 
 ## Accessibility minima
 
@@ -195,7 +198,7 @@ Breakpoints jump at specific widths;
 Never remove the default focus ring without replacing it with a visible alternative.
 
 Touch targets:
- minimum 48px via `min-inline-size` and `min-block-size`
+minimum 48px via `min-inline-size` and `min-block-size`
 (logical equivalents of `min-width` and `min-height`).
 
 ```css
@@ -213,7 +216,7 @@ button:focus-visible {
 ## Mixins
 
 Small composable mixins named by what they do,
- not what they style:
+not what they style:
 
 - Good:
    `mixin-truncate-line`,
@@ -231,7 +234,7 @@ the mixin name should describe the behaviour so it composes.
 
 Native CSS nesting only.
 Shallow depth,
- 3 levels maximum:
+3 levels maximum:
 
 ```css
 .card {
@@ -249,7 +252,7 @@ Deeper nesting becomes unreadable in the rendered selector
 and harder to override.
 
 Use data attributes for state and variant styling,
- not BEM modifiers:
+not BEM modifiers:
 
 ```css
 /* Wrong */
@@ -283,7 +286,9 @@ and do not require coordinated class-name updates across markup and CSS.
 - No forbidden shorthands (`margin`,
    `padding`,
    `border`,
-   `background`).
+   `background`,
+   `inset`).
+  Write `inset-block` and `inset-inline` instead of `inset`.
 - All colors from `var(--color-*)`;
    no literals.
 - No `!important`.
@@ -294,4 +299,4 @@ and do not require coordinated class-name updates across markup and CSS.
    not BEM modifiers.
 
 If any item is unmet,
- fix before merging.
+fix before merging.

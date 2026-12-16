@@ -36,6 +36,7 @@ import type {
 
 import {
   isForcedContinuationRecord,
+  isHumanTurnRecord,
   SCAN_FINISHED,
   scanTranscriptNewestFirst,
 } from './continuation-depth.ts';
@@ -78,7 +79,7 @@ const SUBAGENT_TYPE = 'subagent' as const;
  Reports whether a subagent is still running.
  
  A session with a running subagent is waiting for its report, and Claude Code resumes the
- turn when it arrives. The Luna check is skipped then: in the verdict log, 37 of 46 consulted
+ turn when it arrives. The model check is skipped then: in the verdict log, 37 of 46 consulted
  stops had one, and both blocks among them were wrong.
  
  @param backgroundTasks - `background_tasks` from the `Stop` event
@@ -94,6 +95,33 @@ const SUBAGENT_TYPE = 'subagent' as const;
 function hasRunningSubagent(backgroundTasks: readonly BackgroundTask[] = [],): boolean {
   return backgroundTasks.some(function runningSubagent(task,) {
     return (task.type === SUBAGENT_TYPE) && isRunningTask(task,);
+  },);
+}
+
+/**
+ Task family label Claude Code gives a Code Mode `REPL` script in `background_tasks`.
+ */
+const CODE_TASK_TYPE = 'code' as const;
+
+/**
+ Reports whether a Code Mode script is still running.
+
+ A script that runs past the reply keeps running after the turn ends, and Claude Code lists it
+ here while it does. A question tool call such a script made can only still be open while it runs.
+
+ @param backgroundTasks - `background_tasks` from the `Stop` event
+
+ @returns whether any `code` task is still running
+
+ @example
+ ```ts
+ hasRunningCodeTask([{ id: 'x', type: 'code', status: 'running' }]); // true
+ hasRunningCodeTask([{ id: 'x', type: 'shell', status: 'running' }]); // false
+ ```
+ */
+function hasRunningCodeTask(backgroundTasks: readonly BackgroundTask[] = [],): boolean {
+  return backgroundTasks.some(function runningCodeTask(task,) {
+    return (task.type === CODE_TASK_TYPE) && isRunningTask(task,);
   },);
 }
 
@@ -118,7 +146,7 @@ function isRunningTask(task: BackgroundTask,): boolean {
  continuation.
  
  Scans newest first and stops at the first forced-continuation record, so only
- the turn that block produced is examined. A transcript with no forced
+ the turn that block produced is examined. A human request starts a fresh check. A transcript with no forced
  continuation in range answers `true`, because nothing has been pushed yet and
  the first block should not be suppressed.
  
@@ -140,14 +168,10 @@ function isRunningTask(task: BackgroundTask,): boolean {
  mechanism exists to avoid. A session that tracks tasks does not have the gap
  at all, since `continuation-tasks.ts` sees the finished list directly.
  
- On a truncated tail this errs toward blocking, unlike the task-list release
- which errs toward releasing and therefore refuses to read a truncated tail at
- all. If the block itself fell outside the window, the scan finds no block and
- answers `true`, so the hook keeps pushing rather than releasing on an absence
- it cannot verify. That direction is bounded by the depth guard, which is why
- this reader needs no truncation flag.
- 
- @param transcriptLines - transcript JSONL lines, oldest first
+ The host reader continues past its usual window to recover the last block.
+ An unreadable retry is released by the handler before this result can cause a block.
+
+  @param transcriptLines - transcript JSONL lines, oldest first
  
  @returns whether work followed the last forced continuation
  
@@ -188,7 +212,7 @@ function workedSinceLastForcedContinuation(transcriptLines: readonly string[],):
 function classifyProgressRecord(record: TranscriptRecord,): boolean | typeof SCAN_FINISHED {
   if (isForcedContinuationRecord(record,))
     return false;
-  if (recordCarriesToolUse(record,))
+  if (isHumanTurnRecord(record,) || recordCarriesToolUse(record,))
     return true;
   return SCAN_FINISHED;
 }
@@ -241,7 +265,9 @@ function isToolUseBlock(block: unknown,): boolean {
 }
 
 export {
+  CODE_TASK_TYPE,
   hasRunningBackgroundTask,
+  hasRunningCodeTask,
   hasRunningSubagent,
   isRunningTask,
   isToolUseBlock,

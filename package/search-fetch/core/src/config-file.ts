@@ -110,7 +110,6 @@ function parseConfigJson(
     return JSON.parse(content,) as unknown;
   }
   catch (error: unknown) {
-    void error;
     throw new Error(
       `${basename(configPath,)} parsing failed at ${configPath}`,
       { cause: error },

@@ -1,0 +1,7 @@
+# the tree the measurement is pushed from
+2026-12-07T19:10:10-05:00
+git rev-parse HEAD:
+41a1d5333c9683ad736794914a6759e104dacca9
+git status --short (empty means nothing uncommitted):
+end
+97bed323e7019d922fc26d2c7147c6eedf0cd9acb8598db3c7846c9e173a00dd  package/git-policy/cli/src/native/commit/commit_objects_pack.rs

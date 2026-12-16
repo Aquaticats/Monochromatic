@@ -1,22 +1,26 @@
 //! Read authoritative disk text without changing the displayed document or filesystem.
 
 /// Helix correspondence is prepared separately from applying current reading state.
-use crate::document::{Document, Reload};
+use crate::document::{
+    Document,
+    Reload,
+};
 /// I/O failures retain their affected input and operation context.
-use anyhow::{Result, bail};
+use anyhow::{
+    Result,
+    bail,
+};
 /// What:
 ///  `Read` provides `read_to_string` on an open `File`;
 ///  `Path` borrows a filesystem name,
-///  unlike
-///       the owned `PathBuf` sibling;
+///  unlike the owned `PathBuf` sibling;
 ///  `Duration` is a time span and `SystemTime` a wall-clock time,
 ///       the clock file modification times use (`Instant`,
 ///  the monotonic sibling,
 ///  has no file times).
 /// Why:
 ///  A read operation need not copy or retain the caller's path,
-///  and the quiet check compares the
-///      open file's modification time with the wall-clock time the read began.
+///  and the quiet check compares the open file's modification time with the wall-clock time the read began.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,20 +30,21 @@ use std::{
     fs::File,
     io::Read,
     path::Path,
-    time::{Duration, SystemTime},
+    time::{
+        Duration,
+        SystemTime,
+    },
 };
 
 /// Outcome of a read that is accepted only when the file has been quiet for a while.
 ///
 /// What:
-///  an `enum` whose `Read` variant carries the usual read result and whose `RecentlyWritten`
-///       variant carries nothing,
+///  an `enum` whose `Read` variant carries the usual read result and whose `RecentlyWritten` variant carries nothing,
 ///  like a TS union `{ kind: 'read'; reload?: Reload } | { kind: 'recent' }`.
 /// Why:
 ///  A read that no change notification asked for (the safety sweep,
 ///  a timer,
-///  a highlighting retry)
-///      can meet a save in progress,
+///  a highlighting retry) can meet a save in progress,
 ///  and its bytes must then not replace the displayed text.
 ///
 /// In TS you'd write (pseudocode):
@@ -48,8 +53,7 @@ use std::{
 /// ```
 pub enum QuietRead {
     /// The file was last modified at least the quiet period before the read began,
-    ///  so the bytes
-    /// are a finished state.
+    ///  so the bytes are a finished state.
     Read(
         /// The prepared change,
         ///  or `None` when the bytes equal the displayed text.
@@ -141,7 +145,11 @@ pub fn read_source_regular(path: &Path) -> Result<(String, File)> {
 }
 
 /// Prepare correspondence only if the bytes differ from the displayed text.
-fn compare(snapshot: &Document, path: &Path, source: &str) -> Option<Reload> {
+fn compare(
+    snapshot: &Document,
+    path: &Path,
+    source: &str,
+) -> Option<Reload> {
     // What: Iterator::eq compares bytes incrementally without cloning the old rope into a string.
     // Why: An unchanged poll must not increment the source revision or compute a diff.
     //
@@ -166,7 +174,10 @@ fn compare(snapshot: &Document, path: &Path, source: &str) -> Option<Reload> {
 
 /// Read one regular UTF-8 file and prepare correspondence only if its bytes changed.
 /// The caller retains the previous document on missing-file or decoding failures.
-pub fn read_reload(snapshot: &Document, path: &Path) -> Result<Option<Reload>> {
+pub fn read_reload(
+    snapshot: &Document,
+    path: &Path,
+) -> Result<Option<Reload>> {
     // What: `let (source, _file) = ...?` takes the tuple apart; `_file` is the handle, closed when dropped.
     // Why: The plain read has no use for the handle after reading.
     //
@@ -194,8 +205,7 @@ fn modification_time(file: &File) -> std::io::Result<SystemTime> {
 }
 
 /// Read like `read_reload`,
-///  but drop the bytes when the open file was modified less than `quiet` before
-/// the read began,
+///  but drop the bytes when the open file was modified less than `quiet` before the read began,
 ///  or during it.
 ///  A save in progress keeps writing and moving the modification time,
 /// so its truncated or half-written state is never returned,

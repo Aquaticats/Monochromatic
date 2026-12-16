@@ -1,0 +1,4 @@
+[info] [2026-11-30T07<ipv6>.477Z] [mvm] [ovhDestroy] destroying yo-probe-big-2 (id <instance id>)
+[info] [2026-11-30T07<ipv6>.759Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yo-probe-big-2; waiting for the project's listing to let it go
+[info] [2026-11-30T07<ipv6>.234Z] [mvm] [waitUntilDeleted] instance yo-probe-big-2 is DELETING
+[info] [2026-11-30T07<ipv6>.565Z] [mvm] [ovhDestroy] VM yo-probe-big-2 destroyed and gone from the project's listing

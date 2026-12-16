@@ -18,8 +18,7 @@ or in the repository other than this file was changed for it.
   Cargo has the equivalent for the manifest already,
   and the repository already uses it (`path` plus an exact `version`).
   The protocol governs the manifest only:
-  it does not decide where a tool installs from or whether a publish needs
-  crates.io,
+  it does not decide where a tool installs from or whether a publish needs crates.io,
   because `cargo package` still requires every `path` plus `version` dependency to exist in the target registry.
   Tools become independent of crates.io through the `archive` route that `mpm-shadow` already installs itself with:
   the prebuilt archive and its SHA-256 come from the immutable GitHub release.
@@ -31,8 +30,7 @@ or in the repository other than this file was changed for it.
   and a lock file cannot name the commit it is committed in.
   Every installer that accepts a git source compiles the tool (`mpm-shadow`'s `cargo-git`,
   mise's cargo backend),
-  and
-  `cargo-binstall --git` fails on a repository with no root `Cargo.toml`,
+  and `cargo-binstall --git` fails on a repository with no root `Cargo.toml`,
   which is this repository's layout.
 - The GitHub package registry,
   meaning GitHub Packages,
@@ -41,8 +39,7 @@ or in the repository other than this file was changed for it.
   What on GitHub can serve a Cargo registry is a static sparse index with the `.crate` files as release assets.
   That form is workable for uses (b),
   (c) and (d) (a hand-built fixture here resolved from it,
-  and `cargo-binstall` installed a prebuilt
-  program from it),
+  and `cargo-binstall` installed a prebuilt program from it),
   and for use (a) only after the dependency catalog and `cargo-shadow` accept a `registry` source.
 - No route lets a crate that crates.io receives depend on a crate that only another registry or git holds.
   `cargo publish --dry-run` does not show this:
@@ -99,15 +96,12 @@ Other owner words quoted in the repository that bear on this:
 - Rule CM7 in `AGENTS.md`:
   "Install tools only via `mise run toolchain:install` (containers,
   CI:
-  the lock row's archive and
-  sha256);
+  the lock row's archive and sha256);
   never compile a locked tool this repo publishes".
 - The owner chose hosting our own crates in a self-hosted registry with anonymous downloads,
-  third-party dependencies staying on
-  crates.io (`doc/planning/self-hosted-cargo-registry-protocol.md`,
+  third-party dependencies staying on crates.io (`doc/planning/self-hosted-cargo-registry-protocol.md`,
   lines 3 to 8,
-  and
-  `doc/planning/self-hosted-cargo-registry.md`,
+  and `doc/planning/self-hosted-cargo-registry.md`,
   lines 3 to 14).
   That is a proposal at a stated revision,
   not a deployed endpoint.
@@ -152,8 +146,7 @@ Other owner words quoted in the repository that bear on this:
 - The fixture is a two-crate and a three-crate monorepo:
   `package/<name>/Cargo.toml`,
   no root manifest,
-  each crate its own
-  `[workspace]` root,
+  each crate its own `[workspace]` root,
   as in this repository.
 
 ## Option 1: a `workspace:`-like protocol
@@ -181,8 +174,7 @@ Other owner words quoted in the repository that bear on this:
 
 - `path` plus `version` is the counterpart.
   The Cargo book:
-  "The git or path dependency will be used locally (in which case the version is checked against the local
-  copy),
+  "The git or path dependency will be used locally (in which case the version is checked against the local copy),
   and when published to a registry like crates.io,
   it will use the registry version."
   Source:
@@ -227,32 +219,27 @@ Other owner words quoted in the repository that bear on this:
 - `[patch]` in `.cargo/config.toml` (stable since 1.56) is the nearest thing to one central mapping.
   Test:
   a repository-level `.cargo/config.toml` with `[patch.crates-io] fixroutes-lib-a = { path = "lib-a" }`,
-  the tool
-  depending on plain `"=0.1.0"`.
+  the tool depending on plain `"=0.1.0"`.
   Result:
   the tool built;
   `cargo package --allow-dirty` including its verify build passed;
-  `cargo publish --dry-run`
-  reached "Uploading ... aborting upload due to dry run".
+  `cargo publish --dry-run` reached "Uploading ... aborting upload due to dry run".
   The same crate copied outside the directory tree of that config failed with the "no matching package" error.
   The packaged manifest holds `[dependencies.fixroutes-lib-a] version = "=0.1.0"`,
-  so the published crate would
-  depend on a crates.io crate that does not exist.
+  so the published crate would depend on a crates.io crate that does not exist.
   This hides the one guard that makes dependency-first publication fail loudly,
   so it is a trap,
   not a solution.
 - Multi-package publish exists but needs a workspace.
   The Cargo changelog for 1.90:
   "Stabilize multi-package publishing.
-  This allows cargo to publish multiple crates in a
-  workspace,
+  This allows cargo to publish multiple crates in a workspace,
   even if they have inter-dependencies.
   For example,
   `cargo publish --workspace` or `cargo publish -p foo -p bar`."
   Source:
   [Cargo changelog, 1.90][cargo-1-90];
-  the `package-workspace` section of the unstable book now says it was
-  "stabilized in Rust 1.90.0".
+  the `package-workspace` section of the unstable book now says it was "stabilized in Rust 1.90.0".
   Test,
   separate roots:
   `cargo publish --dry-run -p fixroutes-lib-a -p fixroutes-tool-b` from the tool's directory
@@ -267,8 +254,7 @@ Other owner words quoted in the repository that bear on this:
   `path-bases` (Cargo issue 14355,
   open) only shortens `path` values;
   the cross-root inheritance issues rust-lang/cargo#5042 ("Nested workspaces")
-  and #15435 ("Remote Version Definitions") are
-  open,
+  and #15435 ("Remote Version Definitions") are open,
   as `doc/decision/rust-dependency-catalog.md` line 19 already records.
 
 ### Uses (a) to (d)
@@ -290,8 +276,7 @@ Other owner words quoted in the repository that bear on this:
   the `archive` route;
   the `github:<owner>/<repo>` origin with `options.tagPrefix`,
   which already accepts an exact range,
-  so
-  `github:Aquaticats/Monochromatic@0.5.34` with `"tagPrefix": "monochromatic-git-policy-cli-v"` resolves release
+  so `github:Aquaticats/Monochromatic@0.5.34` with `"tagPrefix": "monochromatic-git-policy-cli-v"` resolves release
   `monochromatic-git-policy-cli-v0.5.34` (`src/toolchain/update_github.rs`,
   line 271:
   `(Some(start), Some(range))`);
@@ -302,8 +287,7 @@ Other owner words quoted in the repository that bear on this:
   the never-compile rule for repository-published tools.
   The `mpm-shadow` row in `toolchain.lock.json` (lines 689 to 729) is exactly this route with four URLs and hashes.
   Measured on the GitHub API:
-  release `monochromatic-git-policy-cli-v0.5.34` is `immutable: true` and its assets carry
-  `digest: sha256:...`.
+  release `monochromatic-git-policy-cli-v0.5.34` is `immutable: true` and its assets carry `digest: sha256:...`.
   What would be new,
   and only if the lock should follow the checkout instead of the newest release:
   an origin such as `workspace:package/git-policy/cli` whose resolver reads `package.name` and
@@ -318,8 +302,7 @@ Other owner words quoted in the repository that bear on this:
   `@latest` takes the newest release,
   the new origin takes the checkout's own version.
   Which one the owner wants is an open question,
-  because `crate-release.yml` commits the version bump first and the release
-  appears later,
+  because `crate-release.yml` commits the version bump first and the release appears later,
   so the lock cannot be updated in the interval.
 - (c) A consumer outside this repository:
   not served by the protocol.
@@ -335,17 +318,14 @@ Other owner words quoted in the repository that bear on this:
   and `publish = false`
   can be set on a crate only after every crate that must stay published has stopped depending on it.
   The owner's "One release each" must land before a tool is switched to `publish = false`,
-  because the extra release is a
-  publish.
+  because the extra release is a publish.
 
 ### Cost here
 
 - Tools:
   `publish = false` and `path`-only internal dependencies (so no generated `version` pin;
-  the catalog's
-  rule for internal crates changes from "path plus `=version`" to "path only" for tools);
-  `cargo-publish.yml` loses the
-  `publish-crate` jobs of tools and keeps `build-binary` and `create-release`;
+  the catalog's rule for internal crates changes from "path plus `=version`" to "path only" for tools);
+  `cargo-publish.yml` loses the `publish-crate` jobs of tools and keeps `build-binary` and `create-release`;
   `toolchain.plan.jsonc` moves each of the seven
   `cargo:` rows to the `archive` route (this part is the option A of `doc/planning/crates-io-footprint.md`).
 - New code:
@@ -361,8 +341,7 @@ Other owner words quoted in the repository that bear on this:
   "Not verified yet").
 - Musl platforms:
   the existing lock row for `mpm-shadow` maps them to the GNU archive;
-  the tools' release archives are
-  GNU only,
+  the tools' release archives are GNU only,
   per `package/git-policy/cli/Cargo.toml`.
 
 ## Option 2: floating git
@@ -375,8 +354,7 @@ Other owner words quoted in the repository that bear on this:
   Source:
   [Specifying dependencies, "Specifying dependencies from git repositories"][cargo-git-traverse].
   Test:
-  a consumer with `{ git = "file:///.../mono2", branch = "main" }` built `fixroutes-lib-c` from
-  `package/lib-c`,
+  a consumer with `{ git = "file:///.../mono2", branch = "main" }` built `fixroutes-lib-c` from `package/lib-c`,
   a crate whose repository has no root manifest,
   and its `path` dependency on `../lib-a` came along.
   The lock recorded both as `git+file:///...?branch=main#<commit>`.
@@ -431,8 +409,7 @@ Other owner words quoted in the repository that bear on this:
   `workspace.members` ([`cargo-toml-workspace/src/lib.rs` L67 to L125][binstall-ws-walk]).
   Test (binstall 1.26.2):
   against a fixture repository with `package/tool-b/Cargo.toml` and no root manifest,
-  `--git` failed with
-  "Failed to load fixroutes-tool-b from /tmp/.tmp...:
+  `--git` failed with "Failed to load fixroutes-tool-b from /tmp/.tmp...:
   Failed to parse cargo manifest:
   No such file or directory".
   This repository has no root `Cargo.toml` and forbids a root workspace,
@@ -448,8 +425,7 @@ Other owner words quoted in the repository that bear on this:
   Without `--version` it used the manifest's version;
   with `--version 0.9.9` it asked for `...-0.9.9.tar.gz`,
   got 404,
-  and
-  stopped with "Fallback to cargo-install is disabled".
+  and stopped with "Fallback to cargo-install is disabled".
   (When a manifest path is given,
   the requested exact version replaces the manifest's:
   [`resolve.rs` L512 to L516][binstall-version-override].)
@@ -468,8 +444,7 @@ Other owner words quoted in the repository that bear on this:
   so CM7 refuses it for our own tools.
 - `mpm-shadow` already has a git origin:
   `git:<url>@<revision>` with the `cargo-git` route,
-  which runs
-  `cargo install --git <url> --rev <rev> --root <dir> <package>`
+  which runs `cargo install --git <url> --rev <rev> --root <dir> <package>`
   (`src/toolchain/install_cargo.rs`,
   lines 123 to 138).
   It compiles,
@@ -478,40 +453,33 @@ Other owner words quoted in the repository that bear on this:
   Its resolver does nothing:
   `Origin::Git(_) => return Ok(by_name(range))` (`src/toolchain/update_resolve.rs`,
   line 218),
-  so the
-  range is the revision and nothing floats.
+  so the range is the revision and nothing floats.
   "A lock that follows `main` and still records a hash" therefore does not exist for git.
   What floats and hashes today is the `github:` origin with `@latest` and `tagPrefix` (the `mpm-shadow` row).
   A lock that followed `main` rather than releases would need a build in the install step,
-  because only releases carry
-  archives.
+  because only releases carry archives.
 
 ### Do the repository's own tools refuse git sources the way they refuse registries?
 
 - `cargo-shadow` does not refuse a git source.
   `package/cargo-shadow/cli/src/lockfile.rs` line 122 to 123 documents that git dependencies "have a `git+` source"
-  and that neither
-  they nor path dependencies "go through the registry's release-age and trust rules";
-  line 148 skips every source that is not
-  `registry+` or `sparse+`.
+  and that neither they nor path dependencies "go through the registry's release-age and trust rules";
+  line 148 skips every source that is not `registry+` or `sparse+`.
   The refusal at line 169 applies only to registry sources other than the two crates.io ones.
   The cost of that skip:
   a floating git dependency is unchecked by the release-age and trust policy.
 - The dependency catalog accepts `git` only with a full-hash `rev`,
   and refuses `branch` and `tag`.
   `package/dependency-catalog/core-native/src/site_classify.rs` line 38 lists the keys a use site may carry (`git`,
-  `rev`
-  among them,
+  `rev` among them,
   no `branch`,
   no `tag`);
   line 196 says "pin git dependencies with `rev`";
-  lines 208 to 216 report
-  "git dependency has no `rev`" and ask for `rev = "<full commit hash>"`;
+  lines 208 to 216 report "git dependency has no `rev`" and ask for `rev = "<full commit hash>"`;
   `Entry::Git` in `types.rs` line 46 has only `git`,
   `rev` and `package`.
   A `branch = "main"` use site would be reported as "declares branch,
-  which the Rust catalog does not support"
-  (source reading;
+  which the Rust catalog does not support" (source reading;
   the check was not run).
   Floating git between our crates therefore needs an owner amendment to `doc/decision/rust-dependency-catalog.md`
   ("git entries carry `git` and `rev`",
@@ -524,8 +492,7 @@ Other owner words quoted in the repository that bear on this:
 - (a) Between crates of this repository:
   not workable.
   A git dependency on the same repository resolves to a different checkout from the working tree,
-  so a local edit to
-  a library is not seen by its dependent without a `[patch]` override.
+  so a local edit to a library is not seen by its dependent without a `[patch]` override.
   The dependent's `Cargo.lock` must name a commit that already exists,
   so it can never name the commit that contains it;
   every library change would need a second commit that moves the lock.
@@ -537,8 +504,7 @@ Other owner words quoted in the repository that bear on this:
   Every git installer compiles (`cargo install --git`,
   mise,
   `mpm-shadow` `cargo-git`),
-  and the one that downloads a prebuilt
-  program,
+  and the one that downloads a prebuilt program,
   `cargo-binstall --git`,
   cannot read this layout.
 - (c) A consumer outside:
@@ -549,13 +515,11 @@ Other owner words quoted in the repository that bear on this:
   Costs:
   the consumer fetches the whole repository;
   no semantic version resolution (the `version` key is only a check);
-  a
-  commit,
+  a commit,
   not a release,
   is what is pinned.
 - (d) Coexisting with crates.io releases:
-  `git` plus `version` is allowed in a manifest and the version part is what is
-  published,
+  `git` plus `version` is allowed in a manifest and the version part is what is published,
   so it coexists only where the version is on crates.io.
   Git-only dependencies make a crate unpublishable.
 
@@ -567,8 +531,7 @@ Other owner words quoted in the repository that bear on this:
 - For anything between crates:
   a catalog amendment,
   new keys in `LITERAL_SITE_KEYS`,
-  an owner decision on whether
-  `cargo-shadow` should apply trust rules to git sources,
+  an owner decision on whether `cargo-shadow` should apply trust rules to git sources,
   and a `[patch]` story for local edits.
 
 ### Unverified
@@ -594,11 +557,9 @@ Other owner words quoted in the repository that bear on this:
   and no Cargo
   ([page][gh-packages-working]).
 - The request has stood open in the community discussions:
-  "Are there any plans on supporting Cargo and Rust in Github
-  Packages?"
+  "Are there any plans on supporting Cargo and Rust in Github Packages?"
   ([discussion 12067][gh-discussion-12067]);
-  a GitHub staff reply there says the near-term focus is Actions
-  integration,
+  a GitHub staff reply there says the near-term focus is Actions integration,
   and commenters report no roadmap entry.
   Discussion [11926][gh-discussion-11926] asks the same.
 - Authentication would not fit even if it existed:
@@ -608,8 +569,7 @@ Other owner words quoted in the repository that bear on this:
   install,
   and delete private,
   internal,
-  and public packages"
-  (same page as the overview).
+  and public packages" (same page as the overview).
   The Container registry page adds only that
   "You can also access public container images anonymously" ([page][gh-ghcr]).
   Cargo sends a token only when the index's `config.json` sets `auth-required`.
@@ -640,8 +600,7 @@ Other owner words quoted in the repository that bear on this:
   the `dl` value of the index's `config.json` takes `{crate}`,
   `{version}`,
   `{prefix}`,
-  `{lowerprefix}` and
-  `{sha256-checksum}`;
+  `{lowerprefix}` and `{sha256-checksum}`;
   `api` "is optional,
   but if it is not specified,
   commands such as `cargo publish` will not work";
@@ -655,20 +614,17 @@ Other owner words quoted in the repository that bear on this:
 - Existing tools:
   - margo ("an alternate Cargo registry that is built using completely static files",
     README L3 to L4):
-    "Can depend on crates from
-    registries other than crates.io",
+    "Can depend on crates from registries other than crates.io",
     "Dependencies are not required to exist" (README L93 to L94);
     it writes `api: None`
     (`src/main.rs` L490) and its README points to margo-actions for GitHub Pages.
     [margo at c352ce6][margo-readme].
   - margo-actions:
     publishes a crate to a margo registry in Actions with `GITHUB_TOKEN`,
-    then the workflow commits to the
-    Pages branch ([README L35 to L53][margo-actions-readme]).
+    then the workflow commits to the Pages branch ([README L35 to L53][margo-actions-readme]).
   - simple-gh-cargo-registry:
     a proof of concept that serves `.crate` files from `raw.githubusercontent.com`,
-    index in
-    a git repository,
+    index in a git repository,
     "It doesn’t have luxuries like a publish API" ([README][simple-gh-readme],
     L29).
   Their documentation,
@@ -676,20 +632,17 @@ Other owner words quoted in the repository that bear on this:
     is what was read;
     the fixture in the next bullet is what was run.
 - Test with a hand-written index (no margo):
-  `config.json` with
-  `"dl":"http://127.0.0.1:8098/dl/{crate}-v{version}/{crate}-{version}.crate"`,
+  `config.json` with `"dl":"http://127.0.0.1:8098/dl/{crate}-v{version}/{crate}-{version}.crate"`,
   `"api":null`,
   `"auth-required":false`;
   two index files with `cksum`;
   a server that answers the `dl` path with a 302 to the file.
   - A consumer with `fixroutes-lib-a = { version = "=0.1.0", registry = "mono" }` built and ran;
-    its lock recorded
-    `source = "sparse+http://127.0.0.1:8098/"`.
+    its lock recorded `source = "sparse+http://127.0.0.1:8098/"`.
   - The inline markers and the redirect worked,
     which is the shape of a GitHub release URL:
     `https://github.com/Aquaticats/Monochromatic/releases/download/{crate}-v{version}/{crate}-{version}.crate`
-    matches the
-    tag form `monochromatic-git-policy-cli-v0.5.34`.
+    matches the tag form `monochromatic-git-policy-cli-v0.5.34`.
     The real GitHub redirect to its object store was not exercised.
   - `cargo-binstall` 1.26.2 with `--index sparse+http://127.0.0.1:8098/`,
     `--disable-strategies compile,quick-install` and the crate `fixroutes-tool-b`
@@ -705,19 +658,16 @@ Other owner words quoted in the repository that bear on this:
   - Releases:
     "Each file included in a release must be under 2 GiB.
     There is no limit on the total size of a release,
-    nor
-    bandwidth usage."
+    nor bandwidth usage."
     ([About releases][gh-releases-quota]).
   - Immutable releases:
     "Release assets cannot be modified or deleted" ([Immutable releases][gh-immutable]).
     This is the exact-bytes retention that
-    `doc/planning/self-hosted-cargo-registry.md` (lines 79 to 82) lists as an open
-    decision,
+    `doc/planning/self-hosted-cargo-registry.md` (lines 79 to 82) lists as an open decision,
     because the index records each archive's SHA-256.
     This repository's releases are already immutable (`gh api` on the newest release:
     `"immutable": true`;
-    the workflow comment
-    in `.github/workflows/cargo-publish.yml` says the same).
+    the workflow comment in `.github/workflows/cargo-publish.yml` says the same).
     Among the newest hundred releases only tools (and `forbidden-strings`) have release families,
     so each library would need a release per version.
 - Publishing from Actions without a stored token:
@@ -725,12 +675,10 @@ Other owner words quoted in the repository that bear on this:
   ([custom workflows][gh-pages-workflows]),
   the OIDC route;
   creating a release needs `contents: write` with the automatic `GITHUB_TOKEN`,
-  as `create-release` in
-  `.github/workflows/cargo-publish.yml` already does.
+  as `create-release` in `.github/workflows/cargo-publish.yml` already does.
   `cargo publish` itself cannot target a static registry (no `api`),
   so a workflow would run `cargo package`,
-  attach the
-  `.crate` to the release,
+  attach the `.crate` to the release,
   and regenerate the index file.
   Pages replaces the whole site on each deploy,
   so the index would be rebuilt from all releases each time (design point;
@@ -750,8 +698,7 @@ Other owner words quoted in the repository that bear on this:
   and a key-less dependency means crates.io
   ([`cargo_publish.rs` L541 to L551][cargo-transmit-registry]:
   "In the index and Web API,
-  None means 'from the same
-  registry' whereas in Cargo.toml,
+  None means 'from the same registry' whereas in Cargo.toml,
   it means 'from crates.io'").
   The catalog refuses `registry` (`site_classify.rs` line 196),
   and `cargo-shadow` refuses its lock entries
@@ -764,8 +711,7 @@ Other owner words quoted in the repository that bear on this:
   workable in principle,
   new code in `mpm-shadow`.
   `cargo-binstall --index` worked on the fixture and `mpm-shadow` already runs `cargo-binstall` for repository crates,
-  but
-  `src/toolchain/install_cargo.rs` lines 68 to 110 pass no `--index` or `--registry`,
+  but `src/toolchain/install_cargo.rs` lines 68 to 110 pass no `--index` or `--registry`,
   and `resolve_crate`
   (`update_registry.rs` lines 98 to 107) reads `https://crates.io/api/v1/crates/<name>` only.
   A `cargo:` row would also still record no SHA-256.
@@ -784,8 +730,7 @@ Other owner words quoted in the repository that bear on this:
   A crate published to crates.io cannot depend on a crate that only the static registry holds:
   the Cargo book says "crates.io does not allow packages to be published with dependencies on code published outside of
   crates.io itself" ([specifying dependencies][cargo-nodep]);
-  crates.io's server code returns "Dependency `{}` is hosted on another
-  registry.
+  crates.io's server code returns "Dependency `{}` is hosted on another registry.
   Cross-registry dependencies are not permitted on crates.io."
   for any dependency with a `registry`
   ([`publish.rs` L1002 to L1008][cratesio-cross-registry])
@@ -796,8 +741,7 @@ Other owner words quoted in the repository that bear on this:
 
 - The client check for other-registry dependencies lives in `verify_dependencies`
   ([`cargo_publish.rs` L487 to L521][cargo-verify-deps])
-  and is skipped for any dependency that still has a `path` and a
-  `version`,
+  and is skipped for any dependency that still has a `path` and a `version`,
   because `check_dep_has_version` returns early for them (L84 to L110).
 - Tests:
   a tool with `{ path, version = "=0.1.0", registry = "mono" }` passed `cargo package` and
@@ -822,19 +766,16 @@ that has a `registry` key or a patched-out dependency.
 ### Unverified
 
 - Real GitHub release redirect behaviour with Cargo,
-  and `raw.githubusercontent.com` or Pages caching and `ETag` handling for sparse index
-  updates.
+  and `raw.githubusercontent.com` or Pages caching and `ETag` handling for sparse index updates.
 - Whether margo's index is accepted by the current Cargo
-for dependencies on a second internal registry crate (the fixture used
-  `registry: null`,
+for dependencies on a second internal registry crate (the fixture used `registry: null`,
   meaning the same registry).
 - Margo's own code was not run.
 
 ## The route that fits the owner's intent best
 
 The sources and tests show one combination that meets both halves of the intent (no crates.io for day-to-day work,
-crates stay
-reusable) with parts that already exist.
+crates stay reusable) with parts that already exist.
 It is a proposal for the owner,
 not a decision (rule DRR).
 
@@ -847,8 +788,7 @@ not a decision (rule DRR).
   and `monochromatic-lint`):
   `publish = false`,
   `path`-only internal dependencies,
-  and the `archive` route in `toolchain.plan.jsonc` with the release
-  archive and its SHA-256 in `toolchain.lock.json`,
+  and the `archive` route in `toolchain.plan.jsonc` with the release archive and its SHA-256 in `toolchain.lock.json`,
   as `mpm-shadow` already installs.
   A fixture tool built and ran this way (option 1,
   "Cargo's equivalents,
@@ -862,20 +802,17 @@ not a decision (rule DRR).
   they are the only crates that still need a registry,
   and they go there less often.
   Where they go is the owner's choice between crates.io (a closure rule applies),
-  the pnpr registry the owner already chose
-  to propose,
+  the pnpr registry the owner already chose to propose,
   a static index on GitHub (option 3),
   or git for outside consumers (option 2,
   uses (c) only).
   None of these changes how tools install.
 - Order of work that the tests impose:
   the owner's "One release each" is a `cargo publish`,
-  so it must happen before a crate is
-  switched to `publish = false`;
+  so it must happen before a crate is switched to `publish = false`;
   the lock rows must move to the `archive` route before the crates.io copies stop being the
   place the version is read from (`resolve_crate` reads `https://crates.io/api/v1/crates/<name>`,
-  so a `cargo:` row would
-  silently stay at the last published version).
+  so a `cargo:` row would silently stay at the last published version).
 - Some tools are also libraries of other tools:
   `package/git-policy/cli/Cargo.toml` links `monochromatic-lint` and `forbidden-strings` as path dependencies.
   A crate can be set to `publish = false` only when every crate that stays published has stopped depending on it
@@ -888,8 +825,7 @@ not a decision (rule DRR).
   No Cargo mechanism does,
   and the registry-side rules (use (d) of option 3) forbid it.
 - mise's `github:` backend (digest and attestation checks,
-  `version_prefix`) was weighed for one tool in
-  `doc/decision/nested-wayland-session-releases.md`,
+  `version_prefix`) was weighed for one tool in `doc/decision/nested-wayland-session-releases.md`,
   section "Follow-up:
   the `mise` backend" (lines 179 to 213);
   it is the mise counterpart of the `archive` route and is not re-derived here.
@@ -913,12 +849,10 @@ The track (`doc/planning/self-hosted-cargo-registry.md`,
   is impossible.
   Option 3,
   as a static index on GitHub,
-  is an alternative host for the same registry protocol the track already chose to
-  serve through pnpr.
+  is an alternative host for the same registry protocol the track already chose to serve through pnpr.
   The track's open items map onto it:
   its Cargo workload-authentication extension is not needed (the index is built in a workflow),
-  its
-  archive-retention question is answered by immutable releases,
+  its archive-retention question is answered by immutable releases,
   and the catalog and `cargo-shadow` blockers are identical.
   Choosing between pnpr and the static index is a decision for the owner,
   who has already recorded a choice for pnpr;
@@ -948,8 +882,7 @@ then GitHub package registry) is the tie-break when two are equal.
   It serves (c) best,
   (b) through `cargo-binstall --index` with new `mpm-shadow` code,
   and (d);
-  (a) waits on the same owner
-  changes as the pnpr track.
+  (a) waits on the same owner changes as the pnpr track.
 - Option 2,
   floating git:
   ranks third.
@@ -967,8 +900,7 @@ Adjacent pairs:
 - 1 over 3:
   option 1 covers (a),
   (b) and (d) with no new hosted service and no new trust root,
-  while option 3 adds a service for what
-  option 1 does through files that already exist;
+  while option 3 adds a service for what option 1 does through files that already exist;
   option 3 covers (c),
   which option 1 does not,
   so they complement.
@@ -976,13 +908,11 @@ Adjacent pairs:
   the static index gives outside consumers versions,
   checksums,
   yanks and prebuilt installs,
-  where git gives commits and
-  a whole-history fetch,
+  where git gives commits and a whole-history fetch,
   and git cannot serve (b).
   On the owner's order alone,
   floating git would outrank the GitHub package registry;
-  the evidence reverses that because the
-  workable form of the third option is not GitHub Packages.
+  the evidence reverses that because the workable form of the third option is not GitHub Packages.
   The owner should confirm that the static-index reading
   of "GitHub package registry" is acceptable before this order is used.
 - 2 over GitHub Packages as named:
@@ -1038,8 +968,7 @@ or `git` plus `version` dependency to exist in the target registry (fixture).
 
 Every reference link at the end of this file was opened in `agent-browser` (0.41.0,
 one session,
-closed afterwards) and the
-quoted text was searched for in the rendered page body:
+closed afterwards) and the quoted text was searched for in the rendered page body:
 all of them were found.
 Two limits on that check.
 It tests that the text is on the page,

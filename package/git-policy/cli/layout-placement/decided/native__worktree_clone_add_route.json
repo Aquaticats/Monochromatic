@@ -1,0 +1,14 @@
+{
+  "native/worktree_clone_add_route/a_slot_that_already_has_a_root_record.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "a_slot_that_already_has_a_root_record",
+    "why": "The add route checks for an earlier identity at the requested slot before writing a new intent."
+  },
+  "native/worktree_clone_add_route/add_route_report.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_report",
+    "why": "The add route records its own progress and timing even when it finishes before the ordinary checkout."
+  }
+}

@@ -77,6 +77,20 @@ type ShellWordSource = {
 };
 
 /**
+ Half-open source range of one shell word in the parsed command text.
+ */
+type ShellSourceSpan = {
+  /**
+   Offset of the first character of the word's source spelling.
+   */
+  readonly start: number;
+  /**
+   Offset just past the last character of the word's source spelling.
+   */
+  readonly end: number;
+};
+
+/**
  Environment assignment prefix parsed before shell command name.
  */
 type ShellEnvAssignment = {
@@ -135,6 +149,20 @@ type ShellRedirect = {
    Whether redirect reads input from a file-like target.
    */
   readonly readsFile: boolean;
+  /**
+   Here-document body text, when this redirect declares one.
+
+   The body is document text the shell may still read as a script,
+   so a guard reads it as shell source without assuming which program it feeds.
+   */
+  readonly heredocBody?: string;
+  /**
+   Offset of the here-document body in the parsed source, when this redirect declares one.
+
+   A body the parser stripped whitespace from (`<<-`) is located here
+   without its text matching that offset exactly.
+   */
+  readonly heredocBodyOffset?: number;
 };
 
 /**
@@ -158,6 +186,22 @@ type ShellCommandInfo = {
    */
   readonly argSources: readonly ShellWordSource[];
   /**
+   Source spans of the argument words, aligned with {@link argSources}.
+   */
+  readonly argSourceSpans: readonly ShellSourceSpan[];
+  /**
+   Original shell source spelling of the command word, when the command has one.
+   */
+  readonly nameSourceText?: string;
+  /**
+   Source span of the command word, when the command has one.
+   */
+  readonly nameSpan?: ShellSourceSpan;
+  /**
+   Offset just past the command's own source spelling.
+   */
+  readonly sourceEnd?: number;
+  /**
    Redirects attached to command.
    */
   readonly redirects: readonly ShellRedirect[];
@@ -177,6 +221,13 @@ type ShellCommandInfo = {
    Execution context for this command.
    */
   readonly context: ShellCommandContext;
+  /**
+   Offset of this command in the parsed source text.
+
+   Absent for a record the analyzer synthesizes for redirects that carry no
+   command word, because no command position exists to report.
+   */
+  readonly sourceOffset?: number;
 };
 
 //endregion Command records
@@ -270,5 +321,6 @@ export type {
   ShellParseError,
   ShellRedirect,
   ShellRedirectKind,
+  ShellSourceSpan,
   ShellWordSource,
 };

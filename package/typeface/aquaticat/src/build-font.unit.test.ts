@@ -221,7 +221,7 @@ await describe({
               scratchRoot(),
               'aquaticat glyph strip-',
             ),);
-            await using guard = {
+            await using _guard = {
               [Symbol.asyncDispose]: async function removeCopy(): Promise<void> {
                 await rm(
                   directory,
@@ -229,8 +229,6 @@ await describe({
                 );
               },
             };
-            // The binding exists solely for its dispose hook.
-            void guard;
 
             /**
              Stub directory prepended to the child's PATH so `uv` resolves to the fixture.

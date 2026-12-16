@@ -9,8 +9,7 @@ Function arity wrappers for callbacks that receive more positional arguments tha
 ### `unary(fn)`
 
 Returns a one-argument wrapper.
- Use it when a host API passes extra arguments that would change
-wrapped-function behavior.
+Use it when a host API passes extra arguments that would change wrapped-function behavior.
 
 ```ts
 import { unary, } from '@monochromatic-dev/function-arity-core';
@@ -22,9 +21,8 @@ const parsed = ['10', '10', '10'].map(unary(Number.parseInt,));
 ### `binary(fn)`
 
 Returns a two-argument wrapper.
- Use it when value and index should reach callback logic,
- but source
-collection should not.
+Use it when value and index should reach callback logic,
+but source collection should not.
 
 ```ts
 import { binary, } from '@monochromatic-dev/function-arity-core';
@@ -40,9 +38,9 @@ const rendered = ['a', 'b'].map(binary(function render(
 
 ## Design decisions
 
-- Source-only.
-   No build step;
-   consumers import directly from `src/index.ts`.
+- Built root export and source subpaths.
+   The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - Direct named exports.
    `unary` and `binary` are named for the arity they preserve.
 - One file per helper.
@@ -55,7 +53,6 @@ const rendered = ['a', 'b'].map(binary(function render(
   memoization,
    or function composition.
 - Extracted from `module-es`.
-   These helpers previously lived under the `types.function.from.function`
-  taxonomy.
+   These helpers previously lived under the `types.function.from.function` taxonomy.
    Promoting them to their own package makes direct consumers depend on the focused utility
   instead of the larger `module-es` package.

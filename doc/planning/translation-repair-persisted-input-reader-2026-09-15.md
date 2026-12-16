@@ -4,8 +4,7 @@ Abandoned on 2026-09-16.
 The reader this record specifies was removed in `cbedea357`:
 no pass or probe entry reached it.
 The owner authorized the teardown;
-the decision is
-[the teardown decision](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
+the decision is [the teardown decision](../decision/translation-repair-provider-free-layer-teardown-2026-09-16.md).
 This record stays as history of what was tried and why it was set aside.
 
 ## Ownership and sequence
@@ -182,12 +181,10 @@ A source-copy command timed out during that checkpoint.
 The retained draft was intact while the new untracked target was observed empty;
 the process snapshot contained no surviving `cp` or `rg`.
 The target was restored through an explicit complete write,
-then both files matched SHA-256
-`db60fd53b166e5d9308b51f0cdd664ed87f760c0dec8274eb010394e2095cdbf`.
+then both files matched SHA-256 `db60fd53b166e5d9308b51f0cdd664ed87f760c0dec8274eb010394e2095cdbf`.
 This records recovery,
 not a diagnosed cause for the command timeout.
-The proof roots and raw diagnostics are durable under package
-`node_modules/.monochromatic/preparation-input-reader/`.
+The proof roots and raw diagnostics are durable under package `node_modules/.monochromatic/preparation-input-reader/`.
 Following task67,
 reference attribution,
 raw-document identity and exclusion-field decoders are added with common entry/discriminant validation.
@@ -443,8 +440,7 @@ Geometry extraction is now implemented.
 `archive-original-note.ts` so existing imports are unchanged.
 `preparation-root-protection.ts` owns the complete protection projection,
 and `preparation-root-parent.ts` delegates to it.
-Pre-extraction native outputs for twelve geometry cases are retained in
-`geometry-baseline-weNIba`,
+Pre-extraction native outputs for twelve geometry cases are retained in `geometry-baseline-weNIba`,
 including its deciding source bytes and consumed entry identity.
 `preparation-root-protection.unit.test.ts` compares the direct projection,
 the delegated parent constructor and the population projection against those goldens,

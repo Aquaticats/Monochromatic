@@ -1,12 +1,10 @@
 //! The sidebar divider as an assistive tool reaches it through Slint's element handles:
-//!  a horizontal
-//! slider named "Sidebar width" with its value,
+//!  a horizontal slider named "Sidebar width" with its value,
 //!  bounds,
 //!  and step,
 //!  whose increment,
 //!  decrement,
-//!  and
-//! set-value actions and arrow keys change the width it reports.
+//!  and set-value actions and arrow keys change the width it reports.
 
 /// Finding exactly one element by its accessible label.
 use super::accessible_box_tests::only;
@@ -15,11 +13,15 @@ use super::find_tests::key;
 /// The 1100 by 660 sidebar fixture,
 ///  its layout constants,
 ///  and settled layout.
-use super::sidebar_tests::{DIVIDER, SOURCE_MINIMUM, fixture, settle};
+use super::sidebar_tests::{
+    DIVIDER,
+    SOURCE_MINIMUM,
+    fixture,
+    settle,
+};
 /// What:
 ///  `AccessibleRole` is the toolkit's enum of accessible roles;
-///  `Orientation` is its enum of
-/// `Horizontal` and `Vertical`;
+///  `Orientation` is its enum of `Horizontal` and `Vertical`;
 ///  `ElementHandle` is Slint's test-only handle on one element.
 /// Why:
 ///  The role and orientation are what tell an assistive tool that the element adjusts a width.
@@ -30,14 +32,20 @@ use super::sidebar_tests::{DIVIDER, SOURCE_MINIMUM, fixture, settle};
 /// ```ts
 /// import { AccessibleRole, ElementHandle, Orientation } from 'slint-testing';
 /// ```
-use i_slint_backend_testing::{AccessibleRole, ElementHandle, Orientation};
+use i_slint_backend_testing::{
+    AccessibleRole,
+    ElementHandle,
+    Orientation,
+};
 /// Window ownership and the toolkit's key names.
-use slint::{ComponentHandle, platform::Key};
+use slint::{
+    ComponentHandle,
+    platform::Key,
+};
 
 /// What:
 ///  `divider: &ElementHandle` lends the handle;
-///  `expected: f32` is a width in logical pixels (a 32-bit
-/// float;
+///  `expected: f32` is a width in logical pixels (a 32-bit float;
 ///  sibling `f64`);
 ///  `action` names what was just done,
 ///  for messages.
@@ -48,7 +56,12 @@ use slint::{ComponentHandle, platform::Key};
 /// ```ts
 /// function assertWidth(window: AppWindow, divider: ElementHandle, expected: number, action: string): void;
 /// ```
-fn assert_width(window: &super::AppWindow, divider: &ElementHandle, expected: f32, action: &str) {
+fn assert_width(
+    window: &super::AppWindow,
+    divider: &ElementHandle,
+    expected: f32,
+    action: &str,
+) {
     settle(window);
     assert_eq!(
         window.get_sidebar_width(),

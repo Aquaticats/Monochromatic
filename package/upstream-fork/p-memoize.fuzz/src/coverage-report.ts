@@ -107,7 +107,7 @@ function isTarget(relativePath: string,): boolean {
  @example
  ```ts
  packageRelative('file:///repo/package/upstream-fork/p-memoize/src/p-memoize.ts');
- // => 'parse.ts'
+ // => 'p-memoize.ts'
  ```
  */
 function packageRelative(url: string,): string {
@@ -263,7 +263,10 @@ async function aggregate(coverageDir: string,): Promise<CoverageCounts> {
  
  @example
  ```ts
- checkBaseline({ baseline: { 'a.ts': 1 }, current: { 'a.ts': 1 } });
+ checkBaseline({
+   baseline: new Map([['a.ts', 1,],],),
+   current: new Map([['a.ts', 1,],],),
+ });
  ```
  */
 function checkBaseline({
@@ -300,13 +303,24 @@ function checkBaseline({
 //region Entry
 
 /**
+ Command line both guards quote, naming the two accepted modes.
+ */
+const USAGE = 'usage: node coverage-report.ts <check|write> <coverageDir> <baselinePath>';
+
+/**
  Run mode, coverage directory, and baseline path from the command line.
  */
 const [mode, coverageDir, baselinePath] = process.argv
   .slice(2,);
 if ((mode === undefined) || (coverageDir === undefined)
   || (baselinePath === undefined))
-  throw new Error('usage: node coverage-report.ts <check|write> <coverageDir> <baselinePath>',);
+  throw new Error(USAGE,);
+/**
+ Reject any other spelling before the coverage is read, so a mistyped `write`
+ or `check` reports the usage error instead of running the check gate.
+ */
+if ((mode !== 'check') && (mode !== 'write'))
+  throw new Error(`unknown mode ${mode}; ${USAGE}`,);
 
 /**
  Covered-function counts from this run.

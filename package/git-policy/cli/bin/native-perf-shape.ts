@@ -402,7 +402,7 @@ export async function sampleEditsOf({
     );
   }
   return {
-    pathsOf(sample) {
+    pathsOf(sample,): readonly string[] {
       return [
         ...names,
         ...addedBy(sample),
@@ -411,7 +411,7 @@ export async function sampleEditsOf({
     async prepare({
       directory: target,
       sample,
-    }) {
+    },): Promise<void> {
       await Promise.all(names.map(function edit(name) {
         return appendFile(
           join(

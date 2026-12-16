@@ -1,10 +1,10 @@
 # `arbitrary::Unstructured::choose` returns the first choice on empty input
 
 Status:
- **diagnosed and worked around** in `package/jsonc-edit/core-rust.fuzz/src/generators.rs`.
- This is a documented behavior of the `arbitrary` crate,
- not a defect in it;
- the defect was an unbounded retry loop built on top of it.
+**diagnosed and worked around** in `package/jsonc-edit/core-rust.fuzz/src/generators.rs`.
+This is a documented behavior of the `arbitrary` crate,
+not a defect in it;
+the defect was an unbounded retry loop built on top of it.
 
 ## Symptom
 

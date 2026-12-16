@@ -1,0 +1,1 @@
+pushed <round folder>/logs/built-and-run-on-one-machine-run-1/lock-build.log.launch.sh -> /mnt/shared/lock-build.log.launch.sh in VM yz-m1

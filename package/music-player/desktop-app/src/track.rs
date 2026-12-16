@@ -10,8 +10,7 @@
 ///  folder-relative path such as `Artist/Album/01.flac`.
 /// Why:
 ///       Folder grouping reads only `display_path`;
-///  `uri` travels along so
-///  playback can still address the track.
+///  `uri` travels along so playback can still address the track.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

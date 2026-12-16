@@ -4,8 +4,7 @@ Note 2026-11-09T16:54:06-05:00:
 these citations in this record name paths that no longer exist.
 `package/module/translation-repair/` was split into packages under
 `package/translation-repair/` on 2026-10-18 in `4bd1aea8d5`.
-`package/module/translation-repair/producer-input-verification.md` left the tree on 2026-09-15 in
-`cbedea3574`.
+`package/module/translation-repair/producer-input-verification.md` left the tree on 2026-09-15 in `cbedea3574`.
 
 ## Symptom
 
@@ -30,8 +29,7 @@ Do not follow the generic npm-reinstallation advice for this measured relocation
 ## Root cause
 
 The default repository build keeps declared third-party packages external.
-`package/config/rolldown/src/package-externals.ts:219`
-constructs that list from dependency maps,
+`package/config/rolldown/src/package-externals.ts:219` constructs that list from dependency maps,
 then removes names selected for bundling:
 
 ```ts
@@ -73,8 +71,7 @@ The generated loader nevertheless contains a `0.8.1` version-check literal.
 That literal does not identify the installed package version and is not the cause of the observed missing-file failure.
 No version-enforcement override was supplied to these containers.
 
-The readonly upstream clone is
-`/var/home/user/temp/agent/satteri-runtime-source-20260913`,
+The readonly upstream clone is `/var/home/user/temp/agent/satteri-runtime-source-20260913`,
 commit `4171b78ae86ed815c7e6040715e96e49e7b74969`.
 Its package is already `0.10.5`,
 so it is architectural corroboration,
@@ -153,8 +150,7 @@ It also emits `runtime-imports.json` for later inspection.
 and no commit in this repository carries it.
 The paths this record names under `package/module/translation-repair/` were removed on 2026-09-15
 in `cbedea3574` (refactor(translation-repair):
-remove the provider-free preparation infrastructure
-no pass reaches);
+remove the provider-free preparation infrastructure no pass reaches);
 no file in the working tree carries them now.
 
 Tradeoffs:
@@ -196,8 +192,7 @@ those are now excluded from executable identity.
 The target/native/Node manifest is build evidence only.
 Pre-import enforcement and location-independent repeated builds remain under verification.
 
-The AST audit reconciles 790 static JavaScript edges and two literal Node dynamic imports
-with 794 emitted edges:
+The AST audit reconciles 790 static JavaScript edges and two literal Node dynamic imports with 794 emitted edges:
 the additional edges are declaration-only imports from `index.d.mts` and `roster-bench.d.mts`.
 It retains every indirect loader observation for target/environment classification.
 `readelf --dynamic` on the resolved native file names `libgcc_s.so.1`,
@@ -210,8 +205,7 @@ it does not establish general operating-system compatibility.
 
 This probe checks the host launch contract before the native input runner is implemented.
 Podman `5.8.4` uses source commit `5431df23c742e5edea35bef34eed696f4db0106b`.
-The independently selected base image ID is
-`4251fdebd86463aba655f5069e9890cd3c99cf12e18479840888a74f7f60bab8`.
+The independently selected base image ID is `4251fdebd86463aba655f5069e9890cd3c99cf12e18479840888a74f7f60bab8`.
 A disposable derived image adds a benign `NODE_OPTIONS` preload and a separate image entrypoint,
 each writing only a marker into an owned output directory.
 The derived image and seed container are removed by the probe's cleanup.
@@ -444,8 +438,7 @@ host hook discovery is not accepted as an unrecorded application input.
 The first disposable config control incorrectly uses volume-style syntax in `containers.conf.mounts`.
 Podman exits `125`.
 Its diagnostic starts with `Error: parsing containers.conf mounts:` and ends with `invalid mount option`.
-The affected host file is
-`/var/home/user/temp/agent/preparation-defaults-probe-Q4Dcmt/payload`,
+The affected host file is `/var/home/user/temp/agent/preparation-defaults-probe-Q4Dcmt/payload`,
 encoded as a colon-joined volume string rather than a CSV mount record.
 The complete diagnostic remains in `preparation-podman-defaults-probe-20260913.out`.
 
@@ -517,8 +510,7 @@ The report contains repeated `/sys/devices/virtual/powercap` masks.
 Application role mounts remain unique;
 a child checker must not silently resolve stacked application roles by record position.
 
-The native file-open control writes a disposable no-writer FIFO and starts Node with
-`O_RDONLY | O_NOFOLLOW`.
+The native file-open control writes a disposable no-writer FIFO and starts Node with `O_RDONLY | O_NOFOLLOW`.
 The child reaches `ENTER_OPEN` but does not reach the descriptor check before the test's 1000 ms deadline;
 Node's synchronous child-process call reports `ETIMEDOUT` and `SIGTERM`.
 This is an intentional blocking probe,
@@ -563,8 +555,7 @@ kernel or Podman patch or upstream filing is proposed for this consumer-side fla
 
 ### Stop diagnostics and terminal state are independent
 
-The native host lifecycle fixture `input-native-host-lifecycle-uj1yIB`
-reaches SIGINT during an active application.
+The native host lifecycle fixture `input-native-host-lifecycle-uj1yIB` reaches SIGINT during an active application.
 Podman exits `0` from the stop command but writes:
 
 ```text
@@ -659,8 +650,7 @@ no claim is made that every real spawn failure exhibits that delay.
 
 ### OCI-hook isolation has a positive control
 
-`input-native-hook-isolation-gSqIgO` registers an owned `precreate` hook through
-`CONTAINERS_CONF_OVERRIDE`.
+`input-native-hook-isolation-gSqIgO` registers an owned `precreate` hook through `CONTAINERS_CONF_OVERRIDE`.
 A direct bounded Podman invocation executes it and writes its marker.
 After that marker is removed,
 the specialized frozen CLI reconstructs a fixture artifact with the same ambient override,
@@ -670,8 +660,7 @@ both containers are removed and independently checked absent.
 This is hook/configuration isolation with a fixture application,
 not corpus reconstruction or a claim that the host cannot be modified.
 
-The pinned vendored hook matcher at `pkg/hooks/1.0.0/when.go:29-37`
-counts an enabled `always` condition as matching.
+The pinned vendored hook matcher at `pkg/hooks/1.0.0/when.go:29-37` counts an enabled `always` condition as matching.
 The owned fixture uses no pattern-dependent selection:
 
 ```json
@@ -826,8 +815,7 @@ not the frozen production artifact or a host installation.
 
 The final frozen bootstrap is 69196 bytes with SHA-256
 `b83a852e6a1dc203a5df1185a257a34db9c20a4ac661dc649359bb876afd46f7`.
-Its current application manifest remains
-`b0495c956322e7b32c424f78f5d641c7377ba5acc535741f40aa10a669c0bcdb`.
+Its current application manifest remains `b0495c956322e7b32c424f78f5d641c7377ba5acc535741f40aa10a669c0bcdb`.
 Separately read launch `e65934692b540d8c0e6b7f5f3af17774af5520d1a1494b44acd1ce15f0c9070f`
 produces the unchanged pinned-corpus unqualified input serialization,
 with a one-byte comparator control and independent output/absence verification.

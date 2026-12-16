@@ -1,5 +1,12 @@
 # Operation preparation
 
+Note 2026-12-15T21:20:30-05:00:
+this document describes the native implementation retired on 2026-10-19 (`build-lifecycle.md`);
+the package has no `native/` directory,
+`src/index.ts` is an export-free placeholder,
+and `mise.toml` defines no `test:native:*` task.
+The historical source paths live in the pre-rebuild worktree named in the README.
+
 ## Purpose and interface
 
 `native/contract/integration/native-batch/handler.mjs` connects the original complete assistant tool group
@@ -19,8 +26,7 @@ and scoped manual confirmation.
 Source collection borrows those exact records and the original prepared serialization.
 Prepared data alone does not permit execution.
 
-`native/contract/collector/program-rule-batch-sdk-copy-v2/input/prepared-dispatch.mjs`
-prepares the complete group,
+`native/contract/collector/program-rule-batch-sdk-copy-v2/input/prepared-dispatch.mjs` prepares the complete group,
 requests its decision,
 and runs those same native preparations.
 Root calls and supported nested program calls use this dispatcher.

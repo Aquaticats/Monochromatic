@@ -47,8 +47,7 @@ Original configuration:
 ### Shift+Left is consumed by the tab action
 
 Contour executes matching input bindings before encoding input for the application.
-`src/contour/TerminalSession.cpp:1062` at
-`3aef6f7243f571fd4fda2642da190a244bb87a57` returns after an action executes:
+`src/contour/TerminalSession.cpp:1062` at `3aef6f7243f571fd4fda2642da190a244bb87a57` returns after an action executes:
 
 ```cpp
 // Contour v0.6.3.8249, src/contour/TerminalSession.cpp:1066-1070
@@ -180,15 +179,13 @@ and this comparison makes no wider reliability or policy-eligibility claim.
 
 ## Authorized tab change
 
-Removed the 13 active tab-creation and tab-switching bindings from
-`~/.config/contour/contour.yml`.
+Removed the 13 active tab-creation and tab-switching bindings from `~/.config/contour/contour.yml`.
 Removed the `tab_bar_position` and `tab_bar_visibility` entries:
 the installed-version source does not implement those settings,
 and its QML has no tab-bar widget.
 The active keybindings were the relevant tab controls.
 
-The original file was backed up privately to
-`~/temp/agent/contour-input-20261101/contour.yml.before-tabs`.
+The original file was backed up privately to `~/temp/agent/contour-input-20261101/contour.yml.before-tabs`.
 The write checked that the live file still matched the original snapshot before changing it.
 Existing sessions were not closed.
 
@@ -276,8 +273,7 @@ The user's existing `fullscreen_transcript = false` setting was preserved.
 
 ### Final configuration boundary
 
-The final input/clipboard probe read the real
-`~/.config/contour/contour.yml`,
+The final input/clipboard probe read the real `~/.config/contour/contour.yml`,
 not a candidate copy.
 It verified Shift+Left forwarding,
 Ctrl+Shift+C interception,

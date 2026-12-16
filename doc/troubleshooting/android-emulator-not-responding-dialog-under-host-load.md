@@ -16,8 +16,7 @@ mCurrentFocus=Window{e7a56fd u0 Application Not Responding: com.google.android.a
 The hierarchy then held only the dialog's texts,
 `Pixel Launcher isn't responding`,
 `Close app` and `Wait`,
-so a capture that looked for the study's own text failed with a message
-about the study,
+so a capture that looked for the study's own text failed with a message about the study,
 not about the dialog.
 
 ## What was tried
@@ -52,8 +51,7 @@ what else decides it was not established.
 On the same day,
 the first capture of a visit failed because `dumpsys window` listed a
 `statusBars` inset source and no `navigationBars` source at all.
-An earlier study's first capture of a visit had the source but drew no
-gesture handle in it.
+An earlier study's first capture of a visit had the source but drew no gesture handle in it.
 Both were the first view after boot and after the study's package was installed.
 The capture now waits,
 within a bound,
@@ -88,6 +86,5 @@ and every view is checked from its own hierarchy and frame.
 
 ## Not verified
 
-A global setting named `hide_error_dialogs` is an idea from memory for
-suppressing such dialogs.
+A global setting named `hide_error_dialogs` is an idea from memory for suppressing such dialogs.
 It was not checked against Android's sources and not tried here.

@@ -1,7 +1,7 @@
 /**
  `\<task-card\>` web component and its factory function `createTaskCard()`.
  
- Unlike other web components that live in `components/`, task-card is in `lib/`
+ Unlike other web components that live in `component/`, task-card is in `lib/`
  because it's always created programmatically (never placed in server HTML).
  Client entry scripts call `createTaskCard(task, options)` which creates the
  element, calls `configure()` to pass data, and returns it for appending to the DOM.
@@ -11,6 +11,7 @@ import {
   renderTaskCardContent,
   type TaskCardOptions,
 } from './task-card-render.ts';
+import { TASK_CARD_STYLES, } from './task-card-styles.ts';
 
 export { formatRunningTrackedTime, } from './format-tracked-time.ts';
 
@@ -96,6 +97,7 @@ class TaskCard extends HTMLElement {
       return;
     renderTaskCardContent({
       shadow: this.#shadow,
+      styles: TASK_CARD_STYLES,
       task,
       options,
     },);

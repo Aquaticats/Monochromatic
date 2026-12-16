@@ -5,8 +5,7 @@ but the plain edit calls
 (index assignment `doc["a"]["b"] = value(...)` as the crate README shows,
 `Array::remove`,
 `Table::remove`,
-and `Table::insert`)
-silently delete comments or leave a comment next to a different element.
+and `Table::insert`) silently delete comments or leave a comment next to a different element.
 No error is raised.
 
 This document covers that one cluster:
@@ -322,12 +321,9 @@ This is intended behavior.
 Commit `9bca304` ("fix(edit):
 Preserve new key's formatting when inserting",
 2024-09-24,
-first released in `v0.22.22`) added the reset to restore 0.22.20 behavior after
-[toml-rs/toml#787][issue-787],
-where the maintainer wrote
-"In light of `insert_formatted`,
-I'm tempted to keep `insert` not preserving the existing formatting"
-and,
+first released in `v0.22.22`) added the reset to restore 0.22.20 behavior after [toml-rs/toml#787][issue-787],
+where the maintainer wrote "In light of `insert_formatted`,
+I'm tempted to keep `insert` not preserving the existing formatting" and,
 on changing it later,
 "Likely based on feedback and,
 at this point,
@@ -337,8 +333,7 @@ The doc comment on both `insert` methods still says only "Inserts a key-value pa
 ### Documented limitations versus bugs
 
 The crate README "Limitations" (`crates/toml_edit/README.md:39-44`,
-mirrored in `crates/toml_edit/src/lib.rs:64-69`)
-lists only two things it does not preserve:
+mirrored in `crates/toml_edit/src/lib.rs:64-69`) lists only two things it does not preserve:
 the order of dotted keys ([toml-rs/toml#163][issue-163])
 and the lack of a trailing newline ([toml-rs/toml#1158][issue-1158]).
 Both reproduce in the harness (`readme-limitation-*`),
@@ -360,8 +355,7 @@ Classification of each symptom against upstream intent:
 - `Array::remove` moving a comment and `Table::remove` deleting a blank-line-separated comment:
    consequences of the tested ownership model (Step 1),
    undocumented in rustdoc.
-  Upstream declined comment-association heuristics in [toml-rs/toml#791][issue-791]
-  (same `remove` report for tables)
+  Upstream declined comment-association heuristics in [toml-rs/toml#791][issue-791] (same `remove` report for tables)
   and [toml-rs/toml#818][issue-818].
 - `insert` resetting the key:
    intentional (#787,
@@ -374,12 +368,9 @@ plus the `insert` doc comments.
 
 ### Corrected readings
 
-- The research note
-   "`Table::insert` on an occupied key calls `entry.key_mut().fmt()` ...
-   the reset that deleted a comment"
-   (`rust-structured-edits.md`,
-  "Probe results by candidate")
-   merged two mechanisms.
+- The research note "`Table::insert` on an occupied key calls `entry.key_mut().fmt()` ...
+   the reset that deleted a comment" (`rust-structured-edits.md`,
+  "Probe results by candidate") merged two mechanisms.
   The key reset deletes leading comment lines and key spacing;
    the same-line comment is deleted by the item replacement.
   The harness case `table-insert-occupied-key-copied-value-decor` separates them:
@@ -394,20 +385,19 @@ plus the `insert` doc comments.
 ## Verification
 
 Version under test:
- `toml_edit` `0.25.15+spec-1.1.0`,
- crates.io checksum `1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614`
- (crates.io API and the harness `Cargo.lock` agree),
- published 2026-09-11,
- git tag `v0.25.15` (`8e1d5a85c361ac012957441bb4788ae82f5dc9c8`,
- from the crate's `.cargo_vcs_info.json`).
+`toml_edit` `0.25.15+spec-1.1.0`,
+crates.io checksum `1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614`
+(crates.io API and the harness `Cargo.lock` agree),
+published 2026-09-11,
+git tag `v0.25.15` (`8e1d5a85c361ac012957441bb4788ae82f5dc9c8`,
+from the crate's `.cargo_vcs_info.json`).
 Built and run on 2026-09-17 inside `docker.io/library/rust:slim`
-(`rustc 1.98.1 (48a229cea 2026-09-01)`)
-with no repository mount and no credentials.
+(`rustc 1.98.1 (48a229cea 2026-09-01)`) with no repository mount and no credentials.
 
 Harness layout:
- `Cargo.toml`,
- `src/bin/reproduce.rs` (this section),
- and `src/bin/wrapper.rs` ("Verified workarounds").
+`Cargo.toml`,
+`src/bin/reproduce.rs` (this section),
+and `src/bin/wrapper.rs` ("Verified workarounds").
 
 ```toml
 # ~/temp/agent/toml-edit-quirks/Cargo.toml
@@ -544,8 +534,7 @@ podman run --rm --memory=2g --cpus=2 \
   sh -c 'cargo build --jobs 4 --quiet && target/debug/reproduce && target/debug/wrapper'
 ```
 
-The same symptoms appear in the research harness cases
-`t01`,
+The same symptoms appear in the research harness cases `t01`,
 `t03`,
 `t07`,
 `t10`,
@@ -762,9 +751,9 @@ fn main() {
 ```
 
 Result on 2026-09-17:
- every `wrapper-*` case prints `PASS`;
- every `gap-*` case prints `FAIL` by construction,
- documenting the tradeoffs.
+every `wrapper-*` case prints `PASS`;
+every `gap-*` case prints `FAIL` by construction,
+documenting the tradeoffs.
 
 ### Replace values in place instead of assigning or inserting
 
@@ -789,9 +778,9 @@ fn overwrite_value(
 ```
 
 Verified:
- `wrapper-replace-trailing-comment`,
- `wrapper-replace-cargo-clap` (output `clap = { version = "4", features = ["derive"] }  # clap trailing`),
- `wrapper-replace-spaced-key` (output `clap   = "4"  # clap trailing`).
+`wrapper-replace-trailing-comment`,
+`wrapper-replace-cargo-clap` (output `clap = { version = "4", features = ["derive"] }  # clap trailing`),
+`wrapper-replace-spaced-key` (output `clap   = "4"  # clap trailing`).
 
 Tradeoffs:
 
@@ -811,9 +800,9 @@ Tradeoffs:
    (`crates/toml_edit/src/index.rs:45-58`).
 
 For array elements,
- `Array::replace` is the crate API with the same behavior
- (`crates/toml_edit/src/array.rs:257-266`);
- verified by `array-replace`.
+`Array::replace` is the crate API with the same behavior
+(`crates/toml_edit/src/array.rs:257-266`);
+verified by `array-replace`.
 
 ### Use `insert_formatted` with the old key when an entry must be replaced through the table
 
@@ -824,9 +813,9 @@ and call `insert_formatted`.
 Verified by `insert-formatted-old-key-copied-value-decor`.
 
 Tradeoff:
- the caller must remember both copies;
- forgetting the key copy silently reintroduces the `Key::fmt` reset,
- so wrapping it in one helper is safer than calling it inline.
+the caller must remember both copies;
+forgetting the key copy silently reintroduces the `Key::fmt` reset,
+so wrapping it in one helper is safer than calling it inline.
 
 ### Hand a removed element's prefix to the next element
 
@@ -904,18 +893,17 @@ Tradeoffs:
 ### Upstream filing decision
 
 `.out-of-scope/` was checked first:
- `rg --ignore-case 'toml|taplo' .out-of-scope/` matched only `bun-install.md` and `cargo-workspace.md`,
- which mention `mise.toml` and `Cargo.toml` files,
- not `toml_edit`,
- so no exemption applies.
+`rg --ignore-case 'toml|taplo' .out-of-scope/` matched only `bun-install.md` and `cargo-workspace.md`,
+which mention `mise.toml` and `Cargo.toml` files,
+not `toml_edit`,
+so no exemption applies.
 
 Walking the six constraints:
 
 1.  **Is it really upstream's fault?**
     Mostly no.
     Every symptom follows from the deliberate,
-    tested comment-ownership model (Step 1)
-    and from documented value-replacement semantics (Step 2);
+    tested comment-ownership model (Step 1) and from documented value-replacement semantics (Step 2);
     the `insert` key reset is intentional (#787,
     `9bca304`).
     The upstream-owned part is wording:
@@ -942,8 +930,7 @@ Walking the six constraints:
     `AI_POLICY.md` at `toml-rs/toml` HEAD (added 2026-08-12,
     commits `d016feb`,
     `516da22`,
-    `8b090d2`) says
-    "**AI should not be used to generate comments when communicating with maintainers.**",
+    `8b090d2`) says "**AI should not be used to generate comments when communicating with maintainers.**",
     "If you are opening an issue,
     we expect you to have personally reproduced the problem and to describe it in your own words",
     "Using AI as tools for coding requires receiving permission on the relevant issue before a PR is posted",
@@ -993,8 +980,8 @@ Walking the six constraints:
     A documentation patch would also fall under the policy's human-authorship rule.
 
 Decision:
- file nothing,
- comment nothing.
+file nothing,
+comment nothing.
 The consumer-side helpers solve the problem at our boundary.
 A future filing requires a human who personally reproduces the behavior and writes the report in their own words;
 the "Draft (do not file as-is)" subsection is an auditable record,
@@ -1007,33 +994,33 @@ and `gh search prs --repo toml-rs/toml -- <term>`
 (no state filter,
 so open and closed both returned).
 Issue terms:
- `comment`,
- `decor`,
- `remove comment`,
- `trailing comment`,
- `preserve formatting`,
- `array remove`,
- `insert formatting`,
- `lost comment`,
- `comments removed`,
- `remove key`,
- `IndexMut`,
- `value decor`,
- `header comment`,
- `insert key`,
- `insert_formatted`,
- `Table::insert`,
- `array element comment`,
- `remove element`,
- `comments attached`,
- `comment association`,
- `Array::remove`.
+`comment`,
+`decor`,
+`remove comment`,
+`trailing comment`,
+`preserve formatting`,
+`array remove`,
+`insert formatting`,
+`lost comment`,
+`comments removed`,
+`remove key`,
+`IndexMut`,
+`value decor`,
+`header comment`,
+`insert key`,
+`insert_formatted`,
+`Table::insert`,
+`array element comment`,
+`remove element`,
+`comments attached`,
+`comment association`,
+`Array::remove`.
 Pull request terms:
- `decor`,
- `insert_formatted`,
- `preserve decor`,
- `comment`,
- `Array::remove`.
+`decor`,
+`insert_formatted`,
+`preserve decor`,
+`comment`,
+`Array::remove`.
 Threads read in full:
 
 - [toml-rs/toml#231][issue-231] (open,
@@ -1082,14 +1069,14 @@ Post nothing.
 
 Kept only as the record of the one upstream-owned gap (constraint 1).
 Blocked by constraint 4:
- a human must reproduce it personally and rewrite it in their own words before any use.
+a human must reproduce it personally and rewrite it in their own words before any use.
 
 Title:
- Document that `Table::insert` and `InlineTable::insert` reset the existing key's formatting
+Document that `Table::insert` and `InlineTable::insert` reset the existing key's formatting
 
 Labels:
- `A-edit`,
- `A-docs`
+`A-edit`,
+`A-docs`
 
 ~~~md
 ## Description

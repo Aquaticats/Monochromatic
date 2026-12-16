@@ -1,0 +1,3 @@
+Checking patch ebpf_prog/opensnitch-procs.c...
+Applied patch ebpf_prog/opensnitch-procs.c cleanly.
+apply status=0

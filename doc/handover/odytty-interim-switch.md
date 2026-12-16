@@ -67,8 +67,7 @@ or replacement of an existing libvirt VM was performed.
 The active host OdyTTY service initially had no `IOWeight` setting;
 its kernel `io.weight` and `io.bfq.weight` were both `default 100`.
 The existing Ghostty policy used `IOWeight=10`.
-The new host drop-ins are
-`~/.config/systemd/user/app-odytty@.service.d/10-io-weight.conf`
+The new host drop-ins are `~/.config/systemd/user/app-odytty@.service.d/10-io-weight.conf`
 and `~/.config/systemd/user/app-odytty-.scope.d/10-io-weight.conf`.
 Disposable service and scope fixtures inherited `IOWeight=10` and were stopped.
 The running OdyTTY service was updated without restarting it;
@@ -98,6 +97,14 @@ The hold option retained the window after child exit;
 the next key closed it with exit status `0`.
 The same checks passed through the installed system `xdg-terminal-exec` in `xdg-verified`.
 Its read-only `--print-id --print-cmd` probe against the real host configuration selects `odytty.desktop`.
+
+That result belongs to Bazzite's system command and the AppImage entry.
+At `2026-12-13T09:45:58-05:00` Codex verified the CachyOS account launcher.
+It selected `io.unfinished_works.odytty.desktop`.
+The repository command ignores the reference script's print options and can launch the requested command.
+Use the [isolated GIO check][gio] for this installation.
+
+[gio]: ../troubleshooting/glib-terminal-true-ignores-kde-default.md#verify-both-the-lookup-and-the-selected-terminal
 
 The scoped Markdown lint task passed for every changed Markdown file.
 The installed `marked` renderer produced the expected headings,

@@ -7,8 +7,7 @@ the toolchain in the `localhost/monochromatic/ide` image.
 It blocked the IDE 0.1.3 release until commit `d1477a13ba`.
 
 Note 2026-11-09T16:38:44-05:00:
-`package/file-enforcer/core/src/cargo/catalog/default-features.ts` left the tree on 2026-10-31 in
-`e7b5130459`.
+`package/file-enforcer/core/src/cargo/catalog/default-features.ts` left the tree on 2026-10-31 in `e7b5130459`.
 
 ## Symptom
 
@@ -31,8 +30,7 @@ futures-util = ">=0.3.31"
 ```
 
 where the workspace entry is a bare version string (default features unspecified,
-so on)
-or sets `default-features = true`.
+so on) or sets `default-features = true`.
 The same manifest loads cleanly on cargo 1.99 and later,
 including nightly 1.101,
 so a host-only check misses it.
@@ -57,9 +55,9 @@ commit `797e8a9bca276c1c9f9f738d2a20f484fa4eea9d`
 (matching `cargo --version` output `cargo 1.98.0 (797e8a9bc 2026-08-05)` in the image).
 While merging an inherited dependency,
 `inner_dependency_inherit_with`
-(`src/cargo/util/toml/mod.rs:1182`) compares the member's `default-features` with the workspace entry's
+([`src/cargo/util/toml/mod.rs:1182`][cargo-toml-1182]) compares the member's `default-features` with the workspace entry's
 and calls `deprecated_ws_default_features` when the member turns defaults off but the workspace does not
-(`src/cargo/util/toml/mod.rs:1221` to `:1227`):
+([`src/cargo/util/toml/mod.rs:1221-1227`][cargo-toml-1221]):
 
 ```rust
         (Some(false), Some(true)) => {
@@ -71,7 +69,7 @@ and calls `deprecated_ws_default_features` when the member turns defaults off bu
             deprecated_ws_default_features(name, None, edition, warnings)?;
 ```
 
-`deprecated_ws_default_features` (`src/cargo/util/toml/mod.rs:1247`) bails for Edition 2024
+`deprecated_ws_default_features` ([`src/cargo/util/toml/mod.rs:1247`][cargo-toml-1247]) bails for Edition 2024
 and only warns for older editions:
 
 ```rust
@@ -94,7 +92,7 @@ allow overriding inherited default-features in 2024",
 merged 2026-08-07,
 after the 1.98 branch point) implements RFC 3945.
 At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in
-`src/workspace/parser/mod.rs:1240` to `:1265`:
+[`src/workspace/parser/mod.rs:1240-1265`][cargo-parser-1240]:
 
 ```rust
     // RFC 3945: Allow workspace members to override the workspace dependency's
@@ -106,7 +104,7 @@ At cargo `06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c` the merge lives in
 
 Older editions still ignore the member key with a warning that reads
 "overriding workspace `default-features` to false requires Rust 1.99+ and the 2024 edition"
-(`src/workspace/parser/mod.rs:1292` to `:1297`).
+([`src/workspace/parser/mod.rs:1292-1297`][cargo-parser-1292]).
 The [Cargo workspaces reference][workspaces] states the same:
 "`default-features` declared on a package dependency overrides the value set here in Edition 2024 packages
 (requires Rust 1.99+)."
@@ -153,7 +151,7 @@ podman run --rm --memory=2g --cpus=2 --security-opt label=disable \
 
 ### Why this repository had cargo 1.98 at all
 
-The repository builds everything with the nightly `toolchain.lock.json` pins (owner,
+The repository builds everything with the nightly `chromapm.lock.json` pins (owner,
 2026-10-29).
 `package/terminal/app/Containerfile` installed floating `--default-toolchain stable` instead,
 and `package/ide/app/Containerfile` starts `FROM localhost/monochromatic/terminal`,
@@ -163,16 +161,15 @@ so the IDE image carried whatever stable was current when it was built (1.98.0).
 
 ### Install the pinned nightly in the image (adopted, primary fix)
 
-Commit `8652ba7d7f` replaces `--default-toolchain stable` with `ARG RUST_TOOLCHAIN=nightly-2026-10-29`
-in the terminal,
+Commit `8652ba7d7f` replaces `--default-toolchain stable` with `ARG RUST_TOOLCHAIN=nightly-2026-10-29` in the terminal,
 `nested-wayland-session`,
 and music-player Linux Containerfiles,
 following `package/music-player/desktop-app/Containerfile.windows-gnu`.
 Tradeoff:
- the build context is the package directory,
- so each default is synced with `toolchain.lock.json` by hand
- (the windows-gnu default had stayed at `nightly-2026-10-21` while the lock moved to `nightly-2026-10-29`);
- `--build-arg RUST_TOOLCHAIN=` overrides it.
+the build context is the package directory,
+so each default is synced with `chromapm.lock.json` by hand
+(the windows-gnu default had stayed at `nightly-2026-10-21` while the lock moved to `nightly-2026-10-29`);
+`--build-arg RUST_TOOLCHAIN=` overrides it.
 
 ### Disable default features in the workspace entry (also adopted)
 
@@ -182,17 +179,14 @@ in the crate writes `default-features = false`;
 sites keep their `features` lists.
 Tradeoffs:
 
-`package/file-enforcer/core/src/cargo/catalog/default-features.ts` was removed on 2026-10-31 in
-`e7b5130459` (feat(*):
+`package/file-enforcer/core/src/cargo/catalog/default-features.ts` was removed on 2026-10-31 in `e7b5130459` (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names
-its own generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 - The choice is per crate,
   not per site.
-  When one site of a dependency disables defaults and another (for example in `[dev-dependencies]`)
-  does not,
+  When one site of a dependency disables defaults and another (for example in `[dev-dependencies]`) does not,
   the sync fails with a named issue instead of guessing,
   because a workspace entry with defaults off would silently turn them off for the other site.
   The remedy is to make the sites agree.
@@ -202,8 +196,7 @@ no file in the working tree carries it now.
 ## What does not work
 
 - Removing `default-features = false` from the member sites:
-  cargo then enables the dependency's
-  default features,
+  cargo then enables the dependency's default features,
   which changes what each crate compiles and links.
 - Verifying only on host nightly:
   nightly 1.101 includes rust-lang/cargo#17126,
@@ -239,3 +232,8 @@ there is no gap for a new issue or comment to fill.
 [cargo-17126]: https://github.com/rust-lang/cargo/pull/17126
 [edition-guide]: https://doc.rust-lang.org/edition-guide/rust-2024/cargo-inherited-default-features.html
 [workspaces]: https://doc.rust-lang.org/cargo/reference/workspaces.html
+[cargo-toml-1182]: https://github.com/rust-lang/cargo/blob/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d/src/cargo/util/toml/mod.rs#L1182
+[cargo-toml-1221]: https://github.com/rust-lang/cargo/blob/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d/src/cargo/util/toml/mod.rs#L1221-L1227
+[cargo-toml-1247]: https://github.com/rust-lang/cargo/blob/797e8a9bca276c1c9f9f738d2a20f484fa4eea9d/src/cargo/util/toml/mod.rs#L1247
+[cargo-parser-1240]: https://github.com/rust-lang/cargo/blob/06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c/src/workspace/parser/mod.rs#L1240-L1265
+[cargo-parser-1292]: https://github.com/rust-lang/cargo/blob/06413ecf8cd3ec5b10b93ac2b85f6fad34f8597c/src/workspace/parser/mod.rs#L1292-L1297

@@ -1,8 +1,10 @@
 /**
- Checks of the wide session about clicks that must not pass through the Search page or through a toast: while Search
- is open, a click on its empty area does nothing to the player under it, and a click on the body of a toast does not
- reach the track row under the toast. Each check proves its click points are live first (the same click answers on a row once
- the page or the toast is gone), so a pass means the page or the toast took the click, not that there was nothing under it.
+ Checks of the wide session about the row click rule and about clicks that must not pass through the Search page or
+ through a toast: a click on an unselected row selects it paused, clicks on the selected row play it then pause it,
+ and selecting another row stops the playing track; while Search is open, a click on its empty area does nothing to
+ the player under it, and a click on the body of a toast does not reach the track row under the toast. Each
+ click-through check proves its click points are live first (the same click answers on a row once the page or the toast
+ is gone), so a pass means the page or the toast took the click, not that there was nothing under it.
 
  @example
  ```ts

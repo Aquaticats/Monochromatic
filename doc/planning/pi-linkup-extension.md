@@ -1,10 +1,10 @@
 # Planning: Pi Linkup extension
 
 Status:
- resolved implementation plan from grill-me review.
- Revised after GLM review on 2026-06-18.
- Not built.
- Authored 2026-06-18.
+resolved implementation plan from grill-me review.
+Revised after GLM review on 2026-06-18.
+Not built.
+Authored 2026-06-18.
 
 ## Goal
 
@@ -37,8 +37,7 @@ and not a Linkup account-management UI.
   and `@monochromatic-dev/pi-plugin-terminal-title`.
 - Pi extension docs describe `pi.registerTool()` and `prepareArguments()`;
   `prepareArguments()` runs before schema validation and can normalize legacy tool-call shapes.
-- Linkup's search reference documents `POST https://api.linkup.so/v1/search`
-  with required `q`,
+- Linkup's search reference documents `POST https://api.linkup.so/v1/search` with required `q`,
    `depth`,
    and `outputType`,
   plus optional `excludeDomains`,
@@ -49,11 +48,9 @@ and not a Linkup account-management UI.
    and `maxResults`.
 - Linkup's max-results changelog says `maxResults` is a first-class `/search`
   parameter for controlling the amount of context passed downstream.
-- Linkup's source-filtering guide documents `excludeDomains` for excluding
-  URLs or domains,
+- Linkup's source-filtering guide documents `excludeDomains` for excluding URLs or domains,
   but does not specify whether a domain entry matches subdomains by suffix.
-- Linkup's fetch reference documents `POST https://api.linkup.so/v1/fetch`
-  with required `url`,
+- Linkup's fetch reference documents `POST https://api.linkup.so/v1/fetch` with required `url`,
   plus optional `renderJs`,
    `extractImages`,
    and `includeRawHtml`.
@@ -61,10 +58,8 @@ and not a Linkup account-management UI.
   so fetch blocklist enforcement must happen locally before the network call.
 - Existing repo Pi package tests are colocated as `src/*.unit.test.ts`
   and run through package-scoped `mise run` tasks.
-- Existing repo Pi packages that log use tagged loggers from
-  `@monochromatic-dev/logger-core`.
-- `@monochromatic-dev/logger-core` now documents that consumers do not await
-  `initPromise` before logging,
+- Existing repo Pi packages that log use tagged loggers from `@monochromatic-dev/logger-core`.
+- `@monochromatic-dev/logger-core` now documents that consumers do not await `initPromise` before logging,
   because startup records replay after sinks verify.
 - Existing repo Pi packages that declare `typebox` as a peer also install it
   for development when they import it directly.
@@ -188,13 +183,10 @@ or the global blocklist.
 
 Search still sends the normalized global blocklist to Linkup as `excludeDomains`.
 After Linkup returns,
-the extension also filters `response.results` with the same local suffix matcher
-used by fetch preflight.
+the extension also filters `response.results` with the same local suffix matcher used by fetch preflight.
 This local post-filter is required because Linkup's docs do not specify whether
-`excludeDomains: ['badwikipedia.invalid']` also excludes
-`www.badwikipedia.invalid`.
-The model-visible response keeps Linkup's response shape with blocked result
-entries removed.
+`excludeDomains: ['badwikipedia.invalid']` also excludes `www.badwikipedia.invalid`.
+The model-visible response keeps Linkup's response shape with blocked result entries removed.
 The untouched upstream response stays in non-model-visible details for audit.
 
 ## Fetch contract
@@ -330,8 +322,7 @@ Details should store both forms:
 - `details.rawLinkupResponse`:
    the untouched parsed Linkup response object.
 
-Do not surface `details.rawLinkupResponse` to the model when it contains blocked
-search results.
+Do not surface `details.rawLinkupResponse` to the model when it contains blocked search results.
 
 If ignored parameters were supplied,
 return a separate warning text block before the JSON block.
@@ -344,8 +335,7 @@ This extension always uses depth="standard" and does not expose per-search resul
 ```
 
 Then return the response JSON as a separate text content item.
-This keeps normal Linkup responses visually raw while still making migration warnings
-visible to the model.
+This keeps normal Linkup responses visually raw while still making migration warnings visible to the model.
 
 Large JSON output should be truncated using Pi's default truncation helpers.
 When truncation occurs,

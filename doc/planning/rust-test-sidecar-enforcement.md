@@ -29,7 +29,7 @@ Measured on 2026-10-13 with `git grep` over tracked `*.rs` files.
   `package/file-manager/variant-qt/src/cxxqt_object.rs`,
   `package/ide/app/src/selection_paint.rs`
   and `package/linter/monochromatic-lint/src/markdown_block_start.rs`.
-- Five files outside any `cfg(test)` module carry `#[test]` functions:
+- Six files outside any `cfg(test)` module carry `#[test]` functions:
   the `package/linter/monochromatic-lint.fuzz/src` files `explicit_types.rs`,
   `lib.rs`,
   `markdown.rs`,
@@ -140,8 +140,7 @@ and the carve-outs follow the measured repository.
   or any file under a `tests` directory.
   Measured over the tracked tree,
   every sidecar already follows this name,
-  and the rule reported no false positive
-  among the more than five hundred sidecar files.
+  and the rule reported no false positive among the more than five hundred sidecar files.
 - Exemptions use the existing configuration,
   not crate-name logic:
   a later block sets `rust/tests-in-sidecars` to `off` for the `*.fuzz` crates and `doc/troubleshooting`,
@@ -158,8 +157,7 @@ and the carve-outs follow the measured repository.
 
 Done on the branch,
 one commit per package:
-the inline test modules of
-`package/nested-wayland-session/cli/src/notification_mode.rs`,
+the inline test modules of `package/nested-wayland-session/cli/src/notification_mode.rs`,
 `package/file-manager/variant-qt/src/cxxqt_object.rs`,
 `package/ide/app/src/selection_paint.rs`
 and `package/linter/monochromatic-lint/src/markdown_block_start.rs`
@@ -167,8 +165,7 @@ moved to `<name>_tests.rs` sidecars declared with `#[cfg(test)] #[path = "<name>
 Not compiled here:
 `file-manager-qt` (needs the Qt libraries) and,
 until the container run,
-`ide` and
-`nested-wayland-session`;
+`ide` and `nested-wayland-session`;
 the moved bodies are byte-for-byte the old ones with one level of indentation removed.
 
 ## Measurement
@@ -178,8 +175,7 @@ built from the branch,
 was run over the whole repository with a scratch configuration.
 Before the migration it reported 18 findings:
 the 4 inline modules,
-9 test functions in the `monochromatic-lint.fuzz`
-crate and 5 in the `doc/troubleshooting` probe,
+9 test functions in the `monochromatic-lint.fuzz` crate and 5 in the `doc/troubleshooting` probe,
 and nothing else.
 After the migration,
 without exemptions,
@@ -191,8 +187,7 @@ and the run exited 0.
 ## Record of what shipped
 
 The rule shipped as `rust/tests-in-sidecars` in `monochromatic-lint` 0.1.3 (rule in `3124762a4e`,
-version bump in
-`de9bd3a71a`,
+version bump in `de9bd3a71a`,
 merge of `main` in `c954f74798`);
 crates.io lists 0.1.3.
 The repository's own configuration turns the rule on at `error` in `5a85f0c8d1` (`monochromatic-lint.config.jsonc`),

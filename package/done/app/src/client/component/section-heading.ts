@@ -6,9 +6,11 @@ import {
 } from '@monochromatic-dev/hyperscript-core/ts';
 import { $ as css, } from '../css.ts';
 import {
+  appearanceNone,
   flexCenter,
   flexColumn,
   flexRow,
+  focusOutline,
   minTouchTarget,
 } from '../mixins.ts';
 
@@ -28,6 +30,11 @@ const HEADING_SIZE = 1 + ((1 / 2) / 2);
 const FONT_WEIGHT_NORMAL = 400;
 
 /**
+ Id of the collapsible content region inside the shadow root that the heading button controls.
+ */
+const CONTENT_ID = 'section-content';
+
+/**
  Compiled CSS string for `<section-heading>` Shadow DOM.
  */
 const STYLES = [
@@ -41,12 +48,19 @@ const STYLES = [
   css({
     rule: '.heading',
     decls: {
+      ...appearanceNone(),
       ...flexRow(),
+      ...minTouchTarget(),
       gap: cssRem(1,),
       'font-size': cssRem(HEADING_SIZE,),
       'font-weight': cssInt(FONT_WEIGHT_NORMAL,),
-      cursor: 'pointer',
     },
+    children: [
+      css({
+        rule: '&:focus-visible',
+        decls: focusOutline(),
+      },),
+    ],
   },),
   css({
     rule: '.icon',
@@ -151,11 +165,21 @@ class SectionHeading extends HTMLElement {
    */
   #updateToggle(): void {
     /**
+     Heading button whose `aria-expanded` mirrors the open flag.
+     */
+    const heading = this.#shadow
+      .querySelector<HTMLElement>('.heading',);
+    if (heading !== null)
+      heading.setAttribute(
+        'aria-expanded',
+        String(this.#open,),
+      );
+    /**
      Shadow-DOM lookup; element may be missing if `#render` has not run yet.
      */
     const toggle = this.#shadow
       .querySelector<HTMLElement>('.toggle',);
-    if (toggle instanceof HTMLElement)
+    if (toggle !== null)
       toggle.textContent = this.#open ? '\u25B2' : '\u25BC';
     /**
      Sibling content region whose visibility tracks the open flag.
@@ -189,12 +213,18 @@ class SectionHeading extends HTMLElement {
         text: STYLES,
       },),
       h({
-        tag: 'div',
+        tag: 'button',
         class: 'heading',
+        attrs: {
+          type: 'button',
+          'aria-expanded': String(this.#open,),
+          'aria-controls': CONTENT_ID,
+        },
         children: [
           h({
             tag: 'span',
             class: 'icon',
+            attrs: { 'aria-hidden': 'true', },
             text: icon,
           },),
           h({
@@ -204,6 +234,7 @@ class SectionHeading extends HTMLElement {
           h({
             tag: 'span',
             class: 'toggle',
+            attrs: { 'aria-hidden': 'true', },
             text: this.#open ? '\u25B2' : '\u25BC',
           },),
         ],
@@ -211,6 +242,7 @@ class SectionHeading extends HTMLElement {
       h({
         tag: 'div',
         class: 'content',
+        attrs: { id: CONTENT_ID, },
         children: [h({ tag: 'slot', },),],
       },),
       );

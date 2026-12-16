@@ -43,8 +43,7 @@ read the same day,
 describes a weekly credit limit alone,
 of which 2% comes back every 202 minutes,
 and no five-hour request limit or concurrency limit.
-A meter reading at 14:35 UTC (`run:budget-sample`) found the `/quotas` body holding
-`subscription`,
+A meter reading at 14:35 UTC (`run:budget-sample`) found the `/quotas` body holding `subscription`,
 `search`,
 `freeToolCalls`
 and `weeklyTokenLimit`,
@@ -67,10 +66,8 @@ The applied production limits live at these source boundaries:
   (5 until 2026-10-19).
 - `createRoutingClient` in `package/translation-repair/provider/src/provider-router.ts`
   imports that same value rather than duplicating it.
-- `createRunClient` in `package/translation-repair/run/src/corpus-run/run-config.ts`
-  inherits client defaults.
-- `HYPER_PER_MODEL_CONCURRENCY` in
-  `package/translation-repair/provider/src/hyper-client.ts` is positive infinity.
+- `createRunClient` in `package/translation-repair/run/src/corpus-run/run-config.ts` inherits client defaults.
+- `HYPER_PER_MODEL_CONCURRENCY` in `package/translation-repair/provider/src/hyper-client.ts` is positive infinity.
 - `package/translation-repair/corpus-pass/src/corpus-run/pass-overlap.ts:9` keeps entry overlap at 1.
 - `package/translation-repair/slice-cache/src/corpus-run/entry-attempt-queue.ts:90` deliberately serializes entries.
 
@@ -268,8 +265,7 @@ the shape this section quotes is the live body.
 Hyper has a second limit the pacer cannot see.
 On the fourth Huasheng pass of 2026-09-07,
 from 17:00 to 19:54 UTC,
-every Hyper call answered HTTP 429 with the body
-`You've hit your daily rate limit. Please try again in 2h25m18s.`
+every Hyper call answered HTTP 429 with the body `You've hit your daily rate limit. Please try again in 2h25m18s.`
 (84 bodies logged,
 each wait counting down to 19:53 UTC or 19:54 UTC),
 while the balance meter read wet at 909 the whole time and the hourly pacer kept the window exactly full.
@@ -343,8 +339,7 @@ That different workload does not explain the historical real-review behavior,
 so this update neither closes nor escalates the original support question.
 Synthetic completed the documented account-aligned width in these arms,
 and Hyper completed every tested width on one model.
-The historical Synthetic support report remains in
-`doc/troubleshooting/synthetic-aggregate-concurrency-stall.md`
+The historical Synthetic support report remains in `doc/troubleshooting/synthetic-aggregate-concurrency-stall.md`
 and now carries the dated recovery result.
 
 [hyper-overview]: https://hyper.charm.land/docs/

@@ -1,0 +1,1 @@
+pulled /mnt/shared/guest-meminfo.log -> <round folder>/logs/control-inside-standing-run-2/guest-meminfo.log from VM yz-c2

@@ -2,7 +2,7 @@
 //!  the command line that confines it like a server,
 //!  and a run that cannot outlast its time limit.
 //!
-//! The lookup runs the worktree's own `mpm-shadow` link,
+//! The lookup runs the worktree's own program link,
 //!  and what a worktree links is project state:
 //!  it never runs on the bare host.
 //!  It runs in the sandbox the servers get,
@@ -12,13 +12,19 @@
 
 /// A bounded run,
 /// and what it gives back.
-pub use super::run::{Completed, run_bounded};
+pub use super::run::{
+    Completed,
+    run_bounded,
+};
 /// The same sandbox recipe,
 ///  probe,
 ///  and private state as a server's.
 use crate::language::{
     confine::confine_with,
-    launch::{LaunchRequest, prepare},
+    launch::{
+        LaunchRequest,
+        prepare,
+    },
 };
 /// What:
 ///  `Command` describes a child process;
@@ -30,13 +36,17 @@ use crate::language::{
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
-use std::{collections::HashMap, path::PathBuf, process::Command, time::Duration};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    process::Command,
+    time::Duration,
+};
 
 /// What:
 ///  Variables that name places and nothing else,
 ///  passed on when the application has them:
-///  the home directory (the parent of the machine's toolchain root)
-///  and the XDG base directories.
+///  the home directory (the parent of the machine's toolchain root) and the XDG base directories.
 /// Why:
 ///  The lookup's launcher derives the machine's toolchain root from these,
 ///  and they name places,
@@ -52,8 +62,7 @@ pub const LOCATION_VARIABLES: &[&str] =
 ///  its program,
 /// its arguments and the directory it runs in.
 /// Why:
-///  The project is named only as the working directory and inside the absolute
-///  program path,
+///  The project is named only as the working directory and inside the absolute program path,
 ///  so a directory name that starts with a dash can never be read as an option.
 ///
 /// In TS you'd write (pseudocode):

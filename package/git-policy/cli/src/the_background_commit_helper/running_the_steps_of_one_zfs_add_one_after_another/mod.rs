@@ -1,0 +1,130 @@
+//! Runs one ZFS clone add one step after another:
+//! the entry point that gates,
+//! preflights,
+//! claims and continues a resume,
+//! the steps that write each phase of the record,
+//! the fill that proves the clone,
+//! sets aside what the new worktree must not keep,
+//! restores it to the commit the caller asked for and checks the result,
+//! and the end that repairs the new worktree and hands its trash over.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `add_route_report.rs`:
+//!   time the phases and report only the route that answers.
+//! - `add_fill_conversion_write.rs`:
+//!   the paths a `.gitattributes` rule reaches,
+//!   written through Git's own conversion.
+//! - `add_fill_post_restore_check.rs`:
+//!   every path the restore wrote,
+//!   compared with the entry Git recorded for it.
+//! - `add_fill_restore.rs`:
+//!   whether the restore still runs,
+//!   the reset of the clone,
+//!   and the two steps after it.
+//! - `add_fill_leave_outs.rs`:
+//!   the leave-out's trash and the record of what it holds.
+//! - `add_fill.rs`:
+//!   the order the fill's steps hold:
+//!   the proof,
+//!   the marker,
+//!   the index,
+//!   the exchange and the end.
+//! - `add_route_steps.rs`:
+//!   one step per phase,
+//!   each reading what a kill left.
+//! - `add_route_run_end.rs`:
+//!   the end of one add,
+//!   repairing the new worktree and handing its trash over.
+//! - `a_slot_that_already_has_a_root_record.rs`:
+//!   exclude a fresh clone that the recorded identities would prevent mounting.
+//! - `add_proof_tree.rs`:
+//!   the digest of a mounted copy's tree,
+//!   and the refusal that keeps a tree holding what the add did not write.
+//! - `add_proof_objects.rs`:
+//!   unmounting and destroying the clone and origin snapshot an add itself recorded.
+//! - `add_proof_retry.rs`:
+//!   the proof attempt bound,
+//!   the settle marker and the retry's lines.
+//! - `add_proof_fallback.rs`:
+//!   the fallback that releases the lock,
+//!   runs Git's own checkout and removes the add's records.
+//! - `add_proof_settle.rs`:
+//!   settling this attempt's clone and snapshot for a retry or Git's own checkout.
+//! - `add_proof_attempts.rs`:
+//!   the snapshot,
+//!   clone,
+//!   mount and fill loop with its bounded proof retry.
+//! - `add_route_claim.rs`:
+//!   the slot's single-owner claim.
+//! - `add_route_run.rs`:
+//!   the entry point,
+//!   the claim and the phase machine.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const finished = runAZfsAdd(realGit, args, overlay, facts); // null: the ordinary add
+//! ```
+/// The fill's order.
+pub mod add_fill;
+
+/// The leave-out's trash and its record.
+pub mod add_fill_leave_outs;
+
+/// The fill's conversion write.
+pub mod add_fill_conversion_write;
+
+/// The fill's check of the paths the restore wrote.
+pub mod add_fill_post_restore_check;
+
+/// Whether the restore still runs,
+/// the reset itself,
+/// and the two steps after it.
+pub mod add_fill_restore;
+
+/// A fresh add at a previously recorded slot can still use an ordinary checkout.
+pub mod a_slot_that_already_has_a_root_record;
+
+/// The digest of a mounted copy's tree and the refusal that keeps an outsiders' tree.
+pub(crate) mod add_proof_tree;
+
+/// Unmounting and destroying the clone and snapshot an add itself recorded.
+pub(crate) mod add_proof_objects;
+
+/// The proof attempt bound,
+/// the settle marker and the retry's lines.
+pub(crate) mod add_proof_retry;
+
+/// The fallback that releases the lock and finishes with Git's own checkout.
+pub(crate) mod add_proof_fallback;
+
+/// Settling a refused clone and snapshot for a retry or Git's own checkout.
+pub(crate) mod add_proof_settle;
+
+/// The snapshot,
+/// clone,
+/// mount and fill loop with its bounded proof retry.
+pub(crate) mod add_proof_attempts;
+
+/// The progress and result of a route that can hand the add back to Git.
+mod add_route_report;
+
+/// The slot's single-owner claim.
+pub(crate) mod add_route_claim;
+
+/// The route's entry point and runner.
+pub mod add_route_run;
+
+/// The end of one add,
+/// after the fill.
+pub mod add_route_run_end;
+
+pub mod add_route_steps;
+
+pub use add_fill::fill_the_clone;
+
+pub use add_route_run::{
+    FILLED_NOTE,
+    run_a_zfs_add,
+};

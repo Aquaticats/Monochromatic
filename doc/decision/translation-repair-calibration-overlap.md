@@ -4,8 +4,7 @@ Decided by the owner on 2026-08-26,
 on two `AskUserQuestion` calls put after the measurements they had asked
 for (`doc/planning/translation-repair-open-decisions.md`,
 questions 11 and 12).
-Both answers took the
-recommended option.
+Both answers took the recommended option.
 
 ## What was decided
 
@@ -14,18 +13,15 @@ recommended option.
     The variable still overrides it in either direction;
     `1` reproduces the sequential driver.
 -   `editor-calibrate` runs its stage rounds under a 300000 ms straggler window when
-    `TRANSLATION_REPAIR_STRAGGLER_GRACE_MS` is unset (`CALIBRATION_STRAGGLER_GRACE_MS` in
-    `src/grace-override.ts`,
+    `TRANSLATION_REPAIR_STRAGGLER_GRACE_MS` is unset (`CALIBRATION_STRAGGLER_GRACE_MS` in `src/grace-override.ts`,
     applied by `adoptCalibrationGrace` through the same variable a launch can set).
     The variable still overrides it.
 -   The corpus pass is unchanged:
     one slice at a time and the built-in 180000 ms window
     (`STRAGGLER_GRACE_MS` in `src/stage-round.ts`),
-    until later work builds the overlap dial into the pass
-    drivers and measures it there.
+    until later work builds the overlap dial into the pass drivers and measures it there.
     The two settings move together or not at all,
-    because the window's price
-    is the wait and overlap is what fills the wait.
+    because the window's price is the wait and overlap is what fills the wait.
 
 ## The evidence, all on the same four bench slices and the same build
 
@@ -50,8 +46,7 @@ recommended option.
     58.95 min,
     312 of 320 heard,
     8 cut,
-    stream sum 9294 s against A's
-    6312 s.
+    stream sum 9294 s against A's 6312 s.
     This is the run-to-run band:
     37% of wall clock,
     from provider speed alone.
@@ -68,28 +63,23 @@ A2 0.38,
 C 0.43,
 B 0.23,
 D 0.23.
-The overlap effect is six
-bands wide;
+The overlap effect is six bands wide;
 the window's cost at overlap 1 is inside the band;
-under overlap the window costs nothing
-measurable and D is the arm with the fewest cut voices of the five.
+under overlap the window costs nothing measurable and D is the arm with the fewest cut voices of the five.
 
 ## What this does not decide
 
 -   Whether the corpus pass overlaps slices.
     That is the overlap-dial work,
-    measured on matched pass runs read the same
-    normalized way,
+    measured on matched pass runs read the same normalized way,
     since single-run wall clock moves 37% on provider speed alone.
 -   Whether `producer-calibrate` gets the same dial.
     It does,
     as follow-up work,
-    so the two calibrations run
-    under one default;
+    so the two calibrations run under one default;
     until then it runs one slice at a time.
 -   The four-slice standing itself,
-    which stays noise at either overlap (a model's share swung from 52.2% to
-    26.7% to 10.0% between identical runs);
+    which stays noise at either overlap (a model's share swung from 52.2% to 26.7% to 10.0% between identical runs);
     faster runs make more slices affordable,
     which is the remedy.
 

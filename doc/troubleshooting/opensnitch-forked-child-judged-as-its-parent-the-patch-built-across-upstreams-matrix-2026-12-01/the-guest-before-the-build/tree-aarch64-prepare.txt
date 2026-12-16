@@ -1,0 +1,9 @@
+  SYNC    include/config/auto.conf
+  HOSTCC  scripts/dtc/dtc.o
+[...]
+  AS      arch/arm64/kernel/vdso/sigreturn.o
+  LD      arch/arm64/kernel/vdso/vdso.so.dbg
+  VDSOSYM include/generated/vdso-offsets.h
+  OBJCOPY arch/arm64/kernel/vdso/vdso.so
+prepare status=0
+CONFIG_64BIT=y

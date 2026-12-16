@@ -12,8 +12,7 @@ implement the private lifecycle-only contract first,
 then address writer custody separately.
 This acceptance does not authorize production deployment or permission creation.
 
-The [instruction snapshot findings](../troubleshooting/pi-instruction-snapshots.md)
-record the supporting controls:
+The [instruction snapshot findings](../troubleshooting/pi-instruction-snapshots.md) record the supporting controls:
 `proc_70b6`,
 `proc_1da7`,
 `proc_7d74`,
@@ -156,6 +155,5 @@ The data-copy and private-field experiments now have native and selected SDK-con
 `proc_50e1`,
 and `proc_809e`.
 They separate data isolation from still-open method custody.
-[The SDK-owned custody proposal](pi-auto-mode-sdk-state-custody.md)
-records the next structural choice;
+[The SDK-owned custody proposal](pi-auto-mode-sdk-state-custody.md) records the next structural choice;
 its implementation is not included in the previous acceptance.

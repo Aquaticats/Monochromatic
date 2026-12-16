@@ -2,8 +2,7 @@
 //!     Smart constructors that keep nodes canonical so derivative states stay finite.
 //! Why:
 //!      This file is the Rust module that groups the smart implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 ///     Imports the byte-set leaf type for the `class` constructor.
 /// Why:
 ///      The code below uses `ByteSet` directly;
-///  importing from `crate/charset` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -27,8 +25,7 @@ use crate::charset::ByteSet;
 ///     Imports the node algebra these constructors build.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -42,12 +39,10 @@ use crate::ast::node::Node;
 ///  and flattening.
 ///
 /// What:
-///  concatenation is associative with `Empty` as identity and `Fail` as a
-/// zero.
+///  concatenation is associative with `Empty` as identity and `Fail` as a zero.
 ///  Why:
 ///  normalizing here means equal languages produce equal nodes,
-///  which
-/// bounds the number of derivative states.
+///  which bounds the number of derivative states.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,11 +84,11 @@ pub fn concat(parts: Vec<Node>) -> Node {
     // // Same step as the Rust statement below, written with ordinary TS objects/functions.
     // ```
     if flat.is_empty() {
-        return Node::Empty
+        return Node::Empty;
     } else if flat.len() == 1 {
-        return flat.into_iter().next().unwrap()
+        return flat.into_iter().next().unwrap();
     } else {
-        return Node::Concat(flat)
+        return Node::Concat(flat);
     }
 }
 
@@ -107,11 +102,9 @@ pub fn concat(parts: Vec<Node>) -> Node {
 ///  union is associative,
 ///  commutative,
 ///  and idempotent,
-///  with `Fail` as
-/// identity and `Top` as the absorbing element.
+///  with `Fail` as identity and `Top` as the absorbing element.
 ///  Why:
-///  sorting plus dedup gives a
-/// canonical form so two equal unions are the same node.
+///  sorting plus dedup gives a canonical form so two equal unions are the same node.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,27 +141,24 @@ pub fn alt(parts: Vec<Node>) -> Node {
     flat.sort();
     flat.dedup();
     if flat.is_empty() {
-        return Node::Fail
+        return Node::Fail;
     } else if flat.len() == 1 {
-        return flat.into_iter().next().unwrap()
+        return flat.into_iter().next().unwrap();
     } else {
-        return Node::Alt(flat)
+        return Node::Alt(flat);
     }
 }
 
 /// Builds an intersection with ACI normalization,
-///  absorbing `Fail` and dropping
-/// `Top`.
+///  absorbing `Fail` and dropping `Top`.
 ///
 /// What:
 ///  intersection is associative,
 ///  commutative,
 ///  idempotent,
-///  with `Top` as
-/// identity and `Fail` as the absorbing element.
+///  with `Top` as identity and `Fail` as the absorbing element.
 ///  Why:
-///  canonical form bounds
-/// state growth from `&` and complement.
+///  canonical form bounds state growth from `&` and complement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,11 +195,11 @@ pub fn inter(parts: Vec<Node>) -> Node {
     // // Same step as the Rust statement below, written with ordinary TS objects/functions.
     // ```
     if flat.is_empty() {
-        return Node::Top
+        return Node::Top;
     } else if flat.len() == 1 {
-        return flat.into_iter().next().unwrap()
+        return flat.into_iter().next().unwrap();
     } else {
-        return Node::Inter(flat)
+        return Node::Inter(flat);
     }
 }
 
@@ -221,8 +211,7 @@ pub fn inter(parts: Vec<Node>) -> Node {
 ///  `~Fail = Top`,
 ///  `~Top = Fail`.
 ///  Why:
-///  keeps complement nodes
-/// from stacking and resolves the constant cases immediately.
+///  keeps complement nodes from stacking and resolves the constant cases immediately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,12 +233,10 @@ pub fn comp(inner: Node) -> Node {
 ///
 /// What:
 ///  `max == 0` matches nothing-repeated (the empty string);
-///  a `Fail` body is
-/// `Empty` when zero reps are allowed else `Fail`;
+///  a `Fail` body is `Empty` when zero reps are allowed else `Fail`;
 ///  exactly-one becomes the body.
 /// Why:
-///  keeps the count in a `Repeat` node (later a counter register) rather than
-/// unrolling it into states,
+///  keeps the count in a `Repeat` node (later a counter register) rather than unrolling it into states,
 ///  and removes degenerate nodes.
 ///
 /// In TS you'd write (pseudocode):
@@ -258,7 +245,11 @@ pub fn comp(inner: Node) -> Node {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-pub fn repeat(node: Node, min: usize, max: usize) -> Node {
+pub fn repeat(
+    node: Node,
+    min: usize,
+    max: usize,
+) -> Node {
     if max == 0 {
         return Node::Empty;
     }
@@ -272,7 +263,7 @@ pub fn repeat(node: Node, min: usize, max: usize) -> Node {
         node: Box::new(node),
         min,
         max,
-    }
+    };
 }
 
 /// Builds `x?` as `x{0,1}`.
@@ -280,8 +271,7 @@ pub fn repeat(node: Node, min: usize, max: usize) -> Node {
 /// What:
 ///  optional is repetition between zero and one.
 ///  Why:
-///  a single spelling for
-/// the optional tail used by `?` and by `{n,m}` upper bounds.
+///  a single spelling for the optional tail used by `?` and by `{n,m}` upper bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,7 +280,7 @@ pub fn repeat(node: Node, min: usize, max: usize) -> Node {
 /// }
 /// ```
 pub fn optional(node: Node) -> Node {
-    return repeat(node, 0, 1)
+    return repeat(node, 0, 1);
 }
 
 /// Builds a one-byte class node,
@@ -299,9 +289,7 @@ pub fn optional(node: Node) -> Node {
 /// What:
 ///  a class matching no byte matches nothing.
 ///  Why:
-///  keeps `Fail` as the sole
-/// representation of the empty language so nullability and derivatives stay
-/// simple.
+///  keeps `Fail` as the sole representation of the empty language so nullability and derivatives stay simple.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,9 +299,9 @@ pub fn optional(node: Node) -> Node {
 /// ```
 pub fn class(set: ByteSet) -> Node {
     if set.is_empty() {
-        return Node::Fail
+        return Node::Fail;
     } else {
-        return Node::Class(set)
+        return Node::Class(set);
     }
 }
 
@@ -321,8 +309,7 @@ pub fn class(set: ByteSet) -> Node {
 ///     Unit tests for the smart constructors,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

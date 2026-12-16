@@ -38,12 +38,13 @@ const REVIEWED_ENVIRONMENT: Readonly<Record<string, string>> = {
   XDG_RUNTIME_DIR: 'Set by the watcher for its own bus client so the client reaches the user\'s manager; never read from the caller.',
   IPINFO_TOKEN: 'Credential for the allowed-IPs lookup; it does not affect update routing.',
   WG_ALLOWEDIPS_CACHE_DIRECTORY: 'Locates the allowed-IPs cache only.',
-  WG_QUICKER_OPENSNITCH_DAEMON_CONFIG: 'Locates the OpenSnitch daemon config for the rule maintenance command only.',
-  WG_QUICKER_OPENSNITCH_SYSTEM_FIREWALL_CONFIG: 'Locates the OpenSnitch firewall config for the rule maintenance command only.',
+  WG_QUICKER_OPENSNITCH_DAEMON_CONFIG: 'Locates the OpenSnitch daemon config for rule maintenance and tunnel up and down only.',
+  WG_QUICKER_OPENSNITCH_SYSTEM_FIREWALL_CONFIG: 'Locates the OpenSnitch firewall config for tunnel up and down only.',
   WG_QUICKER_RUNTIME_DIRECTORY: 'Locates the directory of the bypass state file; the state is still written and read.',
   WG_QUICKER_TEST_SUDO_RECORD: 'Used by a fake sudo in tests only.',
   WG_QUICKER_EXEMPT_TEST_FORCE_PIN_INVALID: 'Debug builds only (cfg(debug_assertions)); compiled out of release builds, and it makes marking fail loudly.',
   WG_QUICKER_EXEMPT_TEST_FAIL_AFTER_ATTACH: 'Debug builds only (cfg(debug_assertions)); compiled out of release builds, and it makes the holder fail loudly.',
+  WG_QUICKER_EXEMPT_TEST_WATCH_STATE_ROOT: 'Debug builds only (cfg(debug_assertions)); compiled out of release builds, and it points the watcher state at a test scratch directory so a stop can be driven without root. No policy reads it.',
   TMPDIR: 'Locates the private temporary directory of the sudo hand-off only.',
 };
 
@@ -83,6 +84,7 @@ const POLICY_WORD_EXCEPTIONS: Readonly<Record<string, string>> = {
   WG_QUICKER_EXEMPT_TEST_FORCE_PIN_INVALID: REVIEWED_ENVIRONMENT.WG_QUICKER_EXEMPT_TEST_FORCE_PIN_INVALID ?? '',
   WG_QUICKER_TEST_SUDO_RECORD: REVIEWED_ENVIRONMENT.WG_QUICKER_TEST_SUDO_RECORD ?? '',
   WG_QUICKER_EXEMPT_TEST_FAIL_AFTER_ATTACH: REVIEWED_ENVIRONMENT.WG_QUICKER_EXEMPT_TEST_FAIL_AFTER_ATTACH ?? '',
+  WG_QUICKER_EXEMPT_TEST_WATCH_STATE_ROOT: REVIEWED_ENVIRONMENT.WG_QUICKER_EXEMPT_TEST_WATCH_STATE_ROOT ?? '',
 };
 
 /**
@@ -483,7 +485,7 @@ await describe({
          */
         const pathFiles = [...new Set(found.get('PATH',),),].toSorted((left, right,) => left.localeCompare(right,),);
         expect(pathFiles.filter((file,) => file.endsWith('.ts',),),).toEqual(['application-exemption-command.ts',],);
-        expect(pathFiles.filter((file,) => file.endsWith('.rs',),),).toEqual(['bounded_command.rs', 'user_client.rs',],);
+        expect(pathFiles.filter((file,) => file.endsWith('.rs',),),).toEqual(['bounded_command.rs', 'impostor_guard_child.rs', 'user_client.rs',],);
       },
     },),
     it({

@@ -205,7 +205,7 @@ function writeEndOfCentralDirectory(
  
  @returns Newly allocated `Uint8Array` containing the archive
  
- @throws When the archive would exceed legacy ZIP limits (≥ 65 535
+ @throws When the archive would exceed legacy ZIP limits (over 65 535
    entries or ≥ 4 GiB total) since Zip64 is not implemented
  
  @example

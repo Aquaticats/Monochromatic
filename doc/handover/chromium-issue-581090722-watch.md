@@ -29,8 +29,7 @@ Two consecutive live reads produced the same normalized snapshot hash.
 
 Changed payloads and read failures produce local desktop notifications.
 The watcher retains changes and errors in a private event log,
-with snapshots and an atomic checkpoint under
-`${HOME}/.local/state/chromium-issue-watch/581090722`.
+with snapshots and an atomic checkpoint under `${HOME}/.local/state/chromium-issue-watch/581090722`.
 Pending notifications survive process restarts.
 The code does not post issue comments or replies.
 Human maintainer feedback requires a human reply.
@@ -56,8 +55,7 @@ recovery,
 and malformed response rejection.
 The operational service then completed actual public tracker reads.
 
-The installed runtime uses the locked Node `26.13.0` executable through local Mise tasks
-named `init`,
+The installed runtime uses the locked Node `26.13.0` executable through local Mise tasks named `init`,
 `watch`,
 `test`,
 and `lint:types`.

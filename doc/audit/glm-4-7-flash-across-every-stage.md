@@ -1,8 +1,7 @@
 # GLM-4.7-Flash across every stage
 
 Read 2026-08-20 against the authorisation to drop it,
-which was conditional on it being disproportionately bad versus every other
-model on every stage.
+which was conditional on it being disproportionately bad versus every other model on every stage.
 
 ## Verdict: the condition is not met, so it stays
 
@@ -93,31 +92,26 @@ but inside the spread.
 STRUCTURALLY INVALID TRANSLATIONS:
 46,
 against 29 to 35 for everyone else.
-One of its rejected translations rendered a single original paragraph as
-forty-seven blocks.
+One of its rejected translations rendered a single original paragraph as forty-seven blocks.
 
 FAILING TO REPAIR ITS OWN INVALID TRANSLATION:
-12 `translate-repair-unresolved`
-findings,
+12 `translate-repair-unresolved` findings,
 against two or fewer for every other model.
 This is the one historical stage where it is disproportionately bad.
 
 LANE CONTEST:
 4 lost voices in 26 rounds,
 15 percent,
-while every other model on
-the roster lost none.
+while every other model on the roster lost none.
 Four failures in three shapes:
 a stop mid-string,
-a degenerate repetition the
-runaway guard cut at 131096 characters,
+a degenerate repetition the runaway guard cut at 131096 characters,
 and an empty completion.
 
 A MID-FLIGHT READING OF 50 PERCENT ON THIS STAGE WAS WRONG.
 It came from three losses in the first six rounds.
 The completed 26 rounds put it at 15 percent,
-still uniquely bad and not the
-figure first reported.
+still uniquely bad and not the figure first reported.
 
 ## What the finish reason established
 
@@ -134,16 +128,13 @@ Judging one contested slice,
 every judge shown the documents' declared names,
 three of six penalised a candidate for carrying a declared alias:
 `GLM-5.2`,
-`GLM-4.7-Flash` and `Qwen3.6-27B` each called it an addition the
-original does not support.
+`GLM-4.7-Flash` and `Qwen3.6-27B` each called it an addition the original does not support.
 `GLM-4.7-Flash` is not unusual here.
 It is the majority behaviour among the models that reasoned about it at all.
 
-So the translate judge's own faithfulness criterion overrides the declared-names
-context it is already given.
+So the translate judge's own faithfulness criterion overrides the declared-names context it is already given.
 That is a prompt defect at a production stage,
-it explains the translate lane
-stripping accurate detail that
+it explains the translate lane stripping accurate detail that
 `doc/audit/eight-entries-read-against-the-original.md` recorded,
 and it costs more than any one model's reliability.
 The lane contest received exactly this fix on 2026-08-20;

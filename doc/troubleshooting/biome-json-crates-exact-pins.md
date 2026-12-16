@@ -3,7 +3,7 @@
 ## Symptom
 
 A new crate that depends on [`biome_json_parser`][biome] 0.5.7 and `biome_json_syntax` 0.5.7 from crates.io,
-the latest published versions,
+the latest published versions at the time of the measurement,
 fails `cargo build` with a fresh lockfile.
 Cargo resolves the caret requirements to `biome_rowan` 0.5.8,
 `biome_parser` 0.5.8,
@@ -63,8 +63,7 @@ Pinning `biome_unicode_table` to 0.5.7 as well makes the build succeed.
 
 The structured-edit research for `meow`
 (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`,
-sections "Probe results by candidate" and "J3")
-hit the same failures and pinned seven crates.
+sections "Probe results by candidate" and "J3") hit the same failures and pinned seven crates.
 Three of those pins are required;
 see "Readings this investigation corrected".
 
@@ -98,7 +97,21 @@ Measured from the crates.io API on 2026-09-17:
   published 2024-12-18.
 
 The December 2024 release refreshed the CSS crates and their shared dependencies but not the JSON crates.
-No Biome crate has a crates.io release after 2024-12-18.
+At that measurement,
+no Biome crate had a crates.io release after 2024-12-18.
+
+Note 2026-12-15T17:47:38-05:00:
+Biome published 0.7.0 on 2026-09-19
+(including `biome_rowan`,
+`biome_json_syntax`,
+and `biome_unicode_table`),
+and 0.7.3 on 2026-11-18
+(including `biome_json_parser`,
+`biome_json_syntax`,
+`biome_rowan`,
+`biome_parser`,
+`biome_unicode_table`,
+and `biome_languages`).
 
 `biome_json_parser` 0.5.7 declares its Biome dependencies with plain version strings,
 which Cargo reads as caret requirements
@@ -117,8 +130,7 @@ version = "0.5.7"
 
 Cargo's SemVer guide treats a `0.y.z` patch bump as compatible:
 "Initial development releases starting with '0.y.z' can treat changes in 'y' as a major release,
-and 'z' as a minor release"
-([Cargo SemVer compatibility][cargo-semver]).
+and 'z' as a minor release" ([Cargo SemVer compatibility][cargo-semver]).
 So `^0.5.7` selects 0.5.8 and 0.5.9.
 
 ### `biome_rowan` 0.5.8 adds a required trait method
@@ -135,9 +147,8 @@ inside `pub trait SyntaxKind` (`:25`):
 The method has no default body.
 `biome_json_syntax` 0.5.7 implements the trait without it (`src/lib.rs:46`),
 which is the `E0046` error.
-The Cargo SemVer guide lists this as
-"Major:
- adding a non-defaulted trait item".
+The Cargo SemVer guide lists this as "Major:
+adding a non-defaulted trait item".
 
 ### `biome_rowan` 0.5.8 removes variant fields from `FileSourceError`
 
@@ -219,9 +230,8 @@ abridged):
 ```
 
 which is the `E0004` error.
-The Cargo SemVer guide lists this as
-"Major:
- adding new enum variants (without `non_exhaustive`)".
+The Cargo SemVer guide lists this as "Major:
+adding new enum variants (without `non_exhaustive`)".
 
 ### The 0.5.8 crates under-declare their own minimums
 
@@ -268,6 +278,11 @@ which would also strand the CSS 0.5.8 crates.
 
 ### Does Biome still support crates.io consumers
 
+Note 2026-12-15T17:47:38-05:00:
+this list records the 2026-09-17 reading.
+Biome has since published 0.7.0 on 2026-09-19 and 0.7.3 on 2026-11-18,
+and [biomejs/biome#5151][biome-5151] was closed as not planned on 2026-10-29.
+
 Evidence,
 in the order it bears on the question:
 
@@ -276,7 +291,7 @@ in the order it bears on the question:
   "We don't guarantee the usage of our crates around these cases,
   but if this happens,
   you're free to send a PR to fix those cases."
-  The issue is open,
+  At that reading the issue was open,
   labeled `S-Good first issue` and `S-Help-wanted`,
   with no later maintainer activity (timeline read 2026-09-17).
 - Publishing infrastructure exists and has been maintained.
@@ -286,28 +301,36 @@ in the order it bears on the question:
   New crates get published with the version we already have."
   [#7801][biome-7801] (merged 2025-10-20) switched the workflow to token publishing.
   [#11123][biome-11123] (merged 2026-07-29) trimmed "published crate sizes" for 35 crates.
-- The workflow has never published anything.
-  `gh api repos/biomejs/biome/actions/workflows/publish-crates.yml/runs` lists 17 runs,
+- At that reading the workflow had never published anything.
+  `gh api repos/biomejs/biome/actions/workflows/publish-crates.yml/runs` listed 17 runs,
   all `failure`,
   all `push` events between 2025-10-20 and 2025-10-22;
-  the current file triggers only on `workflow_dispatch`
+  the file then triggered only on `workflow_dispatch`
   (`.github/workflows/publish-crates.yml:2-3`),
-  and no run exists after `4c5ea0682 ci: fix workflow` (2025-10-22).
-  crates.io shows no release after 2024-12-18.
+  and no run existed after `4c5ea0682 ci: fix workflow` (2025-10-22).
+  At that reading,
+  crates.io showed no release after 2024-12-18.
 - At `main`,
   `git grep` finds `publish = true` in 70 crate manifests,
   and `crates/biome_json_parser/README.md:8` still shows a crates.io version badge.
-- All 39 crates.io crates named `biome_*` were last updated on or before 2024-12-18
+- At that reading,
+  all 39 crates.io crates named `biome_*` were last updated on or before 2024-12-18
   (crates.io search API,
   every result page).
 
-Conclusion:
- Biome intends crates.io publishing and keeps the tooling current,
- but it does not guarantee crates.io consumers,
- has not released since 2024-12-18,
- and has left this known breakage open since 2025-02-18.
-Treat the crates.io Biome crates as a frozen,
- unsupported snapshot.
+At the 2026-09-17 reading,
+the conclusion was:
+Biome intended crates.io publishing and kept the tooling current,
+but did not guarantee crates.io consumers,
+had not released since 2024-12-18,
+and had left this known breakage open since 2025-02-18.
+Note 2026-12-15T17:47:38-05:00:
+Biome has since published 0.7.0 and 0.7.3,
+and closed #5151 as not planned.
+The 0.5.x releases described above remain an unsupported snapshot,
+but the latest published release of `biome_json_parser` is 0.7.3;
+a consumer that declares `biome_json_parser = "0.7.3"` resolves to the 0.7.3 Biome crates,
+because its manifest requires `^0.7.3` of the other Biome crates.
 
 ### Readings this investigation corrected
 
@@ -326,18 +349,20 @@ Treat the crates.io Biome crates as a frozen,
 Versions under test:
 
 - `biome_json_parser` 0.5.7
-  (checksum `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`)
-  and `biome_json_syntax` 0.5.7
+  (checksum `9c6d23fb9b683e6356c094b4a0cb38f8aa0acee60ce9c3ef24628d21a204de4d`) and `biome_json_syntax` 0.5.7
   (checksum `f2645ca57f75680d3d390b2482c35db5850b1d849e1f96151a12f15f4abdb097`),
   both published 2024-03-12.
 - `biome_rowan` 0.5.8,
   `biome_parser` 0.5.8,
   and `biome_unicode_table` 0.5.9,
   published 2024-12-18,
-  against their 0.5.7 releases
-  (checksums `d3c2dc25a7ba6ae89526340034abed6c89fac35b79060786771e32ed4aac77e7`,
-  `955dd999f32c086371d5c0e64b4ea1a50f50c98f1f31a3b9fe17ef47198de19b`,
-  and `87e8604d34b02180a58af1dbdaac166f1805f27f5370934142a3246f83870952`).
+  which resolve against their 0.5.7 releases:
+  `biome_rowan` 0.5.7
+  (checksum `d3c2dc25a7ba6ae89526340034abed6c89fac35b79060786771e32ed4aac77e7`),
+  `biome_parser` 0.5.7
+  (checksum `955dd999f32c086371d5c0e64b4ea1a50f50c98f1f31a3b9fe17ef47198de19b`),
+  and `biome_unicode_table` 0.5.7
+  (checksum `87e8604d34b02180a58af1dbdaac166f1805f27f5370934142a3246f83870952`).
 - `rustc 1.97.1 (8bab26f4f 2026-07-14)` in `docker.io/library/rust:1.97-bookworm`
   (`sha256:389c1ae98c20fbcadca68a685482749267cec3c90893ae4671c5a37cc894c416`),
   run on 2026-09-17.
@@ -451,6 +476,16 @@ errors=true lossless=true "{ a: 1 }"
 
 ## Verified workarounds
 
+Note 2026-12-15T17:47:38-05:00:
+these workarounds apply to a consumer that stays on the 0.5.x line.
+`biome_json_parser` 0.7.3 is the latest crates.io release (2026-11-18),
+and its manifest requires `^0.7.3` of `biome_json_syntax`,
+`biome_parser`,
+`biome_rowan`,
+and `biome_unicode_table`
+(crates.io API,
+read 2026-12-15).
+
 ### Hold the three broken crates at `=0.5.7` in `Cargo.toml`
 
 ```toml
@@ -514,32 +549,36 @@ Tradeoffs:
 ## Upstream filing decision
 
 Decision:
- do not open an issue;
- [biomejs/biome#5151][biome-5151] is a duplicate.
+do not open an issue;
+[biomejs/biome#5151][biome-5151] is a duplicate.
 The additive comment in "Draft comment (do not post as-is)" is kept as a record,
- but constraint 4 fails for an agent-written comment,
- so any comment must be written by a human in their own words.
+but constraint 4 fails for an agent-written comment,
+so any comment must be written by a human in their own words.
 Nothing was filed or commented upstream from this session.
+Note 2026-12-15T17:47:38-05:00:
+[biomejs/biome#5151][biome-5151] was closed as not planned on 2026-10-29,
+and Biome published the 0.7.0 and 0.7.3 releases listed above.
 
 `.out-of-scope/` was checked:
- it has no entry for Biome,
- its crates,
- or crates.io packaging.
+it has no entry for Biome,
+its crates,
+or crates.io packaging.
 
 ### Duplicate search
 
 Searched 2026-09-17 with `gh search issues --repo biomejs/biome --include-prs` and `gh search prs`,
- open and closed,
- for `crates.io`,
- `is_trivia`,
- `biome_rowan 0.5.8`,
- `publish crates`,
- `Dispatch DOL`,
- `crates.io version`,
- and `biome_json_parser`.
+open and closed,
+for `crates.io`,
+`is_trivia`,
+`biome_rowan 0.5.8`,
+`publish crates`,
+`Dispatch DOL`,
+`crates.io version`,
+and `biome_json_parser`.
 Threads read in full:
 
-- [#5151][biome-5151] (open,
+- [#5151][biome-5151] (open when searched,
+   closed as not planned on 2026-10-29;
    2025-02-18):
    "Broken build when pulling some Biome dependencies from crates.io".
   Reproduction:
@@ -556,7 +595,7 @@ Threads read in full:
    not the breakage.
 
 What the thread lacks,
- and a human comment could add:
+and a human comment could add:
 
 - `biome_json_parser` 0.5.7 hits a second break (`Dispatch::DOL`,
    from `biome_unicode_table` 0.5.9) after `biome_rowan` and `biome_parser` are pinned.
@@ -605,8 +644,8 @@ What the thread lacks,
     soft yes.
     The maintainer invited a pull request and labeled the issue help-wanted,
      and publishing tooling was updated through 2026-07-29;
-     but the issue has had no maintainer activity since 2025-02-18,
-     and nothing was published.
+     but at that date the issue had had no maintainer activity since 2025-02-18,
+     and nothing had been published.
 6.  **Prototype:**
     not triggered,
      because constraint 4 fails.
@@ -618,7 +657,7 @@ What the thread lacks,
 ### Draft comment (do not post as-is)
 
 A human who wants to comment must write it themselves;
- these are the facts to draw on.
+these are the facts to draw on.
 
 ~~~md
 Additional data for this issue (crates.io, fresh lockfile, rustc 1.97.1):

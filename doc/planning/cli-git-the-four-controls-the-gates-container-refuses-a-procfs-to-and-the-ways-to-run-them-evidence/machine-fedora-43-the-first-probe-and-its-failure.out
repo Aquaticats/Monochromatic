@@ -1,0 +1,75 @@
+[info] [2026-12-02T03:48:17.758Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-12-02T03:48:20.569Z] [mvm] [ovhCreate] the size named outright, made as typed, is c3-16-flex (8 vCPUs, 16000 MiB (15.63 GiB) of memory, which OVHcloud lists as 16 GiB, 50 GB of disk), 0.307985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is GRA11
+[info] [2026-12-02T03:48:20.569Z] [mvm] [ovhCreate] creating mvm-ue-r3 (flavor c3-16-flex, image Fedora 43) in GRA11
+[info] [2026-12-02T03:48:35.823Z] [mvm] [waitUntilRunning] instance ue-r3 is BUILD
+[info] [2026-12-02T03:50:21.072Z] [mvm] [ovhCreate] instance ue-r3 is running at <an address>; waiting for SSH as fedora
+[info] [2026-12-02T03:50:26.829Z] [mvm] [ovhCreate] VM ue-r3 is ready at <an address> as fedora. Connect with: mvm --backend ovh shell ue-r3
+create exit=0
+pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms.sh -> /home/fedora/arms.sh in VM ue-r3
+pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/arms2.sh -> /home/fedora/arms2.sh in VM ue-r3
+pushed /home/user/temp/agent/planning-git-policy-cli-the-ways-to-run-the-four-controls-the-gates-container-refuses-a-procfs-to-are-laid-out-and-ranked-for-the-owner-scratch/keep/probe/probe.sh -> /home/fedora/probe.sh in VM ue-r3
+== the machine
+os: Fedora Linux 43 (Cloud Edition)
+kernel: 7.1.5-101.fc43.x86_64
+user id: 0
+cpus: 8
+== the user namespace knobs this machine sets
+/proc/sys/kernel/apparmor_restrict_unprivileged_userns=absent
+/proc/sys/kernel/unprivileged_userns_clone=absent
+/proc/sys/user/max_user_namespaces=62172
+/proc/sys/kernel/apparmor_restrict_unprivileged_profiles=absent
+== the container engine the gate preparation installs
+installation=needed
+download exit=0
+/root/podman-static.tar.gz: OK
+digest exit=0
+extract exit=0
+podman version 6.2.1
+crun version 1.31
+commit: a84965e1278d08d6c75d5b8a41a3e72a7a11fa5b
+rundir: /run/crun
+spec: 1.0.0
++SELINUX +APPARMOR +CAP +SECCOMP +EBPF +JSON_C
+== the arms on the machine own kernel, outside any container
+== the image the container arms run in
+e0d5992d1a67599eab9ff5762571b90f14154addadbba9838e2073897de7e1f0
+pull exit=0
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+== the arms inside a container of the gate own bounds
+container exit=125
+== the same container with the engine own AppArmor profile on
+confined container exit=125
+== the kernel packages this machine own archive offers
+Available packages
+kernel.x86_64                        7.3.6-100.fc43 updates
+kernel-core.x86_64                   7.3.6-100.fc43 updates
+kernel-cross-headers.x86_64          7.3.3-100.fc43 updates
+kernel-debug.x86_64                  7.3.6-100.fc43 updates
+kernel-debug-core.x86_64             7.3.6-100.fc43 updates
+kernel-debug-devel.x86_64            7.3.6-100.fc43 updates
+kernel-debug-devel-matched.x86_64    7.3.6-100.fc43 updates
+kernel-debug-modules.x86_64          7.3.6-100.fc43 updates
+kernel-debug-modules-core.x86_64     7.3.6-100.fc43 updates
+kernel-debug-modules-extra.x86_64    7.3.6-100.fc43 updates
+kernel-debug-modules-internal.x86_64 7.3.6-100.fc43 updates
+kernel-debug-uki-virt.x86_64         7.3.6-100.fc43 updates
+kernel-debug-uki-virt-addons.x86_64  7.3.6-100.fc43 updates
+kernel-devel.x86_64                  7.3.6-100.fc43 updates
+kernel-devel-matched.x86_64          7.3.6-100.fc43 updates
+kernel-doc.noarch                    7.3.6-100.fc43 updates
+kernel-headers.i686                  6.17.0-63.fc43 fedora
+kernel-headers.x86_64                7.3.3-100.fc43 updates
+kernel-kmap-internal.x86_64          7.3.6-100.fc43 updates  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+ 59 33.8M   59 20.0M    0     0  34.8M      0 --:--:-- --:--:-- --:--:-- 34.8M100 33.8M  100 33.8M    0     0  48.6M      0 --:--:-- --:--:-- --:--:--  115M
+/bin/sh: /home/ubuntu/arms.sh: No such file or directory
+Trying to pull docker.io/library/debian:stable-slim...
+Getting image source signatures
+Copying blob sha256:<a digest>
+Copying config sha256:<a digest>
+Writing manifest to image destination
+Error: statfs /home/ubuntu/arms.sh: no such file or directory
+Error: statfs /home/ubuntu/arms.sh: no such file or directoryprobe exit=0
+done

@@ -89,8 +89,7 @@ The session configuration lives in <https://github.com/Aquaticat/labwc-config>.
   start from CachyOS defaults as researched on 2026-09-14
   (no systemd-oomd,
   zram sized to RAM,
-  `vm.swappiness` raised to 150 once zram is active)
-  and measure before changing them.
+  `vm.swappiness` raised to 150 once zram is active) and measure before changing them.
 - **Helper language**:
   TypeScript,
   per `SCR`.
@@ -239,13 +238,13 @@ is the rollback point.
 
 ## Next action
 
-1. The user creates the offline primary key and signing subkey
-   (labwc-config `doc/planning/pacman-repository.md`,
-   section on the key ceremony),
-   then sets the `PACMAN_SIGNING_SUBKEY` secret and `PACMAN_SIGNING_KEY_ID` variable.
-2. The user clears the desktop's Secure Boot keys in the firmware menu,
-   keeping Secure Boot enabled,
-   boots the live ISO,
-   and follows labwc-config `doc/runbook/install-desktop.md`.
-3. Measure the launcher and panel hot paths on the desktop against the 20 ms budget.
-4. Run the ZFS trigger test on the desktop.
+1.  The user creates the offline primary key and signing subkey
+    (labwc-config `doc/planning/pacman-repository.md`,
+    section on the key ceremony),
+    then sets the `PACMAN_SIGNING_SUBKEY` secret and `PACMAN_SIGNING_KEY_ID` variable.
+2.  The user clears the desktop's Secure Boot keys in the firmware menu,
+    keeping Secure Boot enabled,
+    boots the live ISO,
+    and follows labwc-config `doc/runbook/install-desktop.md`.
+3.  Measure the launcher and panel hot paths on the desktop against the 20 ms budget.
+4.  Run the ZFS trigger test on the desktop.

@@ -1,5 +1,4 @@
 import {
-  chmod,
   mkdir,
   mkdtempDisposable,
   readFile,
@@ -28,6 +27,7 @@ import {
   testContainerfile,
 } from './native-test-containerfile.ts';
 import { runCommand, } from './native-verification-process.ts';
+import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 import {
   pathCrates,
   subjectCrate,
@@ -123,21 +123,12 @@ await describe({
           root.path,
           'bin',
         );
-        await mkdir(fakeBin);
-        await writeFile(
-          join(
-            fakeBin,
-            'cargo',
-          ),
-          `#!/usr/bin/env node\nprocess.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(record)}, JSON.stringify(process.argv.slice(2)));\n`,
-        );
-        await chmod(
-          join(
-            fakeBin,
-            'cargo',
-          ),
-          0o755,
-        );
+        await writeStandInNodePrograms({
+          folder: fakeBin,
+          programs: {
+            cargo: `process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(record)}, JSON.stringify(process.argv.slice(2)));\n`,
+          },
+        },);
         /**
          Arguments with spaces, a quote and a shell expansion, to prove they reach Cargo as given.
          */
@@ -498,8 +489,9 @@ await describe({
         })).find(function isCommand(line) {
           return instructionOf(line) === 'CMD';
         });
-        // A btrfs control on the gate's overlay prints "BTRFS CONTROL NOT RUN: <name> (<reason>)" and passes, so its
-        // line is output of a successful test; nextest hides that output for a green run unless it is asked for.
+        // A btrfs control on the gate's fixture root, which is never btrfs, prints
+        // "BTRFS CONTROL NOT RUN: <name> (<reason>)" and passes, so its line is output of a successful test; nextest
+        // hides that output for a green run unless it is asked for.
         expect(command).toContain('--success-output=final');
       },
     }),

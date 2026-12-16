@@ -76,6 +76,47 @@ pub struct Label {
 }
 
 /// What:
+///  The closing line a finding owes for a rule whose run did not happen.
+/// Why:
+///  A skipped or failed rule must be named on standard error in plain words,
+///  with the remedy,
+///  even when the finding itself is hidden or encoded as JSONL;
+///  the rule name and detail are owned `String`s (not `&str`),
+///  because the finding outlives the temporary path and reason strings that build them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleGap = { rule: string; detail: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleGap {
+    /// What:
+    ///  The rule identifier the configuration turned on,
+    ///  such as `rust/avoidable-closure`.
+    /// Why:
+    ///  A processing failure's own code is `core/processing-failure`,
+    ///  so the rule it names is kept beside that code for the closing line.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// rule: string;
+    /// ```
+    pub rule: String,
+    /// What:
+    ///  The cause in plain words and what to do about it,
+    ///  as one sentence for a reader.
+    /// Why:
+    ///  The closing line must tell a person why the rule did not run and the remedy,
+    ///  without making them parse the JSONL record or the debug notes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// detail: string;
+    /// ```
+    pub detail: String,
+}
+
+/// What:
 ///  A finding plus its optional internal fix.
 /// Why:
 ///  All strings are owned so findings can outlive borrowed parser nodes.
@@ -118,6 +159,17 @@ pub struct Diagnostic {
     ///  omitted from JSONL.
     #[serde(skip)]
     pub processing_failure: bool,
+    /// The driver distinguishes a rule left out because its own driver is missing
+    ///  from a skip of a package's prerequisite;
+    ///  omitted from JSONL,
+    ///  and read only by the exit status.
+    #[serde(skip)]
+    pub closure_driver_gap: bool,
+    /// The closing-line builder reads the rule name and plain-words remedy from here;
+    ///  omitted from JSONL,
+    ///  and present only on findings for a rule that could not run.
+    #[serde(skip)]
+    pub rule_gap: Option<RuleGap>,
 }
 
 /// What:
@@ -144,12 +196,16 @@ impl Diagnostic {
             severity,
             causes: [],
             filename,
-            labels: vec![Label { span }],
+            labels: vec![Label {
+                span,
+            }],
             related: [],
             url: None,
             help: None,
             fix: None,
             processing_failure: false,
+            closure_driver_gap: false,
+            rule_gap: None,
         };
     }
 }

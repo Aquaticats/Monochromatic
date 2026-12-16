@@ -24,8 +24,7 @@ and the stop condition in the index applies.
 THIS DOCUMENT WAS 208 COMMITS STALE when this section was written.
 The whole third-rendering arc,
 `#130` through `#168`,
-is recorded in
-`doc/planning/the-third-rendering.md`,
+is recorded in `doc/planning/the-third-rendering.md`,
 which is canonical for it.
 What follows is the state a taking-over session needs,
 not a retelling of those commits.
@@ -87,8 +86,7 @@ and moved the answer:
     The question dissolved.
     `unsupported` and `dropped` are lists of rendering NAMES,
     so a ballot naming both cancels,
-    and 74 of the 76 asymmetric ballots
-    name faulty exactly the rendering they voted against.
+    and 74 of the 76 asymmetric ballots name faulty exactly the rendering they voted against.
     The field restates the vote.
     Closed with nothing built.
 -   `#162` asked whether the wrap splits a line on line-structured slices.

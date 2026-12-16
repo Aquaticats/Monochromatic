@@ -80,15 +80,13 @@ The new mount parser and metadata revalidator are not yet wired to the productio
 A fresh measurement confirms that all 63 reference locators remain inside the task40 support root,
 using only its root and `preparation-pool-policy-reading-20260912` directory.
 Their aggregate extent is 3290843 bytes;
-the selection is 50399 bytes and still hashes to
-`853fd30daef7464865356ac1ffa901de4ba5cb35b4ef80d28cf6a043c36be3be`.
+the selection is 50399 bytes and still hashes to `853fd30daef7464865356ac1ffa901de4ba5cb35b4ef80d28cf6a043c36be3be`.
 The loader maps validated relative paths to fixed read-only mounts while preserving original locator strings.
 Its aggregate byte allowance must come from the independently supplied launch contract.
 The earlier 64 MiB probe envelope is not adopted as production policy.
 
 A new sealed artifact is required:
-the old `c6375af734890a5f224e472c5e5e25bb2bd5ed73ee1635cd58a380f3ed742273` manifest
-predates the semantic owner.
+the old `c6375af734890a5f224e472c5e5e25bb2bd5ed73ee1635cd58a380f3ed742273` manifest predates the semantic owner.
 The execution copy contains only the declared runtime inventory and manifest,
 not unneeded declarations or arbitrary extra files.
 Verification must use the real CLI and corpus,
@@ -105,10 +103,8 @@ fixed child owner and separate bootstrap CLI are now implemented and built.
 The first real bundled CLI run succeeds at the unqualified input boundary.
 Negative gate/lifecycle coverage and the final package verification remain unfinished.
 `producer-input-application-RzZOcY` executes a frozen `producer-prepare-app.mjs` against the pinned corpus.
-Its 162-file runtime manifest hashes to
-`1cf95aa2a09d61b75ffdc4d901ebb18f9e3b8cba437e129b29a233161636e850`.
-It writes 2821409 artifact bytes with SHA-256
-`12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
+Its 162-file runtime manifest hashes to `1cf95aa2a09d61b75ffdc4d901ebb18f9e3b8cba437e129b29a233161636e850`.
+It writes 2821409 artifact bytes with SHA-256 `12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
 The result preserves 40 parents,
 30 entries,
 63 references and 45 registrations.
@@ -203,8 +199,7 @@ After the audited class and optional-locator expression entries are added,
 `devtest-u73CI3` passes the built CLI grammar/privacy tests and complete names-only inventory.
 This focused result does not cover native lifecycle or every pre-import refusal.
 
-The native `input-child-context-FN03Xs` prototype independently observes the requested
-2 GiB memory plus 2 GiB swap,
+The native `input-child-context-FN03Xs` prototype independently observes the requested 2 GiB memory plus 2 GiB swap,
 2 CPU and 512 PID bounds,
 a 67108864-byte temporary filesystem,
 zero capability words and `NoNewPrivs=1`.
@@ -245,8 +240,7 @@ The actual CLI run `69b20af2-1dbe-4121-b1ae-8abbd819f51a` exits `0`.
 Its artifact retains 40 parents,
 30 entries,
 63 references and 45 registrations;
-2821409 bytes and SHA-256
-`12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
+2821409 bytes and SHA-256 `12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
 A one-byte comparator control first proves that changed bytes are detectable,
 then a separate host probe verifies exact equality with the retained native serialization.
 Output directories are `0700`,

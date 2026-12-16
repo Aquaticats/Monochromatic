@@ -1,0 +1,20 @@
+at=2026-11-30T12:04:56+00:00
+apparmor: Y
+== grant on the script's own path: r
+-- the confined shell execs the script as a command of its own:
+/var/tmp/za/aa/confined-shell: 1: /var/tmp/za/aa/test-script: Permission denied
+-- and reads it as an argument, which is not an exec:
+SCRIPT-RAN
+exit=0
+-- the kernel's record of a denial naming the script:
+[   92.467215] audit: type=1400 audit(1796038940.378:195): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=2254 comm="test-script" capability=1  capname="dac_override"
+[ 1448.956227] audit: type=1400 audit(1796040296.851:226): apparmor="DENIED" operation="exec" class="file" profile="za-confined" name="/var/tmp/za/aa/test-script" pid=9278 comm="confined-shell" requested_mask="x" denied_mask="x" fsuid=0 ouid=1000
+== grant on the script's own path: rix
+-- the confined shell execs the script as a command of its own:
+SCRIPT-RAN
+-- and reads it as an argument, which is not an exec:
+SCRIPT-RAN
+exit=0
+-- the kernel's record of a denial naming the script:
+[ 1448.956227] audit: type=1400 audit(1796040296.851:226): apparmor="DENIED" operation="exec" class="file" profile="za-confined" name="/var/tmp/za/aa/test-script" pid=9278 comm="confined-shell" requested_mask="x" denied_mask="x" fsuid=0 ouid=1000
+[ 1448.988238] audit: type=1400 audit(1796040296.883:230): apparmor="DENIED" operation="capable" class="cap" profile="za-confined" pid=9290 comm="test-script" capability=2  capname="dac_read_search"

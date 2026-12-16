@@ -1,14 +1,11 @@
 //! What:
 //! The command-line grammar of the binary when it is started under its own name,
-//! `cargo-shadow` (or as the cargo
-//! subcommand `cargo shadow`):
+//! `cargo-shadow` (or as the cargo subcommand `cargo shadow`):
 //! the whole-repository catalog commands.
 //! Why:
 //! The shadow mode passes cargo's arguments through untouched and has no grammar of its own;
-//! the catalog commands that act on
-//! every lockfile at once (an install over the repository,
-//! an update over the repository) live
-//! here,
+//! the catalog commands that act on every lockfile at once (an install over the repository,
+//! an update over the repository) live here,
 //! with pnpm's flag names.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +34,10 @@
 /// ```ts
 /// import { Parser, Subcommand } from 'clap';
 /// ```
-use clap::{Parser, Subcommand};
+use clap::{
+    Parser,
+    Subcommand,
+};
 
 /// What:
 /// `use crate::commands::run_command;` imports `run_command` from another module of this crate so this file can name it unqualified.
@@ -52,8 +52,7 @@ use crate::commands::run_command;
 
 /// What:
 /// `#[derive(Parser)]` writes the argument parser from the attributes;
-/// `#[command(subcommand)]` makes one required word
-/// select the command.
+/// `#[command(subcommand)]` makes one required word select the command.
 /// Why:
 /// A shadow with no commands of its own would still answer `--help` and `--version` by its own name;
 /// these two do the rest.
@@ -81,8 +80,7 @@ pub struct Cli {
 pub enum Command {
     /// pnpm install for Cargo.lock files:
     /// update the lockfiles that no longer satisfy their manifests,
-    /// offline and moving
-    /// only what the manifests force.
+    /// offline and moving only what the manifests force.
     /// Frozen (fails naming them) in CI or with --frozen-lockfile.
     Install {
         /// Fail naming the stale roots and write nothing (the default in CI).
@@ -93,16 +91,23 @@ pub enum Command {
         no_frozen_lockfile: bool,
         /// Report which lockfiles are stale,
         /// then restore every Cargo.lock.
+        ///
+        /// A kept journal is settled first:
+        /// the dry run settles it,
+        /// and keeps or replaces the lockfile an interrupted or refused run left.
         #[arg(long)]
         dry_run: bool,
     },
     /// pnpm --recursive --no-save update for Cargo.lock files:
     /// move every lockfile to the newest releases that fit,
-    /// under the
-    /// release-age and trust policy.
+    /// under the release-age and trust policy.
     Update {
         /// Report what would change,
         /// then restore every Cargo.lock.
+        ///
+        /// A kept journal is settled first:
+        /// the dry run settles it,
+        /// and keeps or replaces the lockfile an interrupted or refused run left.
         #[arg(long)]
         dry_run: bool,
     },
@@ -112,7 +117,7 @@ pub enum Command {
     /// run records,
     /// toolchains and container images that nothing uses,
     /// each only after a proof it is not in use,
-    /// or install the daily systemd timer that runs this.
+    /// or install the systemd user service that keeps this running.
     Lean {
         /// What to do.
         #[command(subcommand)]
@@ -135,7 +140,9 @@ pub enum Command {
 pub enum MechanismName {
     /// Idle trees of the host build base.
     Trees,
-    /// The older-compiler sweep and the size caps of profile directories.
+    /// The older-compiler sweep,
+    /// the removal of a unit nothing read for two days,
+    /// and the size caps of profile directories.
     Units,
     /// Verification run records.
     Records,
@@ -161,10 +168,32 @@ pub enum LeanAction {
         /// in minutes.
         #[arg(long)]
         deadline_minutes: Option<u64>,
+        /// A tree to print the reason for,
+        /// one line each;
+        /// repeat it for several trees.
+        #[arg(long)]
+        why_tree: Vec<std::path::PathBuf>,
     },
-    /// Install the systemd user timer that runs `lean run` once a day at 04:30 local time and at no other moment.
+    /// Install the systemd user service that keeps `lean run` running:
+    /// each pass ends on its own deadline and the next starts a minute after it.
+    /// It stops and disables `cargo-shadow-lean.timer`,
+    /// the once-a-day timer the old install wrote,
+    /// and removes its file.
+    ServiceInstall {
+        /// Write the unit files and leave the service off.
+        #[arg(long)]
+        no_enable: bool,
+        /// Where the unit files go (default `~/.config/systemd/user`).
+        #[arg(long)]
+        unit_directory: Option<std::path::PathBuf>,
+    },
+    /// The old name of `service-install`:
+    /// it now writes the continuous service,
+    /// removes the once-a-day timer and enables the service,
+    /// and it says so when it runs.
+    #[command(hide = true)]
     TimerInstall {
-        /// Write the unit files and leave the timer off.
+        /// Write the unit files and leave the service off.
         #[arg(long)]
         no_enable: bool,
         /// Where the unit files go (default `~/.config/systemd/user`).
@@ -211,3 +240,21 @@ pub fn run_cli(arguments: Vec<String>) -> i32 {
         }
     }
 }
+
+/// What:
+/// `#[cfg(test)] mod cli_tests;` declares the tests in `src/cli_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the command grammar:"
+/// so the behavior of `cli` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // cli_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "cli_tests.rs"]
+mod cli_tests;

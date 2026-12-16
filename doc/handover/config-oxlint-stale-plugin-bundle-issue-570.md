@@ -21,13 +21,13 @@
 ## Status (2026-09-25, grilling in progress, no code changed)
 
 Issue:
- [#570](https://github.com/Aquaticat/Monochromatic/issues/570).
+[#570](https://github.com/Aquaticat/Monochromatic/issues/570).
 The user asked to resolve it,
 then asked for a grilling session before any code change.
 
 Next action:
- finish fact gathering,
- then ask the reframed design-tree questions under "Open questions".
+finish fact gathering,
+then ask the reframed design-tree questions under "Open questions".
 No code edits until the user confirms shared understanding.
 
 ## Requirements from the user
@@ -42,8 +42,7 @@ No code edits until the user confirms shared understanding.
 
 Asking "which of the issue's remediations (build guard,
 wrapper guidance,
-post-build import check)"
-and "shared versus local build guard" presupposes the issue's framing
+post-build import check)" and "shared versus local build guard" presupposes the issue's framing
 that the bundler step is the thing to fix.
 The user rejected that round.
 
@@ -75,23 +74,20 @@ The user rejected that round.
   so `package/config/oxlint/dist` is a local build artifact,
   not committed.
   The issue's "committed-to-disk" wording means "present on disk".
-- The root `oxlint.config.ts` imports the built default export
-  `@monochromatic-dev/config-oxlint`
+- The root `oxlint.config.ts` imports the built default export `@monochromatic-dev/config-oxlint`
   (`package/config/oxlint/package.json` `exports["."]` points at `dist/final/node/index.mjs`).
 - `package/config/oxlint/src/index.ts` is an existing source entry (`./ts` export)
   that resolves plugin `/ts` source via `import.meta.resolve()`
   so in-repo linting tracks live source with no rebuild.
   The root config does not use it.
-- `package/config/oxlint/src/index.node.ts` says the prebuilt sidecars
-  avoid plugin resolution at lint time,
+- `package/config/oxlint/src/index.node.ts` says the prebuilt sidecars avoid plugin resolution at lint time,
   an optimization tracked in issue #238
   (not yet read;
    `gh` hit a TLS timeout).
 - All three shared rolldown flavors
   (`package/config/rolldown/src/index.ts`,
    `index.client.ts`,
-   `index.node.ts`)
-  use `packageExternals`,
+   `index.node.ts`) use `packageExternals`,
   which bundles undeclared bare imports by omission,
   so every flavor shares the silent-external weak point.
 - `config-oxlint` has no `version` and is not published yet;
@@ -108,8 +104,7 @@ The user rejected that round.
 - Sources are `src`,
   `package.json`,
   `tsconfig.json`,
-  `rolldown.node.config.ts`
-  of `config-oxlint` and each `package/oxlint-plugin/*`,
+  `rolldown.node.config.ts` of `config-oxlint` and each `package/oxlint-plugin/*`,
   plus `pnpm-lock.yaml` and `pnpm-workspace.yaml`.
 - In the #570 sequence:
   a merge or `pnpm install --lockfile-only` touches `pnpm-lock.yaml`;
@@ -120,8 +115,7 @@ The user rejected that round.
   This is why "install did not help" in the issue.
 - Second hole:
   transitively inlined workspace packages
-  (for example `package/module/logger` source)
-  are not in the source list,
+  (for example `package/module/logger` source) are not in the source list,
   so editing them never rebuilds the sidecars either.
 
 ### Install freshness (subagent report, not re-verified except where noted)
@@ -164,13 +158,11 @@ The user rejected that round.
 - A fresh-worktree full `mise run build` printed `UNRESOLVED_IMPORT` only from
   raw (non-`config-rolldown`) electron main configs
   and from `package/kwin/key-helper/src/nvim.ts` line 19 (starred),
-  which imports bare `@monochromatic-dev/module-async-time`
-  instead of the `/ts` subpath (ST3),
+  which imports bare `@monochromatic-dev/module-async-time` instead of the `/ts` subpath (ST3),
   so it depends on sibling dist build order.
   The full build also exited 1 partway with no error line (not investigated).
 - Starred:
-  `~/temp/agent/node_modules/@monochromatic-dev/module-logger` is a stray symlink (dated Sep 23)
-  to the main checkout;
+  `~/temp/agent/node_modules/@monochromatic-dev/module-logger` is a stray symlink (dated Sep 23) to the main checkout;
   any worktree under `~/temp/agent` resolves `module-logger` through it,
   masking this bug in reproductions.
 - Starred:
@@ -208,8 +200,7 @@ The user rejected that round.
     the `--fix` loop was not re-measured.
 - Positive control confirmed the `./ts` config loads all five plugins
   (`no-restricted-syntax(no-regex)` fired on a probe file).
-- Whole-repo lint took 369.6 s in one fresh-worktree trial
-  with 385 TS2307 errors from unbuilt packages;
+- Whole-repo lint took 369.6 s in one fresh-worktree trial with 385 TS2307 errors from unbuilt packages;
   not representative.
 - Interleaved re-measurement (three arms rotated:
   built-A,
@@ -331,14 +322,12 @@ The user rejected that round.
   versus 96.9 ms for a no-op `pnpm install --offline`
   and 215 ms for `--frozen-lockfile --offline` (frozen disables the fast path).
 - The per-run "added 6" in the main checkout is a pnpm bug:
-  49 dangling links to skipped optional platform packages inside
-  typescript,
+  49 dangling links to skipped optional platform packages inside typescript,
   rolldown,
   oxlint,
   oxlint-tsgolint,
   satteri,
-  yuku-parser
-  never satisfy the reinstall check;
+  yuku-parser never satisfy the reinstall check;
   visible here because the repo sets `modulesCacheMaxAge: 0`.
   Local repair (not run):
   delete the dangling links under `node_modules/.pnpm`.
@@ -352,25 +341,24 @@ Separate links;
 a fix at an earlier link can make later ones moot,
 but each link also fails for causes other than #570.
 
-1. Install drift:
-   `node_modules` falls behind manifests.
-   pnpm leaves `--lockfile-only` drift silent and has no status command outside `pnpm run`/`pnpm exec`;
-   mise ships `mise deps` but the repo does not enable it;
-   nothing in the repo gates tasks on install state.
-2. Silent bundling:
-   rolldown warns and externalizes (deliberate,
-   Rollup-compatible),
-   and an `onLog` escalation fires only after output is written;
-   only a `resolveId` guard fails before writing.
-3. Stale persisted artifact:
-   in-repo lint consumes gitignored `dist` sidecars;
-   the repo's hand-rolled `ensureOxlintConfig` mtime check
-   ignores install state and transitive workspace sources,
-   and mise native `sources`/`outputs` would repeat that flaw.
-4. Ambiguous failure signal:
-   oxlint exits 1 for both config-load failure and findings;
-   the wrapper passes that through;
-   a caller filtering output read it as clean.
+1.  Install drift:
+    `node_modules` falls behind manifests.
+    pnpm leaves `--lockfile-only` drift silent and has no status command outside `pnpm run`/`pnpm exec`;
+    mise ships `mise deps` but the repo does not enable it;
+    nothing in the repo gates tasks on install state.
+2.  Silent bundling:
+    rolldown warns and externalizes (deliberate,
+    Rollup-compatible),
+    and an `onLog` escalation fires only after output is written;
+    only a `resolveId` guard fails before writing.
+3.  Stale persisted artifact:
+    in-repo lint consumes gitignored `dist` sidecars;
+    the repo's hand-rolled `ensureOxlintConfig` mtime check ignores install state and transitive workspace sources,
+    and mise native `sources`/`outputs` would repeat that flaw.
+4.  Ambiguous failure signal:
+    oxlint exits 1 for both config-load failure and findings;
+    the wrapper passes that through;
+    a caller filtering output read it as clean.
 
 ## Open questions
 
@@ -385,8 +373,7 @@ but each link also fails for causes other than #570.
   build guard (link 2);
   wrapper signal (link 4).
   The lint-artifact half is now answered by the owner's issue #1926 instruction:
-  since 2026-11-10T03:00:00-05:00 the root `oxlint.config.ts` imports
-  `@monochromatic-dev/config-oxlint/ts`,
+  since 2026-11-10T03:00:00-05:00 the root `oxlint.config.ts` imports `@monochromatic-dev/config-oxlint/ts`,
   so an in-repo lint run reads plugin source and never the `dist` sidecars,
   and link 3 no longer reaches lint.
   Measured that day on `package/logger/core/src`,

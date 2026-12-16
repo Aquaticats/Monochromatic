@@ -3,8 +3,7 @@
 Written 2026-11-07,
 after the runner fixes of the first fixture runs and the lint of the two new packages;
 updated by the second agent (branch `feat/repository-move-dangling-link-items-2`,
-worktree `.claude/worktrees/dangling-link-items-2`)
-after W2,
+worktree `.claude/worktrees/dangling-link-items-2`) after W2,
 W4,
 W5,
 W9,
@@ -55,8 +54,7 @@ from the brief and the plan:
   zero warnings,
   nothing loosened.
   The sequential awaits that are the design carry one justified suppression each,
-  with
-  `package/repository-move/cli/doc/lint/sequential-awaits.md`.
+  with `package/repository-move/cli/doc/lint/sequential-awaits.md`.
 - Runner fixes,
   each test-first:
   stage list rebuilt before each stage;
@@ -100,8 +98,7 @@ from the brief and the plan:
   - `src/native/repository_link_check/`:
     the Rust copy of the W1 check (identity reader,
     answers and messages,
-    `check_repository_link`
-    with a worker-thread deadline of five seconds,
+    `check_repository_link` with a worker-thread deadline of five seconds,
     the real probe,
     the paths an invocation names,
     the gate) and the shared table
@@ -117,15 +114,13 @@ from the brief and the plan:
     `read_mount_facts` gives the mount;
     no `findmnt` anywhere on the path.
   - The gate runs at the entry (`invocation/entry_repository_link_stop.rs`,
-    called in `plan_invocation` before real Git is resolved)
-    on the invocation's own paths (every `-C`,
+    called in `plan_invocation` before real Git is resolved) on the invocation's own paths (every `-C`,
     `--git-dir`,
     `--work-tree`,
     `GIT_DIR`,
     `GIT_WORK_TREE`,
     `GIT_COMMON_DIR`,
-    or the
-    current directory),
+    or the current directory),
     and in `startup_gate.rs` (`recover_for_command_with_home`) on the Git directory and common directory the layout
     resolved.
     `Gate::RepositoryUnreachable` carries exit status 128 (three call sites).
@@ -134,8 +129,7 @@ from the brief and the plan:
     Order:
     identity file absent (one failed open) then return;
     no path under the link,
-    the canonical root or a sibling named
-    `<link>.nvme-before-860-*` then return;
+    the canonical root or a sibling named `<link>.nvme-before-860-*` then return;
     phase `before` is one `lstat` (directory) then return;
     only phase `after` walks the link.
     Measured:
@@ -151,8 +145,7 @@ from the brief and the plan:
     Clippy clean,
     `native:test:container` on the second try 5265 passed.
     The first container try had 220 failures (a lock-file stall test,
-    then `fresh fixture: NotFound` in every later binary test) while
-    other builds ran on the host;
+    then `fresh fixture: NotFound` in every later binary test) while other builds ran on the host;
     the two tests that failed first pass alone on the host;
     cause not measured.
 - W4,
@@ -160,14 +153,11 @@ from the brief and the plan:
   `src/toolchain/repository_link_cause.rs`.
   `ensure_launcher` stops with the check's message before any
   write when the launcher folder is under the repository and the link is not usable;
-  `run_launcher` prints one warning line naming
-  the cause when the lock file cannot be read under the repository,
+  `run_launcher` prints one warning line naming the cause when the lock file cannot be read under the repository,
   and still runs the tool.
-  The check is the installed
-  `repository-link-check`,
+  The check is the installed `repository-link-check`,
   started once,
-  only on those paths and only when the identity file exists (a ready answer is remembered per
-  process),
+  only on those paths and only when the identity file exists (a ready answer is remembered per process),
   with a ten second kill.
   `shadow_identity.rs` is untouched.
 - W5:
@@ -179,11 +169,9 @@ from the brief and the plan:
   Forms tried:
   a link to `repository-link-run` (cannot map a link name to a program),
   a repository bin (dangles),
-  a Rust bin (a second
-  copy of the check),
+  a Rust bin (a second copy of the check),
   a mise or systemd setting (not a command name);
-  a bin in the W1 package started through a link named like
-  the program does it.
+  a bin in the W1 package started through a link named like the program does it.
   Installed with `mise run //package/repository-link/check:install:outside-repository`;
   the two links in `~/.local/bin`
   now lead to it (originals in `${HOME}/temp/agent/860-w-items-2/home-originals/local-bin-links.txt`);
@@ -198,16 +186,14 @@ from the brief and the plan:
 - W11,
   `package/repository-move/cli`:
   `prepareUnitEdit` also replaces the unit's stop block (STOP_PATH_MARKER `held open`):
-  a held mount
-  prints the holders (`fuser -vm`),
+  a held mount prints the holders (`fuser -vm`),
   exits 1 and never runs `luksClose`;
   no lazy or forced unmount.
   Stages `m1a` and `m1b` carry it.
   The test runs the script on stand-ins with `bash --noprofile --norc`,
   a scratch mount point and a scratch mapper name:
   `bash -c` started over a pipe from Node sources `~/.bashrc` and gets the real PATH back,
-  so a test that does not pass `--norc`
-  runs the real `umount`,
+  so a test that does not pass `--norc` runs the real `umount`,
   `fuser` and `cryptsetup`.
   The run on the real unit and the three-state report are the owner's,
   as root.
@@ -236,8 +222,7 @@ from the brief and the plan:
   not a socket).
 - Runner fix (coordinator,
   after fixture run `prepare-9` stopped at `f5a-deadline`):
-  the fixture images are sized by `fixtureImageGiB()`
-  from `FIXTURE_MAIN_DATA_MIB`,
+  the fixture images are sized by `fixtureImageGiB()` from `FIXTURE_MAIN_DATA_MIB`,
   `FIXTURE_SUBVOLUME_COUNT`,
   `FIXTURE_COPY_SETS_KEPT`,
   `FIXTURE_GUARD_MIN_GIB` and the plan's quarter margin
@@ -254,11 +239,9 @@ from the brief and the plan:
   none with sudo):
   the link check again (W15),
   `mise trust --all` and `--show` (W14),
-  a fresh worktree with `pnpm install --frozen-lockfile --offline` and
-  `find node_modules -xtype l` (W14),
+  a fresh worktree with `pnpm install --frozen-lockfile --offline` and `find node_modules -xtype l` (W14),
   the first kopia snapshot of the source (W12),
-  a container with a read-only bind through the
-  link on the first local image (W13),
+  a container with a read-only bind through the link on the first local image (W13),
   and an assertion stage for the IDE (W13).
   The wrapper's doctor prints
   `repository link: <message>` (W15) through `filesystem_section_with_link_line` in `invocation/management.rs`.
@@ -275,28 +258,23 @@ from the brief and the plan:
   the work loop (`package/git-policy/cli/src/native/landing`):
   `drain_planned_with` in `service_work.rs` asks `try_instance_of` first;
   a Git directory that cannot be reached goes to `keep_plans_while_unreachable` (new,
-  in
-  `service_work_handlers_replanning_and_acceptance.rs`):
+  in `service_work_handlers_replanning_and_acceptance.rs`):
   it runs nothing,
   touches nothing in the directory,
   and plans every due push of
   that directory again with the next doubled pause (`planned_retry`,
   so the plan record and the journal line stay).
-  A wake for such a
-  directory already left its work alone (a guard test records it).
+  A wake for such a directory already left its work alone (a guard test records it).
   `service/service_server_work_loop.rs` needed no edit.
-  Tests in
-  `service_push_retry_tests.rs`:
+  Tests in `service_push_retry_tests.rs`:
   the directory is renamed away and back between rounds.
   A request that finds its Git directory unreachable is answered by the wrapper before it reaches the service (the gate,
-  and
-  `refusal_without_route`).
+  and `refusal_without_route`).
 - Freeze text:
   `FailureCode::PermissionDenied` (EACCES,
   wire word `repository-permission-denied`) beside `RepositoryReadOnly` (EROFS);
   `storage_failure` and `classify` keep them apart;
-  `ClientFailure::PermissionDenied` and `ClientFailure::RepositoryFrozen` have their own
-  sentences;
+  `ClientFailure::PermissionDenied` and `ClientFailure::RepositoryFrozen` have their own sentences;
   `read_only_failure` in `service/service_client.rs` picks the frozen one only when the freeze manifest in the runner's
   state folder (`MOVE_STATE_DIR`,
   else `~/repository-move-state`) lists a subvolume holding the repository
@@ -304,16 +282,14 @@ from the brief and the plan:
   The thaw pass renames the manifest to `freeze-manifest.tsv.thawed-<ms>` after a
   successful thaw (a second thaw then succeeds and changes nothing),
   so a present manifest means frozen.
-  The protocol version is
-  unchanged:
+  The protocol version is unchanged:
   a new failure word reaches an older client only when a service of another release is still running,
   which the wrapper retires;
   bumping the protocol is the owner's call.
 - W2 latency (coordinator's bar:
   no forwarded command slower beyond the same-binary spread).
   Method:
-  the wrapper of main before the
-  merge (`959402bca7`) against the final branch binary,
+  the wrapper of main before the merge (`959402bca7`) against the final branch binary,
   alternating arms,
   three rounds of 60 runs per arm,
   `git -C <repository> status --short` and `rev-parse HEAD`,
@@ -359,8 +335,7 @@ from the brief and the plan:
   so they are the coordinator's and the owner's choice.
   `native:perf` (empty home,
   so only the failed open):
-  forwarded added medians 1.5 to 2.0 ms and commit paired deltas 20 to 26 ms in
-  both arms of three alternating pairs,
+  forwarded added medians 1.5 to 2.0 ms and commit paired deltas 20 to 26 ms in both arms of three alternating pairs,
   inside the spread.
 - Footprint measurement (coordinator,
   after `prepare-10` stopped at `p3a-footprint` when a worktree was removed during the walk):
@@ -369,20 +344,17 @@ from the brief and the plan:
   `measure-footprint.ts`,
   tests in `measure-footprint.unit.test.ts`).
   One whole-tree walk,
-  made again at most
-  three times when every line btrfs printed says an entry was not there;
+  made again at most three times when every line btrfs printed says an entry was not there;
   any other error or a walk past its deadline fails at once.
   It is not split by subvolume:
   worktrees share extents (3753 GiB per-worktree sum against about 264 GiB counted once),
-  nested
-  subvolumes would count twice,
+  nested subvolumes would count twice,
   and a `btrfs filesystem du` call with several paths prints one independent row per path.
 - The wrapper's container gate fails one test in main itself,
   not in this branch:
   `fault_limits::a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository` (the service aborts with
   `memory allocation of 13 bytes failed` under the address-space limit before it listens).
-  Main 48c8fe6692 plus only the runner fix
-  fails it in the gate image;
+  Main 48c8fe6692 plus only the runner fix fails it in the gate image;
   this branch failed it 5 of 5 alone in the gate image;
   the older image `coordinator-tokio-062` passes it;
   the host passes it.
@@ -390,20 +362,17 @@ from the brief and the plan:
   This branch merges only after that fix is in main.
 - Open harness item,
   container run 1 (220 failures):
-  217 `fresh fixture: NotFound` (the fixture root `target/tmp` of the container
-  vanished after test 5018 of 5265),
+  217 `fresh fixture: NotFound` (the fixture root `target/tmp` of the container vanished after test 5018 of 5265),
   one lock-file stall test,
   one settle test,
   one service start;
   memory peak 492 MiB of 2 GiB,
-  no
-  disk or process-limit line,
+  no disk or process-limit line,
   other agents' gates ran at the same time;
   the identical Rust source passed on two later runs.
   What removed `target/tmp` is not identified;
   proposal:
-  `fixture_in` names the state of the fixture root and its parent when
-  `create_dir` fails with NotFound.
+  `fixture_in` names the state of the fixture root and its parent when `create_dir` fails with NotFound.
   Log:
   `${HOME}/temp/agent/860-w-items-2/container-1.log` (scratch,
   may be gone).
@@ -412,8 +381,7 @@ from the brief and the plan:
   nothing was rerun).
   Non-test
   `remove_dir_all` and `remove_dir` call sites of `package/git-policy/cli/src/native` and `package/cargo-shadow/cli/src`,
-  with what
-  each takes as its root (read from its documentation and signature,
+  with what each takes as its root (read from its documentation and signature,
   not by a test):
   `worktree_copying/worktree_copy_journal_removal.rs` (subtrees named by a copy's journal,
   under the destination worktree),
@@ -428,8 +396,7 @@ from the brief and the plan:
   `worktree/worktree_removal_rescue.rs` (snapshots of one removal),
   and `cargo-shadow/cli/src/journal_done_marker.rs` (its own journal folder).
   The Cargo repair (`repair/package_repair_cargo.rs`) removes nothing itself:
-  it runs `cargo clean --offline --package <member>` in
-  each workspace of the new worktree.
+  it runs `cargo clean --offline --package <member>` in each workspace of the new worktree.
   Its roots all come from arguments (a worktree,
   a Git directory);
   none reads `CARGO_TARGET_DIR`
@@ -438,10 +405,8 @@ from the brief and the plan:
   Not checked:
   whether a fixture's Cargo workspace,
   which lives inside the container's `/work/package/git-policy/cli/target/tmp`,
-  resolves a `target-dir` or `build-dir` from a
-  `.cargo/config.toml` found by walking up to the container's `/work`;
-  the repository's root `.cargo/config.toml` sets only
-  environment values.
+  resolves a `target-dir` or `build-dir` from a `.cargo/config.toml` found by walking up to the container's `/work`;
+  the repository's root `.cargo/config.toml` sets only environment values.
   That is the one lead left open;
   the new fixture-root report names the folder that went the next time.
 - W13 stage `c27-container-bind` starts a fresh container with a read-only bind through the link;
@@ -457,14 +422,12 @@ from the brief and the plan:
   Of the five created containers,
   only those two have binds that still exist.
 - The mount unit's new stop block runs `luksClose` unconditionally when the mount is not a mount point,
-  so a stop with no mapper now
-  fails where the old stop hid it;
+  so a stop with no mapper now fails where the old stop hid it;
   a guard `[ -e /dev/mapper/crypt_sda ]` is the owner's call.
 - The startup gate and the doctor line read `HOME` from the process environment while the entry gate read the
   invocation's environment (rule HOM);
   done in `a31518394e` and `2b9567c8ad`:
-  `recover_for_command` now takes the environment and resolves the home through
-  `child_environment::environment_home`,
+  `recover_for_command` now takes the environment and resolves the home through `child_environment::environment_home`,
   `prepare_guarded_command`,
   `recover_before_read_only` and `plan_direct` pass it down,
   and `plan_doctor` binds the invocation's home into the doctor's filesystem section.
@@ -497,20 +460,18 @@ from the brief and the plan:
 
 - W6 and W7 (home configs):
   the auto-mode classifier refused every write to `~/.claude/settings.json`,
-  `~/.claude.json` and
-  `~/.codex/config.toml` (self-modification and credential files),
+  `~/.claude.json` and `~/.codex/config.toml` (self-modification and credential files),
   and refused the backup copy of the last two.
   Nothing was changed.
-  The owner then picked "I apply them at cutover (Recommended)"
-  (`doc/handover/questions-for-the-owner.md`),
+  The owner then picked "I apply them at cutover (Recommended)" (the questions file's section then;
+  this file's section "W6 and W7 edits to apply" is its record now),
   so the coordinator makes the edits right before the cutover starts.
   The exact edits are in the section "W6 and W7 edits to apply" below.
 - Releases:
   wrapper,
   mpm-shadow,
   repository-link-check and env-local-json changed;
-  the coordinator wants to be asked before the first
-  release and the order of the wrapper branches is theirs.
+  the coordinator wants to be asked before the first release and the order of the wrapper branches is theirs.
   Nothing was released or locked.
 
 ### W6 and W7 edits to apply
@@ -560,94 +521,90 @@ the manager and Claude do not read the shell's PATH):
 Coordinator answers of 2026-11-07,
 after the file list for W2 and W3:
 
-1. Reader for W2:
-   reuse what is on main,
-   never copy from another worktree.
-   First grep main for an existing `by-uuid` lookup;
-   if none,
-   add one small function beside
-   `src/native/subvolume/fs_mount_options.rs`,
-   with its own tests,
-   and use `read_mount_facts` for the table.
-   One reader of each fact in the crate.
-2. One fixture table:
-   a single JSON file inside `package/git-policy/cli` (the container gate copies only a crate snapshot,
-   so a path outside the crate fails there and in the packaged crate).
-   The W1 TypeScript test reads it by relative path;
-   a comment in both suites names the other;
-   both assert the row count and iterate every row;
-   add a W1 test that fails when the path does not resolve.
-3. Folder `src/native/repository_link_check/` until the layout move (issue 6261 steps 2 to 6).
-   No `uses/` folder (no folder of the crate has one;
-   the move adds them all at once).
-   Add the folder to the list of folders to move in `doc/planning/cli-git-source-layout.md`.
-4. Gate in `startup_gate.rs`,
-   `recover_for_command(context, identity)`,
-   in this order:
-   identity file absent,
-   return;
-   resolved Git directory not under the link,
-   the canonical root or the stale NVMe path,
-   return;
-   phase `before` with one `lstat` saying directory,
-   return;
-   only phase `after` with a link does the full walk.
-   No process start on the hot path (forwarded p95 near 2 ms):
-   no `findmnt`.
-   Take the `native:perf` baseline from current main before the first edit of the invocation entry
-   (same-binary spread first,
-   saved under `${HOME}/temp/agent/860-w-items/`) and report before and after.
-5. Frozen-move message ("the repository is frozen for the move to the 860;
-   nothing was written;
-   try again after the move finishes"):
-   translate `ErrorKind::ReadOnlyFilesystem` at the one place where commit I/O errors become user text
-   (grep for it;
-   send the coordinator the file and function before editing it if it is under `service/` or `landing/`).
-6. `src/native/service/service_instance.rs` and `src/native/landing/service_route.rs` may be edited now:
-   `try_instance_of(git_dir) -> Result<String, GitDirUnreachable>` (error when `canonicalize` fails;
-   `instance_of` keeps
-   its signature,
-   with a doc line not to use it to name anything new);
-   `choose_route` returns no route for an unresolvable Git directory;
-   `service_status` says the cause.
-7. W3 waits:
-   `service_work.rs`,
-   `service_work_handlers_replanning_and_acceptance.rs` and `service_server_work_loop.rs`
-   only after the coordinator says the commit-stall branch is in main.
-   Keep the change to the smallest function-level edit with behavior tests,
-   because tokio step T10 converts the work loop.
-8. W9:
-   rule SCR forbids shell scripts,
-   so do not write one and do not raise it with the owner yet.
-   Find a form without a script (a link to an existing bin,
-   a TypeScript bin in a repository package,
-   a Rust bin,
-   a mise or systemd setting) and tell the coordinator what the two lines must do and which forms were tried.
-   One candidate:
-   a bin in `package/repository-link/check` that,
-   invoked through a link named `spawn-claude` or
-   `spawn-pi`,
-   runs the check and then the program that name maps to.
-9. Order of work:
-   W2,
-   W3 (when told),
-   W4 and W5,
-   W10,
-   W6,
-   W7 and W9,
-   W11,
-   W12 to W15,
-   then the releases and lock moves.
-   Keep this handover current after every merged item.
+1.  Reader for W2:
+    reuse what is on main,
+    never copy from another worktree.
+    First grep main for an existing `by-uuid` lookup;
+    if none,
+    add one small function beside `src/native/subvolume/fs_mount_options.rs`,
+    with its own tests,
+    and use `read_mount_facts` for the table.
+    One reader of each fact in the crate.
+2.  One fixture table:
+    a single JSON file inside `package/git-policy/cli` (the container gate copies only a crate snapshot,
+    so a path outside the crate fails there and in the packaged crate).
+    The W1 TypeScript test reads it by relative path;
+    a comment in both suites names the other;
+    both assert the row count and iterate every row;
+    add a W1 test that fails when the path does not resolve.
+3.  Folder `src/native/repository_link_check/` until the layout move (issue 6261 steps 2 to 6).
+    No `uses/` folder (no folder of the crate has one;
+    the move adds them all at once).
+    Add the folder to the list of folders to move in `doc/planning/cli-git-source-layout.md`.
+4.  Gate in `startup_gate.rs`,
+    `recover_for_command(context, identity)`,
+    in this order:
+    identity file absent,
+    return;
+    resolved Git directory not under the link,
+    the canonical root or the stale NVMe path,
+    return;
+    phase `before` with one `lstat` saying directory,
+    return;
+    only phase `after` with a link does the full walk.
+    No process start on the hot path (forwarded p95 near 2 ms):
+    no `findmnt`.
+    Take the `native:perf` baseline from current main before the first edit of the invocation entry
+    (same-binary spread first,
+    saved under `${HOME}/temp/agent/860-w-items/`) and report before and after.
+5.  Frozen-move message ("the repository is frozen for the move to the 860;
+    nothing was written;
+    try again after the move finishes"):
+    translate `ErrorKind::ReadOnlyFilesystem` at the one place where commit I/O errors become user text
+    (grep for it;
+    send the coordinator the file and function before editing it if it is under `service/` or `landing/`).
+6.  `src/native/service/service_instance.rs` and `src/native/landing/service_route.rs` may be edited now:
+    `try_instance_of(git_dir) -> Result<String, GitDirUnreachable>` (error when `canonicalize` fails;
+    `instance_of` keeps its signature,
+    with a doc line not to use it to name anything new);
+    `choose_route` returns no route for an unresolvable Git directory;
+    `service_status` says the cause.
+7.  W3 waits:
+    `service_work.rs`,
+    `service_work_handlers_replanning_and_acceptance.rs` and `service_server_work_loop.rs`
+    only after the coordinator says the commit-stall branch is in main.
+    Keep the change to the smallest function-level edit with behavior tests,
+    because tokio step T10 converts the work loop.
+8.  W9:
+    rule SCR forbids shell scripts,
+    so do not write one and do not raise it with the owner yet.
+    Find a form without a script (a link to an existing bin,
+    a TypeScript bin in a repository package,
+    a Rust bin,
+    a mise or systemd setting) and tell the coordinator what the two lines must do and which forms were tried.
+    One candidate:
+    a bin in `package/repository-link/check` that,
+    invoked through a link named `spawn-claude` or `spawn-pi`,
+    runs the check and then the program that name maps to.
+9.  Order of work:
+    W2,
+    W3 (when told),
+    W4 and W5,
+    W10,
+    W6,
+    W7 and W9,
+    W11,
+    W12 to W15,
+    then the releases and lock moves.
+    Keep this handover current after every merged item.
 10. Merge gate for the wrapper:
     merge main first,
-    `mise run toolchain:install`,
+    `mise run chromapm:install`,
     the package lint (0 warnings),
     Clippy,
     one `native:test:container` unit;
     merge `--no-ff` only on a full pass.
-    The repository-lint branch that reflows doc
-    comments in the package merges first:
+    The repository-lint branch that reflows doc comments in the package merges first:
     use the recipe in `package/git-policy/cli/README.md`,
     "Merging main into a branch that edited doc comments".
     The wrapper is the one crate not released by the agent:
@@ -664,8 +621,7 @@ Coordinator answers during the second agent's work (2026-11-07):
     The first step is the cheapest test (identity file absent:
     one failed open).
     Red tests:
-    each of the four traced invocations
-    prints the plain message and exits 128,
+    each of the four traced invocations prints the plain message and exits 128,
     not Git's `fatal:`.
 12. Freeze text:
     not a render-only change (errno 13 must not say a move runs);
@@ -676,8 +632,7 @@ Coordinator answers during the second agent's work (2026-11-07):
 13. `route_for_this_worktree` may be edited so a `None` route from an unreachable Git directory says that cause.
 14. The wrapper release line of decision 10 is superseded by the second brief:
     alpha releases for every changed crate,
-    after asking
-    the coordinator first.
+    after asking the coordinator first.
 
 ## Next, in order
 
@@ -697,8 +652,8 @@ the test passed alone and in the second full run,
 and no cause or rate was measured:
 an open flake for an owner.
 Then the releases (alphas for the crates changed,
-then `toolchain:update`,
-`toolchain:install`,
+then `chromapm:update`,
+`chromapm:install`,
 commit the lock;
 ask the coordinator first;
 the wrapper alpha.2 is the coordinator's).
@@ -712,8 +667,7 @@ the identity file read is a failed open when absent (measured).
 
 - `btrfs subvolume show` is refused to a user;
   `btrfs send` needs root,
-  so send behavior is only checked by the coordinator
-  on the fixture (`prepare`),
+  so send behavior is only checked by the coordinator on the fixture (`prepare`),
   through the commands this session sent as messages.
 - Never merge into main while another agent's merge is in progress in the main checkout (check `git status` there).
 - `git commit` through the wrapper may rewrite a file's final newline:

@@ -31,7 +31,10 @@ use crate::data::BrowserData;
 /// ```ts
 /// import { BrowserslistError, Outcome } from './error';
 /// ```
-use crate::error::{BrowserslistError, Outcome};
+use crate::error::{
+    BrowserslistError,
+    Outcome,
+};
 /// What:
 ///  Import `parse_int_prefix` from `crate::js_number::parse_int_prefix`.
 /// Why:
@@ -59,8 +62,7 @@ use crate::query::Browser;
 /// spelled `<key> <version>`.
 /// Why:
 ///  browserslist takes `released.slice(-1)`;
-/// for Android its jump rule also returns the last entry when
-///  the count is at most the jump,
+/// for Android its jump rule also returns the last entry when the count is at most the jump,
 /// which every count of 1 is,
 /// so Chrome data is never consulted.
 ///
@@ -68,7 +70,10 @@ use crate::query::Browser;
 /// ```ts
 /// function lastVersion(browser: Browser, data: BrowserData): string[];
 /// ```
-pub fn last_version(browser: Browser, data: &BrowserData) -> Outcome<Vec<String>> {
+pub fn last_version(
+    browser: Browser,
+    data: &BrowserData,
+) -> Outcome<Vec<String>> {
     let agent = data.agents.require(browser.agent_key())?;
     let released = agent.released();
     let mut entries: Vec<String> = Vec::new();

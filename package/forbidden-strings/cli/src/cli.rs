@@ -6,8 +6,7 @@
 //!  version text,
 //!  and validation
 //! for argv-shaped input.
-//!  Environment-variable fallback stays in `lib.rs` because
-//! it is not itself command-line syntax.
+//!  Environment-variable fallback stays in `lib.rs` because it is not itself command-line syntax.
 
 #![cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
@@ -33,7 +32,10 @@
 // ```ts
 // import { parseArgs } from "some-cli-parser";
 // ```
-use clap::{Parser, Subcommand};
+use clap::{
+    Parser,
+    Subcommand,
+};
 
 /// Custom clap help layout with the historical uppercase usage heading.
 // What:     `const HELP_TEMPLATE: &str = "..."` declares a borrowed static string.
@@ -73,7 +75,8 @@ const AFTER_HELP: &str = "\
 ENV:\n\
     FORBIDDEN_STRINGS_RULES    Default rules list; --rules replaces it if both are set\n\
                                (never merged). If unset, falls back to\n\
-                               ./forbidden-strings.local.txt\n\
+                               forbidden-strings.local.txt at the repository root\n\
+                               (or in the working directory outside a repository).\n\
     FORBIDDEN_STRINGS_CACHE_DIR\n\
                                Absolute per-user cache-root override.\n\
 \n\
@@ -179,8 +182,10 @@ pub enum CliCommand {
 impl CliCommand {
     /// Borrows rules path carried by compile operation.
     pub fn rules_path(&self) -> &str {
-        let Self::CompileRules { rules_path } = self;
-        return rules_path
+        let Self::CompileRules {
+            rules_path,
+        } = self;
+        return rules_path;
     }
 }
 
@@ -250,7 +255,11 @@ pub struct Cli {
     // // @flag("--all")
     // all: boolean;
     // ```
-    #[arg(long = "all", help = "Scan every git-tracked file under cwd")]
+    #[arg(
+        long = "all",
+        conflicts_with = "files",
+        help = "Scan every git-tracked file under the repository root (or cwd outside one)"
+    )]
     pub all: bool,
 
     /// Whether to append the embedded betterleaks-ported baseline ruleset.

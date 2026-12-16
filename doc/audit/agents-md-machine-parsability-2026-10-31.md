@@ -21,8 +21,11 @@ the cross-file code namespace has no machine-readable definition/quote boundary,
 and no tool checks any of this
 (`gh issue view 566` is still open).
 The one machine gate that reads the file
-(`monochromatic-lint`'s markdown rules)
-currently fails on it at one line.
+(`monochromatic-lint`'s markdown rules) currently fails on it at one line.
+
+Note 2026-12-15T18:12:59-05:00:
+that line was repaired in commit `caf7665d40` (issue `#1820`),
+and `mise exec -- monochromatic-lint --config monochromatic-lint.config.jsonc AGENTS.md` reports no finding and exits 0 on the tree today.
 
 ## Method
 
@@ -32,8 +35,7 @@ run 2026-10-31 over `AGENTS.md` at 1627 lines and 37506 bytes.
 A rule is read as one `[A-Z0-9]{3}:` line at column 0
 plus its continuation lines up to the next blank line or heading.
 Counts cross-checked with `rg -c '^[A-Z0-9]{3}:$' AGENTS.md`
-(232)
-and `rg -o '^[A-Z0-9]{3}:$' AGENTS.md | sort | uniq -d`
+(232) and `rg -o '^[A-Z0-9]{3}:$' AGENTS.md | sort | uniq -d`
 (empty).
 Character counts include the code prefix
 and follow the recorded convention:
@@ -148,15 +150,11 @@ The indent channel inside a rule is neither machine-mandated nor specified.
 1068 body lines split as 1005 opening with one space
 and 63 opening at column 0.
 A probe
-(`~/temp/agent/probe-2026-10-31/`)
-shows the mechanism:
+(`~/temp/agent/probe-2026-10-31/`) shows the mechanism:
 `continuation_prefix`
-(`package/linter/monochromatic-lint/src/markdown_prose_context.rs:92`)
-takes the paragraph's opening-line prefix,
-so the linter's own repair for `AGENTS.md:673`
-inserts a column-0 continuation line
-(`default 2) instead.`)
-into a rule block whose hand-wrapped lines open with one space.
+(`package/linter/monochromatic-lint/src/markdown_prose_context.rs:92`) takes the paragraph's opening-line prefix,
+so the linter's own repair for `AGENTS.md:673` inserts a column-0 continuation line
+(`default 2) instead.`) into a rule block whose hand-wrapped lines open with one space.
 No semantic reading of the 63/1005 split survives its counterexamples,
 so machine readers must join rule text with whitespace normalization,
 which `RLM` already mandates.
@@ -213,8 +211,7 @@ or cross-file uniqueness.
 `gh issue view 566`
 ("Add a checker for AGENTS.md rule tags and length limit",
 open,
-label `ready-for-agent`)
-is exactly this gap.
+label `ready-for-agent`) is exactly this gap.
 
 ## Proposals
 
@@ -246,8 +243,7 @@ The 2026-10-31 question adopted only the `AGENTS.md:673` repair
 (landed as commit `caf7665d40`,
 issue #1820),
 settled the `RLM` boundary as at most 200 characters counting the code prefix,
-and moved the `RLM` and `GRM` wordings to issues #1821 and #1822
-instead of direct edits.
+and moved the `RLM` and `GRM` wordings to issues #1821 and #1822 instead of direct edits.
 Next action:
 land #1821 and #1822 when accepted,
 then indent the quote sites counted in "The cross-file namespace".

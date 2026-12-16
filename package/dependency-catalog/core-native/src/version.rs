@@ -3,8 +3,7 @@
 //! ordering and formatting for partial and full versions with prerelease labels.
 //! Why:
 //! Adoption picks the highest literal version across crates and checks requirements against it,
-//! with no
-//! semver crate available.
+//! with no semver crate available.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,8 +24,7 @@ use crate::syntax::is_version;
 
 /// What:
 /// `pub const ABSENT_PART: i64 = -1;` marks a minor or patch part the text leaves out.
-/// `i64` is a signed
-/// 64-bit integer (siblings:
+/// `i64` is a signed 64-bit integer (siblings:
 /// `u64` cannot hold `-1`,
 /// `i32` is narrower).
 /// Why:
@@ -41,15 +39,13 @@ pub const ABSENT_PART: i64 = -1;
 
 /// What:
 /// `pub struct ParsedVersion { ... }` declares a record with four public fields;
-/// `#[derive(...)]` asks the
-/// compiler to generate `Debug` printing,
+/// `#[derive(...)]` asks the compiler to generate `Debug` printing,
 /// `Clone` (deep copy),
 /// `PartialEq`/`Eq` (`==`).
 /// Why:
 /// Holds one parsed version;
 /// `i64` parts so `ABSENT_PART` fits,
-/// and `Vec<String>` (not `&str`) so the
-/// struct owns its labels and can outlive the input text.
+/// and `Vec<String>` (not `&str`) so the struct owns its labels and can outlive the input text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -71,8 +67,7 @@ pub struct ParsedVersion {
 }
 
 /// What:
-/// `pub struct VersionError { ... }` is the failure value returned when text is not a Cargo version or
-/// requirement.
+/// `pub struct VersionError { ... }` is the failure value returned when text is not a Cargo version or requirement.
 /// Why:
 /// Callers turn it into a diagnostic naming the offending requirement.
 ///
@@ -89,14 +84,16 @@ pub struct VersionError {
 /// Implements `fmt::Display` for `VersionError`.
 impl fmt::Display for VersionError {
     /// Prints the reason.
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         return write!(formatter, "{}", self.message);
     }
 }
 
 /// What:
-/// `pub fn parse_version(text: &str) -> Result<ParsedVersion, VersionError>` parses version text without an
-/// operator.
+/// `pub fn parse_version(text: &str) -> Result<ParsedVersion, VersionError>` parses version text without an operator.
 /// `Result<T, E>` is Rust's "returns a value or an error" type (no exceptions).
 /// Why:
 /// Fails with a `VersionError` for text `is_version` rejects,
@@ -154,14 +151,16 @@ fn is_numeric_identifier(identifier: &str) -> bool {
 /// Equal,
 /// Greater) is Rust's comparison result,
 /// the counterpart of a negative,
-/// zero or
-/// positive number.
+/// zero or positive number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function compareIdentifier(left: string, right: string): number
 /// ```
-fn compare_identifier(left: &str, right: &str) -> Ordering {
+fn compare_identifier(
+    left: &str,
+    right: &str,
+) -> Ordering {
     let left_numeric: bool = is_numeric_identifier(left);
     let right_numeric: bool = is_numeric_identifier(right);
     if left_numeric && right_numeric {
@@ -188,7 +187,10 @@ fn compare_identifier(left: &str, right: &str) -> Ordering {
 /// ```ts
 /// export function compareVersions(left: ParsedVersion, right: ParsedVersion): number
 /// ```
-pub fn compare_versions(left: &ParsedVersion, right: &ParsedVersion) -> Ordering {
+pub fn compare_versions(
+    left: &ParsedVersion,
+    right: &ParsedVersion,
+) -> Ordering {
     let pairs: [(i64, i64); 3] = [
         (left.major, right.major),
         (left.minor.max(0), right.minor.max(0)),
@@ -230,7 +232,12 @@ pub fn compare_versions(left: &ParsedVersion, right: &ParsedVersion) -> Ordering
 /// export function formatVersion(version: ParsedVersion): string
 /// ```
 pub fn format_version(version: &ParsedVersion) -> String {
-    let core: String = format!("{}.{}.{}", version.major, version.minor.max(0), version.patch.max(0));
+    let core: String = format!(
+        "{}.{}.{}",
+        version.major,
+        version.minor.max(0),
+        version.patch.max(0)
+    );
     if version.prerelease.is_empty() {
         return core;
     }

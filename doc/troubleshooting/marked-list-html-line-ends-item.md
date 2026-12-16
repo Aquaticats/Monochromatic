@@ -3,11 +3,11 @@
 ## Symptom
 
 No error is printed.
- A Markdown document renders with a stretch of prose wrapped in `<code>` elements and its code tokens rendered as
- plain text,
- starting at some arbitrary point in a long paragraph and running to the paragraph's end.
- The live symptom,
- from a rendered check of `doc/handover/cli-git-rust-implementation.md` with marked 18.0.11:
+A Markdown document renders with a stretch of prose wrapped in `<code>` elements and its code tokens rendered as
+plain text,
+starting at some arbitrary point in a long paragraph and running to the paragraph's end.
+The live symptom,
+from a rendered check of `doc/handover/cli-git-rust-implementation.md` with marked 18.0.11:
 
 ```html
 <!-- marked 18.0.11, one paragraph of the pre-fix handover record -->
@@ -15,12 +15,12 @@ trade-offs are recorded in the </code>Force background<code>section of</code>pac
 ```
 
 `Force background` and `package/claude-code-plugin/bash-output-filter/README.md` are code spans in the source and
- must render as code,
- while the words around them are prose.
- The fragment shows the opposite pairing.
+must render as code,
+while the words around them are prose.
+The fragment shows the opposite pairing.
 
 Surface trigger patterns that produce it,
- each combined with an inline code span whose backticks sit on different source lines:
+each combined with an inline code span whose backticks sit on different source lines:
 
 - a lazy continuation line (indented less than the list item's content indent) that begins with `<` and a letter,
   such as `  <merge_oid>` at the start of a nested list item's continuation line
@@ -41,13 +41,13 @@ Two failure variants exist:
 ## Root cause
 
 The source shape is two defects together:
- a code span hard-wrapped across a line boundary (the `MD8` class in `AGENTS.md`),
- and a continuation line that begins with a type 7 HTML-looking token.
- Neither shape alone triggers the inversion.
+a code span hard-wrapped across a line boundary (the `MD8` class in `AGENTS.md`),
+and a continuation line that begins with a type 7 HTML-looking token.
+Neither shape alone triggers the inversion.
 
 marked's list tokenizer collects a list item's lines until one looks like a new block.
- The `html` start test in that loop is the deciding code.
- In the shipped marked 18.0.11 bundle it reads:
+The `html` start test in that loop is the deciding code.
+In the shipped marked 18.0.11 bundle it reads:
 
 ```js
 // node_modules/.pnpm/marked@18.0.11/node_modules/marked/lib/marked.esm.js:13
@@ -55,7 +55,7 @@ htmlBeginRegex: I(l => new RegExp(`^ {0,${l}}<(?:[a-z].*>|!--)`, "i")),
 ```
 
 That pattern matches any `<` followed by a letter and later a `>` on the line,
- so a type 7 tag like `<merge_oid>` counts as "start of html block" and ends the item:
+so a type 7 tag like `<merge_oid>` counts as "start of html block" and ends the item:
 
 ```ts
 // markedjs/marked src/Tokenizer.ts:405-408 at 4b7b5b2d1e05d24c85ac2c2fa96bbfe6952e6770
@@ -66,29 +66,29 @@ if (htmlBeginRegex.test(nextLine)) {
 ```
 
 The item's collected raw therefore stops one line early,
- which the token stream shows directly:
- for the failing source the nested list token's raw is `- Stall after a failed attempt.\ntext A stays\n` and the
- `<merge_oid>` line becomes a sibling `paragraph` token of the nested list inside the parent item.
+which the token stream shows directly:
+for the failing source the nested list token's raw is `- Stall after a failed attempt.\ntext A stays\n` and the
+`<merge_oid>` line becomes a sibling `paragraph` token of the nested list inside the parent item.
 
 The inversion follows from that split.
- The hard-wrapped code span opened with a backtick before the split and would have closed with the backtick after
- `<merge_oid>`.
- After the split the closing backtick is the first backtick of a fresh block,
- so inline pairing shifts by one:
- the next backtick closes a span that should have opened one,
- every later span flips,
- and the block's odd trailing backtick renders literally.
+The hard-wrapped code span opened with a backtick before the split and would have closed with the backtick after
+`<merge_oid>`.
+After the split the closing backtick is the first backtick of a fresh block,
+so inline pairing shifts by one:
+the next backtick closes a span that should have opened one,
+every later span flips,
+and the block's odd trailing backtick renders literally.
 
 CommonMark forbids the interruption that produces the split.
- From the spec text quoted by upstream fix PR 4072 (commonmark-spec 0.31.2,
- spec.txt lines 2396 to 2408 and 2449 to 2450):
+From the spec text quoted by upstream fix PR 4072 (commonmark-spec 0.31.2,
+spec.txt lines 2396 to 2408 and 2449 to 2450):
 
 > All types of HTML blocks except type 7 may interrupt a paragraph.
  Blocks of type 7 may not interrupt a paragraph.
 
 Reference implementations agree.
- micromark 4.0.3 (CommonMark reference) and GitHub's cmark-gfm both keep the line in the list item and form the
- whole code span on the same failing source (measured in `Verification`).
+micromark 4.0.3 (CommonMark reference) and GitHub's cmark-gfm both keep the line in the list item and form the
+whole code span on the same failing source (measured in `Verification`).
 
 ### Earlier readings that were wrong
 
@@ -238,35 +238,35 @@ for (const [name, source] of [
 ## Upstream filing artifact
 
 Nothing to add upstream.
- The behavior was fixed before this write-up,
- so there is no new-issue draft and no comment draft to keep.
+The behavior was fixed before this write-up,
+so there is no new-issue draft and no comment draft to keep.
 
 ### Upstream filing decision
 
 Checked `.out-of-scope/` first:
- no entry there exempts markdown,
- marked,
- or CommonMark rendering.
- The entries read were bun-install,
- cargo-workspace,
- claude-code-upstream-bugs,
- codex-harness,
- jsr,
- lightningcss,
- low-impact-typescript-formatting,
- module-es-monolith,
- pi-gpt55-long-context,
- terminal-title-fork-parity-tests,
- and typescript-project-references.
+no entry there exempts markdown,
+marked,
+or CommonMark rendering.
+The entries read were bun-install,
+cargo-workspace,
+claude-code-upstream-bugs,
+codex-harness,
+jsr,
+lightningcss,
+low-impact-typescript-formatting,
+module-es-monolith,
+pi-gpt55-long-context,
+terminal-title-fork-parity-tests,
+and typescript-project-references.
 
 Duplicate search before any filing:
- `gh search issues --repo markedjs/marked "lazy continuation HTML"`,
- `"code span newline"`,
- and `"html block interrupt paragraph"` all returned no issues,
- and the source history (`git log -S "type 7 is excluded" -- src/rules.ts`) found the fixing PR 4072
- (merged 2026-09-12,
- commit `c2facac8d455c87034f82639c900242de288aca0`).
- Its body cites the earlier issues 3437 and 3444 for the two halves of the same start-condition test.
+`gh search issues --repo markedjs/marked "lazy continuation HTML"`,
+`"code span newline"`,
+and `"html block interrupt paragraph"` all returned no issues,
+and the source history (`git log -S "type 7 is excluded" -- src/rules.ts`) found the fixing PR 4072
+(merged 2026-09-12,
+commit `c2facac8d455c87034f82639c900242de288aca0`).
+Its body cites the earlier issues 3437 and 3444 for the two halves of the same start-condition test.
 
 1.  **Is it really upstream's fault?**
     Yes for marked 18.0.12 and older.
@@ -305,7 +305,7 @@ Duplicate search before any filing:
     18.0.13 and 18.1.1 pass it.
 
 The minimal fix,
- from `git show c2facac -- src/rules.ts`:
+from `git show c2facac -- src/rules.ts`:
 
 ```diff
 --- a/src/rules.ts
@@ -322,4 +322,4 @@ The minimal fix,
 ```
 
 A later commit (`0db74cb`) tightens the script-family half of the same alternation in HEAD
- (subject `fix: match pre, script, style and textarea as whole tag names`).
+(subject `fix: match pre, script, style and textarea as whole tag names`).

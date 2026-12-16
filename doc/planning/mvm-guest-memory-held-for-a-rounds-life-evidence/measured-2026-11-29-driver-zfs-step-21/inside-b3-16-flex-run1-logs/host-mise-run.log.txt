@@ -1,0 +1,1 @@
+[//package/git-policy/cli:e2e:zfs-step-21-arms] $ node e2e/zfs-step-21-guest.ts run --name yq-b16-r1 --log-dir <round folder>/keep/logs/inside-b3-16-flex-run1

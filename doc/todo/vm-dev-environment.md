@@ -1,8 +1,8 @@
 # Portable VM dev environment
 
 Declarative,
- immutable,
- rebuildable VM image for development.
+immutable,
+rebuildable VM image for development.
 Built on ucore-hci (Fedora CoreOS + libvirt/KVM/ZFS/cockpit/podman)
 with KDE Plasma layered on top via a custom Containerfile.
 
@@ -24,12 +24,12 @@ ucore-hci (immutable, rpm-ostree, Fedora CoreOS base)
 
 Two artifacts define the entire environment:
 
-1. **Custom container image** (`Containerfile` + TypeScript orchestration in `src/build-and-import.ts`):
-    OS layer,
-    rarely changes
-2. **First-login provisioner** (file-enforcer config in this monorepo):
-    user layer,
-    changes often
+1.  **Custom container image** (`Containerfile` + TypeScript orchestration in `src/build-and-import.ts`):
+     OS layer,
+     rarely changes
+2.  **First-login provisioner** (file-enforcer config in this monorepo):
+     user layer,
+     changes often
 
 ## Decisions made
 
@@ -69,7 +69,7 @@ Two artifacts define the entire environment:
    its custom theme,
    KDE and XDG terminal defaults).
    COPYed into `~/.config/` at image build time via widened build context.
-  Tool versions are provisioned from `toolchain.lock.json` per worktree.
+  Tool versions are provisioned from `chromapm.lock.json` per worktree.
 - **KDE config not portable**:
    let KDE regenerate defaults on each VM,
   machine-specific state (display IDs,
@@ -105,8 +105,7 @@ Two artifacts define the entire environment:
 - **Provisioner in vm-builder**:
    no `src/provision.ts` or `:provision` task exists yet.
   Dotfiles are baked into the image by `Containerfile`;
-   a future first-login
-  provisioner still needs to be created if flatpak or user-layer setup remains required.
+   a future first-login provisioner still needs to be created if flatpak or user-layer setup remains required.
 - **Nvim deprecated by editord**:
    no nvim config clone needed in the provisioner
 - **Skip Ignition/Butane**:
@@ -125,7 +124,7 @@ Uses `ghcr.io/ublue-os/ucore-hci:stable` as base.
 
 Lives at `package/vm-builder/cli/` in this monorepo.
 Run via:
- `mise run //package/vm-builder/cli:run`
+`mise run //package/vm-builder/cli:run`
 
 [image-template]: https://github.com/ublue-os/image-template
 
@@ -168,7 +167,7 @@ Terminal:
 - [x] KDE and XDG defaults select `io.unfinished_works.odytty.desktop`.
 
 Dev tools (system-level,
- mise handles the rest):
+mise handles the rest):
 
 - [x] `helix`,
    `strace`,
@@ -204,6 +203,12 @@ Infrastructure:
 
 Implementation notes discovered during build:
 
+- the builder writes its artifacts under `$XDG_CACHE_HOME/monochromatic-dev/vm-builder/output`
+  from any checkout or worktree,
+  and only the copy QEMU boots is written to `/var/lib/libvirt/images/`
+  (the owner's answer of 2026-11-29,
+   [`owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md),
+  "The VM builder's output")
 - qcow2 must be copied to `/var/lib/libvirt/images/` for SELinux `virt_image_t` context
   (files in `$HOME` have `user_home_t` which QEMU's `svirt_t` domain cannot read)
 - `getenforce` returns "Disabled" inside the Claude Code sandbox but SELinux is actually enforcing on the host
@@ -257,7 +262,7 @@ Research findings (March 2026):
 
 Ignition adds no value beyond what the Containerfile already provides.
 The user account is baked in,
- and SSH keys are handled manually post-boot.
+and SSH keys are handled manually post-boot.
 
 - [x] ~~Decide if Ignition adds value~~:
    no,
@@ -266,12 +271,9 @@ The user account is baked in,
 ## Phase 2: first-login provisioner
 
 No `src/provision.ts` or `:provision` mise task exists yet.
- Dotfiles are baked into the
-image by `Containerfile`,
- and image-time mise installs only the global tools declared in
-`package/config/dotfiles/mise/config.toml`.
- A future first-login provisioner still needs
-to be created if flatpak or user-layer setup remains required.
+Dotfiles are baked into the image by `Containerfile`,
+and image-time mise installs only the global tools declared in `package/config/dotfiles/mise/config.toml`.
+A future first-login provisioner still needs to be created if flatpak or user-layer setup remains required.
 
 ### Dotfiles package
 
@@ -279,7 +281,7 @@ Lives at `package/config/dotfiles/` in this monorepo.
 Current files seed OdyTTY and terminal defaults.
 The old `ghostty/config` was replaced by `odytty/odytty.conf` on 2026-11-02.
 The old `mise/config.toml` no longer seeds tool versions;
-`toolchain.lock.json` owns them.
+`chromapm.lock.json` owns them.
 
 - [x] Create `package/config/dotfiles/` with:
   - `odytty/odytty.conf`
@@ -295,7 +297,7 @@ The old `mise/config.toml` no longer seeds tool versions;
 ### Provisioner script tasks
 
 Runs as user after first login.
- Idempotent (safe to re-run).
+Idempotent (safe to re-run).
 
 - [x] ~~Copy dotfiles~~:
    baked into image at build time via Containerfile COPY
@@ -356,26 +358,26 @@ mise trust && mise install
 ## Phase 4: iteration workflow
 
 Once the base image is stable,
- day-to-day changes fall into two categories:
+day-to-day changes fall into two categories:
 
 **OS-level changes** (rare):
- edit Containerfile or TypeScript build orchestration,
- rebuild image,
- convert to qcow2.
+edit Containerfile or TypeScript build orchestration,
+rebuild image,
+convert to qcow2.
 Examples:
- new system package,
- display manager config,
- kernel module.
+new system package,
+display manager config,
+kernel module.
 
 **User-level changes** (frequent):
- edit provisioner or dotfiles,
- re-run provisioner.
+edit provisioner or dotfiles,
+re-run provisioner.
 Examples:
- new mise tool,
- editor config change,
- new dotfile.
+new mise tool,
+editor config change,
+new dotfile.
 No image rebuild needed:
- just re-run the provisioner in the existing VM.
+just re-run the provisioner in the existing VM.
 
 ## Open questions
 

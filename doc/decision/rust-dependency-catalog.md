@@ -3,24 +3,31 @@
 ## Status
 
 Accepted 2026-10-29 by the owner,
- resolving the design of [issue #1800](https://github.com/Aquaticat/Monochromatic/issues/1800).
+resolving the design of [issue #1800](https://github.com/Aquaticat/Monochromatic/issues/1800).
+Note 2026-12-15T21:19:05-05:00:
+the repository remote is `https://github.com/Aquaticats/Monochromatic`,
+so the Aquaticat links in this record use the pre-rename owner and read as Aquaticats
+(issues <https://github.com/Aquaticats/Monochromatic/issues/1800>,
+<https://github.com/Aquaticats/Monochromatic/issues/1801>,
+<https://github.com/Aquaticats/Monochromatic/issues/1802> and
+<https://github.com/Aquaticats/Monochromatic/issues/1803>).
 Evidence,
- probes,
- rejected alternatives,
- and the pnpm feature map are in `doc/planning/rust-dependency-catalog.md`.
+probes,
+rejected alternatives,
+and the pnpm feature map are in `doc/planning/rust-dependency-catalog.md`.
 Complements `.out-of-scope/cargo-workspace.md` and `doc/planning/cargo-toml-file-enforcer.md`.
 
 ## Context
 
 Every Rust crate is its own Cargo workspace root,
- so Cargo's `[workspace.dependencies]` cannot span them,
- and Cargo has no cross-root inheritance (rust-lang/cargo#5042 and #15435 are open without a design).
+so Cargo's `[workspace.dependencies]` cannot span them,
+and Cargo has no cross-root inheritance (rust-lang/cargo#5042 and #15435 are open without a design).
 No tool was found that syncs one catalog across independent roots.
 The JS side already runs pnpm catalogs (`catalogMode: strict`),
- `catalog:tighten`,
- `minimumReleaseAge`,
- and `trustPolicy: no-downgrade`;
- the Rust catalog follows what pnpm offers.
+`catalog:tighten`,
+`minimumReleaseAge`,
+and `trustPolicy: no-downgrade`;
+the Rust catalog follows what pnpm offers.
 
 ## Decision
 
@@ -64,6 +71,14 @@ The JS side already runs pnpm catalogs (`catalogMode: strict`),
    and has a check-only mode with named diagnostics and a list of affected crates.
 - The check runs in `.github/workflows/advisory-core.yml` after `task-run prepare:pnpm`,
    beside the JS `pnpm install --frozen-lockfile` gate.
+  Note 2026-12-06T15:34:00-05:00:
+  that workflow was deleted this day,
+   and the check is the `rust-frozen-lockfile` check of `.github/workflows/push-checks.yml`,
+   which runs in that workflow's heavy Linux job,
+   after `task-run prepare:pnpm` in the quick job.
+   Its trust base is the commit its own record last passed at,
+   where the deleted step took the push's previous commit,
+   and the shared trust cache restores in every run and saves from `main` only.
 
 ### Update and tightening
 
@@ -83,8 +98,7 @@ The JS side already runs pnpm catalogs (`catalogMode: strict`),
    (the `pnpm -r --no-save update` counterpart),
    with dry run,
    pnpm's release-age semantics (newest version old enough;
-   strict fails when none is)
-   through `cargo -Zunstable-options generate-lockfile --publish-time`,
+   strict fails when none is) through `cargo -Zunstable-options generate-lockfile --publish-time`,
    with excluded packages updated afterwards and every new version checked against the sparse index `pubtime`,
    and a heuristic `no-downgrade` trust policy from the crates.io API
    (Trusted Publishing above a known token publisher above a first-time publisher;
@@ -117,6 +131,22 @@ The JS side already runs pnpm catalogs (`catalogMode: strict`),
   not third-party libraries (owner choice).
 - `catalog-tighten` gains a Cargo source that raises `>=` floors to the highest version locked across consuming crates;
    it writes no lockfiles.
+
+### A pinned row follows the floor it is tied to (owner, recorded 2026-11-27T01:20:45-05:00)
+
+The daily update raised the `slint` and `slint-build` floors to `>=1.19.0` on 2026-11-23
+(`aead90ed51`,
+issue 6398) and left the `pinned` row `i-slint-backend-testing = "=1.18.1"`,
+which `rust-catalog.toml` says must equal the resolved Slint release.
+After `f4a30120e8` wrote the floor into four manifests,
+`package/ide/app` and `package/music-player/desktop-app` resolved no dependency set on `main`.
+Asked whether to finish the move to 1.19,
+revert the floor to `>=1.18.1`,
+or leave `main` as it was,
+the owner chose:
+"Finish the move (Recommended)".
+So the pinned row and the affected locks move to the release the floor resolves to,
+and the floor is not reverted.
 
 ## Consequences
 

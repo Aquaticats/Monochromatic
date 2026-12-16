@@ -1,0 +1,4 @@
+[info] [2026-11-30T06:43:03.240Z] [mvm] [ovhDestroy] destroying yt-big-2 (id <identifier>)
+[info] [2026-11-30T06:43:03.547Z] [mvm] [ovhDestroy] OVHcloud accepted the delete of yt-big-2; waiting for the project's listing to let it go
+[info] [2026-11-30T06:43:07.782Z] [mvm] [waitUntilDeleted] instance yt-big-2 is DELETING
+[info] [2026-11-30T06:43:22.132Z] [mvm] [ovhDestroy] VM yt-big-2 destroyed and gone from the project's listing

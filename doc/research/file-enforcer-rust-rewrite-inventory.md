@@ -31,8 +31,7 @@ not a design to port.
 Sections 1 to 3 state needs as outcomes.
 Section 4 lists existing Rust.
 Section 5 lists flaws to avoid.
-The appendix
-records current-implementation facts (sizes,
+The appendix records current-implementation facts (sizes,
 flags) only so scope trade-offs can be argued with numbers.
 
 ## 0. Prior decisions that bear on this rewrite
@@ -40,21 +39,18 @@ flags) only so scope trade-offs can be argued with numbers.
 - `doc/decision/monorepo-manager-all-rust.md` (Status,
   Decision) already accepted,
   2026-09-16,
-  an all-Rust single-file
-  tool placeholder-named `meow` that absorbs file-enforcer,
+  an all-Rust single-file tool placeholder-named `meow` that absorbs file-enforcer,
   with OpenTofu-shaped HCL configuration ("Yes to HCL",
   2026-09-17).
   The present request (clap plus JSONC) departs from the HCL part.
   The design ranked formats
   `HCL > TOML > TOML+CEL > JSONC > YAML` (`doc/planning/monorepo-manager-from-scratch-design.md:1603`).
 - The user's earlier position (`:579-590`):
-  the config language "does not need to be Turing-complete" and the old
-  config's shape "reflects time constraints,
+  the config language "does not need to be Turing-complete" and the old config's shape "reflects time constraints,
   not requirements".
   Same doc,
   `:1556-1585`,
-  split the old config into 27
-  units:
+  split the old config into 27 units:
   13 general features,
   3 repository tasks,
   5 plain data,
@@ -73,11 +69,9 @@ the file(s),
 what content they must have,
 from which inputs,
 what logic that takes,
-and whether a JSONC data
-config can express it.
+and whether a JSONC data config can express it.
 "Overwrite" = the tool owns the whole file.
-"Splice" = the tool owns only some keys and must keep
-hand-written comments and ordering.
+"Splice" = the tool owns only some keys and must keep hand-written comments and ordering.
 Source of each:
 `file-enforcer.config.ts` (root,
 2,592 lines,
@@ -105,15 +99,13 @@ line numbers in parentheses.
   every `.agents/skills/*/*.md` (12 files in 10 dirs) copied byte-identically to `.claude/skills/` and
   `.factory/skills/`,
   with a per-destination `.agents-mirror-manifest.json` mapping canonical path to SHA-256,
-  and stale
-  mirrored files deleted only if the previous manifest owned them (`:1295-1358`,
+  and stale mirrored files deleted only if the previous manifest owned them (`:1295-1358`,
   validation `:1019-1220`).
   Logic:
   directory mirror with ownership manifest,
   path-traversal checks,
   sorted keys.
-  Expressible as one built-in
-  "mirror" rule;
+  Expressible as one built-in "mirror" rule;
   the pruning safety logic is code,
   the rule is data.
 
@@ -136,30 +128,24 @@ line numbers in parentheses.
   prune of tool-owned files.
   Expressible as data if the engine offers a field reader and prune.
 - `package/config/pnpr/config.yaml` (215 lines):
-  a YAML template with the sorted list of publishable workspace package
-  names inserted.
+  a YAML template with the sorted list of publishable workspace package names inserted.
   A package is publishable if:
   not under `package/test-fixture/`,
-  its `package.json` has a string
-  `version`,
+  its `package.json` has a string `version`,
   it exposes a loadable entry (after dropping `./ts` export subpaths,
-  with `main`/`module` ignored whenever
-  `exports` exists,
+  with `main`/`module` ignored whenever `exports` exists,
   `bin` string or object,
   entries that are TypeScript source do not count,
-  using
-  `isTypeScriptSourcePath` from `package/config/pnpr`),
+  using `isTypeScriptSourcePath` from `package/config/pnpr`),
   and it is not in a reviewed-exclusion map with reasons
   (`:2056-2499`).
   Also:
   every name must start with `@monochromatic-dev/` and use only npm name characters;
-  a stale
-  exclusion entry is an error.
+  a stale exclusion entry is an error.
   Logic:
   this is real code (nested `exports` map walk).
   Needs a Rust built-in,
-  or a
-  mini expression language.
+  or a mini expression language.
   A JSONC data config cannot express it.
 - Cargo manifests (26 crates,
   each its own workspace root):
@@ -171,8 +157,7 @@ line numbers in parentheses.
   `publish = false`
   if present;
   six `[lints.clippy]` keys (`deny`/`allow`);
-  `repository` fixed and `readme = "README.md"` if repository
-  exists;
+  `repository` fixed and `readme = "README.md"` if repository exists;
   `homepage` = GitHub tree base + crate directory;
   release/dev `[profile]` keys from a directory-to-preset table
   (10 directories,
@@ -198,10 +183,8 @@ line numbers in parentheses.
   Expressible as JSONC data with a path templating and guard primitive.
 - Rust dependency catalog:
   `rust-catalog.toml` (143 lines) is the one source of dependency versions;
-  each crate's
-  `[workspace.dependencies]` table is generated from the catalog entries the crate uses;
-  use sites say
-  `workspace = true`;
+  each crate's `[workspace.dependencies]` table is generated from the catalog entries the crate uses;
+  use sites say `workspace = true`;
   literal versions left by `cargo add` are adopted into the catalog as `>=` floors (conflicts reported,
   named catalogs for exceptions);
   unused catalog entries pruned;
@@ -246,18 +229,15 @@ line numbers in parentheses.
   No Rust equivalent in the repo.
 - JetBrains Harper language-server policy written into the user's IDE state under
   `~/.config/JetBrains/<IntelliJIdea|IdeaIC><newest version>/options/` (two XML files with embedded JSON;
-  disable three
-  prose rules globally,
+  disable three prose rules globally,
   exclude AGENTS.md and CLAUDE.md,
-  add a second server scoped to those two files)
-  (`:1396-1464`).
+  add a second server scoped to those two files) (`:1396-1464`).
   Outside the repo,
   per-user,
   host-specific.
 - `.cache/forbidden-strings.rules.txt` post-step:
   run the repo-built scanner `compile-rules` if its binary exists,
-  skip with
-  a warning if absent,
+  skip with a warning if absent,
   fail the run on scanner failure;
   delete the retired `forbidden-strings.local.txt` (`:819-923`).
 - Guard:
@@ -270,8 +250,7 @@ line numbers in parentheses.
 
 - `toolchain.lock.json`,
   `mpm.packages.toml`,
-  `mpm.managers.toml` are rendered from a typed plan (61 tools) kept as
-  TypeScript data modules.
+  `mpm.managers.toml` are rendered from a typed plan (61 tools) kept as TypeScript data modules.
   Consumers need stable JSON for `jq` (see 2.3).
   These are outputs of an installer/updater concern
   (section 3),
@@ -284,8 +263,7 @@ line numbers in parentheses.
   glob,
   JSON/TOML field read,
   sort/dedupe,
-  create-if-absent
-  with mode,
+  create-if-absent with mode,
   delete tool-owned stale files,
   guard-then-set TOML key,
   append block if absent,
@@ -305,8 +283,7 @@ line numbers in parentheses.
 - Cannot be data and has no Rust equivalent:
   browserslist resolution.
 - Nothing in the repo needs a Turing-complete config language.
-  The only genuinely algorithmic items are the pnpr
-  entry-point predicate and the catalog sync;
+  The only genuinely algorithmic items are the pnpr entry-point predicate and the catalog sync;
   both are better as named Rust features.
 
 ## 2. What CI and humans need
@@ -315,8 +292,7 @@ line numbers in parentheses.
 
 - Humans run `mise run sync:files` (alias `file-enforcer`,
   `mise.no-env.toml:1063`),
-  or after dependency install via
-  `prepare:pnpm` (`task.ts:354-361`,
+  or after dependency install via `prepare:pnpm` (`task.ts:354-361`,
   `mise.no-env.toml:997`),
   which runs `node file-enforcer.config.ts` directly.
   Dev loop:
@@ -340,8 +316,7 @@ line numbers in parentheses.
   covers every output,
   and has a stable message with the fix command.
 - `current-baseline.yml:23` and `advisory-core.yml:91` call `task-run prepare:pnpm`;
-  `pnpr-publish.yml:15` points maintainers
-  at the exclusion map.
+  `pnpr-publish.yml:15` points maintainers at the exclusion map.
 
 ### 2.3 Consumers of generated content (contracts a rewrite must keep or consciously change)
 
@@ -373,13 +348,11 @@ line numbers in parentheses.
 - TypeScript importers of the package:
   root config;
   `package/vm-builder/cli/src/{import,build-and-import}.ts` (only `exec`,
-  7 call
-  lines each,
+  7 call lines each,
   `package.json:16`);
   `package/test-fixture/file-enforcer-perf` (benchmark of the old tool;
   retires).
-  Nothing else
-  imports it;
+  Nothing else imports it;
   `ensurePackage`,
   `startWatching`,
   `editTomlKey`,
@@ -399,8 +372,7 @@ Separate concerns that were bundled by accident (evidence in section 5):
   updater (`toolchain/`):
   installs 61 tools over 7 routes,
   probes versions,
-  queries
-  GitHub/npm/PyPI/crates.io/Adoptium/conda/go.dev/nodejs.org/ziglang.org/Android,
+  queries GitHub/npm/PyPI/crates.io/Adoptium/conda/go.dev/nodejs.org/ziglang.org/Android,
   rewrites its own TypeScript data modules.
   Its file-generation slice is about 800 lines (lock,
   mpm manifests,
@@ -450,8 +422,7 @@ Separate concerns that were bundled by accident (evidence in section 5):
 - `monochromatic-jsonc-edit` (`package/jsonc-edit/core-rust`,
   0.1.1):
   zero dependencies (`Cargo.toml:41`),
-  comment-preserving
-  parse,
+  comment-preserving parse,
   edit,
   canonical emit;
   used by `package/git-policy/cli` (`Cargo.toml:53`),
@@ -517,8 +488,7 @@ Each flaw has evidence in the repo.
    one absent watched path
    (`CONTEXT.md`) aborts every recording;
    recorded dependency sets are both too small and too large.
-   It still costs about 3.2k non-test lines plus about
-   2.5k test lines (io staleness tests 890,
+   It still costs about 3.2k non-test lines plus about 2.5k test lines (io staleness tests 890,
    root `staleness-*` 1,585).
    `TODO.md` "Config execution model" says warm and cold cost the same.
    Lesson:
@@ -531,8 +501,7 @@ Each flaw has evidence in the repo.
    `-lock-owner-publish.ts`,
    `-lock-recovery.ts`,
    `-temp-orphan.ts` (about 1k lines),
-   commit
-   `fcdf928c72` "remove manifest temp files orphaned by dead writers",
+   commit `fcdf928c72` "remove manifest temp files orphaned by dead writers",
    `35386af393` "let write callers isolate the staleness manifest" (tests polluted the real
    manifest because the default path walks up to the nearest `node_modules`).
    A tool that rewrites files in one pass needs no shared mutable state on disk.
@@ -542,13 +511,11 @@ Each flaw has evidence in the repo.
    `package/` plus `data/` add an OS package installer nobody calls and a 22,607-line
    generated index (`data/packages.generated.ts`) built by a PostgreSQL container pipeline.
    Duties already moved out once:
-   commit `c7f312c91e`
-   "the Rust mpm shadow owns the stale-crate prune,
+   commit `c7f312c91e` "the Rust mpm shadow owns the stale-crate prune,
    so sync stops pruning" removed,
    the same day (2026-10-29),
    what `2565250e26` had just added.
-   README still documents `exec` forms the
-   implementation rejects (`doc/handover/monorepo-manager.md:436`).
+   README still documents `exec` forms the implementation rejects (`doc/handover/monorepo-manager.md:436`).
    Keep file enforcement separate from installing software.
 4. Config is executable TypeScript with global mutable state.
    `tracker.ts` module-global read/write/glob sets,
@@ -579,8 +546,7 @@ Each flaw has evidence in the repo.
    `--verbose`,
    `--quiet`,
    `--dry-run` (`TODO.md` "CLI").
-   CI therefore
-   re-implements drift detection with `git diff` (`advisory-core.yml:92-105`).
+   CI therefore re-implements drift detection with `git diff` (`advisory-core.yml:92-105`).
    One CLI with explicit flags and a real `--check`.
 6. Non-deterministic or machine-dependent generated files.
    `mise.toml` `_.path` comes from globbing installed `node_modules` (`:722-745`,
@@ -592,8 +558,7 @@ Each flaw has evidence in the repo.
 7. A sync run with side effects beyond files in the repo.
    Spawns the scanner and fails the whole run if it fails (`:819-839`),
    edits JetBrains settings in the user's home (`:1396`),
-   loads a JS library at
-   runtime (`:637`),
+   loads a JS library at runtime (`:637`),
    chmods files.
    These need to be separate,
    opt-in steps with separate exit codes.
@@ -680,8 +645,7 @@ Each flaw has evidence in the repo.
   `cat` 10,
   `getTomlProperty` 1,
   `addWatchedPaths` 1,
-  one call each of
-  `manageCargoManifests`,
+  one call each of `manageCargoManifests`,
   `manageRustCatalog`,
   `manageMiseManifests`,
   `manageLsp4ijServerSettings`.

@@ -1,0 +1,348 @@
+Running as unit: run-p2954775-i111947091.scope; invocation ID: <masked>
++ echo '== the image and its glibc'
++ . /etc/os-release
+++ NAME='CachyOS Linux'
+++ PRETTY_NAME=CachyOS
+++ ID=cachyos
+++ ID_LIKE=arch
+++ BUILD_ID=rolling
+++ VERSION_ID=20261122.0.629543
+++ ANSI_COLOR='38;2;23;147;209'
+++ HOME_URL=https://cachyos.org/
+++ DOCUMENTATION_URL=https://wiki.cachyos.org/
+++ SUPPORT_URL=https://discuss.cachyos.org/
+++ BUG_REPORT_URL=https://github.com/cachyos
+++ PRIVACY_POLICY_URL=https://terms.archlinux.org/docs/privacy-policy/
+++ LOGO=cachyos
++ echo PRETTY_NAME=CachyOS
+== the image and its glibc
+PRETTY_NAME=CachyOS
++ ldd --version
++ head --lines=1
+ldd (GNU libc) 2.44
++ echo '== the packages the build needs'
+== the packages the build needs
++ pacman -Sy --noconfirm --needed base-devel binutils file jq zig cargo-zigbuild tar gzip curl
+:: Synchronizing package databases...
+ cachyos-v4 downloading...
+ cachyos-core-v4 downloading...
+ cachyos-extra-v4 downloading...
+ cachyos downloading...
+ core downloading...
+ extra downloading...
+ multilib downloading...
+warning: base-devel-1-2 is up to date -- skipping
+warning: downgrading package binutils (2.47-4 => 2.47-2)
+warning: file-5.48-1.1 is up to date -- skipping
+warning: tar-1.35-5.1 is up to date -- skipping
+warning: gzip-1.15-1.1 is up to date -- skipping
+warning: curl-8.23.0-2 is up to date -- skipping
+resolving dependencies...
+:: There are 2 providers available for cargo:
+:: Repository extra
+   1) rust  2) rustup
+
+Enter a number (default=1): 
+looking for conflicting packages...
+
+Package (17)                     Old Version  New Version  Net Change  Download Size
+
+cachyos-extra-v4/clang22                      22.1.8-1.1   268.23 MiB      59.07 MiB
+cachyos-v4/compiler-rt                        23.1.5-2      57.41 MiB       4.04 MiB
+cachyos-extra-v4/compiler-rt22                22.1.8-1.1    56.33 MiB       4.76 MiB
+cachyos-extra-v4/libgit2                      1:1.9.7-2.1    3.63 MiB       1.21 MiB
+cachyos-v4/lld                                23.1.5-2       5.51 MiB       1.53 MiB
+cachyos-extra-v4/lld22                        22.1.8-1.1     7.03 MiB       2.06 MiB
+cachyos-extra-v4/llhttp                       9.3.1-1.1      0.10 MiB       0.03 MiB
+cachyos-v4/llvm                               23.1.5-2      95.92 MiB      22.00 MiB
+cachyos-v4/llvm-libs                          23.1.5-2     146.72 MiB      34.76 MiB
+cachyos-v4/llvm-lit                           23.1.5-2       1.16 MiB       0.23 MiB
+cachyos-extra-v4/llvm22-libs                  22.1.8-2.1   173.91 MiB      43.96 MiB
+cachyos-extra-v4/oniguruma                    6.9.10-3.1     0.95 MiB       0.25 MiB
+extra/rust                                    1:1.100.0-1  437.96 MiB     101.53 MiB
+cachyos-v4/binutils              2.47-4       2.47-2         1.46 MiB       8.64 MiB
+cachyos-extra-v4/cargo-zigbuild               0.24.1-1.1     3.69 MiB       1.08 MiB
+cachyos-extra-v4/jq                           1.8.2-1.1      0.55 MiB       0.24 MiB
+cachyos-extra-v4/zig                          0.17.1-1.1   204.69 MiB      25.47 MiB
+
+Total Download Size:    310.84 MiB
+Total Installed Size:  1509.00 MiB
+Net Upgrade Size:      1465.24 MiB
+
+:: Proceed with installation? [Y/n] 
+:: Retrieving packages...
+ rust-1:1.100.0-1-x86_64 downloading...
+ clang22-22.1.8-1.1-x86_64_v4 downloading...
+ llvm22-libs-22.1.8-2.1-x86_64_v4 downloading...
+ llvm-libs-23.1.5-2-x86_64_v3 downloading...
+ zig-0.17.1-1.1-x86_64_v4 downloading...
+ llvm-23.1.5-2-x86_64_v3 downloading...
+ binutils-2.47-2-x86_64_v4 downloading...
+ compiler-rt22-22.1.8-1.1-x86_64_v4 downloading...
+ compiler-rt-23.1.5-2-x86_64_v3 downloading...
+ lld22-22.1.8-1.1-x86_64_v4 downloading...
+ lld-23.1.5-2-x86_64_v3 downloading...
+ libgit2-1:1.9.7-2.1-x86_64_v4 downloading...
+ cargo-zigbuild-0.24.1-1.1-x86_64_v4 downloading...
+ oniguruma-6.9.10-3.1-x86_64_v4 downloading...
+ jq-1.8.2-1.1-x86_64_v4 downloading...
+ llvm-lit-23.1.5-2-x86_64_v3 downloading...
+ llhttp-9.3.1-1.1-x86_64_v4 downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+downgrading binutils...
+installing oniguruma...
+installing jq...
+installing llvm22-libs...
+installing compiler-rt22...
+installing clang22...
+Optional dependencies for clang22
+    openmp: OpenMP support in clang with -fopenmp
+    python: for scan-view and git-clang-format [installed]
+    llvm22: referenced by some clang headers
+installing lld22...
+installing zig...
+installing compiler-rt...
+installing llhttp...
+installing libgit2...
+installing llvm-libs...
+installing lld...
+installing llvm-lit...
+installing llvm...
+installing rust...
+Optional dependencies for rust
+    gdb: rust-gdb script [installed]
+    lldb: rust-lldb script
+installing cargo-zigbuild...
+warning: could not isolate the network for "/usr/bin/ldconfig" (Operation not permitted)
+:: Running post-transaction hooks...
+(1/2) Arming ConditionNeedsUpdate...
+could not isolate the network (Operation not permitted)
+refusing to run "/usr/share/libalpm/scripts/systemd-hook" with network access; set DisableSandboxNetwork in pacman.conf to override
+error: command failed to execute correctly
+(2/2) Updating the info directory file...
+could not isolate the network (Operation not permitted)
+refusing to run "/bin/sh" with network access; set DisableSandboxNetwork in pacman.conf to override
+error: command failed to execute correctly
+== what the linker is
++ echo '== what the linker is'
++ zig version
+0.17.1
++ cargo zigbuild --help
+== the toolchain the guest recipe pins
++ echo '== the toolchain the guest recipe pins'
++ curl --fail --location --retry 5 --max-time 900 --output /root/rustup-init https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+
+  0      0   0      0   0      0      0      0                              0
+ 92 20.35M  92 18.79M   0      0 17.96M      0   00:01   00:01         18.76M
+100 20.35M 100 20.35M   0      0 16.73M      0   00:01   00:01         18.76M
+100 20.35M 100 20.35M   0      0 16.73M      0   00:01   00:01         18.76M
+100 20.35M 100 20.35M   0      0 16.73M      0   00:01   00:01         18.76M
++ printf '%s  %s\n' b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 /root/rustup-init
++ sha256sum --check --strict -
+/root/rustup-init: OK
++ chmod +x /root/rustup-init
++ /root/rustup-init --yes --profile minimal --default-toolchain 1.100.0
+warn: It looks like you have an existing installation of Rust at:
+warn: /usr/sbin
+warn: This could mean one of the following:
+warn: - You have already installed rustup: you can quit the installer right now.
+warn: - You haven't installed rustup yet, but have Rust installed from elsewhere.
+warn: In the latter case, rustup can coexist with and adopt your existing Rust.
+warn: To adopt, please reply `yes`, or set RUSTUP_INIT_SKIP_PATH_CHECK to yes,
+warn: or pass `-y` to ignore all ignorable checks, then follow the instructions at:
+warn: <https://rust-lang.github.io/rustup/installation/already-installed-rust.html>
+error: cannot install while Rust is installed
+warn: continuing (because the -y flag is set and the error is ignorable)
+info: profile set to minimal
+info: default host tuple is x86_64-unknown-linux-gnu
+info: syncing channel updates for 1.100.0-x86_64-unknown-linux-gnu
+info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+info: downloading 3 components
+
+info: default toolchain set to 1.100.0-x86_64-unknown-linux-gnu
+  1.100.0-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+
+
+Rust is installed now. Great!
+
+To get started you may need to restart your current shell.
+This would reload your PATH environment variable to include
+Cargo's bin directory ($HOME/.cargo/bin).
+
+To configure your current shell, you need to source the
+corresponding env file under $HOME/.cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. "$HOME/.cargo/env" # For sh/ash/dash/pdksh
+cargo:rerun-if-env-changed=CC_x86_64-unknown-linux-gnu
+CC_x86_64-unknown-linux-gnu = None
+cargo:rerun-if-env-changed=CC_x86_64_unknown_linux_gnu
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64_unknown_linux_gnu
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=CFLAGS_x86_64-unknown-linux-gnu
+CFLAGS_x86_64-unknown-linux-gnu = None
++ export PATH=/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ PATH=/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
++ rustc --version
+rustc 1.100.0 (0ef1bc386 2026-11-09)
++ cargo --version
+cargo 1.100.0 (3acc79c0c 2026-11-05)
++ echo '== the snapshot at the driver'\''s crate path'
+== the snapshot at the driver's crate path
++ rm --recursive --force /opt/git-policy-cli-lock
++ mkdir --parents /opt/git-policy-cli-lock
++ tar --extract --gzip --file /srv/snapshot/subject.tar.gz --directory /opt/git-policy-cli-lock
++ cd /opt/git-policy-cli-lock/package/git-policy/cli
+++ date --iso-8601=seconds
++ echo 'build-started 2026-11-29T01:26:18+00:00'
++ status=0
++ cargo zigbuild --release --test native_binary --locked --features test-only-switches --jobs 1 --target x86_64-unknown-linux-gnu.2.39 --message-format=json-render-diagnostics
+build-started 2026-11-29T01:26:18+00:00
+++ date --iso-8601=seconds
++ echo 'build-ended 2026-11-29T01:38:19+00:00'
++ tail --lines=40 /srv/out/build.log
++ test 0 = 0
++ jq --raw-output 'select(.reason=="compiler-artifact") | .executable // empty' /srv/out/build-messages.jsonl
++ echo '== the executables cargo made'
++ cat /srv/out/executables.txt
++ echo '== what the artifacts are'
++ read -r artifact
++ test -n /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ stat --format=%s /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+build-ended 2026-11-29T01:38:19+00:00
+   Compiling thread_local v1.1.10
+   Compiling unicase v2.10.0
+   Compiling monochromatic-jsonc-edit v0.1.3 (/opt/git-policy-cli-lock/package/jsonc-edit/core-rust)
+   Compiling fallible-iterator v0.3.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling smol_str v0.3.7
+   Compiling triomphe v0.1.17
+   Compiling tower-service v0.3.3
+   Compiling fnv v1.0.7
+   Compiling futures-io v0.3.34
+   Compiling zruntime v0.2.3
+   Compiling gix-index v0.58.0
+   Compiling hyper-util v0.1.21
+   Compiling ra_ap_syntax v0.0.336
+   Compiling tracing-subscriber v0.3.23
+   Compiling btf-rs v2.0.1
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling zbus_macros v6.3.0
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.2.0
+   Compiling uuid v1.29.2
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling endi v1.1.1
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling zbus v6.3.0
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.26 (/opt/git-policy-cli-lock/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/git-policy-cli-lock/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/git-policy-cli-lock/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.3
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.55 (/opt/git-policy-cli-lock/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 11m 59s
+== the executables cargo made
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+== what the artifacts are
++ size=32567960
+++ sha256sum /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ cut '--delimiter= ' --fields=1
++ sum=e376b89aa647632cfbe31718ecadb55f3e2df0eb8b6e07d7ba180dd2b5ff1a34
+++ grep --only-matching --extended-regexp 'GLIBC_[0-9.]+'
+++ readelf --version-info /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ sort --version-sort
+++ tail --lines=1
++ floor=GLIBC_2.39
+++ grep --text --only-matching --fixed-strings /opt/git-policy-cli-lock /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ wc --lines
++ cratehits=101
+++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ wc --lines
++ hosthits=0
+++ grep --text --only-matching --fixed-strings x86_64-unknown-linux-gnu /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ wc --lines
++ triplehits=0
++ echo '/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32567960 sha256=e376b89aa647632cfbe31718ecadb55f3e2df0eb8b6e07d7ba180dd2b5ff1a34 floor=GLIBC_2.39 crate-path-hits=101 host-path-hits=0 triple-hits=0'
++ file /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32567960 sha256=e376b89aa647632cfbe31718ecadb55f3e2df0eb8b6e07d7ba180dd2b5ff1a34 floor=GLIBC_2.39 crate-path-hits=101 host-path-hits=0 triple-hits=0
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
++ read -r artifact
++ test -n /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ stat --format=%s /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
++ size=18377936
+++ sha256sum /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ cut '--delimiter= ' --fields=1
++ sum=4e9b3847e64944f9bf7ef255791f7230e4e5bcb6446426576b03ffb4ec8a1ae7
+++ readelf --version-info /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ grep --only-matching --extended-regexp 'GLIBC_[0-9.]+'
+++ sort --version-sort
+++ tail --lines=1
++ floor=GLIBC_2.39
+++ grep --text --only-matching --fixed-strings /opt/git-policy-cli-lock /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ wc --lines
++ cratehits=28
+++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ wc --lines
++ hosthits=1
+++ grep --text --only-matching --fixed-strings x86_64-unknown-linux-gnu /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ wc --lines
++ triplehits=10
++ echo '/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e size=18377936 sha256=4e9b3847e64944f9bf7ef255791f7230e4e5bcb6446426576b03ffb4ec8a1ae7 floor=GLIBC_2.39 crate-path-hits=28 host-path-hits=1 triple-hits=10'
++ file /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e size=18377936 sha256=4e9b3847e64944f9bf7ef255791f7230e4e5bcb6446426576b03ffb4ec8a1ae7 floor=GLIBC_2.39 crate-path-hits=28 host-path-hits=1 triple-hits=10
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped
++ read -r artifact
+== the artifacts tarball, at their paths under the crate root
++ echo '== the artifacts tarball, at their paths under the crate root'
++ cd /opt/git-policy-cli-lock
+++ sed 's|^/opt/git-policy-cli-lock/||' /srv/out/executables.txt
++ tar --create --gzip --file /srv/out/artifacts.tar.gz package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ stat --format=%s /srv/out/artifacts.tar.gz
++ echo 'artifacts-tarball 20530867 bytes'
++ echo '== the container'\''s own memory peak'
++ cat /proc/self/cgroup
+artifacts-tarball 20530867 bytes
+== the container's own memory peak
+1:net_cls:/
+0::/
++ cat /sys/fs/cgroup/memory.peak
+3121479680
+++ date --iso-8601=seconds
+container-build-finished 2026-11-29T01:38:21+00:00
++ echo 'container-build-finished 2026-11-29T01:38:21+00:00'

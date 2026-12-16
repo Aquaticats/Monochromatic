@@ -17,8 +17,10 @@ import { pathExists, } from './path-exists.ts';
 import { writeWithProgress, } from './download-progress.ts';
 import {
   type ImageSpec,
+  MISE_WINDOWS_FILENAME,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
+  WINFSP_FILENAME,
 } from './registry.ts';
 import { spawn, } from './spawn.ts';
 
@@ -50,7 +52,7 @@ const l = tagged({ tag: 'mvm', },);
  ```ts
  const path = await downloadIfMissing({
    url: 'https://example.com/image.qcow2',
-   destPath: '/home/user/.local/share/mvm/images/image.qcow2',
+   destPath: '/home/user/.cache/mvm/images/image.qcow2',
    tag: 'ensureImage',
  });
  ```
@@ -114,10 +116,10 @@ async function downloadIfMissing({
  @example
  ```ts
  const imagePath = await ensureImage(IMAGES['ubuntu']);
- // => /home/user/.local/share/mvm/images/noble-server-cloudimg-amd64.img
+ // => /home/user/.cache/mvm/images/noble-server-cloudimg-amd64.img
  
  const isoPath = await ensureImage(IMAGES['windows']);
- // => /home/user/.local/share/mvm/images/windows-server-2025-eval.iso
+ // => /home/user/.cache/mvm/images/windows-server-2025-eval.iso
  ```
  */
 export function ensureImage(spec: ImageSpec,): Promise<string> {
@@ -143,7 +145,7 @@ export function ensureImage(spec: ImageSpec,): Promise<string> {
  @example
  ```ts
  const virtioPath = await ensureVirtioWin();
- // => /home/user/.local/share/mvm/images/virtio-win.iso
+ // => /home/user/.cache/mvm/images/virtio-win.iso
  ```
  */
 export function ensureVirtioWin(): Promise<string> {
@@ -158,11 +160,6 @@ export function ensureVirtioWin(): Promise<string> {
 }
 
 /**
- Cached filename for the WinFsp MSI under `~/.local/share/mvm/images/`.
- */
-const WINFSP_FILENAME = 'winfsp.msi';
-
-/**
  Ensures the WinFsp MSI is cached locally, downloading it if missing.
  WinFsp (Windows File System Proxy) is required by VirtioFsSvc to mount
  virtiofs shares as drive letters on Windows guests.
@@ -174,7 +171,7 @@ const WINFSP_FILENAME = 'winfsp.msi';
  @example
  ```ts
  const winfspPath = await ensureWinFsp();
- // => /home/user/.local/share/mvm/images/winfsp.msi
+ // => /home/user/.cache/mvm/images/winfsp.msi
  ```
  */
 export async function ensureWinFsp(): Promise<string> {
@@ -297,7 +294,7 @@ export async function ensureWinFsp(): Promise<string> {
  @example
  ```ts
  const misePath = await ensureMiseWindows();
- // => /home/user/.local/share/mvm/images/mise.exe
+ // => /home/user/.cache/mvm/images/mise.exe
  ```
  */
 export async function ensureMiseWindows(): Promise<string> {
@@ -314,7 +311,7 @@ export async function ensureMiseWindows(): Promise<string> {
    */
   const destPath = join(
     IMAGES_DIR,
-    'mise.exe',
+    MISE_WINDOWS_FILENAME,
   );
 
   if (await pathExists(destPath,)) {

@@ -2,10 +2,13 @@
 
 Input:
 the `## Promoted` section of `screening-runners-result.md`,
-15 GitHub repositories that passed the earlier G1
-category pass.
+15 GitHub repositories that passed the earlier G1 category pass.
 Entries keep input order.
 Each candidate stops at its first failing gate.
+Note 2026-12-15T21:33:08-05:00:
+`screening-runners-result.md` is now `screening-github-runners-category.md`;
+its `## Promoted` section is the input screened here,
+and `doc/audit/tech-monorepo-manager-vet-2026-09-16.md` names it.
 
 ## Method
 
@@ -28,8 +31,7 @@ Each candidate stops at its first failing gate.
 - A GitHub rate-limit note,
   which is not a candidate block:
   the first curl of <https://github.com/OctaHive/octa/blob/main/docs/plugins.md> returned HTTP 200 (447158 bytes,
-  title
-  "octa/docs/plugins.md at main").
+  title "octa/docs/plugins.md at main").
   I then fetched the same URL again in quick succession,
   and those repeats returned HTTP 429 "Rate limit · GitHub".
   A later retry returned HTTP 200 with the quoted text present.
@@ -78,8 +80,7 @@ Each candidate stops at its first failing gate.
   - The same Features page ends its "Next Steps" with "Explore the API Documentation" as plain text with no link.
   - Coverage was not needed for the exit.
     The sidebar source (`packages/docs/sidebars.ts`) lists `config-reference`,
-    `cli-reference` and
-    `guides/authoring-plugin`.
+    `cli-reference` and `guides/authoring-plugin`.
 - G4:
   not assessed.
 - Final:
@@ -110,8 +111,7 @@ Each candidate stops at its first failing gate.
     "TANGENTIAL INCLUSION:
     Even when the Software is used indirectly,
     as a dependency,
-    or as a minor component within a
-    larger system,
+    or as a minor component within a larger system,
     the name "Griffin" must be included in the project's attribution documentation."
   - Derivative works must put the name in "Project naming,
     descriptions,
@@ -119,8 +119,7 @@ Each candidate stops at its first failing gate.
   - Its patent clause restricts works that do not contain the software:
     "Any concepts or innovations that are derived from,
     inspired by,
-    or substantially similar to those contained in the
-    Software may not be patented."
+    or substantially similar to those contained in the Software may not be patented."
 - G3:
   not assessed.
 - G4:
@@ -162,8 +161,7 @@ Each candidate stops at its first failing gate.
     `--parallel`,
     `--output`,
     `--watch`,
-    `--interval` and `--cache-profile` appear
-    only inside narrative sections.
+    `--interval` and `--cache-profile` appear only inside narrative sections.
     `docs/` holds only `cache-formats-v1.md`,
     `cache-http-v1.md`,
     `cache-profile.md`,
@@ -173,11 +171,9 @@ Each candidate stops at its first failing gate.
     `runner-protocol.md` and `secrets.md`.
   - Plugin docs point to source code.
     <https://github.com/OctaHive/octa/blob/main/docs/plugins.md> (HTTP 200 on the first and final fetch;
-    see the method
-    note) says:
+    see the method note) says:
     "The Rust definitions in crates/octa-plugin/src/protocol.rs are the source of truth.
-    Plugin authors should normally
-    use the octa-plugin SDK and serve_plugin".
+    Plugin authors should normally use the octa-plugin SDK and serve_plugin".
 - G4:
   not assessed.
 - Final:
@@ -201,8 +197,7 @@ Each candidate stops at its first failing gate.
 - G1:
   pass (monorepo manager).
   "In a monorepo every package needs the same `install`/`build` steps,
-  and packages depend on each other in a specific
-  order.
+  and packages depend on each other in a specific order.
   Hammerkit handles both with includes ... and references (wire up cross-package order)."
   (<https://no0dles.gitbook.io/hammerkit/local-vs-container/monorepo>,
   HTTP 200).
@@ -219,14 +214,11 @@ Each candidate stops at its first failing gate.
   - tasks" links to the same URL.
     That page (<https://no0dles.gitbook.io/hammerkit/local-vs-container>,
     HTTP 200,
-    title "Guides | hammerkit") has the
-    heading "Guides".
+    title "Guides | hammerkit") has the heading "Guides".
     Its body is the local-vs-container guide:
-    "When a task should run in a container and when it should run on the
-    host."
+    "When a task should run in a container and when it should run on the host."
     The other guides sit under that page's path,
-    for example the monorepo guide at
-    `/hammerkit/local-vs-container/monorepo`.
+    for example the monorepo guide at `/hammerkit/local-vs-container/monorepo`.
     So "Guides" is a section label and a specific guide at the same time.
   - The cause is visible in `SUMMARY.md`,
     which lists `[Guides](docs/guides/local-vs-container.md)` and
@@ -319,8 +311,7 @@ Each candidate stops at its first failing gate.
 - G1:
   pass (monorepo manager).
   Gradle-style project and subproject tree:
-  "The `kraken` CLI supports running in a sub project"
-  (`docs/docs/krakenw.md`),
+  "The `kraken` CLI supports running in a sub project" (`docs/docs/krakenw.md`),
   and the repository's `.kraken.py` calls `project.subproject("kraken-build")`.
 - G2:
   pass (MIT license file for the `kraken-build` package that provides the `kraken` CLI).
@@ -331,8 +322,7 @@ Each candidate stops at its first failing gate.
     text present) says,
     under "Getting started":
     "Currently,
-    Kraken's OSS components are not very well documented and do not provide a convenient way to get
-    started."
+    Kraken's OSS components are not very well documented and do not provide a convenient way to get started."
   - Also in that page's Command-line navigation,
     the link to `cli/kraken-query-tree/` is labeled "kraken query
   - visualize",
@@ -586,8 +576,7 @@ Each candidate stops at its first failing gate.
   Named projects,
   with target dependencies across projects and imported projects.
   "When the target is not defined in the same project,
-  we need to qualify the name by prepending it with the project
-  name (i.e. `MyOtherProject:MyMathLibrary`)."
+  we need to qualify the name by prepending it with the project name (i.e. `MyOtherProject:MyMathLibrary`)."
   (<https://github.com/Jomy10/beaver/blob/master/docs/src/2_3_dependency.md>)
 - G2:
   pass (MIT `LICENSE`).
@@ -660,8 +649,7 @@ Each candidate stops at its first failing gate.
     `bob-ls` and the rest.
   - Coverage was not needed for the exit.
     "Extending Bob" (<https://bob-build-tool.readthedocs.io/en/latest/manual/extending.html>,
-    HTTP 200) says "Bob may be
-    extended through plugins."
+    HTTP 200) says "Bob may be extended through plugins."
 - G4:
   not assessed.
 - Final:
@@ -700,14 +688,12 @@ Each candidate stops at its first failing gate.
   - Trigger:
     the README's "Content" list links "💃🏻 Get started" to `#get-started`.
     The page has no `user-content-get-started` anchor;
-    the matching section is headed "Quickstart"
-    (`user-content-quickstart`).
+    the matching section is headed "Quickstart" (`user-content-quickstart`).
   - Coverage would also fail.
     (c) no extension or plugin mechanism is documented.
     (e) the web server is claimed (`--server`,
     "Redesigned panel"),
-    but nothing documents what its HTTP or websocket
-    interface exposes.
+    but nothing documents what its HTTP or websocket interface exposes.
     The "Config sample" is an annotated example,
     not a reference.
 - G4:

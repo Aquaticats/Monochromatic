@@ -1,17 +1,19 @@
 //! Where one frame draws its annotations:
 //!  underline segments under source glyphs,
-//!  and the texts of the
-//! virtual rows above annotated lines.
-//!  Every horizontal position comes from the shaped rows that paint the
-//! source,
+//!  and the texts of the virtual rows above annotated lines.
+//!  Every horizontal position comes from the shaped rows that paint the source,
 //!  and nothing is inserted into a row,
-//!  so the geometry inside a code row is the same with and without
-//! annotations.
+//!  so the geometry inside a code row is the same with and without annotations.
 
 /// The visible subset of the snapshots,
 ///  hint labels,
 ///  and the severity order.
-use crate::annotation::{Label, Mark, Visible, rank};
+use crate::annotation::{
+    Label,
+    Mark,
+    Visible,
+    rank,
+};
 /// The side of a soft-wrap offset a position is read on.
 use crate::document::ReadingAffinity;
 /// Severities as the Language module names them.
@@ -21,9 +23,17 @@ use crate::shaped_row::ShapedRow;
 /// The frame's shaped rows,
 ///  the selected-terminator width,
 ///  and the shaper that sets virtual-row text.
-use crate::shaped_text::{ShapedView, TERMINATOR_MARK, TextShaper};
+use crate::shaped_text::{
+    ShapedView,
+    TERMINATOR_MARK,
+    TextShaper,
+};
 /// Placed hints and the spacing of virtual rows.
-use crate::virtual_row::{CONTINUATION_INDENT, HINT_GAP, HintPlace};
+use crate::virtual_row::{
+    CONTINUATION_INDENT,
+    HINT_GAP,
+    HintPlace,
+};
 /// What:
 ///  `Layout<u32>` is a shaped paragraph whose glyph brushes are numbers.
 /// Why:
@@ -67,7 +77,10 @@ pub struct AnnotationColors {
 /// Pick the ink of one severity.
 impl AnnotationColors {
     /// The underline ink of `severity`.
-    pub fn severity(&self, severity: Severity) -> [u8; 4] {
+    pub fn severity(
+        &self,
+        severity: Severity,
+    ) -> [u8; 4] {
         if severity == Severity::Error {
             return self.error;
         }
@@ -112,8 +125,7 @@ pub struct Underline {
 /// What:
 ///  One shaped text on a virtual row:
 ///  a hint label or one row of a diagnostic message.
-///  `[u8; 4]` is the
-///       straight RGBA ink.
+///  `[u8; 4]` is the straight RGBA ink.
 ///  `Option<Severity>` is the message's severity,
 ///  or nothing for a hint.
 /// Why:
@@ -173,11 +185,9 @@ pub struct AnnotationFrame {
 ///  so ligatures,
 ///  tabs,
 ///  CJK,
-///  and
-///      combining marks are covered exactly.
+///  and combining marks are covered exactly.
 ///  Like a selection,
-///  a range crossing the line end also marks the
-///      terminator,
+///  a range crossing the line end also marks the terminator,
 ///  so an empty line inside a range stays visible.
 ///  A point gets a terminator-wide run:
 ///      after the text at a line end,
@@ -187,7 +197,12 @@ pub struct AnnotationFrame {
 /// ```ts
 /// function runs(row: ShapedRow, mark: Mark, scale: number, out: Underline[]): void;
 /// ```
-fn runs(row: &ShapedRow, mark: Mark, scale: f32, out: &mut Vec<Underline>) {
+fn runs(
+    row: &ShapedRow,
+    mark: Mark,
+    scale: f32,
+    out: &mut Vec<Underline>,
+) {
     let row_end = row.source_start + row.source_len();
     // The end of the text is on the last visual row of the line.
     let end = row.caret_at(row_end, ReadingAffinity::Upstream, scale);
@@ -235,21 +250,16 @@ fn runs(row: &ShapedRow, mark: Mark, scale: f32, out: &mut Vec<Underline>) {
 ///  Pack the hints of one line onto hint rows.
 ///  `row` is the line's shaped code row,
 ///  broken at `wrap` logical pixels when the source view wraps,
-///  `labels` its hints
-///       in position order;
+///  `labels` its hints in position order;
 ///  `&mut TextShaper` is lent to measure each label.
-///  The answer pairs the number of
-///       rows with one placement per hint (a tuple).
+///  The answer pairs the number of rows with one placement per hint (a tuple).
 /// Why:
 ///  Each hint stands at the exact pixel x of the position it annotates,
-///  so it sits above the place it
-///      describes.
-///  A hint that would start less than [`HINT_GAP`] after the previous hint's end starts a new
-///      row;
+///  so it sits above the place it describes.
+///  A hint that would start less than [`HINT_GAP`] after the previous hint's end starts a new row;
 ///  like the reference editor's packing,
 ///  only the current row is considered,
-///  so reading the rows top
-///      to bottom follows the source left to right.
+///  so reading the rows top to bottom follows the source left to right.
 ///  The source view has no horizontal scrolling,
 ///  so a hint that would pass the text area ends at its right edge instead,
 ///  and a label wider than the text area breaks into pieces on rows of their own,
@@ -337,15 +347,13 @@ fn paint_order(run: &Underline) -> u8 {
 
 /// What:
 ///  Position every visible annotation against the frame's rows.
-///  `&mut TextShaper` is lent so virtual-row
-///       texts can be shaped;
+///  `&mut TextShaper` is lent so virtual-row texts can be shaped;
 ///  the other inputs are lent read-only.
 /// Why:
 ///  Underlines follow the glyphs they mark.
 ///  A hint takes its x from the painted row's own caret geometry
 ///      and a message row from its diagnostic's start,
-///  so both stand exactly above the characters they are
-///      about.
+///  so both stand exactly above the characters they are about.
 ///  The cost per repaint is one text layout per visible hint and message row plus a pass over the
 ///      visible marks for each materialized row.
 ///

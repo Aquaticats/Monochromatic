@@ -171,8 +171,7 @@ for (const command of executedCommands) {
 The paths this record names under `package/pi-plugin/auto-mode/src/` were removed on 2026-10-17 in
 `a3955898f1` (refactor(pi-plugin-auto-mode):
 remove superseded extension pipeline);
-no file in the
-working tree carries them now.
+no file in the working tree carries them now.
 
 The shared analyzer now preserves each parsed argument value with its original shell spelling at
 `package/agent-harness-shared/shell-command-analyzer/src/types.ts:130-164`.
@@ -273,6 +272,9 @@ then one canonical scratch path.
 Scratch mode was `700`,
 UID was `1000`,
 and type was `directory`.
+(scratch,
+deleted on 2026-11-27;
+what this record uses from it is stated here).
 
 ### Build-backed regression harness
 

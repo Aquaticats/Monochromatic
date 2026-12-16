@@ -3,16 +3,13 @@
 //!
 //! What:
 //! `walk_cmp` orders two paths the way `scan_streaming` lists them (a folder's own files in natural order,
-//! then
-//! its subfolders in natural order,
+//! then its subfolders in natural order,
 //! each subfolder's tree in full),
 //! and `locate`,
-//! `subtree_range` and `direct_files`
-//! use it to search the sorted queue by binary search.
+//! `subtree_range` and `direct_files` use it to search the sorted queue by binary search.
 //! Why:
 //! D113 refreshes only what the watcher named.
-//! Deciding whether a named path is already in a queue of a million
-//! tracks must cost a few comparisons,
+//! Deciding whether a named path is already in a queue of a million tracks must cost a few comparisons,
 //! not a walk of the library or a copy of the queue.
 //!
 //! In TS you'd write (pseudocode):
@@ -23,18 +20,15 @@
 /// What:
 /// `use std::cmp::Ordering;` imports the three-way comparison result enum (`Less`,
 /// `Equal`,
-/// `Greater`) from the
-/// standard library (`std`).
+/// `Greater`) from the standard library (`std`).
 /// Siblings:
 /// a plain `bool` answers only "less or not",
-/// and a TypeScript comparator returns a
-/// negative,
+/// and a TypeScript comparator returns a negative,
 /// zero or positive `number`;
 /// `Ordering` names those three outcomes.
 /// Why:
 /// every function here compares paths and answers with one of the three outcomes,
-/// which sorting and binary search
-/// both consume.
+/// which sorting and binary search both consume.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -43,8 +37,7 @@
 use std::cmp::Ordering;
 /// What:
 /// `use std::ffi::OsStr;` imports the borrowed operating-system string type.
-/// It is the text of one file or folder
-/// name exactly as the file system stores it (siblings:
+/// It is the text of one file or folder name exactly as the file system stores it (siblings:
 /// `&str` must be valid UTF-8,
 /// and `OsString` is the owned version).
 /// Why:
@@ -70,8 +63,7 @@ use std::ffi::OsStr;
 use std::ops::Range;
 /// What:
 /// `use std::path::{Component, Path, PathBuf};` imports three path types in one line:
-/// `Component` (one step of a
-/// path:
+/// `Component` (one step of a path:
 /// a name,
 /// `..`,
 /// `.` or the root),
@@ -82,14 +74,17 @@ use std::ops::Range;
 /// Why:
 /// the walk order compares paths level by level,
 /// which needs the steps (`Component`),
-/// and the queue stores owned
-/// paths (`PathBuf`) while the functions only look at them (`Path`).
+/// and the queue stores owned paths (`PathBuf`) while the functions only look at them (`Path`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { sep } from "node:path"; // paths are plain strings in TS; there is no Component, Path or PathBuf
 /// ```
-use std::path::{Component, Path, PathBuf};
+use std::path::{
+    Component,
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// `use crate::natural_order::natural_cmp;` imports the repo's natural-order comparison (so `Track 2` sorts before
@@ -118,8 +113,7 @@ use crate::natural_order::natural_cmp;
 /// Why:
 /// `sort_naturally` in the folder walk breaks ties with the whole path;
 /// siblings share their parent,
-/// so the
-/// components decide.
+/// so the components decide.
 /// Gotcha:
 /// a `&OsStr` argument is never copied;
 /// the caller keeps the name and the function only reads it.
@@ -128,7 +122,10 @@ use crate::natural_order::natural_cmp;
 /// ```ts
 /// const compareNames = (left: string, right: string): Ordering => naturalCmp(left, right) || bytes(left, right);
 /// ```
-fn compare_names(left: &OsStr, right: &OsStr) -> Ordering {
+fn compare_names(
+    left: &OsStr,
+    right: &OsStr,
+) -> Ordering {
     // What:     `let by_name = natural_cmp(...)` compares the two names in natural order; when they differ that
     //           answer is returned, and only on a tie does `left.cmp(right)` compare the whole paths.
     // Why:      Two names that read the same naturally (`a1` and `A1`) must still have a fixed order, so the bytes break
@@ -151,27 +148,29 @@ fn compare_names(left: &OsStr, right: &OsStr) -> Ordering {
 /// one per level.
 /// `'a` is a lifetime label:
 /// it says that the names returned are slices of `path`,
-/// so they
-/// are valid only as long as `path` is.
+/// so they are valid only as long as `path` is.
 /// `impl Iterator<Item = &'a OsStr>` means "some lazy sequence of names",
-/// without
-/// naming the exact iterator type.
+/// without naming the exact iterator type.
 /// Why:
 /// every comparison works level by level without building a list;
 /// a path outside the root keeps all its names.
 /// Gotcha:
 /// the returned sequence is lazy;
 /// nothing is computed until a caller pulls names from it,
-/// like a TypeScript
-/// generator and unlike a `map` that builds an array.
+/// like a TypeScript generator and unlike a `map` that builds an array.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function* namesBelow(root: string, path: string): Generator<string> { /* yield each normal path step after root */ }
 /// ```
-fn names_below<'a>(root: &Path, path: &'a Path) -> NamesBelow<'a> {
+fn names_below<'a>(
+    root: &Path,
+    path: &'a Path,
+) -> NamesBelow<'a> {
     let below: &Path = path.strip_prefix(root).unwrap_or(path);
-    return NamesBelow { components: below.components() };
+    return NamesBelow {
+        components: below.components(),
+    };
 }
 
 /// What:
@@ -221,10 +220,16 @@ impl<'path> Iterator for NamesBelow<'path> {
 /// ```ts
 /// function sortInWalkOrder(root: string, paths: string[]): void { paths.sort((a, b) => walkCmp(root, a, b)); }
 /// ```
-pub(crate) fn sort_in_walk_order(root: &Path, paths: &mut Vec<PathBuf>) {
+pub(crate) fn sort_in_walk_order(
+    root: &Path,
+    paths: &mut Vec<PathBuf>,
+) {
     let mut keys: Vec<WalkKey<'_>> = Vec::with_capacity(paths.len());
     for path in paths.drain(..) {
-        keys.push(WalkKey { root, path });
+        keys.push(WalkKey {
+            root,
+            path,
+        });
     }
     keys.sort();
     for key in keys {
@@ -255,7 +260,10 @@ impl PartialEq for WalkKey<'_> {
     /// `eq` is true when the walk order puts neither path before the other.
     /// Why:
     /// equality must agree with the order for a sort to be sound.
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(
+        &self,
+        other: &Self,
+    ) -> bool {
         return self.cmp(other) == Ordering::Equal;
     }
 }
@@ -270,7 +278,10 @@ impl PartialOrd for WalkKey<'_> {
     /// Why:
     /// the order is total,
     /// so the answer always exists.
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+    fn partial_cmp(
+        &self,
+        other: &Self,
+    ) -> Option<Ordering> {
         return Some(self.cmp(other));
     }
 }
@@ -281,7 +292,10 @@ impl Ord for WalkKey<'_> {
     /// `cmp` compares the two paths with `walk_cmp` below the shared root.
     /// Why:
     /// this is the order in which the walk lists a folder's entries.
-    fn cmp(&self, other: &Self) -> Ordering {
+    fn cmp(
+        &self,
+        other: &Self,
+    ) -> Ordering {
         return walk_cmp(self.root, &self.path, &other.path);
     }
 }
@@ -290,24 +304,25 @@ impl Ord for WalkKey<'_> {
 /// `pub(crate) fn walk_cmp(root: &Path, left: &Path, right: &Path) -> Ordering` compares two file paths in the order
 /// the folder walk lists them.
 /// `pub(crate)` makes it visible inside this crate only (siblings:
-/// plain `pub` reaches other
-/// crates;
+/// plain `pub` reaches other crates;
 /// no keyword keeps it private to this file).
 /// Why:
 /// at the first level where the names differ,
-/// a file (the last level of its path) comes before a subfolder (a
-/// level with more below it),
+/// a file (the last level of its path) comes before a subfolder (a level with more below it),
 /// and two of the same kind compare by name.
 /// This is exactly the walk:
 /// files first,
-/// then
-/// each subfolder with everything under it.
+/// then each subfolder with everything under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const walkCmp = (root: string, left: string, right: string): Ordering => { /* compare level by level, files first */ };
 /// ```
-pub(crate) fn walk_cmp(root: &Path, left: &Path, right: &Path) -> Ordering {
+pub(crate) fn walk_cmp(
+    root: &Path,
+    left: &Path,
+    right: &Path,
+) -> Ordering {
     // What:     `let mut left_names = names_below(root, left).peekable();` builds the lazy sequence of the left path's names
     //           and wraps it with `.peekable()`, which adds `.peek()` (look at the next name without taking it). `mut`
     //           makes the variable changeable; Rust variables are constants unless marked.
@@ -394,12 +409,10 @@ pub(crate) fn walk_cmp(root: &Path, left: &Path, right: &Path) -> Ordering {
 /// its index,
 /// or where it would be inserted.
 /// `&[PathBuf]` is a borrowed slice,
-/// a read-only view of a run of
-/// owned paths (siblings:
+/// a read-only view of a run of owned paths (siblings:
 /// `Vec<PathBuf>` owns the paths,
 /// and `[PathBuf; N]` is a fixed-size array).
-/// `Result<usize, usize>`
-/// is `Ok(index)` for found and `Err(place)` for not found.
+/// `Result<usize, usize>` is `Ok(index)` for found and `Err(place)` for not found.
 /// `usize` is the unsigned integer wide enough to index memory
 /// (siblings:
 /// `u32`,
@@ -409,8 +422,7 @@ pub(crate) fn walk_cmp(root: &Path, left: &Path, right: &Path) -> Ordering {
 /// a binary search over the walk order;
 /// the queue is exactly the walk of its root,
 /// so the order holds.
-/// A slice is
-/// taken,
+/// A slice is taken,
 /// not a `Vec`,
 /// so the caller keeps the queue;
 /// `usize` is used,
@@ -424,7 +436,11 @@ pub(crate) fn walk_cmp(root: &Path, left: &Path, right: &Path) -> Ordering {
 /// ```ts
 /// const locate = (tracks: string[], root: string, path: string): { found: number } | { insertAt: number } => bsearch(...);
 /// ```
-pub(crate) fn locate(tracks: &[PathBuf], root: &Path, path: &Path) -> Result<usize, usize> {
+pub(crate) fn locate(
+    tracks: &[PathBuf],
+    root: &Path,
+    path: &Path,
+) -> Result<usize, usize> {
     // What:     The loop below is a binary search: `walk_cmp(root, &tracks[middle], path)` tells for the probed
     //           track how it compares with the wanted path, `Equal` returns `Ok(middle)`, and the bounds narrow
     //           until `Err(low)` names where the path would go.
@@ -453,8 +469,7 @@ pub(crate) fn locate(tracks: &[PathBuf], root: &Path, path: &Path) -> Result<usi
 /// `Less` before it,
 /// `Equal` inside it,
 /// `Greater` after it.
-/// `&[&OsStr]` is a borrowed slice
-/// of borrowed names.
+/// `&[&OsStr]` is a borrowed slice of borrowed names.
 /// Why:
 /// the tracks under one folder are one run of the walk,
 /// so two partition points bound the run.
@@ -463,7 +478,11 @@ pub(crate) fn locate(tracks: &[PathBuf], root: &Path, path: &Path) -> Result<usi
 /// ```ts
 /// const againstFolder = (root: string, track: string, folder: string[]): Ordering => { /* before, inside or after */ };
 /// ```
-fn against_folder(root: &Path, track: &Path, folder: &[&OsStr]) -> Ordering {
+fn against_folder(
+    root: &Path,
+    track: &Path,
+    folder: &[&OsStr],
+) -> Ordering {
     // What:     `let mut names = names_below(root, track).peekable();` builds the peekable sequence of the track's names.
     // Why:      The folder's names are compared with the track's names level by level, and the end of the track decides
     //           the last case.
@@ -514,7 +533,11 @@ fn against_folder(root: &Path, track: &Path, folder: &[&OsStr]) -> Ordering {
         // ```ts
         // return names.isLast() ? "Less" : compareNames(name, wanted);
         // ```
-        return if names.peek().is_none() { Ordering::Less } else { compare_names(name, wanted) };
+        return if names.peek().is_none() {
+            Ordering::Less
+        } else {
+            compare_names(name, wanted)
+        };
     }
     // What:     `return if names.peek().is_some() { Ordering::Equal } else { Ordering::Less };` is the tail after every
     //           level of the folder matched. `.is_some()` is true when the track has more names after them.
@@ -525,7 +548,11 @@ fn against_folder(root: &Path, track: &Path, folder: &[&OsStr]) -> Ordering {
     // ```ts
     // return names.hasNext() ? "Equal" : "Less";
     // ```
-    return if names.peek().is_some() { Ordering::Equal } else { Ordering::Less };
+    return if names.peek().is_some() {
+        Ordering::Equal
+    } else {
+        Ordering::Less
+    };
 }
 
 /// What:
@@ -540,13 +567,22 @@ fn against_folder(root: &Path, track: &Path, folder: &[&OsStr]) -> Ordering {
 /// ```ts
 /// function folderBoundary(tracks: string[], root: string, folder: string[], throughInside: boolean): number { /* binary search */ }
 /// ```
-fn folder_boundary(tracks: &[PathBuf], root: &Path, folder: &[&OsStr], through_inside: bool) -> usize {
+fn folder_boundary(
+    tracks: &[PathBuf],
+    root: &Path,
+    folder: &[&OsStr],
+    through_inside: bool,
+) -> usize {
     let mut low: usize = 0;
     let mut high: usize = tracks.len();
     while low < high {
         let middle: usize = low + (high - low) / 2;
         let order: Ordering = against_folder(root, &tracks[middle], folder);
-        let before: bool = if through_inside { order != Ordering::Greater } else { order == Ordering::Less };
+        let before: bool = if through_inside {
+            order != Ordering::Greater
+        } else {
+            order == Ordering::Less
+        };
         if before {
             low = middle + 1;
         } else {
@@ -563,14 +599,17 @@ fn folder_boundary(tracks: &[PathBuf], root: &Path, folder: &[&OsStr], through_i
 /// as a half-open `start..end` range.
 /// Why:
 /// a removed or renamed folder takes its whole run out of the queue,
-/// and a new folder is told apart from a known
-/// one by whether it has a run.
+/// and a new folder is told apart from a known one by whether it has a run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const subtreeRange = (tracks: string[], root: string, folder: string): { start: number; end: number } => { ... };
 /// ```
-pub(crate) fn subtree_range(tracks: &[PathBuf], root: &Path, folder: &Path) -> Range<usize> {
+pub(crate) fn subtree_range(
+    tracks: &[PathBuf],
+    root: &Path,
+    folder: &Path,
+) -> Range<usize> {
     // What:     `let names: Vec<&OsStr> = names_below(root, folder).collect();` drains the lazy sequence into a growable
     //           list. `.collect()` builds whatever collection the annotation names; here `Vec<&OsStr>` (siblings: `HashSet`
     //           or a slice cannot be built in place). The names stay borrowed from `folder`, so nothing is copied.
@@ -615,8 +654,7 @@ pub(crate) fn subtree_range(tracks: &[PathBuf], root: &Path, folder: &Path) -> R
 /// `pub(crate) fn direct_files(tracks: &[PathBuf], folder: &Path, run: Range<usize>) -> Range<usize>` gives the
 /// files that sit directly in `folder` within its run:
 /// they come first.
-/// `run` is taken by value (a `Range` is two
-/// integers,
+/// `run` is taken by value (a `Range` is two integers,
 /// cheap to copy).
 /// Why:
 /// a folder's own files precede its subfolders,
@@ -626,7 +664,11 @@ pub(crate) fn subtree_range(tracks: &[PathBuf], root: &Path, folder: &Path) -> R
 /// ```ts
 /// const directFiles = (tracks: string[], folder: string, run: Range): Range => ...;
 /// ```
-pub(crate) fn direct_files(tracks: &[PathBuf], folder: &Path, run: Range<usize>) -> Range<usize> {
+pub(crate) fn direct_files(
+    tracks: &[PathBuf],
+    folder: &Path,
+    run: Range<usize>,
+) -> Range<usize> {
     // What:     `let inside: &[PathBuf] = &tracks[run.clone()];` takes the part of the queue that the range covers as a
     //           borrowed slice. `tracks[range]` slices by a range, and the leading `&` lends the slice instead of copying
     //           it. `run.clone()` copies the range, because slicing uses it up and the function needs `run.start` later.

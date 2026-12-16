@@ -80,13 +80,19 @@ const PLAN_KILL_GRACE_SECONDS = 30;
 
 /**
  Resource bounds of a root scope: sized to one stream by the plan author.
+
+ Its `--expand-environment=no` is what keeps a `${NAME}`, a whole `$NAME` or a `$$` in a path a stage command carries
+ from being read by the manager (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
  */
-const ROOT_SCOPE = '--scope --collect --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=32 --property=IOWeight=10';
+const ROOT_SCOPE = '--scope --collect --expand-environment=no --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=32 --property=IOWeight=10';
 
 /**
  Resource bounds of a user scope.
+
+ Its `--expand-environment=no` is what keeps a `${NAME}`, a whole `$NAME` or a `$$` in a path a stage command carries
+ from being read by the manager (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
  */
-const USER_SCOPE = '--user --scope --property=CPUQuota=100% --property=MemoryMax=1G --property=TasksMax=64 --property=IOWeight=10';
+const USER_SCOPE = '--user --scope --expand-environment=no --property=CPUQuota=100% --property=MemoryMax=1G --property=TasksMax=64 --property=IOWeight=10';
 
 /**
  Reads a numeric environment variable.
@@ -193,9 +199,10 @@ export async function createGuidedConfig(
     'Monochromatic',
   );
   /**
-   The 860's mount point.
+   The 860's mount point: `/mnt/encrypted` since 2026-12-08, when `mount-860.service` moved it from `/var/mnt/encrypted`,
+   which stays as a link to it. The holder scan matches resolved paths against this prefix, so it names the real mount point.
    */
-  const drive = env.MOVE_DRIVE ?? '/var/mnt/encrypted';
+  const drive = env.MOVE_DRIVE ?? '/mnt/encrypted';
   /**
    The folder on the 860 that holds the copy.
    */

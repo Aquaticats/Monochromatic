@@ -6,8 +6,26 @@
 // a track whose length is NaN makes the stored default template refuse.
 
 use super::*;
-use crate::template_fixtures::{another_xronixle, burning_aquamarine, bare_playing, edit_at, library, typed};
-use crate::template_model::{DEFAULT_TRACK_TEMPLATE, PlayingTrackFields};
+use crate::template_editor::{
+    TEMPLATE_KEPT_NOTE,
+    TEMPLATE_LIBRARY_NOTE,
+    TEMPLATE_SAMPLE_NOTE,
+    TemplateEditorFieldEntry,
+    TemplatePreviewRow,
+    template_preview_tracks,
+};
+use crate::template_fixtures::{
+    another_xronixle,
+    bare_playing,
+    burning_aquamarine,
+    edit_at,
+    library,
+    typed,
+};
+use crate::template_model::{
+    DEFAULT_TRACK_TEMPLATE,
+    PlayingTrackFields,
+};
 
 // What: `fn row(title: &str, supporting: &str) -> TemplatePreviewRow` builds one expected preview row.
 // Why: Each expected row reads like the study's copy, so each case compares whole rows.
@@ -16,7 +34,10 @@ use crate::template_model::{DEFAULT_TRACK_TEMPLATE, PlayingTrackFields};
 // ```ts
 // const row = (title, supporting) => ({ title, supporting });
 // ```
-fn row(title: &str, supporting: &str) -> TemplatePreviewRow {
+fn row(
+    title: &str,
+    supporting: &str,
+) -> TemplatePreviewRow {
     return TemplatePreviewRow {
         title: title.to_string(),
         supporting: supporting.to_string(),
@@ -30,7 +51,11 @@ fn row(title: &str, supporting: &str) -> TemplatePreviewRow {
 // ```ts
 // const entry = (label, mode, value) => ({ label, mode, insert: `mi(${mode})`, value });
 // ```
-fn entry(label: &'static str, mode: &'static str, value: &str) -> TemplateEditorFieldEntry {
+fn entry(
+    label: &'static str,
+    mode: &'static str,
+    value: &str,
+) -> TemplateEditorFieldEntry {
     return TemplateEditorFieldEntry {
         label,
         mode,
@@ -52,8 +77,14 @@ fn settings_lines_show_each_template_line() {
     assert_eq!(
         state.settings_lines(),
         Ok(vec![
-            (TemplateKind::TrackRows, String::from("4:35 \u{2212}1.2 dBTP")),
-            (TemplateKind::PlayingTrack, String::from("1 of 16 \u{2212}1.2 dBTP")),
+            (
+                TemplateKind::TrackRows,
+                String::from("4:35 \u{2212}1.2 dBTP")
+            ),
+            (
+                TemplateKind::PlayingTrack,
+                String::from("1 of 16 \u{2212}1.2 dBTP")
+            ),
         ])
     );
 }
@@ -70,7 +101,10 @@ fn track_row_preview_matches_study_copy() {
     let state = TemplateEditorState::initial(&library());
     assert_eq!(
         state.preview_rows(),
-        Ok(vec![row("Another Xronixle", "4:35 \u{2212}1.2 dBTP"), row("Burning Aquamarine", "5:12 ")])
+        Ok(vec![
+            row("Another Xronixle", "4:35 \u{2212}1.2 dBTP"),
+            row("Burning Aquamarine", "5:12 ")
+        ])
     );
 }
 
@@ -86,7 +120,10 @@ fn playing_track_preview_matches_study_copy() {
     let state = TemplateEditorState::initial(&library()).open(TemplateKind::PlayingTrack);
     assert_eq!(
         state.preview_rows(),
-        Ok(vec![row("Another Xronixle", "1 of 16 \u{2212}1.2 dBTP"), row("Burning Aquamarine", "2 of 16 ")])
+        Ok(vec![
+            row("Another Xronixle", "1 of 16 \u{2212}1.2 dBTP"),
+            row("Burning Aquamarine", "2 of 16 ")
+        ])
     );
 }
 
@@ -118,7 +155,10 @@ fn empty_library_uses_sample_values() {
     assert_eq!(state.preview_notes(), vec![TEMPLATE_SAMPLE_NOTE]);
     assert_eq!(
         state.preview_rows(),
-        Ok(vec![row("Track title", "3:20 \u{2212}1.0 dBTP"), row("Track not analyzed yet", "3:20 ")])
+        Ok(vec![
+            row("Track title", "3:20 \u{2212}1.0 dBTP"),
+            row("Track not analyzed yet", "3:20 ")
+        ])
     );
 }
 
@@ -187,7 +227,9 @@ fn track_row_fields_list_seven_with_first_track_values() {
 // ```
 #[test]
 fn playing_fields_add_place_and_total() {
-    let fields = TemplateEditorState::initial(&library()).open(TemplateKind::PlayingTrack).fields();
+    let fields = TemplateEditorState::initial(&library())
+        .open(TemplateKind::PlayingTrack)
+        .fields();
     assert_eq!(fields.len(), 9);
     assert_eq!(fields[7], entry("Place in folder", "track", "1"));
     assert_eq!(fields[8], entry("Tracks in folder", "total", "16"));
@@ -224,7 +266,10 @@ fn custom_template_changes_both_rows() {
     assert_eq!(
         state.preview_rows(),
         Ok(vec![
-            row("Another Xronixle", "FLAC \u{b7} 4:35 \u{b7} \u{2212}1.2 dBTP"),
+            row(
+                "Another Xronixle",
+                "FLAC \u{b7} 4:35 \u{b7} \u{2212}1.2 dBTP"
+            ),
             row("Burning Aquamarine", "FLAC \u{b7} 5:12 \u{b7} "),
         ])
     );
@@ -242,9 +287,15 @@ fn unknown_field_is_refused_and_rows_keep_default() {
     let initial = TemplateEditorState::initial(&library());
     let state = typed(&initial, "$tf(mi(len), m:ss)$ $mi(peek)$");
     assert!(!state.is_valid());
-    assert_eq!(state.mistake_lines(), vec!["mi has no field called peek. Pick a name from the Fields list."]);
+    assert_eq!(
+        state.mistake_lines(),
+        vec!["mi has no field called peek. Pick a name from the Fields list."]
+    );
     assert_eq!(state.preview_rows(), initial.preview_rows());
-    assert_eq!(state.preview_notes(), vec![TEMPLATE_LIBRARY_NOTE, TEMPLATE_KEPT_NOTE]);
+    assert_eq!(
+        state.preview_notes(),
+        vec![TEMPLATE_LIBRARY_NOTE, TEMPLATE_KEPT_NOTE]
+    );
 }
 
 // What: `fn settings_line_for_empty_library_uses_stand_ins(...)` checks the Settings line with no library tracks.
@@ -275,7 +326,9 @@ fn track_without_duration_or_peak_keeps_default_rows() {
     assert!(state.is_valid());
     assert_eq!(state.preview_rows(), Ok(vec![row("Bare", " ")]));
     assert_eq!(
-        state.open(TemplateKind::PlayingTrack).settings_line(TemplateKind::PlayingTrack),
+        state
+            .open(TemplateKind::PlayingTrack)
+            .settings_line(TemplateKind::PlayingTrack),
         Ok(String::from(" of  "))
     );
 }
@@ -301,7 +354,10 @@ fn track_whose_length_is_not_a_number_reports_the_applied_template_error() {
         "The applied Track rows template no longer applies: tf: needs a number of seconds, not NaN"
     );
     assert!(state.settings_lines().is_err());
-    assert_eq!(state.settings_line(TemplateKind::PlayingTrack), Ok(String::from("1 of 16 \u{2212}1.2 dBTP")));
+    assert_eq!(
+        state.settings_line(TemplateKind::PlayingTrack),
+        Ok(String::from("1 of 16 \u{2212}1.2 dBTP"))
+    );
     assert_eq!(state.fields()[5].value, "NaN");
     assert!(!state.is_valid());
 }
@@ -315,8 +371,118 @@ fn track_whose_length_is_not_a_number_reports_the_applied_template_error() {
 // ```
 #[test]
 fn help_follows_focus_and_the_caret() {
-    let state = edit_at(&TemplateEditorState::initial(&library()), DEFAULT_TRACK_TEMPLATE, 15, 15);
+    let state = edit_at(
+        &TemplateEditorState::initial(&library()),
+        DEFAULT_TRACK_TEMPLATE,
+        15,
+        15,
+    );
     assert!(state.help().is_none());
-    assert_eq!(state.with_focus(true).help().map(|found| return found.parameter), Some("format"));
+    assert_eq!(
+        state
+            .with_focus(true)
+            .help()
+            .map(|found| return found.parameter),
+        Some("format")
+    );
     assert_eq!(state.with_focus(true).text(), DEFAULT_TRACK_TEMPLATE);
+}
+
+// What: `fn loose_and_folder_library() -> Vec<PlayingTrackFields>` is a library whose first two tracks sit at its root.
+// Why: D138's case is a library with loose files at its root, where the first tracks have no folder to show.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const looseAndFolderLibrary = () => [loose("Loose one"), loose("Loose two"), anotherXronixle(), burningAquamarine()];
+// ```
+fn loose_and_folder_library() -> Vec<PlayingTrackFields> {
+    let mut loose = Vec::new();
+    for title in ["Loose one", "Loose two"] {
+        loose.push(PlayingTrackFields {
+            track: crate::template_model::TrackFields {
+                title: String::from(title),
+                file: String::from(title),
+                ext: String::from("mp3"),
+                folder: String::new(),
+                path: format!("{title}.mp3"),
+                len: Some(120.0),
+                peak: None,
+            },
+            place_in_folder: None,
+            tracks_in_folder: None,
+        });
+    }
+    loose.push(another_xronixle());
+    loose.push(burning_aquamarine());
+    return loose;
+}
+
+// What: `fn preview_prefers_tracks_inside_a_folder(...)` checks D138's first branch.
+// Why: every field of the examples then has a value, so the Folder field names the folder of the first such track.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("folder first", () => expect(templatePreviewTracks(library).map((t) => t.title)).toEqual(["Another Xronixle", "Burning Aquamarine"]));
+// ```
+#[test]
+fn preview_prefers_tracks_inside_a_folder() {
+    let library = loose_and_folder_library();
+    let preview = template_preview_tracks(&library);
+    let titles: Vec<String> = preview
+        .iter()
+        .map(|track| return track.track.title.clone())
+        .collect();
+    assert_eq!(titles, ["Another Xronixle", "Burning Aquamarine"]);
+    assert!(
+        preview
+            .iter()
+            .all(|track| return !track.track.folder.is_empty()),
+        "both examples sit in a folder"
+    );
+}
+
+// What: `fn preview_falls_back_to_the_first_two_tracks(...)` checks D138's fallback branch.
+// Why: a library with fewer than two folder tracks keeps the old examples, so the preview still draws two rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("fallback", () => expect(templatePreviewTracks([loose1, folder1]).map((t) => t.title)).toEqual([loose1.title, folder1.title]));
+// ```
+#[test]
+fn preview_falls_back_to_the_first_two_tracks() {
+    let mut three = loose_and_folder_library();
+    // One loose track and one folder track are not enough, so the first two tracks stand in.
+    three.truncate(1);
+    three.push(another_xronixle());
+    let titles: Vec<String> = template_preview_tracks(&three)
+        .iter()
+        .map(|track| return track.track.title.clone())
+        .collect();
+    assert_eq!(titles, ["Loose one", "Another Xronixle"]);
+}
+
+// What: `fn preview_of_a_library_with_no_track_is_empty(...)` checks the empty case feeding the stand-ins.
+// Why: the state keeps the stand-ins for an empty library, so the helper must not invent a row of its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("empty", () => expect(templatePreviewTracks([])).toEqual([]));
+// ```
+#[test]
+fn preview_of_a_library_with_no_track_is_empty() {
+    assert!(template_preview_tracks(&[]).is_empty());
+}
+
+// What: `fn fields_of_a_loose_root_library_show_the_folder(...)` checks the field list of D138.
+// Why: the point of the decision is that the Folder field has a value, which the loose tracks cannot give.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("folder field", () => expect(initial(looseAndFolderLibrary()).fields[3].value).toBe("Camellia"));
+// ```
+#[test]
+fn fields_of_a_loose_root_library_show_the_folder() {
+    let fields = TemplateEditorState::initial(&loose_and_folder_library()).fields();
+    assert_eq!(fields[0].value, "Another Xronixle");
+    assert_eq!(fields[3].value, "Camellia");
 }

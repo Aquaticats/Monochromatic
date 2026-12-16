@@ -15,9 +15,19 @@ import type {
 /**
  Reasons a run ends on its own terms.
  */
-export const CLEAN_END_REASONS: ReadonlySet<EndReason> = new Set<EndReason>([
+export const CLEAN_END_REASONS: ReadonlySet<string> = new Set<string>([
   'idle',
   'stop-file',
+],);
+
+/**
+ Reasons a failure the run learns of only at its end replaces: the ends a run chooses, and the empty answer of a run whose agent
+ said nothing. An empty answer is no failure of the driver's own, so it is no reason to stop asking whether Pi's leaving could be
+ confirmed or whether a session still holds a value; it is still no clean end, so it fails the unit as the words it lacks deserve.
+ */
+const END_REASONS_A_LATER_FAILURE_REPLACES: ReadonlySet<string> = new Set<string>([
+  ...CLEAN_END_REASONS,
+  'empty-answer',
 ],);
 
 /**
@@ -35,6 +45,8 @@ export const CLEAN_END_REASONS: ReadonlySet<EndReason> = new Set<EndReason>([
 
  @param piExit - how Pi ended
 
+ @param sessionAtRest - why the session the run leaves still holds a value, when it does
+
  @returns the reason the summary and the exit status carry
 
  @example
@@ -45,6 +57,7 @@ export const CLEAN_END_REASONS: ReadonlySet<EndReason> = new Set<EndReason>([
    modelError: NO_RUN_FAILURE,
    feedProblem: NO_RUN_FAILURE,
    piExit: { code: 0, },
+   sessionAtRest: NO_RUN_FAILURE,
  },);
  ```
  */
@@ -55,15 +68,22 @@ export function finalEndReason(
     modelError,
     feedProblem,
     piExit,
+    sessionAtRest,
   }: {
     readonly endReason: EndReason;
     readonly stopped: boolean;
     readonly modelError: RunFailure;
     readonly feedProblem: RunFailure;
     readonly piExit: PiExit;
+
+    /**
+     Why the session a run leaves behind still holds a value, when it does. A run whose session could not be masked did not finish
+     clean whatever else it did, and the summary says where the value is.
+     */
+    readonly sessionAtRest: RunFailure;
   },
 ): EndReason {
-  if (!CLEAN_END_REASONS.has(endReason,)) {
+  if (!END_REASONS_A_LATER_FAILURE_REPLACES.has(endReason,)) {
     return endReason;
   }
   if (!stopped) {
@@ -75,12 +95,32 @@ export function finalEndReason(
   if (feedProblem.failed) {
     return 'driver-failed';
   }
+  if (sessionAtRest.failed) {
+    return 'session-unmasked';
+  }
   /**
    The status Pi left with, when it left with one rather than a signal.
    */
   const { code, } = piExit;
   // A run that ended on its own terms was not supposed to see Pi fail afterwards, such as while it was asked for statistics.
   return ((code === undefined) || (code === 0)) ? endReason : 'pi-exited';
+}
+
+/**
+ Says whether a reason a summary names is one a run ends on its own terms with, which is what a run whose last message is worth
+ reading must have.
+
+ @param endReason - the reason a summary names, of any shape
+
+ @returns whether that reason is one of {@link CLEAN_END_REASONS}
+
+ @example
+ ```ts
+ const finished = endedOnItsOwnTerms('idle');
+ ```
+ */
+export function endedOnItsOwnTerms(endReason: unknown,): boolean {
+  return ((typeof endReason) === 'string') && CLEAN_END_REASONS.has(endReason,);
 }
 
 /**

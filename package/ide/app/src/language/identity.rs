@@ -3,14 +3,12 @@
 
 /// What:
 ///  A small copyable record of two unsigned 64-bit counters.
-///  `u64` never goes negative and
-///       does not depend on pointer width (siblings:
+///  `u64` never goes negative and does not depend on pointer width (siblings:
 ///  `usize`,
 ///  `u32`,
 ///  `i64`).
 /// Why:
-///  `file` changes when another file is displayed and `revision` changes on every accepted
-///      external reload;
+///  `file` changes when another file is displayed and `revision` changes on every accepted external reload;
 ///  together they name exactly one displayed text.
 ///
 /// In TS you'd write (pseudocode):
@@ -32,8 +30,7 @@ pub struct DocumentStamp {
 ///  borrowed `&str`).
 /// Why:
 ///  A restarted server keeps its name,
-///  so the instance number is what keeps an old
-///      process's late output apart from the new process's results.
+///  so the instance number is what keeps an old process's late output apart from the new process's results.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

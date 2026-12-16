@@ -1,0 +1,207 @@
+# Briefs for the open issues of the wrapper, the driver and the Pi plugins that no round has taken since the routing of 2026-12-02
+
+Unapproved and non-final: the owner declares completion.
+Written by a survey round on 2026-12-03 (the clock read `2026-12-03T23:23:24-05:00` when it began),
+read at `main`'s `d826b09115`,
+by reading only. No build, no test, no rented machine, no guest, no container.
+This page and `briefs.json` beside it are the whole of what the round produced.
+
+## The briefs it wrote
+
+- `git-policy-cli-a-push-from-a-bare-repository-reads-the-text-attribute-without-a-work-tree`
+- One thing: a push from a bare repository reads its candidates' `text` attribute and lands, so a mirror or bare clone
+  can publish through the wrapper (issue 6905). Sized `fix with a control`: a real run met it on 2026-12-02 in a
+  `git clone --mirror` the issue quotes, and what it costs is the push itself, so the shape cannot publish at all.
+  It waits for nothing.
+
+- `git-policy-cli-a-removal-that-takes-a-nested-repository-names-its-path-and-the-tips-of-its-branches`
+- One thing: a removal that takes a nested repository logs its path and the tips of its branches before anything is
+  deleted, which is what the owner answered on 2026-11-12 and again on 2026-11-15 and what `README.md:1936` and
+  `SPEC.md:4179` say is not done (issue 6373's state 6). Sized `fix with a control`: a run lost the only copy of a
+  commit that way, and the owner's answer records it. It waits for the first brief's round, because both change
+  `package/git-policy/cli/README.md` and `package/git-policy/cli/SPEC.md`, and a second brief may not share a file with
+  the first.
+
+## Why the round wrote two
+
+The day before this round merged about fifty rounds' worth of work in this area
+(`git log origin/main --merges --since=2026-12-02T00:00 --format='%h %cI %s'`: 431 merges, 325 of them named for
+`git-policy-cli`, `pi-shared`, `pi-plugin`, `claude-code-plugin`, `claude-cpu-cap` or `mvm`),
+and the coordinating session has rounds running at this moment for the rest of what the issues below leave open.
+What survives both is small, and the project's own sizing rule
+(`AGENTS.md`, "Pre-response checklist", rules `SZ1` to `SZ3`) sends most of it to a stated sentence or to the owner
+rather than to a round.
+
+The rounds running while this was written, read from `systemctl --user list-units --no-ask-password`:
+- issue 6339, the ignored-state copy that can never finish, and the notice it puts on every command;
+- issue 6474's ledger, `git-policy-cli-the-ledger-of-unowned-test-children-keeps-only-the-sites-whose-reason-still-stands`;
+- issue 6370, the last scratch functions of the launcher;
+- issue 6358 and issue 6908, both left out of this round by its brief;
+- the follow-ups of issues 6380 and 6386, which are rounds of their own plan.
+
+No driver brief and no plugin brief was written, and not because the driver was skipped: every driver issue this round
+could read is one of the three above, is issue 6425 (left out by the brief), is issue 6893 whose merge `45152af77e`
+leaves only the session's own switching of its units over to the package, or is an issue no routing table and no
+`updated:>=2026-12-02` listing holds (6297, 6311, 6319, 6331, 6416, 6418, 6423, 6556, 6563, 6646, 6651, 6658, 6726,
+6727, 6737, 6742, 6746, 6747, 6749, 6785, 6792).
+
+## Each piece of work that got no brief, and why
+
+### A round is running or finished for it
+
+- 6339 (the ignored-state copy; the notice in every worktree): round running now.
+- 6474 (the unowned test children; 102 sites over 57 files, read on 2026-12-02): round running now.
+- 6370 (the last scratch functions of the launcher): round running now.
+- 6261 (group small Rust files into subsystem directories): no round, and its label `blockedBy:6364` blocks nothing now
+  (6364 closed on 2026-12-03 as one stated sentence, which this round read in its closing comment). What is left of it
+  is one verification: `cargo nextest list` at the commit the issue reviewed and at `main`, the diff of the names, and
+  the crate's check, clippy and lint. Nobody has met a lost test, and nothing is lost when one is
+  (`SZ2`, `SZ3`), so it is the sentence below and not a round.
+- 6373: its five other states are built by the merge `b3cd68a4ea`, which records that state 6 was left for `README.md`
+  and `SPEC.md` to state; that state is the second brief above.
+- 6296, 6298, 6286, 6373, 6378, 6380, 6383, 6385, 6408, 6420, 6426, 6428, 6435, 6438, 6445, 6446, 6557, 6648, 6885,
+  6893, 6904: each names a merge of 2026-12-02 or 2026-12-03 in its branch
+  (`gh issue list --state all`, and the merge list above). What each merge left is under the next three headings.
+
+### `main` already meets it, or the merge that names it records the state as a limit
+
+- 6648, 6298, 6380, 6420, 6446, 6435's third acceptance line, 6378, 6438's entry 1, 6904: the merge did what the issue
+  asked, and the issue is open only because the round carried no closing line. The session closes them.
+- 6649 (the 17-byte file `add_route` in the package folder): could not be judged by reading, see the last section.
+- 6898 (a permission-denied line for the logger file in a rented gate): the issue's own words are "No round is asked for
+  this alone: it goes with the next round that changes the gate's script". No brief.
+
+### One stated sentence, never a round
+
+- 6261, for `package/git-policy/cli/README.md` under heading `### Source layout`, line 10834:
+  "Test discovery was not compared across the move: the tree holds the folders and the counts of the scan of
+  2026-11-26, and no `cargo nextest list` at the reviewed commit has been compared with one at this tree."
+- 6387, for `package/git-policy/cli/README.md`, in the passage that lists what the service proves again before it
+  destroys anything (lines 1796 to 1805, "the process table" among the conditions):
+  "The process-table read is not measured: no timing of it stands beside the removal, so its cost on a machine with
+  many processes is stated here as unmeasured."
+- 6391, for `package/pi-shared/subagent-driver/README.md` under heading `### The provider pools`, in the `opencode-go`
+  bullet (lines 1186 to 1210):
+  "No control reads this pool's wall factor of two: it stands on the owner's words about this pool's speed until this
+  pool's own runs have been timed."
+- 6408, for `package/git-policy/cli/mise.toml` beside `native:test:archive` (line 169), or the page
+  `package/git-policy/cli/doc/btrfs-controls-in-a-guest-2026-11-30.md`:
+  "The archive carries every target since 2026-12-03, and no guest has run an archive it made."
+- 6435, for `doc/planning/rust-nightly-always-latest.md` line 116: already written by `bee0e54caa` on 2026-12-02
+  ("No longer true of the git-policy gate since 2026-12-02"), so `main` meets that line and no sentence is owed.
+  What the issue still asks is one whole gate run on a rented machine and one dispatched workflow; the run is the
+  session's to start with the package's own task, and a round may not dispatch a workflow
+  (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`, "Do not publish a release or dispatch a
+  workflow"). Issue 1829 stays open for that dispatch.
+
+### A decision of the owner is owed, so one sentence and no brief
+
+- 574 (non-descriptive short-form names): which of the three design points governs; `ready-for-human`.
+- 6313 (refuse `git worktree add` outside `.claude/worktrees`): whether the ZFS route carries the refusal.
+- 6321 (a locked screen keeps every landed worktree): whether a named class of programs may place a hidden process
+  outside a worktree, with the miss stated in the same answer.
+- 6377 (how many agents this machine can run on the new drive): tied to the ZFS route, and no ceiling was found.
+- 6805 (a command's reading of a push record): whether to leave the merged words or add a command-to-service message;
+  the question stands at `doc/handover/questions-for-the-owner.md:343` to `:395`.
+- 6839 (four of the seventy controls still cannot mount a procfs of their own PID namespace): which of the five ways in
+  `package/git-policy/cli/doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md` to take.
+- 6286's leftover (the reload proof): the owner's veto of the round's 4,000-unit default is open, and the round's own
+  merge record names it.
+- 6383's leftover (R8, the plain alias; R9, a forced clean of a nested repository): the round's merge record says both
+  "are questions for the owner".
+- 6401 (the never-fail commit protocol): the owner's precondition stands, and the tokio work its page names is owed.
+- 6357 (the parallelism audit), 6359 (the mutation pause), 6360 (the TypeScript port, behind 6261): each waits on a hold
+  the owner set and no record lifts.
+- 6276 (Claude Code sessions bypass the wrapper with real Git): the owner has to pick one of the three options.
+- 6428's leftover, 6293's bus boundary (which waits on issue 6386, left out of this round), and 1770 (a person's answer
+  from the consumer container).
+- 6649: see the last section.
+
+### Left out by this round's brief
+
+Issue 6386, issue 6908, issue 6358, the states of issue 6425 that have rounds, the block of polls, and every issue of
+`cargo-shadow`, `mpm-shadow`, `pnpm-shadow`, `search-shadow` and `mvm`
+(6376, 6381, 6431, 6439, 6440, 6867, 6868, 6875, 6882, 6718, 6889, among others).
+
+## Every recorded decision this round quoted, with path and lines
+
+- `package/git-policy/cli/SPEC.md`, heading `### Unmounted, pruned and moved ZFS worktree clones`, lines 6059 to 6063:
+  "A bare repository is the other shape no worktree names: a command started in one, or in a folder inside it, reads the
+  records kept in the bare repository's own directory, which Git names as that repository's common directory."
+  and line 6064: "Git names no top of a working tree in either shape,".
+- `package/git-policy/cli/SPEC.md`, heading `### Word-level second merge pass`, line 25196:
+  "the candidates are asked of one `git check-attr --source=<tree>` start".
+- `package/git-policy/cli/SPEC.md`, heading `### Post-commit`, line 11570:
+  "repository-root or candidate-fact setup failure emits `content-unavailable` plus the same explicit landed state."
+- `package/git-policy/cli/src/native/candidate/candidate_attribute.rs`, the module doc, lines 13 to 16:
+  "Staged and projected candidates are answered from the private index, so a `.gitattributes` staged by the same command
+  applies to it and an unstaged worktree edit does not; landed and pushed candidates are answered from the tree of the
+  commit they came from."
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`, heading `#### How far the protection of a worktree being
+  removed reaches`, lines 96 to 102: "Everything else a person put into the worktree goes with it and is logged: ignored
+  files and whole ignored directories, a nested repository even when its commits exist nowhere else, the untracked and
+  ignored files of a nested worktree.", and lines 105 to 107: "a nested repository that goes is logged with its path and
+  the tips of its branches.", which the record marks "This session's additions, open to veto".
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`, heading `### Answers on waking, second round
+  (2026-11-15, written here at 11:00:01-05:00)`, lines 445 to 449: "the nested repository goes with the worktree and the
+  deletion is logged." and "The owner was told that a review had deleted the only copy of a commit this way."
+- `package/git-policy/cli/README.md:1936` to `:1938` and `package/git-policy/cli/SPEC.md:4179` to `:4181`, the package's
+  own two sentences that say the tips are not named, quoted in the second brief.
+- `doc/decision/cli-git-policies-platform.md`, heading `## Linked-worktree ignored state`, line 157:
+  "Bare repositories contribute an empty source set."
+  Answered on 2026-11-03 for the ignored-state copy; it speaks of no attribute read, and the brief says so where it
+  quotes it.
+- `AGENTS.md`, "Before responding to the user", "Pre-response checklist", rules `SZ1`, `SZ2` and `SZ3`: the sizing this
+  round applied to every piece above.
+- `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`, "What a run's Pi masks for you" and, for the
+  workflow rule, "Do not publish a release or dispatch a workflow", which decides that 1829's closing line is no
+  round's to write.
+- `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, heading `## The size budget, and cutting as
+  you go`, which the brief names for the lines-added-and-removed line its report asks for.
+
+## What this round could not judge by reading
+
+- Issue 6649 (the 17-byte file `add_route` in the package folder). The issue asks which of four runs wrote it:
+  `invocation`, `worktree_clone_add_route`, `worktree_clone_binding_record` and the `native_binary` target's
+  `management` module. Reading the sources cannot answer it: `rg --line-number 'add_route' package/git-policy/cli/src`
+  finds only module paths and source-guard allow lists, and no test file writes a bare relative name that stands out.
+  What would settle it is the measurement the issue names, four module runs with the guide's flags and a listing of the
+  untracked files under `package/git-policy/cli` after each, and that measurement belongs on the issue rather than in a
+  brief this round would have to guess at. The routing of 2026-12-02 sized the same issue `UNREACHED` for the same
+  reason.
+- Issue 6428's remaining survey states. The merge `8b8089ca92` built eight of the states its survey found (numbered 1,
+  2, 3, 4, 10, 15, 18 and 19 in its own record) and the survey itself lives in a scratch folder that has expired
+  (`AGENTS.md` rule `SXD`), so which states were not built cannot be read from `main`. Nothing is briefed on a guess;
+  the session's own copy of that survey would settle it.
+- Whether `main` compiles at all. See "Seen on the way".
+
+## Seen on the way
+
+- The merge `8b8089ca92` (issue 6428) records that "THE ROUND'S TREE NEVER HELD THE MEND OF THE THREE GUARDS OR ANY
+  MERGE OF MAIN AFTER `37fd0404dc` ... THE MERGED TREE WAS NOT BUILT BY ANYONE", so `main` holds about 982 added lines of
+  Rust outside test files that no build has compiled.
+- The probe for issue 6905 was the only command this round ran on a repository of its own:
+  `git rev-parse --show-toplevel` answers `fatal: this operation must be run in a work tree` in a bare repository while
+  `git rev-parse --is-bare-repository` answers `true` and exits 0, and
+  `git check-attr --source=HEAD text -- a.txt b.png` answers there for the candidates' own pathnames but refuses the
+  name the wrapper builds, `<top level>/<path>`. Its files stood in
+  a probe folder of the run's own scratch tree, outside the worktree.
+
+## The state of the machine
+
+- This round changed no file of the repository and committed nothing: `git status --short` in the worktree names
+  nothing. It closed, commented on and labelled no issue.
+- It started no process, unit, container or guest: no `systemd-run`, no `podman`, no `mvm`, no `virsh`. Its only
+  commands were `git`, `gh`, `rg`, `find`, `sed`, `grep`, `python3` and one `git init`/`commit-tree`/`push` inside its
+  own scratch folder, all in this session's own cgroup.
+- Nothing of this round stands outside
+  the run's own scratch folder,
+  whose `keep/` holds this page and `briefs.json`, and the reading's own working files beside them:
+  `open-issues-updated-since-2026-12-02.json` (the 26 open issues the brief's search answered),
+  `all-open-issues.json` (all 400 open issues, from which the set was checked),
+  `all-verdicts-from-the-routing-tables.txt` and `ledger-nums.txt` and `verdict-nums.txt` (the routing record's verdicts,
+  gathered from `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/`),
+  `merges-since-2026-12-02.txt` and `merged-branches-since-2026-12-02.txt` (the merges the set was checked against),
+  `issues/` (the sixteen issues this round read whole, as `gh` printed them), and `extract-entry.py`, the reader that
+  cut one routing entry out of those tables. The probe for issue 6905 was written inside the scratch folder's own
+  `bare-repository-attribute-probe/`, outside this `keep/`, and nothing there is needed to read this page.

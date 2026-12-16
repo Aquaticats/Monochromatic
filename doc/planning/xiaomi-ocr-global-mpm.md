@@ -70,12 +70,10 @@ See `package/mpm-shadow/cli/README.md`,
 section `Toolchain plan and lock`.
 
 At investigation time,
-this machine's global configuration still contains the legacy
-`plan.tools.data.ts`,
+this machine's global configuration still contains the legacy `plan.tools.data.ts`,
 `plan.artifacts.data.ts`,
 `toolchain.lock.json`,
-and generated mpm manifests in
-`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
+and generated mpm manifests in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 It has no global `toolchain.plan.jsonc`.
 The root `toolchain:*:global` tasks still call the TypeScript entry points.
 
@@ -89,15 +87,14 @@ Do not make a broad global inventory migration an implicit side effect of instal
 Global payloads and executable exposure belong under
 `${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain-global/`.
 Personal tool inventory remains machine-local.
-See `doc/decision/mpm-toolchain-adoption.md`
-and `doc/planning/mpm-global-toolchain-migration.md`.
+See `doc/decision/chromapm-adoption.md`
+and `doc/planning/chromapm-account-history.md`.
 
 ## Proposed implementation
 
 ### Declare the Python environment policy
 
-Extend the existing `mpm-uvx` options with a small typed configuration for
-Python selection and the PyTorch backend.
+Extend the existing `mpm-uvx` options with a small typed configuration for Python selection and the PyTorch backend.
 If additional requirements are needed for a registry tool,
 model them as a string array corresponding to repeated `--with` arguments.
 An installable OCR wrapper can instead declare its own dependencies in package metadata,
@@ -267,8 +264,7 @@ the tested container cap is not a general minimum for arbitrary pages.
 
 Transformers emitted reference-kernel fallback diagnostics,
 and inference succeeded without optional GPU kernel packages.
-The exact diagnostics and primary-source evidence are in
-`doc/troubleshooting/xiaomi-ocr-0-cpu-inference.md`.
+The exact diagnostics and primary-source evidence are in `doc/troubleshooting/xiaomi-ocr-0-cpu-inference.md`.
 
 ## Upstream documentation caution
 
@@ -332,9 +328,9 @@ The native Transformers test avoids depending on that claim.
   source selections,
   measured output,
   and limits.
-- `doc/decision/mpm-toolchain-adoption.md`:
+- `doc/decision/chromapm-adoption.md`:
   ownership and machine-global layout.
-- `doc/planning/mpm-global-toolchain-migration.md`:
+- `doc/planning/chromapm-account-history.md`:
   legacy global configuration and provider routes.
 - `package/mpm-shadow/cli/README.md`:
   native plan/lock semantics and lifecycle commands.

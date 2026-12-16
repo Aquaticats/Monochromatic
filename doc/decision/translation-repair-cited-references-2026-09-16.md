@@ -15,22 +15,19 @@ while the fix was being built:
 ## What was found
 
 The Mio19 page (2026-09-16,
-the pass log's "Mio19 read" heading) lost the archive's clause
-"older sister who is also trans".
+the pass log's "Mio19 read" heading) lost the archive's clause "older sister who is also trans".
 The Chinese page says only 有一个姐姐,
 in every one of its seven revisions.
 The blog the page cites,
 `stblog.penclub.club/posts/InMemoryOfMio/`,
 says 「Mio 的姐姐也是 MtF。她大我们八岁，在小学五年级时就第一次穿了女装」,
 and the translation commit `c7cc3259` was written by someone who had talked to the sister.
-Four critics filed the clause as `accuracy/addition` with the summary that it is
-"not present in the source text";
+Four critics filed the clause as `accuracy/addition` with the summary that it is "not present in the source text";
 the panel supported all four;
 the editor deleted it.
 
 Both sheets already said not to.
-The critic sheet (`critic-prompt.ts`) reads
-"ACCURATE detail a translator added is not an addition defect ...
+The critic sheet (`critic-prompt.ts`) reads "ACCURATE detail a translator added is not an addition defect ...
 Report such detail ONLY when it is WRONG",
 and the adjudication sheet (`adjudicate-prompt.ts`) reads
 "Vote unsupported on a claim whose whole case is that the ORIGINAL does not carry it;
@@ -138,8 +135,7 @@ with the cache.
   `- reference N <url> ("<title>"): <text on one line>`,
   or `could not be fetched (<tag>)`,
   joined into `referenceContext` on the prepared pair.
-  The log prints `REFERENCE N <url>: success, <chars> chars, cached|bought` and
-  `REFERENCES cited=N cached=K bought=M`.
+  The log prints `REFERENCE N <url>: success, <chars> chars, cached|bought` and `REFERENCES cited=N cached=K bought=M`.
 - `cited-reference-rule.ts`:
   the block `CITED REFERENCES, EVIDENCE ONLY` with the rule:
   a detail the translation carries that the original does not state but a cited reference states
@@ -285,8 +281,7 @@ The sister attested five of six,
 the repair lane kept the clause,
 the contest chose translate four of six because the repair lane had also written an unsupported
 "at the time of her death",
-the consolidation slate gate restored the clause four of five with three ballots naming the
-attestation,
+the consolidation slate gate restored the clause four of five with three ballots naming the attestation,
 and the consolidation polish removed it:
 the refiner's proposal dropped "who is also trans",
 and the polish gate chose it four of six as "removing the unsupported 'also trans' detail".
@@ -342,8 +337,7 @@ the contest chose repair five of six with four ballots naming the attestation,
 the consolidation gate kept the standing,
 and the polish kept the clause with its gate five of five,
 two ballots saying "retain the attested sister detail" where Mio25's had said "unsupported".
-One contest ballot and one slate-gate ballot still called the clause unsupported on the
-class thirty-seven reading;
+One contest ballot and one slate-gate ballot still called the clause unsupported on the class thirty-seven reading;
 they were outvoted.
 The confirmation round's rescue path,
 a detail one voice extracted and the bench confirmed,

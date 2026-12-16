@@ -37,8 +37,7 @@ and says it mirrors the changed-file guard in `forbidden-strings.yml`.
 It does not explain choosing Bash.
 
 The prohibition was already present:
-`git grep --line-number 'Never write bash/powershell scripts' 9e87f64d1 -- AGENTS.md`
-finds it at historical line 964.
+`git grep --line-number 'Never write bash/powershell scripts' 9e87f64d1 -- AGENTS.md` finds it at historical line 964.
 This is not merely a new policy applied retroactively.
 
 The comparison against issue 308's audit revision,
@@ -75,8 +74,7 @@ and third-party implementation languages would require separate consumer-level a
 
 Line 37 of `.github/workflows/cli-git-performance.yml`
 (deleted on 2026-10-13 in commit `724d70bfa7`;
-readable with
-`git show 4c815fb13f5e31fc481d75dde215e5ef274e4ff1:.github/workflows/cli-git-performance.yml`)
+readable with `git show 4c815fb13f5e31fc481d75dde215e5ef274e4ff1:.github/workflows/cli-git-performance.yml`)
 already performed a pre-install decision under `shell: node {0}`.
 Its body reads JSON,
 invokes Git with an argument array,
@@ -102,9 +100,9 @@ default platform shells for command launching,
 explicit Node execution for logic.
 That citation read `mise.no-env.toml:258` when this record was written;
 the file was deleted on 2026-10-31,
- in `7bbe5719d5`,
- and became the hand-written `mise.toml`,
- so the line number no longer resolves.
+in `7bbe5719d5`,
+and became the hand-written `mise.toml`,
+so the line number no longer resolves.
 The accepted [mise Node invocation decision](../decision/mise-task-node-invocations.md)
 distinguishes pure forwarding from actual orchestration.
 It governs mise tasks,
@@ -114,8 +112,7 @@ not an independently adopted Actions-wide policy.
 
 The comments in `toml-edit-fuzz.yml` explain the skip behavior and bootstrap order,
 not an exception for the scripting language.
-The release-archive comments in
-[`.github/workflows/cargo-publish.yml`](../../.github/workflows/cargo-publish.yml):209
+The release-archive comments in [`.github/workflows/cargo-publish.yml`](../../.github/workflows/cargo-publish.yml):209
 explain archive formats and optional README copying,
 not why Bash must own those decisions.
 
@@ -251,8 +248,7 @@ Do not assume a runtime change repairs these semantics.
 
 ## Proposed documentation clarification
 
-The concurrently authored
-[load-bearing code language proposal](load-bearing-code-languages.md)
+The concurrently authored [load-bearing code language proposal](load-bearing-code-languages.md)
 already addresses embedded programs and direct invocation glue.
 Use that proposal as the policy discussion location rather than adopting competing wording here.
 

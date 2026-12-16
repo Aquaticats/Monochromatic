@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Every `cordis_inspect_query` call that passes an `input` object fails
-with one message variant:
+Every `cordis_inspect_query` call that passes an `input` object fails with one message variant:
 
 `Host Cordis inspect Config.listConfigs rejected input: "input" must be an object`
 
@@ -17,8 +16,7 @@ so unfiltered discovery works
 while every filtered or paged query is unreachable.
 
 Surface trigger:
-the model-facing tool call for `cordis_inspect_query`
-with an `input` value in any encoding.
+the model-facing tool call for `cordis_inspect_query` with an `input` value in any encoding.
 
 ## Root cause
 
@@ -50,12 +48,10 @@ function validateInput(platform, provider, method, input) {
 The failure is between those two files:
 the model-facing tool-call marshaling delivers the `json` parameter
 as a string,
-so `validateJsonSchemaValue` sees a string where the schema wants
-an object and reports `"input" must be an object`.
+so `validateJsonSchemaValue` sees a string where the schema wants an object and reports `"input" must be an object`.
 Measured:
 both a JSON-string parameter value
-and a nested object parameter value
-arrive identically as strings,
+and a nested object parameter value arrive identically as strings,
 in the live `web` session and in headless fixture sessions.
 
 An earlier reading was wrong and is recorded here:
@@ -68,8 +64,7 @@ disproves it.
 ## Verification
 
 Version under test:
-`dsh --version` prints `0.2.1-alpha.4`
-from the mise npm install `npm-deepseek-ai-dsh` alpha v11.
+`dsh --version` prints `0.2.1-alpha.4` from the mise npm install `npm-deepseek-ai-dsh` alpha v11.
 
 Still reproduces unchanged on `dsh` 0.2.1-rc.2
 (2026-10-21,
@@ -78,8 +73,7 @@ every call that supplies `input` is rejected with the same message,
 including an empty object
 (`Tool.listTools` with `input: {}`),
 while `input` omitted
-(client `Slots.listSubTree`)
-returns normally.
+(client `Slots.listSubTree`) returns normally.
 
 Harness:
 call `cordis_inspect_query` from a live session
@@ -118,8 +112,7 @@ which covers tool-presence and parameter-schema checks.
 Tradeoffs:
 `Config.listConfigs` returns only its first page
 (the live tree holds 102 entries),
-`Service.listService` and `Event.listEvents`
-cannot select their exact contract,
+`Service.listService` and `Event.listEvents` cannot select their exact contract,
 and no check requiring a name filter,
 page offset,
 or entry id can run.
@@ -131,8 +124,7 @@ or entry id can run.
   Both arrive as strings and fail identically.
 - Assuming the defect is headless-specific.
   The live web session fails the same way.
-- Reaching entries past the first `Config.listConfigs` page
-  without `offset`,
+- Reaching entries past the first `Config.listConfigs` page without `offset`,
   which itself needs `input`.
 
 ## Upstream filing decision
@@ -157,14 +149,11 @@ from the package `repository` field).
     or `validateInput` accepts a JSON string and parses it.
 3.  Are they supporting this use case?
     Yes.
-    `@deepseek-ai/dsh-tool-cordis/README.md:28`
-    instructs filtered inspect queries,
-    and the tool description tells agents
-    `input must satisfy that method's schema`.
+    `@deepseek-ai/dsh-tool-cordis/README.md:28` instructs filtered inspect queries,
+    and the tool description tells agents `input must satisfy that method's schema`.
 4.  Would the repo welcome our contribution?
     Fails for issue filing:
-    `gh repo view deepseek-ai/deepseek-harness --json hasIssuesEnabled`
-    returns `false`,
+    `gh repo view deepseek-ai/deepseek-harness --json hasIssuesEnabled` returns `false`,
     so the tracker accepts no issues at all.
     A pull-request channel is not investigated here.
 5.  Will they likely fix it?

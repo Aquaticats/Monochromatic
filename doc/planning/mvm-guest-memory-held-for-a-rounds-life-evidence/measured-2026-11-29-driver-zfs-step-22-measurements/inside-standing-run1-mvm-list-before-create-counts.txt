@@ -1,0 +1,3 @@
+the project's listing, 2026-11-29T21:01:46-05:00: 16 machines hold 'vCPUs', 0 of them begin 'yr-'
+by state: 16 active
+by size: 16 x (2 vCPUs, 8 GiB)

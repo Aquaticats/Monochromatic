@@ -6,27 +6,38 @@
 //! the window's `accent-changed` callback repeats that whenever
 //! the root changes (the OS accent reaches Slint through the desktop portal,
 //! DWM or `NSColor`,
-//! and the portal's
-//! `SettingChanged` signal updates it live).
+//! and the portal's `SettingChanged` signal updates it live).
 //! Why:
 //! the root is the only thing taken from the platform (D108);
 //! every other color is derived in OKLCH in Rust,
 //! so the palette can be unit-tested without a window.
 //! The light or dark choice stays inside `theme.slint`,
-//! so a
-//! scheme change needs no Rust round trip.
+//! so a scheme change needs no Rust round trip.
 
 /// Imports the accent environment variable and its parser.
-use music_player::accent_override::{ACCENT_ENV, accent_override};
+use music_player::accent_override::{
+    ACCENT_ENV,
+    accent_override,
+};
 /// Imports the sRGB color type of the accent.
 use music_player::oklch::Srgb8;
 /// Imports the theme role derivation and the palette it returns.
-use music_player::theme_roles::{self, ThemePalette};
+use music_player::theme_roles::{
+    self,
+    ThemePalette,
+};
 /// Imports the color type and the component handle that fill the window's roles.
-use slint::{Color, ComponentHandle};
+use slint::{
+    Color,
+    ComponentHandle,
+};
 
 /// Imports the window and the generated role set and theme global.
-use crate::{AppWindow, RoleSet, Theme};
+use crate::{
+    AppWindow,
+    RoleSet,
+    Theme,
+};
 
 /// What:
 ///      `fn slint_color(color: Srgb8) -> Color`:
@@ -45,8 +56,7 @@ fn slint_color(color: Srgb8) -> Color {
 
 /// What:
 ///      `pub(crate) fn slint_roles(set: &theme_roles::RoleSet) -> RoleSet`:
-/// copies one derived scheme into the
-///  generated Slint struct,
+/// copies one derived scheme into the generated Slint struct,
 /// field for field.
 /// `&` lends the set read-only.
 /// Why:
@@ -83,8 +93,7 @@ pub(crate) fn slint_roles(set: &theme_roles::RoleSet) -> RoleSet {
 /// What:
 ///      `pub(crate) fn root_of(accent: Color) -> Option<Srgb8>`:
 /// the theme root a reported accent gives;
-/// a
-///  transparent color means "no accent available" and gives `None` (the baseline).
+/// a transparent color means "no accent available" and gives `None` (the baseline).
 /// Why:
 ///       Slint reports the accent as transparent until a platform value exists (alpha 0 means unavailable).
 ///
@@ -96,13 +105,16 @@ pub(crate) fn root_of(accent: Color) -> Option<Srgb8> {
     if accent.alpha() == 0 {
         return None;
     }
-    return Some(Srgb8 { red: accent.red(), green: accent.green(), blue: accent.blue() });
+    return Some(Srgb8 {
+        red: accent.red(),
+        green: accent.green(),
+        blue: accent.blue(),
+    });
 }
 
 /// What:
 ///      `pub(crate) fn apply_palette(app: &AppWindow, accent: Color)`:
-/// derives both schemes from the accent and
-///  writes them into the `Theme` global.
+/// derives both schemes from the accent and writes them into the `Theme` global.
 /// Why:
 ///       The one place the window's palette changes,
 /// at startup and on every accent change.
@@ -113,7 +125,10 @@ pub(crate) fn root_of(accent: Color) -> Option<Srgb8> {
 /// app.theme.darkRoles = slintRoles(palette.dark);
 /// app.theme.lightRoles = slintRoles(palette.light);
 /// ```
-pub(crate) fn apply_palette(app: &AppWindow, accent: Color) {
+pub(crate) fn apply_palette(
+    app: &AppWindow,
+    accent: Color,
+) {
     tracing::info!(
         red = accent.red(),
         green = accent.green(),
@@ -129,14 +144,12 @@ pub(crate) fn apply_palette(app: &AppWindow, accent: Color) {
 
 /// What:
 ///      `pub(crate) fn apply_accent_override_from_env(app: &AppWindow)`:
-/// sets `Theme.accent-override` from
-///  `MUSIC_PLAYER_ACCENT`,
+/// sets `Theme.accent-override` from `MUSIC_PLAYER_ACCENT`,
 /// or leaves it transparent (follow the system) when the variable is unset or malformed.
 /// Why:
 ///       Renders and verification runs need a deterministic accent;
 /// a malformed value is logged and ignored,
-/// the
-///           same way a malformed color scheme override is.
+/// the same way a malformed color scheme override is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,8 +160,14 @@ pub(crate) fn apply_accent_override_from_env(app: &AppWindow) {
     let value: Option<String> = std::env::var(ACCENT_ENV).ok();
     match accent_override(value.as_deref()) {
         Ok(Some(accent)) => {
-            tracing::info!(red = accent.red, green = accent.green, blue = accent.blue, "using the accent override");
-            app.global::<Theme>().set_accent_override(slint_color(accent));
+            tracing::info!(
+                red = accent.red,
+                green = accent.green,
+                blue = accent.blue,
+                "using the accent override"
+            );
+            app.global::<Theme>()
+                .set_accent_override(slint_color(accent));
         }
         Ok(None) => {
             tracing::debug!("no accent override, following the system accent");

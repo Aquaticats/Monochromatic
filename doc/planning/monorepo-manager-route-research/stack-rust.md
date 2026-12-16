@@ -1,5 +1,11 @@
 # Rust stack options for the from-scratch monorepo manager
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Outcome on 2026-09-16:
 
 - Option 2 is out:
@@ -7,16 +13,14 @@ Outcome on 2026-09-16:
    which the user ruled too big.
 - Option 1 is the remaining route.
 - This file's conclusions that task spawning must be repository-written `unsafe` code
-   and that the watcher and JSON-RPC framing must be hand-written
-   are corrected by `stack-rust-crates.md`.
+   and that the watcher and JSON-RPC framing must be hand-written are corrected by `stack-rust-crates.md`.
 - Configuration hosting for Option 1 is being redesigned;
    see "Current stack direction" in `doc/planning/monorepo-manager-from-scratch-design.md`.
 
 Research date:
 2026-09-16.
 Scope:
-read-only design deep dive for two options from
-`doc/planning/monorepo-manager-from-scratch-design.md`,
+read-only design deep dive for two options from `doc/planning/monorepo-manager-from-scratch-design.md`,
 "Tech stack options":
 
 - Option 1:
@@ -41,8 +45,7 @@ and no benchmark load was run.
    arithmetic on published figures,
    or recall.
 - Path abbreviations:
-  - `STD/` is
-     `~/.rustup/toolchains/nightly-2026-09-16-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/`
+  - `STD/` is `~/.rustup/toolchains/nightly-2026-09-16-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/`
      (`rust-src` of `rustc 1.100.0-nightly (215a8af4b 2026-09-15)`).
   - `REG/` is `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/`
      (crates already downloaded on this host).
@@ -59,8 +62,7 @@ and no benchmark load was run.
   - `reflink-copy-2026-09-16`,
      cargo-bins/reflink-copy at `eb46449f` (2026-08-01).
 - Single files saved under `SCR/rust-stack/src/`:
-   Linux `kernel/cgroup/cgroup.c` and `include/uapi/linux/btrfs.h`
-   from torvalds/linux `master`,
+   Linux `kernel/cgroup/cgroup.c` and `include/uapi/linux/btrfs.h` from torvalds/linux `master`,
    which was commit `238650ef` when fetched.
 - Documentation pages loaded with the user's curl command are saved under `SCR/rust-stack/docs/`.
 - Documentation cull threshold applied:
@@ -78,8 +80,7 @@ Each item lists the command or script,
 then its output.
 
 - Toolchain:
-   `mise exec rust -- rustc --version --verbose`
-   printed `rustc 1.100.0-nightly (215a8af4b 2026-09-15)`,
+   `mise exec rust -- rustc --version --verbose` printed `rustc 1.100.0-nightly (215a8af4b 2026-09-15)`,
    `LLVM version: 23.1.1`.
   Process note:
    mise printed "installing 1 tool" and rustup reported the toolchain "unchanged";
@@ -96,8 +97,7 @@ then its output.
    `avx512vl`,
    and `sha_ni`.
 - Delegated cgroup file ownership:
-  - `cat /proc/self/cgroup` printed
-     `0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash`.
+  - `cat /proc/self/cgroup` printed `0::/user.slice/user-1000.slice/user@1000.service/app.slice/claude-code-bash`.
   - `stat --format='%U %a %n'` printed `user 755` for `user@1000.service`
      and `user 644` for `cgroup.procs` and `cgroup.subtree_control`
      in both `user@1000.service` and `user@1000.service/app.slice`.
@@ -305,8 +305,7 @@ so each component is a directory of sibling modules.
 - Kernel source:
    a `0` PID selects `current` (`SCR/rust-stack/src/linux-cgroup.c:3131-3139`,
   verified),
-   and permission checks use "the credentials from file open to protect against inherited fd attacks"
-   (`:5504-5510`,
+   and permission checks use "the credentials from file open to protect against inherited fd attacks" (`:5504-5510`,
   verified),
    so a parent-opened descriptor carries the daemon user's credentials into the child.
 - Kernel doc for `cgroup.freeze`:
@@ -338,8 +337,7 @@ so each component is a directory of sibling modules.
     verified).
 - pidfd:
    std's `create_pidfd` is nightly-only (`linux_pidfd`,
-  issue 82971)
-   (`STD/os/linux/process.rs:5`,
+  issue 82971) (`STD/os/linux/process.rs:5`,
   `:191-210`,
   verified;
    <https://doc.rust-lang.org/std/os/linux/process/trait.CommandExt.html> shows "This is a nightly-only experimental
@@ -446,8 +444,7 @@ so each component is a directory of sibling modules.
    the newest stable release (crates.io API,
   verified):
   - Always adds `WatchMask::OPEN` (`REG/notify-8.2.0/src/inotify.rs:425-432`,
-    verified)
-     and turns it into `Access(Open)` events (`:349-351`,
+    verified) and turns it into `Access(Open)` events (`:349-351`,
     verified).
     A daemon whose own builds open thousands of watched sources would receive those events
      and approach the 16,384-event queue (inference).
@@ -516,8 +513,7 @@ so each component is a directory of sibling modules.
 #### Evidence
 
 - `std` rejects any NUL byte in a socket path,
-   "paths must not contain interior null bytes"
-   (`STD/os/unix/net/addr.rs:25-37`,
+   "paths must not contain interior null bytes" (`STD/os/unix/net/addr.rs:25-37`,
   verified).
 - `tokio::net::UnixListener::bind` treats a path starting with NUL as an abstract socket
    (`REG/tokio-1.53.1/src/net/unix/listener.rs:76-89`,
@@ -569,8 +565,7 @@ so each component is a directory of sibling modules.
    `#[repr(C)]` mirrors of `btrfs_ioctl_vol_args_v2` and `btrfs_ioctl_get_subvol_info_args`
    (`SCR/rust-stack/src/linux-uapi-btrfs.h:135`,
   `:867`,
-  verified)
-   and the request numbers for `SUBVOL_CREATE`,
+  verified) and the request numbers for `SUBVOL_CREATE`,
    `SNAP_CREATE_V2`,
    `GET_SUBVOL_INFO`,
    and `SNAP_DESTROY_V2` (`:1170`,
@@ -710,8 +705,7 @@ so each component is a directory of sibling modules.
      `src/process/unix/pidfd_reaper.rs:30-58`,
     `:150-162`,
     verified).
-  - Reaping of dropped children is "best-effort" with "No additional guarantees"
-     (`src/process/mod.rs:197-227`,
+  - Reaping of dropped children is "best-effort" with "No additional guarantees" (`src/process/mod.rs:197-227`,
     `:640-667`,
     verified).
   - Culled on the documentation contradiction;
@@ -801,8 +795,7 @@ so each component is a directory of sibling modules.
 - Language approval:
    the proposal keeps "TypeScript as default for repository automation"
    (`doc/planning/load-bearing-code-languages.md:82`,
-  verified)
-   and says approval is explicit per scope,
+  verified) and says approval is explicit per scope,
    not inferred from existing files (`:108-114`,
   verified).
   Both options need Rust approved for this scope.
@@ -836,8 +829,7 @@ unless noted.
      while the signature accepts any `AsyncRead + AsyncWrite` (`server/src/utils.rs:86-99`,
     verified).
   - <https://docs.rs/jsonrpsee-server/latest/jsonrpsee_server/struct.ServerConfigBuilder.html>:
-     "`n` messages can be buffered and if the client can't keep
-     with up the server."
+     "`n` messages can be buffered and if the client can't keep with up the server."
     is an incomplete sentence (`server/src/server.rs:448-450`,
     verified).
   - <https://docs.rs/jsonrpsee/latest/jsonrpsee/server/fn.serve.html> returns "This page does not exist" (verified).
@@ -864,8 +856,7 @@ unless noted.
    cull `reflink-copy`.
 - `libc` `CLONE_INTO_CGROUP`,
    <https://docs.rs/libc/latest/libc/constant.CLONE_INTO_CGROUP.html>:
-   renders `pub const CLONE_INTO_CGROUP: c_int = 0x200000000;`
-   with "Deprecated since 0.2.188:
+   renders `pub const CLONE_INTO_CGROUP: c_int = 0x200000000;` with "Deprecated since 0.2.188:
   This constant overflows" (verified),
    while the value compiles to `0` (libc constant probe).
   Result:
@@ -1109,8 +1100,7 @@ As "Shared Rust core evidence",
 "R5 hashing".
 FE09's destination SHA-256 checks
 (`package/file-enforcer/core/src/io/staleness-destination-match.ts:30-76`,
-per the research doc)
-can move to BLAKE3 in a rewrite,
+per the research doc) can move to BLAKE3 in a rewrite,
 which invalidates every existing manifest once (inference).
 
 ### R6 process supervision
@@ -1467,8 +1457,7 @@ plus:
      Node documents it as "Added in:
     v23.5.0,
     v22.15.0" and "Stability:
-    1.2 - Release candidate"
-     (<https://nodejs.org/api/module.html>,
+    1.2 - Release candidate" (<https://nodejs.org/api/module.html>,
     verified by curl).
     Whether its hooks see every import in this config is unverified.
   - Direct `readFile`,

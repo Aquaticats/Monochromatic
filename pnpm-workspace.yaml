@@ -1,4 +1,8 @@
 allowBuilds:
+  # Its postinstall only fetches Wasmtime for local `fastly compute serve` testing; the site's
+  # Fastly app builds and publishes without it (package/ssg/aquati.cat/fastly-serve/README.md),
+  # and an unlisted script fails the install with ERR_PNPM_IGNORED_BUILDS.
+  '@fastly/js-compute': false
   '@vscode/ripgrep': false
   core-js: false
   esbuild: false
@@ -14,58 +18,66 @@ modulesCacheMaxAge: 0
 
 # TODO: Ideally we want all deps here to be TypeScript (little to no JS) and fuzzed.
 catalog:
-  '@anthropic-ai/sdk': '>=1.6.0'
-  '@changesets/cli': '>=3.0.3'
-  '@clack/prompts': '>=1.8.1'
-  '@csstools/css-tokenizer': '>=4.0.2'
-  '@deck.gl/core': '>=9.4.1'
-  '@deck.gl/layers': '>=9.4.1'
-  '@deck.gl/mesh-layers': '>=9.4.1'
-  # DeepSeek Harness plugin APIs match the installed dsh 0.2.2-rc.1 runtime.
+  '@anthropic-ai/sdk': '>=1.20.0'
+  '@changesets/cli': '>=3.2.0'
+  '@clack/prompts': '>=1.9.0'
+  '@csstools/css-tokenizer': '>=4.0.3'
+  '@deck.gl/core': '>=9.4.2'
+  '@deck.gl/layers': '>=9.4.2'
+  '@deck.gl/mesh-layers': '>=9.4.2'
+  # DeepSeek Harness plugin APIs match the installed dsh 0.2.2-rc.3 runtime.
   # Exact prerelease pins keep workspace declarations and host contracts aligned.
   '@deepseek-ai/cordis': '4.1.0'
-  '@deepseek-ai/dsh-agent': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-attachment': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-brand': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-commands': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-fs': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-llm': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-ptc-runtime': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-sandbox': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-sandbox-policy': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-scope': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-session': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-session-persistence': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-session-projection': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-storage': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-storage-domain': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-system-prompt': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-timeout': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-tools': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-typert-protocol': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-user-approval': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-util-values': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-working-directory': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-workspace': '0.2.2-rc.1'
+  '@deepseek-ai/dsh-agent': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-attachment': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-brand': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-commands': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-credentials': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-error': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-fs': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-llm': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-ptc-runtime': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-sandbox': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-sandbox-policy': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-scope': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-session': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-session-persistence': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-session-projection': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-storage': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-storage-domain': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-system-prompt': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-timeout': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-tools': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-typert-protocol': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-user-approval': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-util-values': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-working-directory': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-workspace': '0.2.2-rc.3'
   '@deepseek-ai/schemastery': '3.18.5'
-  '@deepseek-ai/dsh-llm-pi-ai': '0.2.2-rc.1'
-  '@deepseek-ai/dsh-settings': '0.2.2-rc.1'
-  '@earendil-works/pi-ai': '>=1.5.1'
-  '@earendil-works/pi-coding-agent': '>=1.5.1'
-  '@earendil-works/pi-tui': '>=1.5.1'
-  '@electron/packager': '>=20.3.0'
+  '@deepseek-ai/dsh-llm-pi-ai': '0.2.2-rc.3'
+  '@deepseek-ai/dsh-settings': '0.2.2-rc.3'
+  '@earendil-works/pi-ai': '>=1.10.0'
+  '@earendil-works/pi-coding-agent': '>=1.10.0'
+  '@earendil-works/pi-tui': '>=1.10.0'
+  '@electron/packager': '>=20.3.1'
+  # The Fastly mirror's three packages, pinned exactly rather than with a caret: the technology vetting approved exactly
+  # these versions and the design's step 11 control compares them to what pnpm installs
+  # (package/ssg/aquati.cat/VETTING.fastly-static-publisher-2026-12-03.md, "Recommendation", condition 1).
+  '@fastly/cli': '17.2.0'
+  '@fastly/compute-js-static-publish': '8.1.1'
+  '@fastly/js-compute': '4.4.2'
   '@homebridge/dbus-native': '>=0.7.9'
-  '@inquirer/checkbox': '>=5.2.8'
-  '@inquirer/input': '>=5.1.9'
-  '@lezer/common': '>=1.5.5'
+  '@inquirer/checkbox': '>=7.0.0'
+  '@inquirer/input': '>=7.0.0'
+  '@lezer/common': '>=1.5.7'
   '@lezer/css': '>=1.3.9'
   '@lezer/highlight': '>=1.2.5'
-  '@lezer/html': '>=1.3.13'
-  '@lezer/javascript': '>=1.5.6'
+  '@lezer/html': '>=1.3.14'
+  '@lezer/javascript': '>=1.5.8'
   '@lezer/json': '>=1.0.3'
-  '@lezer/markdown': '>=1.8.1'
+  '@lezer/markdown': '>=1.8.3'
   '@lezer/rust': '>=1.0.3'
-  '@lezer/xml': '>=1.0.6'
+  '@lezer/xml': '>=1.0.7'
   '@lezer/yaml': '>=1.0.4'
   '@libsql/client': '>=0.17.3'
   '@libsql/kysely-libsql': '>=0.4.1'
@@ -75,61 +87,61 @@ catalog:
   '@mitata/counters': '>=0.0.8'
   '@msgpack/msgpack': '>=3.1.3'
   # TODO: deprecate Optique
-  '@optique/core': '>=1.3.6'
+  '@optique/core': '>=1.4.0'
   # TODO: deprecate Optique
-  '@optique/run': '>=1.3.6'
-  '@oxlint/plugins': '>=1.92.0'
-  '@playwright/test': '>=1.65.0'
+  '@optique/run': '>=1.4.0'
+  '@oxlint/plugins': '>=1.97.0'
+  '@playwright/test': '>=1.66.0'
   '@total-typescript/ts-reset': '>=0.6.1'
-  '@tursodatabase/database': '>=0.8.3'
+  '@tursodatabase/database': '>=0.8.4'
   '@types/chai': '>=5.2.3'
   '@types/chai-as-promised': '>=8.0.2'
   '@types/hast': '>=3.0.5'
   '@types/hyphen': '>=1.14.0'
   '@types/mdast': '>=4.0.4'
   '@types/mdx': '>=2.0.14'
-  '@types/node': '>=26.6.6'
+  '@types/node': '>=26.6.12'
   '@types/semver': '>=7.8.0'
   '@types/sinon': '>=22.0.2'
   '@types/sinon-chai': '>=4.0.1'
   '@types/three': '>=0.182.0'
-  '@valibot/to-json-schema': '>=1.8.0'
+  '@valibot/to-json-schema': '>=1.8.1'
   'ajv': '>=8.20.0'
   'ajv-formats': '>=3.0.1'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'atomically': '>=2.1.1'
   'aws4fetch': '>=1.0.20'
   'better-auth': '>=1.6.9'
-  'browserslist': '>=4.29.5'
+  'browserslist': '>=4.29.6'
   'chai': '>=6.3.0'
   'chai-as-promised': '>=8.0.2'
-  'chokidar': '>=6.0.0'
+  'chokidar': '>=6.0.1'
   'cidr-tools': '>=13.0.4'
   'crossws': '>=0.4.4'
   # css-edit.bench baseline parser; not a runtime dependency anywhere.
   'css-tree': '>=3.2.1'
-  'csstype': '>=3.2.3'
+  'csstype': '>=3.2.4'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'debounce-fn': '>=7.0.0'
   'decircular': '>=1.0.0'
   # deepmerge-ts.fuzz subject under test; not a runtime dependency anywhere.
   'deepmerge-ts': '>=8.0.2'
   'dot-prop': '>=10.2.0'
-  'electron': '>=45.2.3'
+  'electron': '>=45.7.0'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'env-paths': '>=4.0.0'
   'execa': '>=10.2.1'
   'expect-type': '>=1.4.0'
-  'fast-check': '>=4.10.2'
+  'fast-check': '>=4.11.0'
   'farmhashjs': '>=1.0.1'
-  'feedsmith': '>=3.0.1'
-  'h3': '>=2.0.8'
+  'feedsmith': '>=3.1.0'
+  'h3': '>=2.1.1'
   'happy-rusty': '>=1.9.1'
   'hb-subset-wasm': '>=0.5.0'
   'hyphen': '>=1.14.1'
-  'ignore': '>=7.0.14'
+  'ignore': '>=7.0.17'
   'json-schema-typed': '>=9.0.0'
-  'jsonc-eslint-parser': '>=3.3.0'
+  'jsonc-eslint-parser': '>=3.3.2'
   'jsonc-parser': '>=3.3.1'
   'jspdf': '>=4.2.1'
   'kysely': '>=0.28.17'
@@ -137,19 +149,19 @@ catalog:
   'lezer-toml': '>=1.0.0'
   'micromark': '>=4.0.2'
   'mitata': '>=1.0.34'
-  'nano-spawn': '>=2.1.0'
+  'nano-spawn': '>=3.0.0'
   'neovim': '>=5.4.0'
   'openai': '>=6.22.0'
-  'opentype.js': '>=2.0.0'
-  'oxlint': '>=1.92.0'
-  'oxlint-tsgolint': '>=7.0.2006'
+  'opentype.js': '>=2.0.2'
+  'oxlint': '>=1.97.0'
+  'oxlint-tsgolint': '>=7.0.2009'
   'p-limit': '>=7.3.3'
   # p-memoize-fork.fuzz differential subject; not a runtime dependency anywhere.
   'p-memoize': '>=9.0.0'
   # matcher-fork.fuzz differential subject; not a runtime dependency anywhere.
   'matcher': '>=7.0.0'
   # p-map-fork.fuzz differential subject; not a runtime dependency anywhere.
-  'p-map': '>=7.1.1'
+  'p-map': '>=7.1.2'
   # pify-fork.fuzz differential subject; not a runtime dependency anywhere.
   'pify': '>=6.1.0'
   # make-asynchronous-fork.fuzz differential subject; not a runtime dependency anywhere.
@@ -158,38 +170,39 @@ catalog:
   'pdfjs-dist': '>=4.0.0'
   'picomatch': '>=4.0.7'
   'pinyin-pro': '>=3.29.5'
-  'postcss': '>=8.5.32'
+  'postcss': '>=8.5.35'
   # quick-lru-fork.fuzz differential subject; not a runtime dependency anywhere.
-  'quick-lru': '>=7.3.0'
+  'quick-lru': '>=8.0.0'
   'rehype-autolink-headings': '>=7.1.0'
   'rehype-parse': '>=9.0.1'
   'rehype-slug-custom-id': '>=2.0.0'
   'remark-gfm': '>=4.0.1'
-  # translation-repair mirrors the site it publishes to, whose scripts/mdx.ts
+  # translation-repair (package-paused/ since 2026-12-15; the entry waits for
+  # it) mirrors the site it publishes to, whose scripts/mdx.ts
   # compiles every page with remark-math ^6 (one-among-us/data package.json);
   # a later major could read `$` differently from the site, so this stays on 6.
   'remark-math': '^6.0.0'
   'remark-mdx': '>=3.1.1'
   'remark-parse': '>=11.0.0'
   'remark-sectionize': '>=2.1.0'
-  'rolldown': '>=1.3.0'
-  'rolldown-plugin-dts': '>=0.30.0'
+  'rolldown': '>=1.5.0'
+  'rolldown-plugin-dts': '>=0.31.0'
   'safe-stringify': '>=1.3.0'
   'semver': '>=7.8.6'
   'serialize-error': '>=13.0.1'
-  'sharp': '>=0.35.5'
+  'sharp': '>=0.35.6'
   'showify': '>=0.2.8'
   'sinon': '>=22.1.0'
   'sinon-chai': '>=4.0.1'
   'string-dedent': '>=3.0.2'
-  'superjson': '>=2.2.6'
+  'superjson': '>=2.2.7'
   'the-new-css-reset': '>=1.11.3'
   'three': '>=0.182.0'
-  'tiny-readdir-glob': '>=2.0.0'
+  'tiny-readdir-glob': '>=2.0.1'
   'toml-eslint-parser': '>=1.0.3'
   'ts-pattern': '>=5.9.2'
-  'type-fest': '>=5.10.0'
-  'typebox': '>=1.4.6'
+  'type-fest': '>=6.0.3'
+  'typebox': '>=1.4.9'
   'typesafe-i18n': '>=5.27.1'
   # Exact prerelease pin: a `>=7.1.0-beta` lower bound resolves the
   # `7.1.0-dev.*` nightlies (semver orders `dev` after `beta`), and
@@ -198,9 +211,9 @@ catalog:
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'uint8array-extras': '>=1.6.0'
   # The shell analyzer consumes the SyntaxNode/Redirection AST introduced in unbash 5.
-  'unbash': '>=6.0.4'
+  'unbash': '>=6.0.6'
   'unified': '>=11.0.5'
-  'valibot': '>=1.5.0'
+  'valibot': '>=1.6.0'
   'wawoff2': '>=2.0.1'
   'why-is-node-running': '>=3.2.2'
   'woff2-encode-wasm': '>=0.1.3'
@@ -212,6 +225,12 @@ catalog:
   'zod': '>=4.6.7'
 catalogMode: strict
 
+# A package gets no link of its own for a dependency the root package.json also
+# declares: pnpm links it once, in the root node_modules, and an import from the
+# package resolves through that link. So a package's node_modules that lacks a
+# dependency its manifest names is this setting at work, and no failed install
+# (https://pnpm.io/settings/other#dedupedirectdeps; issue 6801 was filed on that
+# misreading and withdrawn).
 dedupeDirectDeps: true
 hoist: false
 hoistWorkspacePackages: false
@@ -246,6 +265,17 @@ nodeLinker: isolated
 
 overrides:
   '@anthropic-ai/sdk': 'catalog:'
+  # Clear the node-tar advisories Dependabot opened on tar@7.5.24 (19 alerts,
+  # 18 high and 1 medium; GHSA-xm6h-2993-3ch9 and its siblings, whose first
+  # patched versions are 8.0.0 and 8.0.2). The one consumer is
+  # @bytecodealliance/weval@0.5.1, which @fastly/js-compute@4.4.2 brings into
+  # the Fastly mirror's build; tar 8 changed extract() from a stream to an
+  # async call taking the archive as `input`, so weval's single call is patched
+  # beside this override (patches/@bytecodealliance__weval@0.5.1.patch).
+  # 8.0.5 is the newest 8.x inside the 24h minimumReleaseAge. Drop the pair when
+  # weval reads tar 8 itself.
+  # doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md
+  '@bytecodealliance/weval>tar': '8.0.5'
   # Drop @earendil-works/pi-* transitive deps that this workspace does not
   # exercise: either unused in the published dist, loaded only via lazy
   # `import()` inside provider modules, or loaded through an optional fallback.
@@ -297,8 +327,8 @@ overrides:
   # construction. Only the default export is consumed; named serialize /
   # deserialize are intentionally omitted and can be added if a future
   # transitive dep reaches in.
-  # See package/pnpm-override/shim-ungap-structured-clone/README.md and
-  # doc/troubleshooting/dependencies.md for the audit trail.
+  # See package/pnpm-override/shim-ungap-structured-clone/README.md too;
+  # this comment holds the audit trail.
   '@ungap/structured-clone': 'link:package/pnpm-override/shim-ungap-structured-clone'
   # Remove abort-controller globally. It is a polyfill of the WHATWG
   # AbortController for Node < 15. Our supported runtimes (Node 22+, Bun)
@@ -377,7 +407,8 @@ overrides:
   # Keep katex out of the install for GHSA-238p-pmpm-9mq7 / CVE-2026-103923:
   # >=0.11.0 <0.18.2 lets existing prototype pollution bypass its trust
   # restrictions. Its sole consumer is micromark-extension-math@3.1.0 (via
-  # remark-math@6 in package/translation-repair/document-structure), whose
+  # remark-math@6 in package-paused/translation-repair/document-structure, so
+  # nothing in the active workspace asks for it since 2026-12-15), whose
   # latest release still asks for `katex: ^0.16.0`, so the fix cannot be reached
   # in range. The import must still resolve: that package's root re-exports
   # `mathHtml` from `lib/html.js`, which runs `import katex from 'katex'` when
@@ -483,6 +514,12 @@ overrides:
   # every consumer accepts `^4` or `^3.25 || ^4`, so the floor stays in range.
   'zod': '>=4.6.6'
 
+patchedDependencies:
+  # weval 0.5.1 pipes its decompressed tar.xz release asset into
+  # tar.extract({cwd, strip, filter}); tar 8 takes it as `input` and returns a
+  # promise. The patch moves that one call, and nothing else.
+  '@bytecodealliance/weval@0.5.1': patches/@bytecodealliance__weval@0.5.1.patch
+
 packageExtensions:
   # mitata calls `import('@mitata/counters')` at runtime to add hardware
   # performance counters (cycles, instructions, IPC, cache, branches) to its
@@ -519,11 +556,11 @@ packageExtensions:
   # The dsh runtime provides both where the adapter runs for real.
   '@deepseek-ai/dsh-llm-pi-ai':
     dependencies:
-      '@deepseek-ai/dsh-attachment': '0.2.2-rc.1'
-      '@deepseek-ai/dsh-credentials': '0.2.2-rc.1'
-      '@deepseek-ai/dsh-launch-environment': '0.2.2-rc.1'
-      '@deepseek-ai/dsh-llm': '0.2.2-rc.1'
-      '@deepseek-ai/dsh-timeout': '0.2.2-rc.1'
+      '@deepseek-ai/dsh-attachment': '0.2.2-rc.3'
+      '@deepseek-ai/dsh-credentials': '0.2.2-rc.3'
+      '@deepseek-ai/dsh-launch-environment': '0.2.2-rc.3'
+      '@deepseek-ai/dsh-llm': '0.2.2-rc.3'
+      '@deepseek-ai/dsh-timeout': '0.2.2-rc.3'
     peerDependenciesMeta:
       '@deepseek-ai/dsh-authorization':
         optional: true
@@ -546,6 +583,10 @@ packageExtensions:
 packageImportMethod: clone-or-copy
 packages:
   - 'package/*/*'
+  # The Fastly Compute app is its own npm project inside the site package. It is a workspace member so that the three
+  # versions it uses come from the catalog above, which is the only place this repository writes a version, and so that
+  # CI installs it with the one frozen install the publish then calls the publisher's CLI out of.
+  - 'package/ssg/aquati.cat/fastly-serve'
 peerDependencyRules:
   allowedVersions:
     # rolldown-plugin-dts 0.28.8 declares `typescript: ~7.0.0`, but it only

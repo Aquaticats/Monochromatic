@@ -2,8 +2,7 @@
 //! The fixed values of the shadow:
 //! the name it answers to,
 //! the file that marks a pnpm workspace,
-//! the file names it
-//! reports on,
+//! the file names it reports on,
 //! the directories it never enters,
 //! and the exit codes it uses when it cannot run pnpm.
 //! Why:
@@ -39,22 +38,25 @@ pub const WORKSPACE_MARKER: &str = "pnpm-workspace.yaml";
 /// What:
 /// `pub const MANIFEST_NAMES: [&str; 4] = [...]` is a fixed-size list of four text values (sibling:
 /// `Vec<&str>`,
-/// a
-/// growable list).
+/// a growable list).
 /// The size is part of the type,
 /// so the compiler checks the count.
 /// Why:
 /// The walk reports on these file names only:
 /// `package.json` is read and checked,
-/// the other three are refused by
-/// name,
+/// the other three are refused by name,
 /// which is the repository's catalog policy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export const MANIFEST_NAMES = ['package.json', 'package.json5', 'package.yaml', 'package.yml'] as const;
 /// ```
-pub const MANIFEST_NAMES: [&str; 4] = ["package.json", "package.json5", "package.yaml", "package.yml"];
+pub const MANIFEST_NAMES: [&str; 4] = [
+    "package.json",
+    "package.json5",
+    "package.yaml",
+    "package.yml",
+];
 
 /// The one manifest file name whose bytes are read.
 pub const READ_MANIFEST_NAME: &str = "package.json";

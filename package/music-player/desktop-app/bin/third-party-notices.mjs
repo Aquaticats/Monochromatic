@@ -106,7 +106,7 @@ function run(
   }
 ); }
 
-// cargo-about comes from the repository's mise tools (mise.lock records the version).
+// cargo-about comes from the repository's mise tools (chromapm.lock.json records the version).
 let aboutVersion = '';
 try {
   aboutVersion = run(

@@ -2,11 +2,9 @@
 
 ## Symptom
 
-A session on a NeuralWatt reasoning model (`mimo-v2.6-pro`) shows **no thinking
-blocks at all**,
+A session on a NeuralWatt reasoning model (`mimo-v2.6-pro`) shows **no thinking blocks at all**,
 across every step,
-while the thinking level picker sits at its
-untouched `Default` item.
+while the thinking level picker sits at its untouched `Default` item.
 Nothing errors.
 The user report:
 
@@ -14,39 +12,31 @@ The user report:
 > Are we not retrieving or displaying thinking blocks correctly?
 
 The trigger patterns and what each produces,
-measured through a capture proxy
-against `https://api.neuralwatt.com`:
+measured through a capture proxy against `https://api.neuralwatt.com`:
 
 - thinking level `Default` (no level chosen):
-  the request carries
-  `"reasoning_effort": "none"`,
+  the request carries `"reasoning_effort": "none"`,
   the response streams no `delta.reasoning`,
   `completion_tokens_details.reasoning_tokens` is `0`,
-  and the session log
-  records zero `reasoning` blocks.
+  and the session log records zero `reasoning` blocks.
 - thinking level `Off`:
   byte-identical dispatch,
   `"reasoning_effort": "none"`.
 - thinking level `High`:
   the request carries `"reasoning_effort": "high"`,
-  the
-  response streams `delta.reasoning`,
+  the response streams `delta.reasoning`,
   and the log records `reasoning` blocks.
 
 So `Default` behaves exactly like `Off`,
-and only an explicitly chosen thinking
-level produces thinking.
-The listing for `mimo-v2.6-pro` says the opposite
-default:
+and only an explicitly chosen thinking level produces thinking.
+The listing for `mimo-v2.6-pro` says the opposite default:
 `"default_enabled": true`,
 `"default_effort": "high"`.
 
 Retrieval and display are healthy;
 only the request dispatch is wrong.
-The same
-GUI renders thinking as `Think` rows (93 visible in one long session),
-and one
-session log held 464 `reasoning` blocks across `neuralwatt/mimo-v2.6-pro` and
+The same GUI renders thinking as `Think` rows (93 visible in one long session),
+and one session log held 464 `reasoning` blocks across `neuralwatt/mimo-v2.6-pro` and
 `opencode-go/mimo-v2.6-pro` before this mapping existed.
 
 ## Root cause
@@ -56,8 +46,7 @@ walked from the picker to the wire.
 
 ### Step 1: the UI default resolves to no effort, and the route fills nothing
 
-`dsh-llm` substitutes the model's advertised default effort only when the route
-declares one.
+`dsh-llm` substitutes the model's advertised default effort only when the route declares one.
 `dsh-llm/lib/index.js:2188` (installed `@deepseek-ai/dsh-llm`):
 
 ```js
@@ -69,16 +58,12 @@ const effective = requested ?? reasoning.defaultEffort;
 
 `reasoning.defaultEffort` comes from `describableReasoningLevel(model,
 profile.reasoning)` in `dsh-llm-pi-ai/lib/index.js:1767`,
-and the provider
-profile declares no `reasoning` field,
+and the provider profile declares no `reasoning` field,
 so `defaultEffort` is `undefined`.
-The
-request-level effort therefore stays unset.
+The request-level effort therefore stays unset.
 (Proof:
-fixture session headers show
-`"reasoningEffort":"high"` only when a level is set;
-the failing session's header
-carries none.)
+fixture session headers show `"reasoningEffort":"high"` only when a level is set;
+the failing session's header carries none.)
 
 ### Step 2: the adapter collapses `off` and unset into one state
 
@@ -96,16 +81,14 @@ An explicit `off` and an unset level both reach pi-ai as "no reasoning option".
 
 ### Step 3: pi-ai reads "no reasoning option" as "ask for the off wire"
 
-`@earendil-works/pi-ai` `dist/api/openai-completions.js:527` first re-deletes
-`off`:
+`@earendil-works/pi-ai` `dist/api/openai-completions.js:527` first re-deletes `off`:
 
 ```js
 const clampedReasoning = options?.reasoning ? clampThinkingLevel(model, options.reasoning) : undefined;
 const reasoningEffort = clampedReasoning === "off" ? undefined : clampedReasoning;
 ```
 
-Then `dist/api/openai-completions.js:720` dispatches the model's off spelling
-whenever no effort survived:
+Then `dist/api/openai-completions.js:720` dispatches the model's off spelling whenever no effort survived:
 
 ```js
 } else if (options?.reasoningEffort && model.reasoning && compat.supportsReasoningEffort) {
@@ -119,8 +102,7 @@ whenever no effort survived:
 }
 ```
 
-The mapped profile pins `thinkingLevelMap.off` to the listing's `"none"`
-spelling,
+The mapped profile pins `thinkingLevelMap.off` to the listing's `"none"` spelling,
 so the empty selection dispatches `"reasoning_effort": "none"`.
 
 ### Step 4: the listing says the model thinks by default
@@ -140,18 +122,14 @@ so the empty selection dispatches `"reasoning_effort": "none"`.
 ```
 
 Naming `"none"` explicitly turns off the thinking the model does by default,
-so
-the empty selection must not name it.
+so the empty selection must not name it.
 
 ### Why the old hand-written route thought
 
 The pre-plugin hand-written route declared no `reasoningEfforts`,
-so
-`resolveModelReasoning` (`dsh-llm-pi-ai/lib/index.js:583`) returned
-`{ reasoning: base?.reasoning ?? false }`,
+so `resolveModelReasoning` (`dsh-llm-pi-ai/lib/index.js:583`) returned `{ reasoning: base?.reasoning ?? false }`,
 `model.reasoning` stayed false,
-and
-neither dispatch branch fired.
+and neither dispatch branch fired.
 The request carried no reasoning parameter at all
 and the server ran its default (`high`).
 That route's thinking was accidental:
@@ -162,23 +140,17 @@ it had no thinking-level control.
 - The behavior note recorded with the plugin's first cut ("`off: "none"`
   dispatches `reasoning_effort: "none"` when thinking is off") was incomplete:
   the same branch fires when **no** level is chosen,
-  which is the UI's
-  `Default`.
+  which is the UI's `Default`.
   The distinction is lost in `profileOptions` before pi-ai sees it.
-- `dsh-llm-pi-ai` `resolveModelReasoning` documents a declared-empty `off` as
-  "supported,
+- `dsh-llm-pi-ai` `resolveModelReasoning` documents a declared-empty `off` as "supported,
   send nothing" (`dsh-llm-pi-ai/lib/index.js:575`),
-  but its mapping
-  leaves the key **absent**,
+  but its mapping leaves the key **absent**,
   and pi-ai's OpenRouter branch reads an absent key
   as `?? "none"` (`dist/api/openai-completions.js:691`).
-  The doc comment and the
-  emitted map shape disagree.
-- The `session/title-llm-request` event's `"reasoningEffort":"off"` looked like
-  the smoking gun in one session log.
+  The doc comment and the emitted map shape disagree.
+- The `session/title-llm-request` event's `"reasoningEffort":"off"` looked like the smoking gun in one session log.
   It is the title path's own override,
-  not
-  the agent turn's;
+  not the agent turn's;
   the agent requests carry no `reasoningEffort` at all.
 
 ### Where the intent contradicts the dispatch
@@ -190,23 +162,19 @@ it had no thinking-level control.
 > model's provider/default behavior.
 
 pi-ai's empty-selection branch does the opposite:
-it actively names the off
-wire.
+it actively names the off wire.
 
 ## Verification
 
 Versions under test:
-`@earendil-works/pi-ai` 1.3.0 (installed) and
-`earendil-works/pi` commit `d5b3de2` (prototype clone,
-`@earendil-works/pi-ai`
-1.4.0 source);
+`@earendil-works/pi-ai` 1.3.0 (installed) and `earendil-works/pi` commit `d5b3de2` (prototype clone,
+`@earendil-works/pi-ai` 1.4.0 source);
 `@deepseek-ai/dsh-llm-pi-ai` 0.2.1-rc.2;
 `@deepseek-ai/dsh-llm` 0.2.1-rc.2.
 
 ### Harness A: end to end through the real CLI
 
-Fixture profile from the headless template with the mapped route's exact model
-entry and a capture proxy as `baseURL`.
+Fixture profile from the headless template with the mapped route's exact model entry and a capture proxy as `baseURL`.
 `think-default.patch.yml`:
 
 ~~~yaml
@@ -242,8 +210,7 @@ entry and a capture proxy as `baseURL`.
     model: mimo-v2.6-pro
 ~~~
 
-The capture proxy forwards to `https://api.neuralwatt.com` and appends each
-request body and response body to a log.
+The capture proxy forwards to `https://api.neuralwatt.com` and appends each request body and response body to a log.
 The three arms run one identical turn:
 
 ~~~sh
@@ -252,20 +219,16 @@ dsh --profile thinkfix --from-default-profile headless \
 ~~~
 
 Arm variants change only `agent-default-model`'s `reasoningEffort` (`high`,
-or
-the key absent,
+or the key absent,
 or `off`) or the model's `reasoningEfforts` dict.
 
 #### Catalog: failing patterns
 
 - `Default` (no `reasoningEffort`):
-  request body keys
-  `model, messages, stream, stream_options, store, max_completion_tokens, tools,
+  request body keys `model, messages, stream, stream_options, store, max_completion_tokens, tools,
   reasoning_effort` with `"reasoning_effort":"none"`;
-  response has no
-  `delta.reasoning` and `"reasoning_tokens": 0`;
-  `--json` output has
-  `{"type":"text","text":"391"}` and no `thinking` event.
+  response has no `delta.reasoning` and `"reasoning_tokens": 0`;
+  `--json` output has `{"type":"text","text":"391"}` and no `thinking` event.
 - `reasoningEffort: off`:
   same wire,
   same output.
@@ -274,35 +237,27 @@ or `off`) or the model's `reasoningEfforts` dict.
 
 - `reasoningEffort: high`:
   `"reasoning_effort":"high"`;
-  response streams
-  `"delta": {"reasoning": "The user asks"...}` with `"reasoning_tokens": 23`;
+  response streams `"delta": {"reasoning": "The user asks"...}` with `"reasoning_tokens": 23`;
   `--json` output carries `{"type":"thinking","text":"The user asks: 17 * 23 =
   391. Reply with only the number."}`.
 - The same `Default` arm with the mapping below (no `off` entry):
-  the request
-  body has **no** `reasoning_effort` key,
-  the response streams `delta.reasoning`
-  with `"reasoning_tokens": 22`,
+  the request body has **no** `reasoning_effort` key,
+  the response streams `delta.reasoning` with `"reasoning_tokens": 22`,
   and the `thinking` event appears.
 
 Session headers confirm the arm input:
-the `high` arm's
-`request/header` config is `{"provider":"neuralwatt-probe","model":"mimo-v2.6-pro",
-"reasoningEffort":"high","maxTokens":393216}` and the `Default` arm's omits
-`reasoningEffort`.
+the `high` arm's `request/header` config is `{"provider":"neuralwatt-probe","model":"mimo-v2.6-pro",
+"reasoningEffort":"high","maxTokens":393216}` and the `Default` arm's omits `reasoningEffort`.
 
 ### Harness B: upstream dispatch probe
 
 `probe-dispatch.ts` drives `streamSimple` from the clone's own build against a
-local capture server and prints the reasoning directive each request body
-carries.
-Model descriptors mirror the mapped profile (`thinkingLevelMap:
-{ off: "none", high: "high", ... }`);
+local capture server and prints the reasoning directive each request body carries.
+Model descriptors mirror the mapped profile (`thinkingLevelMap: { off: "none", high: "high", ... }`);
 one variant pins `off: null`
 (cannot-disable),
 one sets `compat.thinkingFormat: "deepseek"`.
-Seven cases per
-run.
+Seven cases per run.
 
 ~~~ts
 // node probe-dispatch.ts <dist-root> <out.json>; capture server on :8979
@@ -357,8 +312,7 @@ Pre-patch (commit `d5b3de2`):
 ~~~
 
 Post-patch (patch below applied,
-`npx tsc -p tsconfig.build.json` in
-`packages/ai`):
+`npx tsc -p tsconfig.build.json` in `packages/ai`):
 
 ~~~json
 {"case":"openai/unset","reasoning_effort":"<absent>","thinking":"<absent>"}
@@ -370,74 +324,56 @@ Post-patch (patch below applied,
 {"case":"deepseek/high","reasoning_effort":"high","thinking":{"type":"enabled"}}
 ~~~
 
-Only the two `unset` cases move (off wire or disabled thinking becomes the
-endpoint's own default);
+Only the two `unset` cases move (off wire or disabled thinking becomes the endpoint's own default);
 `off` and level cases are byte-identical.
-The
-`cannot-disable/off` case dispatching `"high"` is a pre-existing quirk of
+The `cannot-disable/off` case dispatching `"high"` is a pre-existing quirk of
 `clampThinkingLevel` climbing from an unsupported `off` (`packages/ai/src/models.ts:692`);
 both runs share it and it is out of scope here.
 
-The upstream build needed only `npx tsc -p tsconfig.build.json` in
-`packages/telemetry` and `packages/ai`;
+The upstream build needed only `npx tsc -p tsconfig.build.json` in `packages/telemetry` and `packages/ai`;
 upstream-authored scripts
 (`hydrate:model-data`,
 `check:model-data`) were not executed,
-so the catalog
-data files stay absent and the probe uses literal model descriptors.
+so the catalog data files stay absent and the probe uses literal model descriptors.
 
 ## Verified workarounds
 
 ### Consumer mapping: keep the off level out for default-enabled models
 
-Shipped in `package/dsh-plugin/neuralwatt/src/listing.ts` (commit
-`6b1716c8a4`).
-The level dict now carries `off` only when the listing says
-`default_enabled: false`;
-a thinking-by-default model maps its thinking levels
-only,
-so naming no effort reaches the service as the parameter's absence and
-the model runs its own `default_effort`.
+Shipped in `package/dsh-plugin/neuralwatt/src/listing.ts` (commit `6b1716c8a4`).
+The level dict now carries `off` only when the listing says `default_enabled: false`;
+a thinking-by-default model maps its thinking levels only,
+so naming no effort reaches the service as the parameter's absence and the model runs its own `default_effort`.
 
 Tradeoffs:
-the `Off` item disappears from the picker for thinking-by-default
-models (`mimo-v2.6-pro` offers `Default` and `High`),
-so thinking cannot be
-switched off there until the upstream fix lands.
-Session titles request the
-lowest offered level and,
+the `Off` item disappears from the picker for thinking-by-default models (`mimo-v2.6-pro` offers `Default` and `High`),
+so thinking cannot be switched off there until the upstream fix lands.
+Session titles request the lowest offered level and,
 with `off` gone,
-clamp up to a thinking level (a few
-title tokens spent).
+clamp up to a thinking level (a few title tokens spent).
 Models that think off by default (`deepseek-v4-flash`,
 `gemma-4-31b`) keep an honest `Off` and an honest `Default`.
 
 ### Pick a thinking level explicitly
 
-Selecting `High` (or any offered level) dispatches that level's spelling and
-thinking appears.
+Selecting `High` (or any offered level) dispatches that level's spelling and thinking appears.
 Tradeoffs:
 manual,
 per session or per model selection,
-and
-unset sessions stay silent.
+and unset sessions stay silent.
 
 ### Upstream fix: make unset distinct from off
 
 The patch in [pi-ai-unset-reasoning-effort-dispatches-off.patch](pi-ai-unset-reasoning-effort-dispatches-off.patch)
-pins the dispatched model's `thinkingLevelMap.off` to `null` when the caller
-names no reasoning level,
-which suppresses every format's explicit-off dispatch
-on the empty selection.
+pins the dispatched model's `thinkingLevelMap.off` to `null` when the caller names no reasoning level,
+which suppresses every format's explicit-off dispatch on the empty selection.
 Verified by Harness B.
 
 Tradeoffs:
 it needs the companion change in `dsh-llm-pi-ai`
-(`profileOptions` must pass `off` through instead of deleting it) or explicit
-`Off` selections stop disabling thinking;
+(`profileOptions` must pass `off` through instead of deleting it) or explicit `Off` selections stop disabling thinking;
 until both land,
-consumer behavior is
-unchanged.
+consumer behavior is unchanged.
 With both landed,
 the consumer mapping can restore `off: "none"`
 for every model and regain the `Off` item.
@@ -445,41 +381,30 @@ for every model and regain the `Off` item.
 ## What does not work
 
 - Route-level `reasoning: high` on the provider profile.
-  It fills
-  `defaultEffort` only for models that offer `high` (`describableReasoningLevel`,
+  It fills `defaultEffort` only for models that offer `high` (`describableReasoningLevel`,
   `dsh-llm-pi-ai/lib/index.js:1767`),
   leaves `qwen-3.8-27b`,
   `nw-large`,
   `glm-5.3`,
   `kimi-k3` and `nw-small` dispatching the off wire,
-  and shifts
-  `max`-default models to `high`.
+  and shifts `max`-default models to `high`.
 - Declaring `off` empty (`off:` with no value).
-  `resolveModelReasoning` then
-  leaves `thinkingLevelMap.off` absent (`dsh-llm-pi-ai/lib/index.js:599`),
-  the
-  picker still offers `Off` (absent reads as supported in
-  `getSupportedThinkingLevels`,
+  `resolveModelReasoning` then leaves `thinkingLevelMap.off` absent (`dsh-llm-pi-ai/lib/index.js:599`),
+  the picker still offers `Off` (absent reads as supported in `getSupportedThinkingLevels`,
   `dsh-llm-pi-ai/lib/index.js:773`),
-  and that
-  `Off` becomes inert:
+  and that `Off` becomes inert:
   it dispatches nothing and the model keeps thinking.
 - Filling one level name with every model's `default_effort` spelling.
-  The
-  picker label then lies wherever the model's default is not that level:
+  The picker label then lies wherever the model's default is not that level:
   `nw-large` would answer `Medium` with its `max` default.
 - `compat.supportsReasoningEffort: false`.
-  Both OpenAI-style branches require
-  the flag,
-  so explicit levels stop dispatching too and the picker becomes
-  decorative.
+  Both OpenAI-style branches require the flag,
+  so explicit levels stop dispatching too and the picker becomes decorative.
 - `compat.thinkingFormat: "ant-ling"`.
-  Its branch fires only when an effort is
-  named and sends `reasoning: { effort }`,
+  Its branch fires only when an effort is named and sends `reasoning: { effort }`,
   a shape this service does not take.
 - A per-model default effort in the configuration.
-  `dsh-llm-pi-ai`'s schema has
-  only the route-level `reasoning` field (`dsh-llm-pi-ai/lib/index.js:1061`);
+  `dsh-llm-pi-ai`'s schema has only the route-level `reasoning` field (`dsh-llm-pi-ai/lib/index.js:1061`);
   `modelFields` carries none.
 
 ## Upstream filing decision
@@ -488,42 +413,31 @@ for every model and regain the `Off` item.
 
 `.out-of-scope/` holds `pi-gpt55-long-context.md` (a Pi GPT-5.5 context-limit
 non-goal) and `codex-harness.md` (Codex plugin maintenance),
-neither of which
-covers reasoning dispatch;
+neither of which covers reasoning dispatch;
 no entry names `earendil-works/pi`,
 `@earendil-works/pi-ai`,
 or `deepseek-ai/deepseek-harness`.
-No exemption
-applies.
+No exemption applies.
 
 ### Duplicate search
 
-`gh search issues --repo earendil-works/pi` over the symptom and root-cause
-terms found the same root-cause family:
+`gh search issues --repo earendil-works/pi` over the symptom and root-cause terms found the same root-cause family:
 
 - [#8454](https://github.com/earendil-works/pi/issues/8454),
-  closed
-  2026-08-25,
-  "OpenRouter reasoning-mandatory models ... adapter sends
-  `reasoning:{effort:"none"}` when caller omits reasoning":
-  the OpenRouter
-  branch of the same empty-selection dispatch,
-  surfacing as an HTTP 400 instead
-  of silent thinking suppression.
-  The thread records the same `thinkingLevelMap`
-  convention and a contributor fix branch;
-  the issue was auto-closed without a
-  maintainer resolution.
+  closed 2026-08-25,
+  "OpenRouter reasoning-mandatory models ... adapter sends `reasoning:{effort:"none"}` when caller omits reasoning":
+  the OpenRouter branch of the same empty-selection dispatch,
+  surfacing as an HTTP 400 instead of silent thinking suppression.
+  The thread records the same `thinkingLevelMap` convention and a contributor fix branch;
+  the issue was auto-closed without a maintainer resolution.
 - [#4474](https://github.com/earendil-works/pi/issues/4474),
-  closed
-  "closed-because-refactor",
+  closed "closed-because-refactor",
   "sends `reasoning_effort: none` by default,
   breaking tools":
   the same class on the OpenAI-style branch.
 
 A matching report exists,
-so the kept artifact is an additive comment draft on
-[#8454](https://github.com/earendil-works/pi/issues/8454),
+so the kept artifact is an additive comment draft on [#8454](https://github.com/earendil-works/pi/issues/8454),
 not a new issue.
 
 ### Upstream filing decision
@@ -531,32 +445,26 @@ not a new issue.
 1.  **Is it really upstream's fault?**
     Yes,
     with nuance.
-    pi-ai's
-    empty-selection dispatch is a deliberate convention (omit means off),
-    but it
-    gives callers no way to say "let the endpoint decide",
-    and
-    `dsh-llm-pi-ai` both deletes the one value that could say it (`off`) and
+    pi-ai's empty-selection dispatch is a deliberate convention (omit means off),
+    but it gives callers no way to say "let the endpoint decide",
+    and `dsh-llm-pi-ai` both deletes the one value that could say it (`off`) and
     documents a map shape its own mapping never emits.
 2.  **Can upstream fix it?**
     Yes.
     The one-hunk prototype above proves it.
 3.  **Are they supporting this use case?**
     Yes.
-    `dsh-agent/lib/index.js:150`
-    names "the selected model's provider/default behavior" as the intent for an
+    `dsh-agent/lib/index.js:150` names "the selected model's provider/default behavior" as the intent for an
     absent effort,
     and the two issues above treat the off-wire dispatch as a bug.
 4.  **Would the repo welcome our contribution?**
     Not as an open filing today.
     pi's `CONTRIBUTING.md` auto-closes all new-contributor issues and PRs,
-    requires issue text in the author's own voice with any LLM text clearly
-    labeled,
+    requires issue text in the author's own voice with any LLM text clearly labeled,
     gates PRs behind a maintainer `lgtm`,
     and threatens account blocks
     for agent-generated issue spam.
-    `deepseek-ai/deepseek-harness`
-    `CONTRIBUTING.md` states "we cannot accept external pull requests at the
+    `deepseek-ai/deepseek-harness` `CONTRIBUTING.md` states "we cannot accept external pull requests at the
     moment" and routes reports to GitHub Discussions.
 5.  **Will they likely fix it?**
     Unknown.
@@ -567,8 +475,7 @@ not a new issue.
     Yes,
     in a disposable clone (`mktemp` under `~/temp/agent`,
     origin verified as `https://github.com/earendil-works/pi.git`,
-    commit
-    `d5b3de2`),
+    commit `d5b3de2`),
     verified by Harness B with the recorded differential.
 
 Constraint 4 does not hold,
@@ -576,8 +483,7 @@ so the default policy applies:
 do not file now.
 Both drafts below are kept as an auditable record and may be posted once a
 maintainer invitation exists (`lgtmi`/`lgtm` on pi,
-or a Discussions thread
-worth reviving).
+or a Discussions thread worth reviving).
 The user decision on 2026-10-25 was prototype and draft only.
 
 ### Additive comment draft for earendil-works/pi#8454

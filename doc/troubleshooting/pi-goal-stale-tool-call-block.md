@@ -24,8 +24,7 @@ The user must submit fresh non-extension input,
 run `/goal clear`,
 or otherwise reactivate the goal before ordinary tools work again.
 
-The incident that led to
-[issue #360](https://github.com/Aquaticat/Monochromatic/issues/360)
+The incident that led to [issue #360](https://github.com/Aquaticats/Monochromatic/issues/360)
 required human `/goal clear` intervention after the first blocked result prevented autonomous recovery.
 
 ## Root cause
@@ -124,8 +123,7 @@ function clearStaleGoalToolCallBlock() {
 ```
 
 Sources:
-`extensions/pi-goal/src/goal.ts:574-590` and
-`extensions/pi-goal/src/goal.ts:831-836` at `v0.12.0`.
+`extensions/pi-goal/src/goal.ts:574-590` and `extensions/pi-goal/src/goal.ts:831-836` at `v0.12.0`.
 
 ### The `tool_call` handler ignores tool identity
 
@@ -188,16 +186,13 @@ function clearActiveGoal(ctx: StatusContext) {
 ```
 
 Sources:
-`extensions/pi-goal/src/goal.ts:312-319` and
-`extensions/pi-goal/src/goal.ts:1054-1061` at `v0.12.0`.
+`extensions/pi-goal/src/goal.ts:312-319` and `extensions/pi-goal/src/goal.ts:1054-1061` at `v0.12.0`.
 
 ### The related compaction diagnosis is not this cause
 
-Upstream issue
-[`narumiruna/pi-extensions#124`](https://github.com/narumiruna/pi-extensions/issues/124)
+Upstream issue [`narumiruna/pi-extensions#124`](https://github.com/narumiruna/pi-extensions/issues/124)
 reported the same blocker text after auto-compaction.
-PR
-[`narumiruna/pi-extensions#125`](https://github.com/narumiruna/pi-extensions/pull/125)
+PR [`narumiruna/pi-extensions#125`](https://github.com/narumiruna/pi-extensions/pull/125)
 added compaction-aware retry classification.
 
 That repair does not disprove this interruption path.
@@ -255,10 +250,8 @@ Verified on 2026-07-15 with:
 - Node `26.5.0`.
 - Pi coding agent `0.80.6`.
 - Installed `@narumitw/pi-goal` `0.12.0`.
-- Upstream tag `v0.12.0` at commit
-  `345e291a5fb307a1afc785effb6563b4d827b2cc`.
-- Installed and tagged `goal.ts` SHA-256
-  `429491a073d4d0648dddb5044075349bae849baaf87fb8cacbce03baf647bb41`.
+- Upstream tag `v0.12.0` at commit `345e291a5fb307a1afc785effb6563b4d827b2cc`.
+- Installed and tagged `goal.ts` SHA-256 `429491a073d4d0648dddb5044075349bae849baaf87fb8cacbce03baf647bb41`.
 
 The upstream repository was cloned read-only with `gh repo clone` into
 `/var/home/user/temp/agent/pi-extensions-2026-07-15/`.
@@ -498,8 +491,7 @@ Tradeoffs:
 - It does not preserve autonomous goal continuation.
 - A later goal must be started again with a new identifier.
 
-The repository-owned replacement planned in
-[`doc/planning/pi-goal-stop-hook.md`](../planning/pi-goal-stop-hook.md)
+The repository-owned replacement planned in [`doc/planning/pi-goal-stop-hook.md`](../planning/pi-goal-stop-hook.md)
 is the durable consumer-side fix,
 but it is not yet implemented or verified and is therefore not listed as a verified workaround.
 
@@ -547,8 +539,7 @@ and `0.15.1` still documents and implements the global block.
 
 ### Editing installed third-party source
 
-Editing
-`~/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts`
+Editing `~/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts`
 would be overwritten by package update or reinstall and bypasses the package-management boundary.
 No local workaround should depend on modifying this third-party installation.
 
@@ -571,10 +562,8 @@ GitHub issue and pull-request searches covered these terms across open and close
 - `stale tool calls goal paused`
 - `goal clear tool blocked`
 
-The only matching tracker item was closed issue
-[`#124`](https://github.com/narumiruna/pi-extensions/issues/124),
-fixed by merged PR
-[`#125`](https://github.com/narumiruna/pi-extensions/pull/125).
+The only matching tracker item was closed issue [`#124`](https://github.com/narumiruna/pi-extensions/issues/124),
+fixed by merged PR [`#125`](https://github.com/narumiruna/pi-extensions/pull/125).
 That thread covers the compaction variant but not the reproduced ordinary-abort path.
 The reproduction and current-release source trace would be additive to that thread.
 

@@ -1,5 +1,6 @@
 /**
- The visual sessions: the focus ring and the badges drawn in light and dark, with two accents, one session each.
+ The visual sessions: the focus ring and the badges drawn in light and dark, with two accents, a visual session and a
+ ring session for each.
  
  @example
  ```ts
@@ -221,7 +222,7 @@ export async function runVisualSession(
 }
 
 /**
- Runs the visual session of every color scheme and accent.
+ Runs the visual session and the ring session of every color scheme and accent.
  
  @param context - the run's context
  

@@ -63,8 +63,7 @@ export async function observe(command) {
 }
 ```
 
-`package/git-policy/cli/bin/scratch.mjs` is not in the working tree and no commit in this
-repository carries it.
+`package/git-policy/cli/bin/scratch.mjs` is not in the working tree and no commit in this repository carries it.
 
 Removing either function leaves a file that renders normally (twelve warnings for `readText` alone,
 five for the `once` call alone),
@@ -94,5 +93,4 @@ mise exec -- oxlint --format=unix package/git-policy/cli/bin/scratch.mjs
 
 A file whose rendering aborts is also a file with warnings the task would have shown,
 so fix the warnings in the unix output and rerun the task;
-once the warnings are gone the default format has nothing
-to render and the task passes.
+once the warnings are gone the default format has nothing to render and the task passes.

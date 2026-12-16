@@ -254,7 +254,7 @@ const templates: Record<string, TaskDefinition> = {
     run: async function runChildren({ runChildren, }) { await runChildren('test'); },
   },
   'test:unit': {
-    description: 'Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter',
+    description: 'Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter; fails when the package holds no unit test file, apart from unit_test_exempt_packages.json',
     usage: 'flag "--all" help="Include active-tree *.expensive.* files; cannot be combined with file paths"\narg "[args]" var=#true help="Test file paths to run (when provided, only those files run); cannot be combined with --all"',
     run: [
       {
@@ -266,10 +266,30 @@ if (all && args.length > 0) { throw new Error('--all cannot be combined with fil
 const isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')
 let files
 if (args.length === 0) {
+  const { readFileSync } = await import('node:fs')
   const { glob } = await import('node:fs/promises')
+  const { join } = await import('node:path')
+  const repoRoot = process.env.TASK_REPO_ROOT ?? process.cwd()
+  const packagePath = process.env.TASK_PACKAGE_PATH ?? ''
+  const exemptionListPath = join(repoRoot, 'unit_test_exempt_packages.json')
+  const unitTestExemptPackages = new Map(Object.entries(JSON.parse(readFileSync(exemptionListPath, 'utf8'))))
+  const exemptReason = unitTestExemptPackages.get(packagePath)
   files = []
+  let discovered = 0
   for await (const file of glob('**/*.unit.test.ts', { exclude: (name) => name.includes('node_modules') })) {
-    if (!isInactiveTest(file) && (all || !file.includes('.expensive.'))) { files.push(file) }
+    if (isInactiveTest(file)) { continue }
+    discovered += 1
+    if (all || !file.includes('.expensive.')) { files.push(file) }
+  }
+  if (discovered === 0) {
+    if (exemptReason === undefined) {
+      throw new Error('test:unit: found no *.unit.test.ts file under ' + (packagePath === '' ? 'the repository root' : packagePath) + ', so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to unit_test_exempt_packages.json in the repository root (an entry whose package gains a file fails and says to remove the entry).')
+    }
+    console.error('test:unit runs no file: ' + packagePath + ' is exempt in unit_test_exempt_packages.json because ' + exemptReason)
+  } else if (exemptReason !== undefined) {
+    throw new Error('test:unit: found ' + discovered + ' *.unit.test.ts file(s) under ' + packagePath + ', so its unit_test_exempt_packages.json entry no longer applies: remove the entry so those files run.')
+  } else if (files.length === 0) {
+    console.error('test:unit runs no file: ' + discovered + ' *.unit.test.ts file(s) exist here, and *.expensive.* without --all is not run by this task')
   }
 } else {
   const { existsSync } = await import('node:fs')
@@ -277,7 +297,7 @@ if (args.length === 0) {
   const base = process.env.TASK_PACKAGE_PATH === undefined ? process.cwd() : join(process.env.TASK_REPO_ROOT, process.env.TASK_PACKAGE_PATH)
   files = args.map((file) => existsSync(file) ? file : join(base, file))
 }
-await runTestFiles(files, [])
+if (files.length > 0) { await runTestFiles(files, []) }
 `,
       },
     ],
@@ -332,33 +352,33 @@ await runTestFiles(files, [])
 //region Root tasks: toolchain, prepare, lint, npm and changeset bodies from mise.toml
 
 const tasks: Record<string, TaskDefinition> = {
-  'toolchain:install': {
-    description: 'Converge every tool to the versions toolchain.lock.json records (mpm-shadow install: lock-constrained, the pnpm-install model; frozen under CI)',
-    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', ['install']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
+  'chromapm:install': {
+    description: 'Converge every tool to the versions chromapm.lock.json records (chromapm install: lock-constrained, the pnpm-install model; frozen under CI)',
+    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', ['install']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
   },
-  'toolchain:list': {
+  'chromapm:list': {
     description: 'Print observed versus locked tool versions and exit non-zero on drift',
-    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', ['list']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
+    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', ['list']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
   },
-  'toolchain:update': {
-    description: 'Re-resolve floating and channel versions into toolchain.lock.json (the pnpm-update model)',
-    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', ['update']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
+  'chromapm:update': {
+    description: 'Re-resolve floating and channel versions into chromapm.lock.json (the pnpm-update model)',
+    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', ['update']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
   },
-  'toolchain:outdated': {
-    description: 'Report which tools toolchain:update would move, writing and installing nothing; exits non-zero when any would move',
-    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', ['outdated']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
+  'chromapm:outdated': {
+    description: 'Report which tools chromapm:update would move, writing and installing nothing; exits non-zero when any would move',
+    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', ['outdated']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
   },
-  'toolchain:lock:check': {
-    description: 'Offline gate: fail when toolchain.plan.jsonc and toolchain.lock.json disagree or the lock\'s digest does not match (CI, beside file-enforcer check)',
-    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', ['install', '--lockfile-only', '--frozen-lockfile']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
+  'chromapm:lock:check': {
+    description: 'Offline gate: fail when chromapm.plan.jsonc and chromapm.lock.json disagree or the lock\'s digest does not match (CI, beside file-enforcer check)',
+    run: { shell: 'node --input-type=module-typescript -e', run: "try { runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', ['install', '--lockfile-only', '--frozen-lockfile']) } catch (error) { if (typeof error.status !== 'number') { throw error } process.exit(error.status) }", },
   },
   'bootstrap': {
-    description: 'Alias of toolchain:install: converge every tool to the versions toolchain.lock.json records (runs on directory entry)',
-    run: { shell: 'node --input-type=module-typescript -e', run: "runTaskCli('toolchain:install')", },
+    description: 'Alias of chromapm:install: converge every tool to the versions chromapm.lock.json records (runs on directory entry)',
+    run: { shell: 'node --input-type=module-typescript -e', run: "runTaskCli('chromapm:install')", },
   },
   'prepare:android': {
-    description: 'Alias of toolchain:install: install the Android SDK components and rustup Android targets package/music-player/android-app needs (EXPENSIVE on a fresh machine, ~2.9 GB; idempotent once provisioned)',
-    run: { shell: 'node --input-type=module-typescript -e', run: "runTaskCli('toolchain:install')", },
+    description: 'Alias of chromapm:install: install the Android SDK components and rustup Android targets package/music-player/android-app needs (EXPENSIVE on a fresh machine, ~2.9 GB; idempotent once provisioned)',
+    run: { shell: 'node --input-type=module-typescript -e', run: "runTaskCli('chromapm:install')", },
   },
   'prepare:pnpm': {
     description: 'Install dependencies and sync managed files',

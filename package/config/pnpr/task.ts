@@ -26,6 +26,14 @@ export default {
     description: 'Fail when the pnpr config.yaml differs from the generator',
     run: 'node src/generate-config.ts --check',
   },
+  'inspect:tarballs': {
+    description: 'Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* lacks a file its manifest names',
+    run: 'node src/check-packed-tarballs.ts',
+  },
+  'smoke:tarballs': {
+    description: 'Fail when any packed tarball in NPM_PACK_DIR or RUNNER_TEMP/changeset-pack-* cannot be installed and imported or started outside the workspace',
+    run: 'node src/smoke-packed-tarballs.ts',
+  },
   'publish': {
     description: 'Publish missing pnpr versions',
     run: 'node src/publish-missing-versions.ts',

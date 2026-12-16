@@ -1,0 +1,108 @@
+// What: the sizes the three bounds of issue 6819 are set against:
+//       one task's `maps` table, the processes and threads one mount namespace holds,
+//       and this account's population. Read only, from /proc; nothing is written.
+// Why:  `AGENTS.md` rule LQM asks a shipped size bound to cite a workload measurement;
+//       this program is that measurement and is kept beside the report.
+// Run:  node --input-type=module-typescript
+const RECORDS: string = '/proc';
+
+import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
+
+// The numeric entries of one folder of the kernel's process records.
+function theNumbersUnder(where: string): string[] {
+  try {
+    return readdirSync(where).filter((name) => /^[0-9]+$/.test(name));
+  } catch {
+    return [];
+  }
+}
+
+// The mount namespace one link names, or nothing when the kernel refused the read.
+function theNamespaceAt(where: string): string | undefined {
+  try {
+    return readlinkSync(where);
+  } catch {
+    return undefined;
+  }
+}
+
+// One mappings table: its bytes and its lines, or the errno that refused it.
+function theMapsOf(pid: string): { bytes: number; lines: number; refused: string | undefined } {
+  try {
+    const text: string = readFileSync(`${RECORDS}/${pid}/maps`, 'utf8');
+    const lines: number = text.split('\n').filter((line) => line !== '').length;
+    return { bytes: Buffer.byteLength(text, 'utf8'), lines, refused: undefined };
+  } catch (error) {
+    return { bytes: 0, lines: 0, refused: (error as NodeJS.ErrnoException).code ?? String(error) };
+  }
+}
+
+const started: number = Date.now();
+const pids: string[] = theNumbersUnder(RECORDS);
+const tables: { pid: string; bytes: number; lines: number }[] = [];
+let tablesRefused: number = 0;
+for (const pid of pids) {
+  const maps = theMapsOf(pid);
+  if (maps.refused !== undefined) {
+    tablesRefused += 1;
+    continue;
+  }
+  tables.push({ pid, bytes: maps.bytes, lines: maps.lines });
+}
+
+const processesOfNamespace = new Map<string, number>();
+for (const table of tables) {
+  const namespace: string | undefined = theNamespaceAt(`${RECORDS}/${table.pid}/ns/mnt`);
+  if (namespace === undefined) continue;
+  processesOfNamespace.set(namespace, (processesOfNamespace.get(namespace) ?? 0) + 1);
+}
+
+const threadsOfNamespace = new Map<string, number>();
+let threadsUnplaced: number = 0;
+for (const pid of pids) {
+  for (const thread of theNumbersUnder(`${RECORDS}/${pid}/task`)) {
+    const namespace: string | undefined = theNamespaceAt(`${RECORDS}/${pid}/task/${thread}/ns/mnt`);
+    if (namespace === undefined) {
+      threadsUnplaced += 1;
+      continue;
+    }
+    threadsOfNamespace.set(namespace, (threadsOfNamespace.get(namespace) ?? 0) + 1);
+  }
+}
+
+const theLargest = (rows: { pid: string; bytes: number; lines: number }[]): { pid: string; bytes: number; lines: number } | undefined =>
+  rows.reduce<{ pid: string; bytes: number; lines: number } | undefined>(
+    (best, row) => (best === undefined || row.bytes > best.bytes ? row : best),
+    undefined,
+  );
+const mostLines = tables.reduce<{ pid: string; bytes: number; lines: number } | undefined>(
+  (best, row) => (best === undefined || row.lines > best.lines ? row : best),
+  undefined,
+);
+const byCount = (counts: Map<string, number>): [string, number] | undefined =>
+  [...counts.entries()].sort((left, right) => right[1] - left[1])[0];
+
+const totalBytes: number = tables.reduce((sum, row) => sum + row.bytes, 0);
+const totalLines: number = tables.reduce((sum, row) => sum + row.lines, 0);
+const pastTheBound = tables.filter((row) => row.bytes > 1024 * 1024);
+
+console.log(JSON.stringify({
+  takenAt: new Date().toISOString(),
+  tookMilliseconds: Date.now() - started,
+  entriesInTheProcessTable: pids.length,
+  mapsTablesRead: tables.length,
+  mapsTablesRefused: tablesRefused,
+  mapsTotalBytes: totalBytes,
+  mapsTotalLines: totalLines,
+  mapsBytesPerTable: tables.length === 0 ? 0 : Number((totalBytes / tables.length).toFixed(1)),
+  mapsLinesPerTable: tables.length === 0 ? 0 : Number((totalLines / tables.length).toFixed(1)),
+  largestMapsTable: theLargest(tables),
+  mostMappingLines: mostLines,
+  tablesPastTheOneMebibyteBound: pastTheBound.length,
+  theTablesPastTheBound: pastTheBound,
+  namespacesTheProcessesStandIn: processesOfNamespace.size,
+  theNamespaceWithMostProcesses: byCount(processesOfNamespace),
+  namespacesTheThreadsStandIn: threadsOfNamespace.size,
+  theNamespaceWithMostThreads: byCount(threadsOfNamespace),
+  threadLinksRefused: threadsUnplaced,
+}, undefined, 2));

@@ -1,0 +1,40 @@
+# Masked lines from the daemon's debug log on the rented machine, 2026-11-30.
+# Every IPv4, IPv6 and hardware address is replaced with <address>; nothing else is changed.
+# The arm names are the probe's own: p-stock is the kernel program as upstream wrote it,
+# p-lru is the same source with BPF_MAP_TYPE_LRU_HASH in place of BPF_MAP_TYPE_HASH.
+
+## arm p-stock-wide-room-spin0: the table had room; the child is stored and judged as itself
+
+# the exec event of the child's execve
+[2026-11-30 19:48:43]  DBG  [eBPF exec event] type: 1, ppid: 109634, pid: 109635, uid: 0, /root/osprobe/bin/child -> [/root/osprobe/bin/child 18080]
+
+# the verdict for its connection
+[2026-11-30 19:48:43]  DBG  ✔ /root/osprobe/bin/child -> 38876:<address> => <address>:18080, mark: 0 (20-allow-child)
+
+## arm p-stock-wide-full-spin0: the table held 1024 entries; the child is stored and judged as the program that forked it
+
+# the exec event of the child's execve
+[2026-11-30 19:48:58]  DBG  [eBPF exec event] type: 1, ppid: 110822, pid: 110823, uid: 0, /root/osprobe/bin/parent -> [/root/osprobe/bin/child 18080]
+
+# the verdict for its connection
+[2026-11-30 19:48:58]  DBG  ✘ /root/osprobe/bin/parent -> 57266:<address> => <address>:18080, mark: 0 (10-reject-parent)
+
+## arm p-lru-wide-full-spin0: the same table full, with BPF_MAP_TYPE_LRU_HASH
+
+# the exec event of the child's execve
+[2026-11-30 19:49:03]  DBG  [eBPF exec event] type: 1, ppid: 110912, pid: 110913, uid: 0, /root/osprobe/bin/child -> [/root/osprobe/bin/child 18080]
+
+# the verdict for its connection
+[2026-11-30 19:49:03]  DBG  ✔ /root/osprobe/bin/child -> 57478:<address> => <address>:18080, mark: 0 (20-allow-child)
+
+## the table itself, after five programs that called execve from a thread had ended
+
+# printed by the probe's table dump: the key's two halves, the leader's state, the command name
+tgid=150451  tid=150452  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150449  tid=150450  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150445  tid=150446  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150453  tid=150454  thread gone  ret=0    comm=threadexec       /bin/true
+tgid=150447  tid=150448  thread gone  ret=0    comm=threadexec       /bin/true
+# and the counts that dump printed around those five runs:
+before: table entries=2 thread_level_keys=0 keys_of_no_live_process=1
+after five threadexec runs: table entries=7 thread_level_keys=5 keys_of_no_live_process=6

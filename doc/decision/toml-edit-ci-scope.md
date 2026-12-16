@@ -8,12 +8,27 @@ switch to node and fix it.”
 This decision applies to issue 308 and the toml-edit workflow,
 not a repository-wide workflow migration.
 
+## Amendment of 2026-12-06
+
+The four workflows this decision's scope step served were deleted on 2026-12-06,
+when `.github/workflows/push-checks.yml` replaced:
+`toml-edit-fuzz.yml`,
+`git-policy-cli-fuzz.yml`,
+`readonly-semantic-bridge.yml`,
+and the other per-push workflows.
+A `merge_group` trigger no longer needs a Scope step in this repository,
+because the one workflow's quick job decides what a push or a queue entry needs from its own plan
+(`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`).
+`package/toml-edit/core.fuzz/src/ci-scope.ts` stays as it stands,
+with its suite and its tasks,
+and nothing in `.github/workflows/` calls it today:
+the decision below still says where a scope decision belongs when one is needed again.
+
 ## Decision and rationale
 
 Replace inline Bash decision logic with the dependency-free Node command
 [`package/toml-edit/core.fuzz/src/ci-scope.ts`](../../package/toml-edit/core.fuzz/src/ci-scope.ts).
-The [Bash usage investigation](../planning/bash-usage-boundary.md)
-found no Bash requirement for this boundary.
+The [Bash usage investigation](../planning/bash-usage-boundary.md) found no Bash requirement for this boundary.
 Node execution before project setup was verified through the
 [hosted runner evidence](../troubleshooting/github-actions-shell-selection.md).
 
@@ -52,8 +67,7 @@ For a merge group:
   output overflow,
   and output-file errors as a failing step.
 
-The event fields are documented in
-[Octokit's merge-group payload schema][schema]:
+The event fields are documented in [Octokit's merge-group payload schema][schema]:
 `base_sha` is the merge group's parent commit,
 and `head_sha` identifies the merge group.
 Checkout retains full history.
@@ -116,8 +130,7 @@ mise run //package/toml-edit/core.fuzz:lint:types
 `SCOPE_TEST_NODE` selects a separate bootstrap executable for subprocess tests.
 The installed Node 22.18.0 passed the complete scope suite while the harness ran on Node 26.8.1.
 Scoped lint reported no warnings or errors.
-[Hosted run 34421626248][hosted-run] passed at
-`b5614800c278d7d3c68c2b51eb7ccd6f03a8fc9b`.
+[Hosted run 34421626248][hosted-run] passed at `b5614800c278d7d3c68c2b51eb7ccd6f03a8fc9b`.
 The log records `shell: /usr/local/bin/node {0}` for the pre-install scope step,
 and the sidecar unit step records the complete scope regression suite passing.
 Runtime tests,
@@ -151,3 +164,9 @@ Do not restore an error-to-empty-list fallback as a rollback strategy.
 [schema]: https://github.com/octokit/webhooks/blob/main/payload-schemas/api.github.com/merge_group/checks_requested.schema.json
 [hosted-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/34421626248
 [final-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/34422039208
+
+Note 2026-12-15T21:19:05-05:00:
+the repository remote is `https://github.com/Aquaticats/Monochromatic`,
+so the run links above use the pre-rename owner and read as
+<https://github.com/Aquaticats/Monochromatic/actions/runs/34421626248> and
+<https://github.com/Aquaticats/Monochromatic/actions/runs/34422039208>.

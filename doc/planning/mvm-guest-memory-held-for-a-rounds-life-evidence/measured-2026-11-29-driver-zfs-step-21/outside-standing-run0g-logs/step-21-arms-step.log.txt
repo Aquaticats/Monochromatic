@@ -1,0 +1,11 @@
+binary=/opt/step21-arms/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/7922706ad1a59687/out/native_binary-7922706ad1a59687
+binary-sha256=47fb391827c3372fce00f175aaddc7c11810d954ca5d836ab85a38cbeb808502
+cargo-on-path=/root/.cargo/bin/cargo
+arm-started 2026-11-30T10:39:45+00:00
+arm-ended 2026-11-30T10:39:45+00:00
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1398 filtered out; finished in 0.00s
+
+DONE=0

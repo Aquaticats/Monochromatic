@@ -56,8 +56,7 @@ before the task's file-writing code.
 Its literal GitHub expression is the marked input.
 
 The working catalog constructs the opening braces at JavaScript runtime.
-The actual corrected Mise task generated the committed workflow field
-`${{ toJSON(needs) }}`,
+The actual corrected Mise task generated the committed workflow field `${{ toJSON(needs) }}`,
 and both the GitHub and native consumers received valid dependency JSON.
 GitHub `39122132487` completed successfully;
 native `kjf78stmkb` completed its consumer successfully.

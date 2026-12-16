@@ -49,10 +49,8 @@ The build predates two fixes.
 The run's build was `2a336603bf`.
 Commit `e336d8efc7` (the first-content window of 180 s,
 and the notes passed to the polish judges and writers;
-ledger B804 to B807)
-and commit `f829fc31b6` (the composite of archive revisions by line difference;
-ledger B803)
-landed after the run started.
+ledger B804 to B807) and commit `f829fc31b6` (the composite of archive revisions by line difference;
+ledger B803) landed after the run started.
 Their merge commits are dated 02:20:38 UTC and 00:14:48 UTC on 2026-10-22,
 and the run began at 23:05 UTC on 2026-10-21.
 `git merge-base --is-ancestor` finds neither commit an ancestor of `2a336603bf`,
@@ -61,9 +59,7 @@ The run therefore did not have them.
 Its K2 split (52 mercury abandonments,
 43 Qwen,
 2 deepseek,
-1 minimax)
-and its K3 lost claims (6 verified)
-are a baseline from before those fixes,
+1 minimax) and its K3 lost claims (6 verified) are a baseline from before those fixes,
 not recurrences after them.
 The same holds for K4,
 which did not run here.
@@ -187,8 +183,7 @@ Lane selection over the 107 contested slices:
 Consolidation ended as `consolidated` 30,
 `gate-kept-standing` 33,
 `slate-declined-standing` 20,
-`slate-endorsed-standing` 18 and
-`slate-unjudged-standing` 6.
+`slate-endorsed-standing` 18 and `slate-unjudged-standing` 6.
 Page assembly rewrote 9 slices and withdrew none (log lines 41155 to 41164).
 Page consistency ran one group and changed no slice (`group 1 of 1 ... changed slices=0`,
 lines 41153 and 41154).
@@ -206,8 +201,7 @@ all UTC.
   11.4 min.
   It holds the page-title lexicon (to 23:07:56 UTC,
   with mercury cut at the 120 s grace),
-  section pairing (23:08:03 to 23:08:26 UTC)
-  and block pairing in 24 rounds (23:08:28 to 23:16:50 UTC,
+  section pairing (23:08:03 to 23:08:26 UTC) and block pairing in 24 rounds (23:08:28 to 23:16:50 UTC,
   three of them waiting 120 to 127 s for mercury).
 - Pictures plus insertion admission:
   23:16:50 to 23:30:32 UTC,
@@ -266,12 +260,10 @@ wall time is about a quarter of slice-minutes.
 
 The mean consolidation cost of a slice,
 by the half-hour in which it ended,
-was
-110 s at 01:30 UTC,
+was 110 s at 01:30 UTC,
 149 s at 02:00 UTC,
 315 s at 02:30 UTC,
-346 s at 03:00 UTC and
-104 s at 03:30 UTC.
+346 s at 03:00 UTC and 104 s at 03:30 UTC.
 The slowest slices were 95 (881 s),
 85 (846 s) and 72 (807 s).
 The rise from 149 s to 315 s starts at the moment Synthetic became wet again (02:39:44 UTC),
@@ -333,8 +325,7 @@ and the remaining grace:
 Round-minutes overlap (several rounds run at once),
 so they are not wall minutes.
 Scaling each window's share by its phase wall time (a proportional estimate,
-weak for preparation) gives
-about 62 min of wall clock spent on rounds that ended at the grace limit,
+weak for preparation) gives about 62 min of wall clock spent on rounds that ended at the grace limit,
 about 32 min on rounds held by a hung stream with quorum unmet,
 and about 60 min in grace that ended when the last voice was heard.
 In consolidation alone the estimate is about 33 min at the limit,
@@ -392,8 +383,7 @@ the wall-clock overlap was not measured exactly.
 - Bedrock:
   one 401 ask,
   then held out;
-  `bedrock=wet` on all 222 `METERS` lines and `bedrock=dry` on 30 of 31
-  `JUDGE SEATS` lines.
+  `bedrock=wet` on all 222 `METERS` lines and `bedrock=dry` on 30 of 31 `JUDGE SEATS` lines.
 - Abandoned calls not counted by the seat tally:
   confirmed
   (the providers file;
@@ -403,11 +393,9 @@ the wall-clock overlap was not measured exactly.
 
 The word heuristic that counted accepted-issue regions with editor-added words
 (211 regions with editor-added words;
-16 with every added word absent from the final slice and 81 with some missing)
-is an upper bound,
+16 with every added word absent from the final slice and 81 with some missing) is an upper bound,
 because it counts synonyms as losses.
-The reader hand-checked the 16 and the minor partials with a real missing word
-against the repair delivery,
+The reader hand-checked the 16 and the minor partials with a real missing word against the repair delivery,
 the polish text and the lane selection.
 
 The 16 rows are 14 distinct edits (slice 24 appears four times,
@@ -450,14 +438,12 @@ The ones whose point is plainly not on the page:
   "everywhere in chains" (Rousseau,
   footnote [^1]) and "the world becomes a disguised arena":
   lane-won translate;
-  the page reads "always in shackles" and "the world became a disguised Colosseum"
-  (page line 236 area).
+  the page reads "always in shackles" and "the world became a disguised Colosseum" (page line 236 area).
   "Sorrows and joys do not connect" is carried in part ("are not shared").
 - Slice 71,
   "Xiao Xu" for the 小序 signature:
   lane-won translate;
-  the page reads a rendering of the literal "Short Preface"
-  (page line 735).
+  the page reads a rendering of the literal "Short Preface" (page line 735).
 - Slice 33,
   "down here" in "they couldn't do it down here either":
   partial,
@@ -533,8 +519,7 @@ by a first-content window of 90000 ms on the Mercury card (open to the owner's v
 N2,
 a provider returning at a low balance re-seats a seat that then costs grace:
 Qwen came back at 02:39:44 UTC (2 percent weekly),
-40 of its calls were cut with no answer
-between 02:43:28 and 03:29:10 UTC,
+40 of its calls were cut with no answer between 02:43:28 and 03:29:10 UTC,
 and consolidation slices ran 315 to 346 s.
 The tally never counts abandoned calls,
 so the seat is never withheld.
@@ -590,16 +575,14 @@ let the consistency pass take the glossary of rendered terms
 断档,
 药圈,
 好死喵,
-螐儿)
-and the contributor-name restoration read the credit line as well as headings and signatures.
+螐儿) and the contributor-name restoration read the credit line as well as headings and signatures.
 
 N7,
 typography changes with no finding:
 65 slices differ in quote style between the artifact and the page,
 2 are logged (D20;
 policy or gap not traced),
-and 42 `refused by the page grammar`
-warns mean some HTML regions were not normalized at all.
+and 42 `refused by the page grammar` warns mean some HTML regions were not normalized at all.
 
 N8,
 decisions below quorum:

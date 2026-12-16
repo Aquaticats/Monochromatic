@@ -2,26 +2,24 @@
 //!  render one frame and read the framebuffer back as pixels.
 //!
 //! This runs on the main (GL-context) thread.
-//!  It binds an offscreen texture the size of the
-//! output mode,
+//!  It binds an offscreen texture the size of the output mode,
 //!  composites the current frame into it,
-//!  and copies it to CPU memory with the
-//! renderer's `ExportMem` primitive.
-//!  Capturing off screen keeps every capture the size the
-//! screen has now:
+//!  and copies it to CPU memory with the renderer's `ExportMem` primitive.
+//!  Capturing off screen keeps every capture the size the screen has now:
 //!  the window's own back buffer only takes a new size after the next swap,
 //! and nothing swaps while recording or while the parent window is hidden.
 //!  `read_frame` fills a caller-owned buffer (so the 60fps recorder
 //! can reuse buffers instead of allocating each frame);
-//!  `capture` builds on it to write a
-//! single PNG.
+//!  `capture` builds on it to write a single PNG.
 //!  PNG encoding of the raw pixels lives in the `encoder` module,
-//!  off this
-//! thread,
+//!  off this thread,
 //!  so the recorder's per-tick cost stays minimal.
 
 /// Error text that is built only on failure.
-use crate::lazy_error_text::{failed_debug_error, with_message};
+use crate::lazy_error_text::{
+    failed_debug_error,
+    with_message,
+};
 /// What:
 ///      `use std::path::Path;`.
 ///  Borrowed filesystem path.
@@ -40,11 +38,9 @@ use std::path::Path;
 /// Why:
 ///       Everything the readback references.
 ///  `Offscreen` adds `create_buffer`,
-///  `Bind`
-///           makes a texture the draw target,
+///  `Bind` makes a texture the draw target,
 ///  `Texture` adds `size`,
-///  and `ExportMem` adds
-///           `copy_framebuffer` / `map_texture` to the renderer.
+///  and `ExportMem` adds `copy_framebuffer` / `map_texture` to the renderer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -54,13 +50,23 @@ use smithay::{
     backend::{
         allocator::Fourcc,
         renderer::{
+            Bind,
+            ExportMem,
+            Offscreen,
+            Texture,
             element::surface::WaylandSurfaceRenderElement,
-            gles::{GlesRenderer, GlesTexture},
-            Bind, ExportMem, Offscreen, Texture,
+            gles::{
+                GlesRenderer,
+                GlesTexture,
+            },
         },
     },
     desktop::space::render_output,
-    utils::{Buffer, Rectangle, Size},
+    utils::{
+        Buffer,
+        Rectangle,
+        Size,
+    },
 };
 
 /// What:
@@ -68,12 +74,14 @@ use smithay::{
 ///  Error helpers.
 /// Why:
 ///       The functions return `Result` and annotate each fallible step.
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 
 /// What:
 ///      `use crate::{encoder, render::CLEAR_COLOR, state::Compositor};`.
-///  Reuse the
-///           PNG encoder,
+///  Reuse the PNG encoder,
 ///  the shared clear colour,
 ///  and the state.
 /// Why:
@@ -86,14 +94,17 @@ use anyhow::{Context, Result};
 /// import { CLEAR_COLOR } from "./render";
 /// import { Compositor } from "./state";
 /// ```
-use crate::{encoder, render::CLEAR_COLOR, state::Compositor};
+use crate::{
+    encoder,
+    render::CLEAR_COLOR,
+    state::Compositor,
+};
 
 /// Number of bytes per pixel in the read-back `Abgr8888` framebuffer.
 ///
 /// What:
 ///      `pub const BYTES_PER_PIXEL: usize = 4;`.
-///  `usize` because it multiplies a
-///           pixel count to a byte count.
+///  `usize` because it multiplies a pixel count to a byte count.
 /// Why:
 ///       Shared by the readback size check and the recorder's buffer sizing.
 pub const BYTES_PER_PIXEL: usize = 4;
@@ -101,10 +112,8 @@ pub const BYTES_PER_PIXEL: usize = 4;
 /// Render the current frame and copy the framebuffer into `buffer` as raw RGBA pixels.
 ///
 /// What:
-///      `pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) ->
-///           Result<(u32, u32)>`.
-///  Mutably borrows the state and a caller-owned byte buffer
-///           it fills;
+///      `pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, u32)>`.
+///  Mutably borrows the state and a caller-owned byte buffer it fills;
 ///  returns the frame's `(width, height)`.
 ///  The pixels are bottom-up
 ///           (as `glReadPixels` returns them) and are NOT flipped here;
@@ -126,7 +135,10 @@ pub const BYTES_PER_PIXEL: usize = 4;
 /// const buf = [];
 /// const [w, h] = readFrame(state, buf);
 /// ```
-pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, u32)> {
+pub fn read_frame(
+    state: &mut Compositor,
+    buffer: &mut Vec<u8>,
+) -> Result<(u32, u32)> {
     // What:     `state.output.current_mode()` returns `Option<Mode>`; `.context(...)?` turns
     //           `None` into an error and unwraps `Some`. `.size` is the physical framebuffer size.
     // Why:      The output mode is what the screen is now, set as soon as a resize or scale
@@ -173,8 +185,10 @@ pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, 
             // What:     `Offscreen::<GlesTexture>::create_buffer(renderer, format, size)` allocates
             //           a GPU texture the renderer can draw into; `Some(...)` stores it.
             // Why:      A new frame size needs a texture of that size.
-            let created = Offscreen::<GlesTexture>::create_buffer(renderer, Fourcc::Abgr8888, texture_size);
-            let texture: GlesTexture = failed_debug_error(created, "creating the capture texture failed")?;
+            let created =
+                Offscreen::<GlesTexture>::create_buffer(renderer, Fourcc::Abgr8888, texture_size);
+            let texture: GlesTexture =
+                failed_debug_error(created, "creating the capture texture failed")?;
             state.capture_texture = Some(texture);
         }
 
@@ -189,7 +203,8 @@ pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, 
         // What:     `let mut framebuffer = renderer.bind(texture).map_err(...)?;`. Binds the
         //           texture as the draw target; the returned target borrows the texture.
         // Why:      Need a target to draw and then read back.
-        let mut framebuffer = failed_debug_error(renderer.bind(texture), "binding the capture texture failed")?;
+        let mut framebuffer =
+            failed_debug_error(renderer.bind(texture), "binding the capture texture failed")?;
 
         // What:     `render_output::<_, WaylandSurfaceRenderElement<GlesRenderer>, _, _>(...)
         //           .map_err(...)?;`. Composite the current committed client content.
@@ -247,15 +262,14 @@ pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, 
 
     // What:     `Ok((width, height))`. Return the dimensions (tail expression).
     // Why:      The caller needs them to encode.
-    return Ok((width, height))
+    return Ok((width, height));
 }
 
 /// Render the current frame and write it to `path` as a single PNG.
 ///
 /// What:
 ///      `pub fn capture(state: &mut Compositor, path: &Path) -> Result<()>`.
-///  Reads one
-///           frame and encodes it synchronously (a single screenshot is not on a hot path).
+///  Reads one frame and encodes it synchronously (a single screenshot is not on a hot path).
 /// Why:
 ///       The `screenshot` control command's implementation.
 ///
@@ -268,7 +282,10 @@ pub fn read_frame(state: &mut Compositor, buffer: &mut Vec<u8>) -> Result<(u32, 
 /// ```ts
 /// capture(state, "/tmp/frame.png");
 /// ```
-pub fn capture(state: &mut Compositor, path: &Path) -> Result<()> {
+pub fn capture(
+    state: &mut Compositor,
+    path: &Path,
+) -> Result<()> {
     // What:     `let mut pixels = Vec::new();`. A fresh buffer for the one frame.
     // Why:      A single screenshot need not reuse buffers.
     let mut pixels = Vec::new();
@@ -283,9 +300,12 @@ pub fn capture(state: &mut Compositor, path: &Path) -> Result<()> {
     //           upright PNG.
     // Why:      Single screenshots must be upright, matching the recorded frames.
     let written = encoder::write_flipped(&pixels, width, height, path, encoder::Format::Png);
-    with_message(written, format_args!("writing screenshot to {}", path.display()))?;
+    with_message(
+        written,
+        format_args!("writing screenshot to {}", path.display()),
+    )?;
 
     // What:     `Ok(())`. Success.
     // Why:      Signal the screenshot was written.
-    return Ok(())
+    return Ok(());
 }

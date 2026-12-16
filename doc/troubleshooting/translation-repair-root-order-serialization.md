@@ -33,12 +33,10 @@ readonly freeOrder: BlockPairingQuestion['freeOrder'];
 
 The paths this record names under `package/module/translation-repair/src/` were removed on
 2026-09-15 in `cbedea3574` (refactor(translation-repair):
-remove the provider-free preparation
-infrastructure no pass reaches);
+remove the provider-free preparation infrastructure no pass reaches);
 no file in the working tree carries them now.
 
-The referenced `FreeOrderBlocks` at
-`package/translation-repair/stage/src/pair-blocks-wire.ts:274` contains sets:
+The referenced `FreeOrderBlocks` at `package/translation-repair/stage/src/pair-blocks-wire.ts:274` contains sets:
 
 ```ts
 // package/translation-repair/stage/src/pair-blocks-wire.ts
@@ -89,8 +87,7 @@ not a Node promise that sets serialize as arrays.
 
 ## Verification
 
-The original artifact has 2821409 bytes and SHA-256
-`12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
+The original artifact has 2821409 bytes and SHA-256 `12c4f304dad2a7039c5452ae7f3de5a84160f759e27968e05e47494c0f3eb75a`.
 Its observed field shapes and definition domains are retained in package
 `node_modules/.monochromatic/preparation-input-reader/free-order-observation/persisted-reading.json`.
 The observed input collections are not a current acquisition receipt or reviewed plan.
@@ -162,11 +159,9 @@ Do not silently relabel the frozen artifact or derive a new expected digest from
 ## Current artifact qualification
 
 Application runtime `frozen-runtime-uByTgd` contains 167 manifest-listed files.
-Its 28930-byte manifest SHA-256 is
-`fe4076e23fb763cb91baba1d871e79fd49852d2f6aab3ee8078666fdc024d1e5`.
+Its 28930-byte manifest SHA-256 is `fe4076e23fb763cb91baba1d871e79fd49852d2f6aab3ee8078666fdc024d1e5`.
 The fixed `WWrgVV` bootstrap and platform profile remain unchanged.
-The new 1550-byte base launch has SHA-256
-`089666ae58251f5de92675fcab91810d512fecb9a0df86540225c99ebd326fce`.
+The new 1550-byte base launch has SHA-256 `089666ae58251f5de92675fcab91810d512fecb9a0df86540225c99ebd326fce`.
 
 `native-proof-qTMylB` retains matching and deliberately mismatched-reference runs.
 Both freshly persisted artifacts contain 2821531 bytes with SHA-256
@@ -195,7 +190,7 @@ This after-state evidence supports preservation;
 write-target selection alone would not.
 
 The evidence roots are under package `node_modules/.monochromatic/preparation-root-order/`.
-[Repository issue #541](https://github.com/Aquaticat/Monochromatic/issues/541) remains open;
+[Repository issue #541](https://github.com/Aquaticats/Monochromatic/issues/541) remains open;
 the changes have not been reviewed.
 Durable archive `preparation-root-order-retention/proof-HFMTuC` copies and hash-matches
 7030 regular files totaling 116347762 bytes,
@@ -220,8 +215,7 @@ The transport qualification does not complete task63's remaining DTO field decod
 
 The `.out-of-scope/` topic inventory contains no matching Node JSON/Set entry.
 No Node filing or patch is proposed.
-The tracker search found the historical comparable
-[Node #10965](https://github.com/nodejs/node/issues/10965),
+The tracker search found the historical comparable [Node #10965](https://github.com/nodejs/node/issues/10965),
 where JSON-backed IPC omitted `Map` members.
 That thread was read in full;
 its IPC discussion is not evidence about the current preparation CLI or current IPC options.
@@ -240,8 +234,7 @@ The local representation fix adds nothing to that Node thread.
     not asserted;
     ordinary serialization behavior is not an upstream refusal incident.
 6.  Prototype:
-    the native array control and repository projection preserve indexes
-    in the listed native and mutation checks.
+    the native array control and repository projection preserve indexes in the listed native and mutation checks.
     No upstream patch is needed.
 
 Upstream filing artifact:

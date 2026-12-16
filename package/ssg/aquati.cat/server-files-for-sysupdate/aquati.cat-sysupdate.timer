@@ -1,0 +1,13 @@
+# /etc/systemd/system/aquati.cat-sysupdate.timer
+# Enabled at the first publish, never before: with no release, each tick would only log a failed fetch.
+[Unit]
+Description=Check for a new aquati.cat site build every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Unit=aquati.cat-sysupdate.service
+
+[Install]
+WantedBy=timers.target

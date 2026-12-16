@@ -4,8 +4,7 @@
 
 Implemented on branch `fix/music-player-cache-batched-commits`,
 measured on 2026-10-17 and 2026-10-18 by an agent,
-on
-the caller's instruction to fix finding 1 of
+on the caller's instruction to fix finding 1 of
 [`music-player-release-build-measurements-2026-10-15.md`](../audit/music-player-release-build-measurements-2026-10-15.md).
 Not merged;
 open to the owner's veto.
@@ -28,16 +27,13 @@ which runs one autocommit upsert per row.
 The cause is the default durability level of the Turso crate the lockfiles pin (`turso` and `turso_core` 0.8.2 in
 `package/music-player/truepeak-core/Cargo.lock`,
 `desktop-app/Cargo.lock` and `android-app/rust/Cargo.lock`),
-read in
-the crate source under the cargo registry:
+read in the crate source under the cargo registry:
 
 - Every connection starts at `SyncMode::Full` (`turso_core-0.8.2/database.rs`,
-  the `Connection` constructor sets
-  `sync_mode: AtomicSyncMode::new(SyncMode::Full)`).
+  the `Connection` constructor sets `sync_mode: AtomicSyncMode::new(SyncMode::Full)`).
   The mode belongs to the connection and is not stored in the database file.
 - A commit under `Full` submits a WAL `fsync` and waits for it (`turso_core-0.8.2/storage/pager.rs`,
-  the
-  `CommitState::WaitSync` branch:
+  the `CommitState::WaitSync` branch:
   `sync_mode == SyncMode::Full && need_fsync` calls `wal.sync`).
   Under `Normal` or `Off` that branch submits nothing.
 - The setting is the SQL pragma `PRAGMA synchronous`,
@@ -48,23 +44,19 @@ the crate source under the cargo registry:
   There is no `Builder` flag for it in `turso-0.8.2/src/lib.rs`.
 - The journal mode is the write-ahead log:
   the current docs say Turso supports only that mode,
-  and the 0.8.2 checkpoint
-  threshold is 1000 frames (`storage/wal.rs`,
+  and the 0.8.2 checkpoint threshold is 1000 frames (`storage/wal.rs`,
   `checkpoint_threshold: 1000`).
-- `DecisionCache::put` passes one `INSERT ... ON CONFLICT DO UPDATE` to `Connection::execute` with no open
-  transaction,
+- `DecisionCache::put` passes one `INSERT ... ON CONFLICT DO UPDATE` to `Connection::execute` with no open transaction,
   so each row is its own commit and so its own `fsync`.
 
 The current Turso docs (`https://docs.turso.tech/sql-reference/pragmas.md`,
-fetched 2026-10-17) say "Only `OFF` and
-`FULL` are supported in Turso",
+fetched 2026-10-17) say "Only `OFF` and `FULL` are supported in Turso",
 describe `FULL` as "fsync after every transaction",
 and state no default.
 The 0.8.2 source accepts `NORMAL` and implements it,
 so the docs and the source disagree on that value.
 The audit's 73 `fsync` calls beyond the 10,000 rows are checkpoint traffic:
-the benchmark below counts 70 `fsync`
-calls with one commit per row and no commit `fsync` (the `normal` configuration).
+the benchmark below counts 70 `fsync` calls with one commit per row and no commit `fsync` (the `normal` configuration).
 
 ## Callers
 
@@ -72,8 +64,7 @@ Every caller of `DecisionCache::put` in the repository:
 
 - `package/music-player/desktop-app/src/peakcache_service.rs`,
   the actor,
-  one call per queued `Write` (before this
-  change).
+  one call per queued `Write` (before this change).
   The desktop write channel is fire-and-forget,
   so the sweep fills it far faster than the disk drains it.
 - `package/music-player/android-app/rust/src/service.rs`,
@@ -88,23 +79,19 @@ Every caller of `DecisionCache::put` in the repository:
 
 The ignored benchmark `cache::tests::bench_cold_write` in `package/music-player/truepeak-core/src/cache_tests.rs`
 stores 10,000 invented exact decisions into a fresh database file,
-with fingerprints spread across the key space the
-way content hashes are.
+with fingerprints spread across the key space the way content hashes are.
 The directory was `/var/mnt/encrypted/temp/agent/cachebench` on `btrfs` (`compress=zstd:3`,
-`ssd`) over the encrypted
-device `/dev/mapper/crypt_sda`,
+`ssd`) over the encrypted device `/dev/mapper/crypt_sda`,
 checked with `findmnt`,
 so it is a real disk and not `tmpfs`.
 Each configuration ran five times,
 interleaved by repeat,
-each run once without tracing (wall time) and once under
-`strace` (`fsync` count,
+each run once without tracing (wall time) and once under `strace` (`fsync` count,
 so the tracing cost never enters the wall time).
 Every run was a separate systemd user unit with `MemoryMax=8G`.
 Positive and negative controls for the counts:
 the `row` runs counted one call per row,
-and the `batch-normal:256`
-runs,
+and the `batch-normal:256` runs,
 which commit 40 times without any commit `fsync`,
 counted 7,
 which is the fixed overhead of the traced command.
@@ -119,8 +106,7 @@ CACHE_BENCH_DIR=/var/mnt/encrypted/temp/agent/cachebench CACHE_BENCH_MODE=batch 
 Results,
 wall time of the 10,000 stores (minimum,
 median,
-maximum of five) and `fsync` calls (identical across the
-repeats unless a range is given):
+maximum of five) and `fsync` calls (identical across the repeats unless a range is given):
 
 - One commit per row (`row`,
   the behavior before this change):
@@ -173,33 +159,27 @@ The change from `row` to `batch:256` is 160 times at the median and the ranges d
 ## Decision
 
 The desktop actor takes the write it just received,
-then every write already waiting in its queue up to
-`WRITE_BATCH_LIMIT` (256,
+then every write already waiting in its queue up to `WRITE_BATCH_LIMIT` (256,
 in `truepeak-core/src/cache.rs`),
 and stores them with `DecisionCache::put_batch`,
-one
-transaction and so one `fsync`.
+one transaction and so one `fsync`.
 Nothing waits for more writes to arrive:
 a lone write is a batch of one and is stored as soon as before,
-and a
-backlog (the cold sweep) drains in batches of 256.
+and a backlog (the cold sweep) drains in batches of 256.
 The durability of every commit is unchanged,
 because each commit is still a full-durability commit.
 When a batch fails,
 `put_batch` rolls it back and retries each row on its own,
-so one refused row cannot discard its
-neighbours;
+so one refused row cannot discard its neighbours;
 the call then reports how many rows failed.
 
 The limit of 256 is read from the benchmark.
 A commit of 256 rows took about 13 ms (0.52 s over 40 commits),
-and a commit of 1,000 rows about 27 ms (0.28 s over
-10 commits);
+and a commit of 1,000 rows about 27 ms (0.28 s over 10 commits);
 each figure is the median wall time divided by the commit count.
 The actor serves reads between batches,
 so a read waits behind at most one batch;
-13 ms stays within one display frame
-of a 60 Hz screen and 27 ms does not.
+13 ms stays within one display frame of a 60 Hz screen and 27 ms does not.
 Going from 256 to 1,000 saves 0.24 s of a drain that is no longer the bottleneck.
 A limit of 64 costs 1.1 s more than 256 and 16 costs 8.5 s more,
 and neither buys any shorter read wait that matters.
@@ -209,37 +189,31 @@ and neither buys any shorter read wait that matters.
 The tests in `package/music-player/truepeak-core/src/cache_tests.rs` start a child process that stores batches of 64
 rows forever,
 kill it with SIGKILL at varying instants (a pause of 0 to 3.999 ms after a report),
-reopen the same
-database file,
+reopen the same database file,
 and repeat on the same file:
 
 - `batched_writes_survive_kill_nine_with_whole_batches_only` runs four kills each under `synchronous = FULL` and
   `NORMAL`.
   Every reopen passes `PRAGMA integrity_check`,
   holds every row the child reported as committed,
-  holds a prefix of
-  the invented keys with no gap,
+  holds a prefix of the invented keys with no gap,
   and holds a whole number of batches.
 - `row_writes_after_kill_nine_leave_partial_batches` is the control:
-  the same kills with one commit per row leave a
-  partial batch in at least one of twelve rounds,
+  the same kills with one commit per row leave a partial batch in at least one of twelve rounds,
   which shows the kills land inside a batch's worth of work.
 - Guard check:
   with the transaction removed from `put_batch` (committed first,
   then removed,
   then restored),
-  the batch
-  test failed with "a batch was torn (reported 320,
+  the batch test failed with "a batch was torn (reported 320,
   found 447)".
 - Thirty repeats of the crash tests together with the `put_batch` tests passed (`cargo nextest ... --stress-count 30`).
 
 A kill -9 does not lose OS-cached writes,
 so it proves that a batch is atomic and that the database reopens,
-and it
-does not prove the behavior after power loss.
+and it does not prove the behavior after power loss.
 The power-loss behavior of `put_batch` under `FULL` is the same as a single `put` under `FULL` today,
-because the
-commit path is the same.
+because the commit path is the same.
 
 ## Rejected alternatives
 
@@ -247,11 +221,9 @@ commit path is the same.
   set in `DecisionCache::open`:
   0.95 to 1.81 s,
   one line,
-  and it would cover the
-  Android actor too.
+  and it would cover the Android actor too.
   Rejected because the value is outside what the current Turso docs list as supported,
-  its power-loss behavior was not
-  tested here (no way to cut power in this session),
+  its power-loss behavior was not tested here (no way to cut power in this session),
   and it lowers durability for a gain the batch already delivers.
   It remains the candidate for Android if the owner wants one (see the next section).
 - Batching together with `NORMAL`:
@@ -260,15 +232,13 @@ commit path is the same.
 - `PRAGMA synchronous = OFF`:
   the docs state a risk of corruption on a crash.
 - Buffering writes for a time slice before committing:
-  it delays a lone write by the slice and loses the whole slice in
-  a crash,
+  it delays a lone write by the slice and loses the whole slice in a crash,
   where draining costs nothing when the queue is empty.
 - One transaction for the whole sweep:
   a crash loses every row,
   and a read in the middle sees none of them.
 - A buffer inside `DecisionCache` that returns from `put` before the commit:
-  a `get` straight after a `put` would stop
-  seeing it unless the buffer were also read,
+  a `get` straight after a `put` would stop seeing it unless the buffer were also read,
   which is a larger design than a drained queue.
 - MVCC journal mode:
   the docs call it experimental.
@@ -290,8 +260,7 @@ and batching the drained queue would not help:
   and each thread decodes a whole track
   before it writes.
   The queue therefore never holds more than the number of waiting workers,
-  so a drain would almost always find one
-  row.
+  so a drain would almost always find one row.
 - The playback path calls `put`,
   fire-and-forget,
   for single tracks,
@@ -299,16 +268,13 @@ and batching the drained queue would not help:
 
 The Android native crate does not call `put_batch`.
 If a measurement on a device shows the commit cost matters there,
-the options are relaxed `synchronous` on that
-connection or a commit coalescing window;
-both are the owner's decision and need a device or emulator measurement
-first.
+the options are relaxed `synchronous` on that connection or a commit coalescing window;
+both are the owner's decision and need a device or emulator measurement first.
 
 ## What was not measured
 
 - The desktop app's cold start was not rerun end to end;
-  the 27 to 99 s figure is inferred to fall to the benchmark's
-  0.5 s of cache time,
+  the 27 to 99 s figure is inferred to fall to the benchmark's 0.5 s of cache time,
   not shown on the release build.
 - Whether the desktop queue reaches the 256-row limit in the real app is inferred from the audit (the sweep ends in
   0.2 to 2.8 s while the drain took 27 to 99 s,

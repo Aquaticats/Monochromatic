@@ -4,14 +4,12 @@ Tool under test:
 Slint 1.18.1 (`slint`,
 `i-slint-core`,
 `i-slint-backend-selector`,
-`i-slint-backend-winit`) with the
-`renderer-femtovg-wgpu` and `unstable-wgpu-30` features,
+`i-slint-backend-winit`) with the `renderer-femtovg-wgpu` and `unstable-wgpu-30` features,
 on wgpu 30.0.1 (`wgpu-core` 30.0.1,
 Vulkan backend),
 Vello 0.11.0,
 Mesa on Fedora 44 with three Vulkan adapters (RADV on an AMD RX 7600,
-RADV on the Ryzen 9 7950X
-integrated GPU,
+RADV on the Ryzen 9 7950X integrated GPU,
 and llvmpipe).
 The studies that found it are the sections "Why the launcher opens the device" and "The CPU adapter question" of
 `doc/planning/ide-gpu-snapshot-harness.md`.
@@ -19,14 +17,12 @@ The studies that found it are the sections "Why the launcher opens the device" a
 ## Symptom
 
 Three separate facts,
-all visible when an application hands Slint `WGPUConfiguration::Automatic` and lets Slint pick
-the GPU:
+all visible when an application hands Slint `WGPUConfiguration::Automatic` and lets Slint pick the GPU:
 
 - **The adapter is whichever one wgpu lists first.**
   With no power preference wgpu does not sort,
   so the first adapter of the Vulkan loader's list wins,
-  and that can be
-  the CPU rasterizer llvmpipe while hardware GPUs are present.
+  and that can be the CPU rasterizer llvmpipe while hardware GPUs are present.
   Slint's own start-up check does not stop this:
   it only asks that some adapter is not of the CPU kind.
   On this host,
@@ -39,12 +35,10 @@ the GPU:
 
 - **The device has no storage buffers.**
   `WGPUSettings::default()` requests `Limits::downlevel_webgl2_defaults()`,
-  whose
-  `max_storage_buffers_per_shader_stage` is 0 (the line above ends with it).
+  whose `max_storage_buffers_per_shader_stage` is 0 (the line above ends with it).
   Slint's own renderers draw with that,
   but Vello's compute shaders bind storage buffers,
-  so Vello 0.11 on that
-  device panics in its shader initialisation threads:
+  so Vello 0.11 on that device panics in its shader initialisation threads:
 
   ```text
   thread 'Vello shader initialisation worker thread' panicked at .../wgpu-30.0.1/src/backend/wgpu_core.rs:1148:26:
@@ -56,8 +50,7 @@ the GPU:
   ```
 
   A Slint run with no wgpu configuration at all (`None`) gets `adapter.limits()` instead,
-  so the two Slint paths
-  disagree.
+  so the two Slint paths disagree.
 - **Which hardware GPU wins depends on Mesa and not on Slint.**
   Mesa's Vulkan device-select layer puts the display server's GPU first unless `DRI_PRIME` or `MESA_VK_DEVICE_SELECT`
   say otherwise (see the Mesa note).
@@ -92,8 +85,7 @@ The sort puts `DeviceType::Cpu` last (`get_order`,
 `instance.rs:595-606`),
 but `PowerPreference::None` does not sort,
 and it is the default (`wgpu-types-30.0.1/src/adapter.rs:78-81`,
-documented as
-"Power usage is not considered when choosing an adapter").
+documented as "Power usage is not considered when choosing an adapter").
 This is the documented behavior of the option,
 not a defect of wgpu.
 
@@ -117,11 +109,9 @@ which reads `WGPU_POWER_PREF` and otherwise uses `None`
 (`wgpu_30.rs:62`).
 `initialize_adapter_from_env` (`wgpu-30.0.1/src/util/init.rs:9-44`) returns the first adapter,
 in list order,
-whose
-lower-cased name contains `WGPU_ADAPTER_NAME`,
+whose lower-cased name contains `WGPU_ADAPTER_NAME`,
 and returns an error when that variable is unset;
-that is how
-`WGPU_ADAPTER_NAME` wins over everything else.
+that is how `WGPU_ADAPTER_NAME` wins over everything else.
 
 The start-up check that `BackendSelector::select` runs for `require_wgpu_30` asks only for existence:
 
@@ -156,8 +146,7 @@ such as DX12's Warp adapter).
 
 So the check refuses a host whose only adapters are CPU ones,
 unless `SLINT_WGPU_CPU` is set (any value),
-and then the
-selection that follows can still take the CPU adapter when a hardware one exists.
+and then the selection that follows can still take the CPU adapter when a hardware one exists.
 The check was added so that `select()` fails early instead of falling through to the software renderer
 (Slint pull request 11433),
 and the variable was added for virtual machines without GPU access
@@ -194,8 +183,7 @@ so the shortest way to ask
 for wgpu gets the downlevel limits;
 `default_device_descriptor` (no configuration) gets the adapter's.
 Slint's own examples override the limits when they need more:
-`examples/wgpu_texture/lib.rs:131-133` sets features and
-a limit on the settings,
+`examples/wgpu_texture/lib.rs:131-133` sets features and a limit on the settings,
 and `examples/bevy/slint-hosts-bevy/main.rs:107-109` replaces `device_required_limits` with
 `Limits::default()` (in the tag `v1.18.1`).
 
@@ -219,8 +207,7 @@ In the real session,
 with `WAYLAND_DISPLAY=wayland-0`,
 the same layer selected the discrete GPU (index 0).
 `DRI_PRIME=1` put the integrated GPU first on that listing,
-with the debug lines
-`DRI_PRIME=1, default_idx so far: 0` and `find_non_cpu_skip selected 1`.
+with the debug lines `DRI_PRIME=1, default_idx so far: 0` and `find_non_cpu_skip selected 1`.
 The agent that measured the IDE's GPU choice saw `selected 1` as well when `DRI_PRIME=1` was exported to the nested
 compositor too (`doc/handover/slint-ide-0x.md`,
 the entry of agent `a090eeb1ae38efc05`);
@@ -228,8 +215,7 @@ I did not repeat that run.
 Two more details of the loader,
 from `docs/LoaderInterfaceArchitecture.md` of `KhronosGroup/Vulkan-Loader`:
 the loader sorts physical devices itself and `VK_LOADER_DISABLE_SELECT=1` turns that sort off,
-and
-`VK_LOADER_DEVICE_SELECT=vid:did` moves one device first.
+and `VK_LOADER_DEVICE_SELECT=vid:did` moves one device first.
 On this host `VK_DRIVER_FILES` with the llvmpipe driver file named before the RADV one did not put llvmpipe first
 (the listing stayed RADV,
 RADV,
@@ -243,12 +229,9 @@ not first;
 
 Versions:
 wgpu 30.0.1,
-`wgpu-core` 30.0.1 (crates.io checksum
-`14c018fce9b6270aa203c2fdd56f3cce996713534bd757e4ea58c8560b121f14`),
-Slint 1.18.1 (git commit
-`372cf0ee5577c3dfec309a45e7b778ba4e81b734`,
-the `vcs_info` of the registry copy of `i-slint-core` and the tag
-`v1.18.1`),
+`wgpu-core` 30.0.1 (crates.io checksum `14c018fce9b6270aa203c2fdd56f3cce996713534bd757e4ea58c8560b121f14`),
+Slint 1.18.1 (git commit `372cf0ee5577c3dfec309a45e7b778ba4e81b734`,
+the `vcs_info` of the registry copy of `i-slint-core` and the tag `v1.18.1`),
 Vello 0.11.0,
 rustc 1.101.0-nightly (2026-10-17),
 Mesa 26.2.x.
@@ -399,8 +382,7 @@ fn main() {
 
 The window needs a Wayland display;
 the run uses the repository's nested compositor in headless mode,
-which hosts the
-program and exits with it:
+which hosts the program and exits with it:
 
 ```sh
 monochromatic-nested-wayland-session --headless --size 400x300 -- ./target/debug/slint-adapter
@@ -488,8 +470,7 @@ with the variable in the environment of the compositor and so of the child:
 - Program 3,
   `./vello-limits downlevel`:
   `downlevel: max_storage_buffers_per_shader_stage=0`,
-  then the panic in the
-  symptom,
+  then the panic in the symptom,
   exit status 101.
 
 ### Catalog: runs that work
@@ -529,16 +510,13 @@ with the variable in the environment of the compositor and so of the child:
 `package/ide/app/src/launcher.rs` (function `install_backend`) calls `open_hardware_device`
 (`package/ide/app/src/gpu_device.rs`),
 which lists the Vulkan adapters,
-keeps `DiscreteGpu` and `IntegratedGpu`
-only (`gpu_device/adapter.rs:38-39`,
+keeps `DiscreteGpu` and `IntegratedGpu` only (`gpu_device/adapter.rs:38-39`,
 `is_hardware`),
-requests the device with
-`wgpu::Limits::default().using_resolution(adapter.limits())` (`gpu_device.rs:212`),
+requests the device with `wgpu::Limits::default().using_resolution(adapter.limits())` (`gpu_device.rs:212`),
 and passes it as
 `WGPUConfiguration::Manual { instance, adapter, device, queue }` to `BackendSelector::require_wgpu_30`.
 The Stage 2 section of `doc/planning/ide-gpu-snapshot-harness.md` records the guard run:
-with the guard removed in a
-debug binary and the lavapipe driver file,
+with the guard removed in a debug binary and the lavapipe driver file,
 Slint refused without `SLINT_WGPU_CPU` and started on llvmpipe with it.
 Tradeoffs:
 
@@ -567,24 +545,20 @@ the next workaround does.
 Setting `WGPU_POWER_PREF=high` or `WGPU_ADAPTER_NAME=<substring>` in the environment fixes the choice (both verified
 above),
 at the price of making an environment variable part of the deployment,
-and `high` prefers a discrete GPU over
-an integrated one,
+and `high` prefers a discrete GPU over an integrated one,
 which a laptop user may not want.
 
 ## What does not work
 
 - `SLINT_WGPU_CPU` unset as a guard:
   it only gates the start-up check,
-  so a hardware GPU anywhere in the list lets the
-  CPU adapter through when it is listed first.
+  so a hardware GPU anywhere in the list lets the CPU adapter through when it is listed first.
 - Ordering the loader with `VK_DRIVER_FILES` or `VK_LOADER_DEVICE_SELECT` to show the CPU-first case:
-  llvmpipe stayed
-  last or second on this host (see the Mesa note).
+  llvmpipe stayed last or second on this host (see the Mesa note).
   `MESA_VK_DEVICE_SELECT` is the variable that works.
 - Counting on the surface check:
   Slint passes `compatible_surface: Some(&surface)`,
-  but llvmpipe can present to a
-  Wayland surface,
+  but llvmpipe can present to a Wayland surface,
   so the check does not remove it.
 
 ## Upstream filing artifact
@@ -601,8 +575,7 @@ which a laptop user may not want.
 `module-es-monolith.md`,
 `pi-gpt55-long-context.md`,
 `terminal-title-fork-parity-tests.md`,
-`typescript-project-references.md`) name neither Slint nor wgpu for this
-behavior;
+`typescript-project-references.md`) name neither Slint nor wgpu for this behavior;
 `cargo-workspace.md` mentions Slint only as a library to keep off the host.
 
 Duplicate search,
@@ -631,8 +604,7 @@ open and closed:
   14023's description and diff were read.
   The nearest issue is 13260 "WGPU:
   Unused Mesa software/GL stack (EGL,
-  gallium) is mapped & initialized at instance
-  creation" (closed),
+  gallium) is mapped & initialized at instance creation" (closed),
   about loading lavapipe and the GL stack at instance creation,
   not about which adapter is chosen.
   Nothing covers the winit selection or the default limits.
@@ -649,8 +621,7 @@ because they have different answers.
 1.  **Is it really upstream's fault?**
     Not wgpu's:
     `PowerPreference::None` is documented as not sorting,
-    and `force_fallback_adapter` as keeping only
-    fallback adapters.
+    and `force_fallback_adapter` as keeping only fallback adapters.
     Slint's,
     softly yes:
     Slint's start-up check and `SLINT_WGPU_CPU` treat CPU adapters as opt-in,
@@ -665,14 +636,12 @@ because they have different answers.
 3.  **Are they supporting this use case?**
     Yes for `Automatic` (the documented configuration,
     used by Slint's examples),
-    and the linuxkms guard shows that CPU
-    exclusion is wanted.
+    and the linuxkms guard shows that CPU exclusion is wanted.
 4.  **Would the repo welcome our contribution?**
     Yes.
     `CONTRIBUTING.md` welcomes issues and pull requests,
     points AI assistants to `AGENTS.md`,
-    asks that public API
-    changes be discussed first,
+    asks that public API changes be discussed first,
     and asks contributors to make sure they wrote the contribution themselves;
     there are bug-report and feature-request issue templates;
     no AI ban or disclosure rule was found.
@@ -681,8 +650,7 @@ because they have different answers.
     the same maintainers added the guard for linuxkms on 2026-10-13,
     and nothing in the tracker declines it.
     Trunk's `wgpu_30.rs` selection code is unchanged from 1.18.1 (diffed;
-    only a surfaceless descriptor helper and a
-    `poll_once` visibility change differ).
+    only a surfaceless descriptor helper and a `poll_once` visibility change differ).
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes,
     see the prototype.
@@ -694,8 +662,7 @@ the draft below is fileable as written,
 but the motivation is weak
 (no unforced trigger found).
 My recommendation is to hold it until a natural CPU-first ordering is documented (a hybrid laptop,
-a virtual machine
-with a virtual GPU next to llvmpipe),
+a virtual machine with a virtual GPU next to llvmpipe),
 and to not file for now.
 Nothing was filed.
 
@@ -716,8 +683,7 @@ I did not draft it.
 
 Disposable clone:
 `gh repo clone slint-ui/slint <dir> -- --depth 1 --branch v1.18.1`,
-`origin`
-`https://github.com/slint-ui/slint.git`,
+`origin` `https://github.com/slint-ui/slint.git`,
 `HEAD` `372cf0ee5577c3dfec309a45e7b778ba4e81b734`
 (equal to the `vcs_info` of the registry copy of `i-slint-core` 1.18.1).
 The change is in `internal/core/graphics/wgpu_30.rs`:
@@ -727,8 +693,7 @@ selections that go through `request_adapter` (the `Automatic` branch and the no-
 never for `Manual`.
 It leaves the adapter alone when `SLINT_WGPU_CPU` or `WGPU_ADAPTER_NAME` is set or when the adapter is not a CPU one;
 otherwise it takes the first hardware adapter of the list that can present to the surface,
-and returns an error that
-names `SLINT_WGPU_CPU` when there is none.
+and returns an error that names `SLINT_WGPU_CPU` when there is none.
 The diff is 53 lines,
 in one file:
 [`slint-wgpu-automatic-configuration-adapter-and-limits.patch`](slint-wgpu-automatic-configuration-adapter-and-limits.patch).
@@ -769,8 +734,7 @@ in the headless nested compositor:
 - `--gpu software` compositor (llvmpipe),
   patched and unpatched:
   the RX 7600,
-  so that configuration does not trigger the
-  quirk either.
+  so that configuration does not trigger the quirk either.
 
 The error branch (hardware adapters exist,
 none can present,
@@ -825,8 +789,7 @@ Is this the intended behavior of the winit path?
   `origin` `https://github.com/slint-ui/slint.git`),
   which is also the base of the prototype.
 - The three programs are scratch crates on the machine that found the quirk (`~/temp/agent/gpu-findings/`),
-  not in the
-  repository;
+  not in the repository;
   their source is in this document.
 - One host,
   one Mesa,

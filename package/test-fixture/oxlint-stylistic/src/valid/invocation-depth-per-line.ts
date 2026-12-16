@@ -1,6 +1,7 @@
 // Fixture: spines that should NOT trigger invocation-depth-per-line.
 // Expected: zero stylistic(invocation-depth-per-line) violations.
-// Some lines trip sibling rules (argument-per-line on the multi-argument call),
+// Some lines trip sibling rules (argument-per-line on the multi-argument call,
+// comma-dangle, and no-unused-vars warnings),
 // so the test filters to invocation-depth-per-line rather than expecting silence.
 
 declare const a: any;

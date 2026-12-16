@@ -18,6 +18,7 @@ export const HELP_TEXT: string = [
   '  open-code-review-issue --interactive INPUT [--repo https://github.com/OWNER/NAME]',
   '  open-code-review-issue --non-interactive FILE [--repo https://github.com/OWNER/NAME]',
   '    [--apply [--non-security-only | --all]]',
+  '  Short form `-i` is available for `--interactive`.',
   '',
   'Exactly one mode and one positional INPUT are required.',
   'Interactive INPUT is a named file or shell-quoted JSON; non-interactive INPUT is a named file.',

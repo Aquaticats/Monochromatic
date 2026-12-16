@@ -1,15 +1,12 @@
 //! What:
 //!      Address resolution inside a parsed JSONC document.
 //!           A path is a slice of segments,
-//!  and resolution walks one segment at a time through record
-//!           members and array elements,
-//!  reporting a missing address and a wrong-shaped target
-//!           separately.
+//!  and resolution walks one segment at a time through record members and array elements,
+//!  reporting a missing address and a wrong-shaped target separately.
 //! Why:
 //!       Reads,
 //!  edits and comment queries all need the same walk,
-//!  and duplicate object keys must
-//!           resolve the same way the maintained TypeScript package resolves them:
+//!  and duplicate object keys must resolve the same way the maintained TypeScript package resolves them:
 //!  the last member with
 //!           that key wins.
 //!
@@ -27,7 +24,11 @@
 /// ```ts
 /// import { JsoncEditError, JsoncPathNotFoundError, JsoncTypeError } from './error';
 /// ```
-use crate::error::{JsoncEditError, JsoncPathNotFoundError, JsoncTypeError};
+use crate::error::{
+    JsoncEditError,
+    JsoncPathNotFoundError,
+    JsoncTypeError,
+};
 /// What:
 ///      Import the address segment type.
 /// Why:
@@ -48,7 +49,12 @@ use crate::path::JsoncPathSegment;
 /// ```ts
 /// import type { JsoncEntry, JsoncKey, JsoncKind, JsoncValue } from './value';
 /// ```
-use crate::value::{JsoncEntry, JsoncKey, JsoncKind, JsoncValue};
+use crate::value::{
+    JsoncEntry,
+    JsoncKey,
+    JsoncKind,
+    JsoncValue,
+};
 
 /// What:
 ///      Encode ordinary Rust text as UTF-16 code units.
@@ -76,15 +82,17 @@ pub(crate) fn key_units(key: &str) -> Vec<u16> {
 ///      Find the last member whose decoded key equals the requested text.
 /// Why:
 ///       Duplicate keys are unsupported input,
-///  and the maintained TypeScript package reads the last
-///           one,
+///  and the maintained TypeScript package reads the last one,
 ///  so this crate resolves identically instead of picking an arbitrary match.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function findEntryIndex(entries: JsoncEntry[], key: string): number | undefined;
 /// ```
-pub(crate) fn find_entry_index(entries: &[JsoncEntry], key: &str) -> Option<usize> {
+pub(crate) fn find_entry_index(
+    entries: &[JsoncEntry],
+    key: &str,
+) -> Option<usize> {
     let wanted = key_units(key);
     // What:     `enumerate` pairs each position with its member while iterating in source order.
     // Why:      The last match wins, so the walk keeps the highest matching position.
@@ -106,8 +114,7 @@ pub(crate) fn find_entry_index(entries: &[JsoncEntry], key: &str) -> Option<usiz
 ///      Resolve one address step against one value.
 /// Why:
 ///       Every read and edit walks the same steps,
-///  and a wrong-shaped step must be reported as a
-///           shape failure rather than silently treated as absent.
+///  and a wrong-shaped step must be reported as a shape failure rather than silently treated as absent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,8 +128,12 @@ pub(crate) fn child_at<'a>(
     segment: &JsoncPathSegment,
 ) -> Result<Option<&'a JsoncValue>, JsoncTypeError> {
     return match segment {
-        JsoncPathSegment::Key { key } => match &value.kind {
-            JsoncKind::Record { entries } => {
+        JsoncPathSegment::Key {
+            key,
+        } => match &value.kind {
+            JsoncKind::Record {
+                entries,
+            } => {
                 let index = match find_entry_index(entries, key) {
                     Some(found) => found,
                     None => return Ok(None),
@@ -143,16 +154,24 @@ pub(crate) fn child_at<'a>(
                 };
                 return Ok(Some(&entry.value));
             }
-            JsoncKind::Array { .. } => Err(JsoncTypeError {
+            JsoncKind::Array {
+                ..
+            } => Err(JsoncTypeError {
                 message: format!("jsonc lookup: cannot index an array with key {key:?}"),
             }),
             _ => Err(JsoncTypeError {
                 message: String::from("jsonc lookup: cannot index a scalar value"),
             }),
         },
-        JsoncPathSegment::Index { index } => match &value.kind {
-            JsoncKind::Array { elements } => Ok(elements.get(*index)),
-            JsoncKind::Record { .. } => Err(JsoncTypeError {
+        JsoncPathSegment::Index {
+            index,
+        } => match &value.kind {
+            JsoncKind::Array {
+                elements,
+            } => Ok(elements.get(*index)),
+            JsoncKind::Record {
+                ..
+            } => Err(JsoncTypeError {
                 message: format!("jsonc lookup: cannot index an object with position {index}"),
             }),
             _ => Err(JsoncTypeError {
@@ -167,8 +186,7 @@ pub(crate) fn child_at<'a>(
 /// Why:
 ///       An empty address names the document root,
 ///  and every other address names one descendant,
-///  so
-///           callers never handle those two cases separately.
+///  so callers never handle those two cases separately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,11 +204,17 @@ pub(crate) fn resolve<'a>(
     for segment in path {
         let found = match child_at(current, segment) {
             Ok(found) => found,
-            Err(error) => return Err(JsoncEditError::Type { error }),
+            Err(error) => {
+                return Err(JsoncEditError::Type {
+                    error,
+                });
+            }
         };
         let Some(next) = found else {
             return Err(JsoncEditError::PathNotFound {
-                error: JsoncPathNotFoundError { path: Vec::from(path) },
+                error: JsoncPathNotFoundError {
+                    path: Vec::from(path),
+                },
             });
         };
         current = next;
@@ -202,8 +226,7 @@ pub(crate) fn resolve<'a>(
 ///      Read the value one address names.
 /// Why:
 ///       This is the crate's read surface:
-///  a caller asks for a member or element and receives the
-///           stored value,
+///  a caller asks for a member or element and receives the stored value,
 ///  comments included.
 ///
 /// In TS you'd write (pseudocode):
@@ -224,14 +247,17 @@ pub fn jsonc_lookup<'a>(
 /// What:
 ///      Report whether one address names a value.
 /// Why:
-///       Existence checks must not be expressed as a caught error,
-///  which would hide shape failures.
+///       Existence checks answer whether the address resolves,
+///  so a missing address and a shape failure both return false.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function jsoncHas(state: JsoncEditState, path: JsoncPathSegment[]): boolean;
 /// ```
-pub fn jsonc_has(root: &JsoncValue, path: &[JsoncPathSegment]) -> bool {
+pub fn jsonc_has(
+    root: &JsoncValue,
+    path: &[JsoncPathSegment],
+) -> bool {
     return resolve(root, path).is_ok();
 }
 
@@ -255,9 +281,14 @@ pub fn jsonc_keys<'a>(
     path: &[JsoncPathSegment],
 ) -> Result<Vec<&'a JsoncKey>, JsoncEditError> {
     let target = resolve(root, path)?;
-    let JsoncKind::Record { entries } = &target.kind else {
+    let JsoncKind::Record {
+        entries,
+    } = &target.kind
+    else {
         return Err(JsoncEditError::Type {
-            error: JsoncTypeError { message: String::from("jsonc keys: target is not an object") },
+            error: JsoncTypeError {
+                message: String::from("jsonc keys: target is not an object"),
+            },
         });
     };
     // What:     A loop pushes a borrowed reference to each member key into an owned vector.

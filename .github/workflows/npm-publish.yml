@@ -39,6 +39,12 @@ jobs:
       - run: task-run npm:package:pack
         env:
           NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
+      - run: task-run //package/config/pnpr:inspect:tarballs
+        env:
+          NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
+      - run: task-run //package/config/pnpr:smoke:tarballs
+        env:
+          NPM_PACK_DIR: ${{ runner.temp }}/npm-pack
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: package-tarball

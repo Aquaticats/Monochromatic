@@ -6,24 +6,30 @@ mod memory_fixture;
 
 /// Application consumers share the same read/diff and bounded worker APIs.
 use ide_app::{
-    document::{Document, ReadingPosition},
+    document::{
+        Document,
+        ReadingPosition,
+    },
     file_reload::read_reload,
-    reload_worker::{ReloadReply, ReloadRequest, ReloadWorker},
+    reload_worker::{
+        ReloadReply,
+        ReloadRequest,
+        ReloadWorker,
+    },
 };
 /// Bound worker waits instead of hanging an unattended regression run.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Longest wait for one reply:
 ///  a hang detector,
 ///  not a latency budget,
-///  and the same bound as
-/// `OPEN_PATIENCE` in `tests/file_open.rs` and the Language tests' `PATIENCE`.
-///  Before its first
-/// reply the worker builds the syntax engine,
-///  processor work that takes far longer when the
-/// machine is busy:
-///  the reload worker was seen waiting 6 s for a processor while it ran for
-/// 0.2 s,
+///  and the same bound as `OPEN_PATIENCE` in `tests/file_open.rs` and the Language tests' `PATIENCE`.
+///  Before its first reply the worker builds the syntax engine,
+///  processor work that takes far longer when the machine is busy:
+///  the reload worker was seen waiting 6 s for a processor while it ran for 0.2 s,
 ///  and with a quarter processor 1 of 300 suite runs passed the 3 s bound this replaces.
 /// No product bound exists for a reload.
 const REPLY_PATIENCE: Duration = Duration::from_secs(20);

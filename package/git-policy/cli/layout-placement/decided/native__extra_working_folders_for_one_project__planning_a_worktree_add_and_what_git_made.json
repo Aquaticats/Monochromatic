@@ -1,0 +1,8 @@
+{
+  "native/extra_working_folders_for_one_project/planning_a_worktree_add_and_what_git_made/registered_worktree_paths.rs": {
+    "crate": "cli",
+    "folder": "planning_a_worktree_add_and_what_git_made",
+    "file": "registered_worktree_paths",
+    "why": "Commands that select a registered worktree by name need the same path and suffix rules before they can act."
+  }
+}

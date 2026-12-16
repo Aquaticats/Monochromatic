@@ -11,13 +11,10 @@ The native tests,
 deliberately failing control,
 restored-candidate retest,
 and live browser checks passed.
-The [verification record](reporting-ineligible-storage-verification.json)
-retains the actual results for this patch.
+The [verification record](reporting-ineligible-storage-verification.json) retains the actual results for this patch.
 
-The user requested a patch to accompany
-[issue 581090722](https://issues.chromium.org/issues/581090722).
-The [source assessment](../../planning/browser-disk-responsiveness/chromium-metrics-patch.md)
-records the storage,
+The user requested a patch to accompany [issue 581090722](https://issues.chromium.org/issues/581090722).
+The [source assessment](../../planning/browser-disk-responsiveness/chromium-metrics-patch.md) records the storage,
 reporting-policy,
 consent,
 and allocator-lifetime evidence.
@@ -67,8 +64,7 @@ the candidate does not promise an absence of all metrics-related disk activity.
 - Standalone Chromium `159.0.8141.0` ran with fresh disposable profiles.
   The forced-reporting positive control had `1` live `BrowserMetrics` mapping.
   The ordinary reporting-ineligible and recording-only runs each had `0`.
-- Each live mode recorded `60` boolean and `60` sparse samples through
-  `chrome.metricsPrivate`.
+- Each live mode recorded `60` boolean and `60` sparse samples through `chrome.metricsPrivate`.
   Counts,
   sums,
   and individual sample buckets matched the generated inputs.

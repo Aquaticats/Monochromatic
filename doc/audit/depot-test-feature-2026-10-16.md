@@ -46,8 +46,7 @@ Nextest reported 58 cases:
 The action uploaded native nextest JUnit after the failing step.
 
 Uploading that same file again with the same `audio-core` key produced another accepted upload.
-`depot tests cp6tk4gdh6 --ci --org l4zncjjbj5 --page-size 500 --output json`
-returned 116 rows,
+`depot tests cp6tk4gdh6 --ci --org l4zncjjbj5 --page-size 500 --output json` returned 116 rows,
 58 distinct test names,
 114 passing results,
 and 2 failing results,
@@ -71,8 +70,7 @@ The temporary trial variable was removed.
 
 ## Failure, skip, retry, and analytics
 
-[Run `qlmb7szd5v`][retry-run] executed commit `edc7269534`
-with one report upload per attempt.
+[Run `qlmb7szd5v`][retry-run] executed commit `edc7269534` with one report upload per attempt.
 Attempt `n3236mwkmj` returned 58 distinct rows:
 56 passing,
 1 intentional assertion failure,
@@ -88,8 +86,7 @@ failure type,
 and stack text.
 The complete page-size-500 retrievals had no continuation token.
 
-`depot tests analytics --ranking flaky`
-identified `window::tests::window_frames_floors_and_clamps`
+`depot tests analytics --ranking flaky` identified `window::tests::window_frames_floors_and_clamps`
 with 1 passing and 1 failing result,
 flake rate `0.5`,
 1 mixed-outcome revision,
@@ -122,8 +119,7 @@ Both shards passed and uploaded 375 rows:
 373 passing and 2 skipped.
 A same-run rerun preserved that assignment and reported the same history coverage.
 
-A [fresh run at the same commit][fresh-run]
-found timings for all 3 candidates and changed the assignment:
+A [fresh run at the same commit][fresh-run] found timings for all 3 candidates and changed the assignment:
 `forbidden-regex` ran alone,
 while audio and JSONC tests shared the other shard.
 This establishes learning from uploaded history across fresh runs.
@@ -134,8 +130,7 @@ The crate adapter exposed a mismatch:
 which has its own JUnit classname.
 The final adapter at commit `b1d360002d` lists all 4 binary identities
 and executes each through nextest's `binary_id(=...)` filter.
-Its separate JUnit profile reports ignored tests
-without emitting filtered tests belonging to other shards.
+Its separate JUnit profile reports ignored tests without emitting filtered tests belonging to other shards.
 
 [Final run `wf9xzbwfph`][binary-run] passed both shards.
 Depot found history for every candidate:
@@ -160,8 +155,7 @@ not a measured end-to-end speedup from splitting.
 
 ## Test billing and observed trial extent
 
-[Current public pricing][pricing] includes 1,000,000 passing results each month
-on Developer and Startup plans.
+[Current public pricing][pricing] includes 1,000,000 passing results each month on Developer and Startup plans.
 Additional passing results cost USD `0.000001` each.
 Failed,
 errored,

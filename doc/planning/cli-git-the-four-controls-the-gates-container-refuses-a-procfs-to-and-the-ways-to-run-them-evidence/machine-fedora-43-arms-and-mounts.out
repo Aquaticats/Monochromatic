@@ -1,0 +1,168 @@
+os: Fedora Linux 43 (Cloud Edition)
+kernel: 7.1.5-101.fc43.x86_64
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=absent
+knob /proc/sys/kernel/unprivileged_userns_clone=absent
+knob /proc/sys/user/max_user_namespaces=62172
+podman version 6.2.1
+
+################ the arms on the machine own kernel, outside any container
+== context: the machine own kernel, no container
+kernel: 7.1.5-101.fc43.x86_64
+os: Fedora Linux 43 (Cloud Edition)
+id: uid=0(root) gid=0(root) groups=0(root) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+/home/fedora/arms2.sh: line 15: warning: command substitution: ignored null byte in input
+apparmor label: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	000001ffffffffff
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=absent
+knob /proc/sys/kernel/unprivileged_userns_clone=absent
+knob /proc/sys/user/max_user_namespaces=62172
+knob /proc/sys/kernel/yama/ptrace_scope=0
+unshare program: /usr/sbin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+SUBSET_MOUNTED
+arm3 exit=0
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+FULL_MOUNTED
+arm5 exit=0
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/sys/fs/binfmt_misc autofs rw,relatime,fd=41,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=10464
+/proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime
+arm6 exit=0
+
+################ N1: gate bounds, apparmor=unconfined, nothing unmasked
+== context: a container of the gate bounds, nothing unmasked
+kernel: 7.1.5-101.fc43.x86_64
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined_u:unconfined_r:spc_t:s0-s0:c0.c1023
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=absent
+knob /proc/sys/kernel/unprivileged_userns_clone=absent
+knob /proc/sys/user/max_user_namespaces=62172
+knob /proc/sys/kernel/yama/ptrace_scope=0
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm3 exit=32
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm5 exit=32
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,seclabel,nosuid,nodev,size=3194748k,nr_inodes=819200,mode=755,inode64
+/proc/kcore devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/keys devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/latency_stats devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/scsi tmpfs ro,seclabel,nosuid,nodev,size=3194748k,nr_inodes=819200,mode=755,inode64
+/proc/timer_list devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/interrupts devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ N1 container exit=0
+
+################ N2: gate bounds, apparmor=unconfined, unmask=ALL
+== context: a container of the gate bounds, unmask=ALL
+kernel: 7.1.5-101.fc43.x86_64
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined_u:unconfined_r:spc_t:s0-s0:c0.c1023
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=absent
+knob /proc/sys/kernel/unprivileged_userns_clone=absent
+knob /proc/sys/user/max_user_namespaces=62172
+knob /proc/sys/kernel/yama/ptrace_scope=0
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+SUBSET_MOUNTED
+arm3 exit=0
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+FULL_MOUNTED
+arm5 exit=0
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ N2 container exit=0
+
+################ N3: no bounds at all, nothing unmasked
+== context: a container with no bounds
+kernel: 7.1.5-101.fc43.x86_64
+os: Debian GNU/Linux 13 (trixie)
+id: uid=0(root) gid=0(root) groups=0(root)
+apparmor label: unconfined_u:unconfined_r:spc_t:s0-s0:c0.c1023
+uid_map:          0          0 4294967295 
+gid_map:          0          0 4294967295 
+setgroups: allow
+capabilities: CapEff:	00000000800405fb
+knob /proc/sys/kernel/apparmor_restrict_unprivileged_userns=absent
+knob /proc/sys/kernel/unprivileged_userns_clone=absent
+knob /proc/sys/user/max_user_namespaces=62172
+knob /proc/sys/kernel/yama/ptrace_scope=0
+unshare program: /usr/bin/unshare unshare from util-linux 2.41.5
+-- arm 1: unshare --user true
+arm1 exit=0
+-- arm 2: unshare --user --map-root-user true
+arm2 exit=0
+-- arm 3: user+pid+mount private, subset=pid at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm3 exit=32
+-- arm 4: user+mount private, a tmpfs
+TMPFS_MOUNTED
+arm4 exit=0
+-- arm 5: user+pid+mount private, a full procfs at /proc
+mount: /proc: fsmount() failed: VFS: Mount too revealing.
+       dmesg(1) may have more information after failed mount system call.
+arm5 exit=32
+-- arm 6: the mounts over /proc here
+/proc proc rw,nosuid,nodev,noexec,relatime
+/proc/acpi tmpfs ro,seclabel,nosuid,nodev,size=3194748k,nr_inodes=819200,mode=755,inode64
+/proc/kcore devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/keys devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/latency_stats devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/scsi tmpfs ro,seclabel,nosuid,nodev,size=3194748k,nr_inodes=819200,mode=755,inode64
+/proc/timer_list devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/interrupts devtmpfs ro,seclabel,nosuid,size=7957808k,nr_inodes=1989452,mode=755,inode64
+/proc/bus proc ro,nosuid,nodev,noexec,relatime
+/proc/fs proc ro,nosuid,nodev,noexec,relatime
+/proc/irq proc ro,nosuid,nodev,noexec,relatime
+/proc/sys proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger proc ro,nosuid,nodev,noexec,relatime
+arm6 exit=0
+################ N3 container exit=0

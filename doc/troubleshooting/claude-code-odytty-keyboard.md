@@ -5,8 +5,7 @@
 The historical [OdyTTY Shift+Enter runbook](../runbook/claude-code-shift-enter-odytty.md)
 describes Claude Code `2.1.215` submitting on Shift+Enter in OdyTTY `0.9.1`.
 That report remains historical evidence.
-The behavior did not reproduce with the installed Claude Code `2.1.317` and OdyTTY `0.17.5`
-on 2026-11-02.
+The behavior did not reproduce with the installed Claude Code `2.1.317` and OdyTTY `0.17.5` on 2026-11-02.
 Shift+Enter inserted a newline,
 Ctrl+C cleared the input,
 and Enter submitted the input.
@@ -33,14 +32,11 @@ Do not infer a first fixed Claude version from this result.
 
 ## Verification
 
-The OdyTTY AppImage SHA-256 was
-`e833268ceaa54996707f4af062f2f5ccd2610f214b8b307f74cfdd587297a725`,
+The OdyTTY AppImage SHA-256 was `e833268ceaa54996707f4af062f2f5ccd2610f214b8b307f74cfdd587297a725`,
 matching upstream release `v0.17.5`.
-The installed Claude binary SHA-256 was
-`eb224419e344575faa4a1f39b290b649425a10cd5ee2ef1d003480cd9ae57eb0`.
+The installed Claude binary SHA-256 was `eb224419e344575faa4a1f39b290b649425a10cd5ee2ef1d003480cd9ae57eb0`.
 
-Private fixtures and screenshots are under
-`${HOME}/temp/agent/odytty-switch-20261102`.
+Private fixtures and screenshots are under `${HOME}/temp/agent/odytty-switch-20261102`.
 `launch-claude.ts` starts the installed applications in `monochromatic-nested-wayland-session`
 with disposable XDG and Claude configuration directories.
 It uses `--bare`,

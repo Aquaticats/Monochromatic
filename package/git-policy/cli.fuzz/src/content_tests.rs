@@ -1,10 +1,8 @@
 //! What:
-//!  Controls proving the content generators reach every outcome and the invariants
-//!       hold on fixed hard cases.
+//!  Controls proving the content generators reach every outcome and the invariants hold on fixed hard cases.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count what the
-//!      generators produce and run the same checks the fuzz targets run.
+//!  these controls count what the generators produce and run the same checks the fuzz targets run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,13 +11,26 @@
 
 /// Import the generators and invariants under control.
 use super::{
-    check_final_newline, check_generated_listings, check_rules_file_value, check_stage_records,
-    generated_listings, generated_rules_file, generated_text, render_stage_records,
+    check_final_newline,
+    check_generated_listings,
+    check_rules_file_value,
+    check_stage_records,
+    generated_listings,
+    generated_rules_file,
+    generated_text,
+    render_stage_records,
 };
-use git_policy_cli::candidate_error::CandidateFailure;
-use git_policy_cli::candidate_stage::{StageRecord, parse_stage_records, staged_delta};
-use git_policy_cli::config_rules_file::{RulesFileRefusal, check_rules_file};
-use git_policy_cli::policy_final_newline::normalized_final_newline;
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateFailure;
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::{
+    StageRecord,
+    parse_stage_records,
+    staged_delta,
+};
+use git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::the_rules_file_option::{
+    RulesFileRefusal,
+    check_rules_file,
+};
+use git_policy_cli::running_every_check_in_order::the_built_in_policies::policy_final_newline::normalized_final_newline;
 
 /// Every input of two bytes,
 ///  then a sample of longer ones,
@@ -59,8 +70,7 @@ fn inputs() -> Vec<Vec<u8>> {
 /// Generated listings reach equal,
 ///  changed,
 ///  removed and new paths,
-///  conflict stages and
-/// every mode,
+///  conflict stages and every mode,
 ///  and the delta invariant holds on all of them.
 #[test]
 fn generated_listings_reach_every_delta_kind() {
@@ -105,7 +115,10 @@ fn generated_listings_reach_every_delta_kind() {
 }
 
 /// Whether any record of a listing names `path`.
-fn holds_path(records: &[StageRecord], path: &[u8]) -> bool {
+fn holds_path(
+    records: &[StageRecord],
+    path: &[u8],
+) -> bool {
     for record in records {
         if record.path == path {
             return true;
@@ -115,7 +128,7 @@ fn holds_path(records: &[StageRecord], path: &[u8]) -> bool {
 }
 
 /// The pathname of a changed path.
-fn changed_path(path: git_policy_cli::candidate_stage::ChangedPath) -> Vec<u8> {
+fn changed_path(path: git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_stage_records::ChangedPath) -> Vec<u8> {
     return path.path;
 }
 

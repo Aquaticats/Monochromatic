@@ -38,17 +38,14 @@ Both automatic review phases consume it.
 
 The paths this record names under `package/pi-plugin/auto-mode/native/contract/integration/` were
 removed on 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
-retire unapproved native Pi
-build);
+retire unapproved native Pi build);
 no file in the working tree carries them now.
 `package/pi-plugin/auto-mode/src/request-material-obligations.ts` was removed on 2026-10-19 in
 `7ac15b19b4` (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file
-in the working tree carries it now.
+no file in the working tree carries it now.
 None of the `mise run` targets this record names resolves today:
-those tasks were removed on
-2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
+those tasks were removed on 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
 retire unapproved native Pi build).
 
 `package/pi-plugin/auto-mode/native/contract/integration/policy-source/decision-context.mjs:31`
@@ -220,8 +217,7 @@ so a model timeout can still reach last-resort manual review for an unchanged op
 ### Reconstructable diagnostics
 
 The user identified missing decision evidence as a logging defect.
-`package/pi-plugin/auto-mode/native/contract/integration/action-policy/compiler.mjs:138`
-records each selected clause,
+`package/pi-plugin/auto-mode/native/contract/integration/action-policy/compiler.mjs:138` records each selected clause,
 distribution,
 serving model,
 priority,
@@ -368,8 +364,7 @@ not the provider's internal cause or general semantic accuracy.
 
 ### Verification
 
-The unchanged requests and repeat responses are retained under
-`${HOME}/temp/agent/pi-hyper-rpc-allow-e9HmAE/`
+The unchanged requests and repeat responses are retained under `${HOME}/temp/agent/pi-hyper-rpc-allow-e9HmAE/`
 and `${HOME}/temp/agent/pi-core-repeat-fgODvB/`.
 Two changed-format observations under `${HOME}/temp/agent/pi-core-operation-ygPhES/`
 retained permission and fresh-confirmation estimates while no independent prerequisite met admission.
@@ -437,8 +432,7 @@ Neither batching invariance nor repeated identical answer data proves caching,
 independent model evaluation,
 or a provider implementation defect.
 
-There is also a separate missing native consumer for an admitted whole-request
-`potential-instruction` answer.
+There is also a separate missing native consumer for an admitted whole-request `potential-instruction` answer.
 The baseline selects that answer at `0.96`.
 An actual built native contrast admits all clause meanings and changes only the authored whole-request relation:
 `none` executes three prepared children;
@@ -460,8 +454,7 @@ Existing partial source contributions do not supply the missing complete interpr
 That gap must be implemented through original source ownership;
 prompting the model to report absence would not repair it.
 
-The fresh read-only Gateway clone is
-`${HOME}/temp/agent/llmgateway-decisions-20261014/`,
+The fresh read-only Gateway clone is `${HOME}/temp/agent/llmgateway-decisions-20261014/`,
 revision `8d7a6f3a65af6a11d7646cc3e927a0acd0a2b961`.
 Its `apps/gateway/src/decisions/decisions.ts:315` forwards the parsed input and question array:
 
@@ -578,8 +571,7 @@ No upstream issue or comment is being sent.
     the README's new-provider contribution restriction is unrelated.
     No root `CONTRIBUTING.md` exists in this clone.
 5.  `gh search issues --repo theopenco/llmgateway 'decisions confidence' --limit 30`
-    and `gh search prs --repo theopenco/llmgateway 'decisions questions' --limit 30`
-    returned no matches.
+    and `gh search prs --repo theopenco/llmgateway 'decisions questions' --limit 30` returned no matches.
     That limited search supplies no maintainer position on this application.
 6.  No upstream patch is proposed or prototyped because the upstream-fault gate fails.
     The measured consumer experiments remain local and unadopted.

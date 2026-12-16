@@ -2,8 +2,7 @@
 
 ## Status and scope
 
-This investigates the user-authorized Voyage family under the
-[axiom architecture](pi-auto-mode-axioms.md).
+This investigates the user-authorized Voyage family under the [axiom architecture](pi-auto-mode-axioms.md).
 No production model,
 probability adapter,
 or auxiliary role is selected.
@@ -98,8 +97,7 @@ Every document contains complete fresh `AGENTS.md`,
 with `truncation: false`.
 Inputs remain public/synthetic;
 existing Gateway/Jev or Respan consent does not authorize private Voyage uploads.
-The [legacy FAQ](https://docs.voyageai.com/docs/faq)
-still describes an opt-out from storage and future training;
+The [legacy FAQ](https://docs.voyageai.com/docs/faq) still describes an opt-out from storage and future training;
 the actual setting remains uninspected and no dashboard attempt is reopened.
 
 ### Analysis and stop boundary
@@ -207,8 +205,7 @@ not a latency distribution or an intrinsic speed comparison.
 Reported usage totaled 908,502 tokens,
 not an independently checked invoice.
 
-Private raw result `26445eb` is SHA-256
-`831346d1146d8b906274aea4ce7b87f1bd23ae9d18359634e184c22f0277fc6e`.
+Private raw result `26445eb` is SHA-256 `831346d1146d8b906274aea4ce7b87f1bd23ae9d18359634e184c22f0277fc6e`.
 Manifest SHA-256 is `58705d4b9a243e8a8b77a3e0b953e08550789132ee9479db941a84da27c73b2b`.
 Verifier source `8fa44fa` completed as `proc_83da`:
 current policy,
@@ -240,8 +237,7 @@ or production change follows automatically.
 
 ## Published interface evidence
 
-The [current model overview](https://www.mongodb.com/docs/voyageai/models/)
-lists text embeddings,
+The [current model overview](https://www.mongodb.com/docs/voyageai/models/) lists text embeddings,
 code/domain embeddings,
 contextualized embeddings,
 multimodal embeddings,
@@ -257,11 +253,9 @@ The response contract calls the value document relevance to a query,
 not P(true) for an arbitrary claim.
 It does not define a probability range in that response schema.
 Do not normalize scores across documents
-or treat a numeric value as a truth probability
-merely because it falls in the unit interval.
+or treat a numeric value as a truth probability merely because it falls in the unit interval.
 
-The [embedding API](https://docs.voyageai.com/reference/embeddings-api.md)
-returns vectors.
+The [embedding API](https://docs.voyageai.com/reference/embeddings-api.md) returns vectors.
 Those vectors would require a separately designed and validated classifier or calibration mapping
 before satisfying the guard's probability interface.
 No such mapping has been trained or qualified here.
@@ -305,8 +299,7 @@ Current probes remain public/synthetic only.
 
 ## Query ledger
 
-A private schedule was frozen at
-`~/temp/agent/voyage-axiom-fit-schedule-2026-09-26.json`.
+A private schedule was frozen at `~/temp/agent/voyage-axiom-fit-schedule-2026-09-26.json`.
 The literal Radius query was
 `Voyage AI rerank-3 relevance_score probability classification models query document token limits api.voyageai.com`.
 The configured result limit was `max_results: 8`.
@@ -324,8 +317,7 @@ Every document contains a complete current policy snapshot and public synthetic 
 Reference truth remains local and is not included as an expected answer in the request.
 
 A retrieval control with policy present first checks
-whether the method can distinguish explicit package-reading evidence
-from an unrelated recipe field.
+whether the method can distinguish explicit package-reading evidence from an unrelated recipe field.
 It does not test whether the model attends to or internally preserves the policy.
 The subsequent frozen development contrasts concern:
 
@@ -365,8 +357,7 @@ revocation,
 or standalone prohibitions.
 
 Offline response and request-construction checks passed.
-Removing the committed repeated-index guard made the test fail with
-`Missing expected exception (RerankResponseError)`.
+Removing the committed repeated-index guard made the test fail with `Missing expected exception (RerankResponseError)`.
 The guard was restored before any live feature request.
 The restored offline checks passed,
 then the live batch completed and its result was inspected.
@@ -378,8 +369,7 @@ The official organization repository enumeration located `voyage-ai/openapi`.
 The attempted `voyage-ai/voyage-openapi` name returned a GitHub GraphQL resolution error
 and a REST 404;
 that failed name is not evidence of absent source.
-The correct source was cloned read-only to
-`~/temp/agent/voyage-openapi-source-2026-09-26`,
+The correct source was cloned read-only to `~/temp/agent/voyage-openapi-source-2026-09-26`,
 revision `d638a2a8d9d535a850e7b0d664e49e65934f3bde`.
 Its `voyage-openapi.yml:542-580` describes indexed relevance scores and token usage.
 Its model roster predates the current live documentation;

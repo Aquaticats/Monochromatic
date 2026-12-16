@@ -6,8 +6,7 @@
 > `package/webapp-productivity/done-postcss` is now `package/done/variant-postcss`.
 
 Living record for the catalog-free,
-fail-closed effect architecture in
-`package/oxlint-plugin/prefer-readonly-parameter-type`.
+fail-closed effect architecture in `package/oxlint-plugin/prefer-readonly-parameter-type`.
 
 ## Final decision
 
@@ -228,8 +227,7 @@ Catalog-free authority:
 
 ## Preserved artifact and cleanup
 
-Preserve
-`/var/home/user/temp/agent/readonly-no-package-catalog-20260722`
+Preserve `/var/home/user/temp/agent/readonly-no-package-catalog-20260722`
 for inspection.
 Remove the disposable final-gate worktree after final documentation and measurements are committed.
 

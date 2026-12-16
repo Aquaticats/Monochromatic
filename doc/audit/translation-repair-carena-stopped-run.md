@@ -12,8 +12,7 @@ or publication evidence.
 No corpus wording,
 model finding wording,
 or private payload is reproduced here.
-Complete partial run remains outside repository at
-`~/Downloads/Carena0442-current-overlap4-run1-20260829/`.
+Complete partial run remains outside repository at `~/Downloads/Carena0442-current-overlap4-run1-20260829/`.
 
 ## Provenance
 

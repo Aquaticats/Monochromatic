@@ -1,0 +1,5 @@
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/97986da90fc0f88a/out/monochromatic_git_policy_cli-97986da90fc0f88a
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/bac1cd80280d218c/out/native_candidates-bac1cd80280d218c
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/98825069f16eec59/out/native_binary-98825069f16eec59
+/opt/shutdown-unmount-target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d0bd595ccfe4afa5/out/git_policy_cli-d0bd595ccfe4afa5

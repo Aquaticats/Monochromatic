@@ -8,8 +8,7 @@ owner-authorized.
 
 ## Context
 
-The repository owner asked for GitHub releases CI ("Please setup gh releases CI")
-and chose two products:
+The repository owner asked for GitHub releases CI ("Please setup gh releases CI") and chose two products:
 the nested Wayland compositor binaries (`package/nested-wayland-session/cli`,
 crate `monochromatic-nested-wayland-session`) and the IDE.
 This decision covers the compositor only.
@@ -23,7 +22,9 @@ and the evidence matters for what this decision changes:
 - `.github/workflows/cargo-publish.yml` already had the jobs `nws-detect`,
   `nws-publish-crate`,
   `nws-build-binary` and `nws-create-release`
-  (added in commit `6c0c5de42c`).
+  (added in commit `6c0c5de42c`;
+  `nws-detect` became the workflow's one `detect` job on 2026-12-06,
+  whose `monochromatic_nested_wayland_session_should_publish` output every nws job reads).
   They built the two Linux gnu targets and created the release in one `gh release create` call.
 - The crate's `Cargo.toml` already carried `[package.metadata.binstall]`
   (added with 0.1.2 in commit `414e181591`).
@@ -42,6 +43,9 @@ and the evidence matters for what this decision changes:
   and `mise.lock` records 0.6.1 under that backend,
   so `mise` already installs the prebuilt archive through `cargo-binstall`
   (see [the binstall fallback record](../troubleshooting/mise-cargo-binstall-falls-back-to-compiling.md)).
+  Note 2026-12-15T21:22:06-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  tool pins now live in `chromapm.lock.json` (`doc/decision/chromapm-adoption.md`).
 - The forbidden-strings flow the request pointed to as the model has no `[package.metadata.binstall]` at all,
   and no `forbidden-strings-binstall*.md` decision exists.
   The record of that gap is the last section of the troubleshooting document above,
@@ -136,8 +140,10 @@ No `version` changed,
 and neither `Cargo.toml` nor any other path in the push trigger's filter was edited,
 so merging this change starts no `cargo-publish` run.
 A later push that touches a listed `Cargo.toml` without changing this crate's version
-makes `nws-detect` compute equal `before` and `after`,
-so `should_publish` is `false`,
+makes the detect job compute equal `before` and `after`
+(`nws-detect` when this was written;
+the one `detect` job since 2026-12-06),
+so `monochromatic_nested_wayland_session_should_publish` is `false`,
 and every nws job is skipped.
 
 ## Consequences
@@ -206,6 +212,9 @@ The recommendation is to keep `"cargo:monochromatic-nested-wayland-session"`.
   so it needs a probe with `mise ls-remote`),
   version resolution moves from crates.io to GitHub releases,
   and the existing `minimum_release_age_excludes` entry and `mise.lock` entry change backend.
+  Note 2026-12-15T21:22:06-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  tool pins now live in `chromapm.lock.json` (`doc/decision/chromapm-adoption.md`).
 - It can only be tested against a release that carries a checksums file,
   which no existing release does.
   Revisit after the first release made by this pipeline,

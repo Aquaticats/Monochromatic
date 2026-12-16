@@ -281,8 +281,7 @@ Neither waits for `index.lock`;
 `git update-index` takes it,
 and fails when another program holds it.
 The merge's own apply does wait (`merge_isolation_apply.rs:223`),
-so the wait exists in the route and
-is missing exactly where a killed merge is finished.
+so the wait exists in the route and is missing exactly where a killed merge is finished.
 
 Sequence:
 
@@ -312,8 +311,7 @@ this route makes the command fail.
 Reproduced,
 quoted in "Reproductions",
 item R2:
-recovery returned
-`git update-index -z --index-info failed: fatal: Unable to create '.../index.lock': File exists.`,
+recovery returned `git update-index -z --index-info failed: fatal: Unable to create '.../index.lock': File exists.`,
 and the same call after removing the lock returned `Completed`.
 
 Suggestion,
@@ -348,8 +346,7 @@ the proven-dead holder:
     `index_holder_wait.rs:210`) and runs `git merge --ff-only`,
     which fails on the lock,
     and the round repeats.
-4.  After 20 rounds the merge exits 2 saying
-    "the branch moved or the index lock was taken in 20 merges in a row,
+4.  After 20 rounds the merge exits 2 saying "the branch moved or the index lock was taken in 20 merges in a row,
     so the wrapper stopped;
     nothing was changed.
     Run the merge again."
@@ -454,8 +451,7 @@ the merge's is `MERGE_LOCK_CEILING` (`wait_ceilings.rs:310`),
 the forwarded writer's is `SERVICE_HOLD_CEILING` (`wait_ceilings.rs:337`),
 and the owner's later requirement
 ("nothing should ever wait forever or indefinitely",
-`service/wait_ceilings.rs:13`)
-is what the ceilings were built for.
+`service/wait_ceilings.rs:13`) is what the ceilings were built for.
 
 Wrong result:
 a reader who trusts the decision record restores an unbounded wait and
@@ -537,8 +533,7 @@ and none sleeps in a loop without one.
   one clone and one clean per workspace,
   each bounded on its own.
 - A step the wrapper never ends:
-  the branch write is left running after its class ceiling plus
-  `SHORT_EXTRA_WAIT` 7 seconds,
+  the branch write is left running after its class ceiling plus `SHORT_EXTRA_WAIT` 7 seconds,
   and the command says the result is not known
   (`wait_ceilings.rs:412`,
   `transaction/transaction_git_step_bounds.rs`).
@@ -651,8 +646,7 @@ and it is gone.
 Everything below ran against the debug binary built from this worktree
 (`mise run //package/git-policy/cli:native:build`),
 or against the crate's own test target,
-in disposable directories under
-`${HOME}/temp/agent/pi-merge-repair-audit`.
+in disposable directories under `${HOME}/temp/agent/pi-merge-repair-audit`.
 No repository of this host's was touched,
 and no test was committed.
 
@@ -745,8 +739,7 @@ $ node --experimental-strip-types repro.ts dead-lock
 
 The lock was proven dead on every round,
 the branch did not move,
-and the merge still exited 2
-with advice that cannot work.
+and the merge still exited 2 with advice that cannot work.
 The finding is reproduced.
 
 ### R4. A held index lock turns a 4 ms refusal into a 60 second one

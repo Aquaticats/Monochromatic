@@ -1,0 +1,45 @@
+Running as unit: run-p2274991-i65192295.scope; invocation ID: <masked 32-hex>
+[//package/git-policy/cli:native:rented:test:binary] $ node bin/native-rented-machine.ts test-binary de-r1 long_runtime_directory::
+git-policy rented machine: 'de-r1' is listed already, so this call uses it
+git-policy rented machine: preparing 'de-r1', whose log of this call is /mnt/shared/rented-prepare-<masked 32-hex>.log
+RENTED-MACHINE: the packages this crate needs are installed
+git version 2.56.1
+git version 2.56.1
+git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.3; git a662a6db)
+12.26.0
+OpenSSH_10.6p2, OpenSSL 3.0.13 30 Jan 2024
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.18, OpenSSL 3.0.13 30 Jan 2024
+info: syncing channel updates for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: latest update on 2026-12-06 for version 1.102.0-nightly (522d96a57 2026-12-05)
+info: component clippy is up to date
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+info: using existing install for nightly-2026-12-06-x86_64-unknown-linux-gnu
+info: default toolchain set to nightly-2026-12-06-x86_64-unknown-linux-gnu
+
+  nightly-2026-12-06-x86_64-unknown-linux-gnu unchanged - rustc 1.102.0-nightly (522d96a57 2026-12-05)
+
+cargo 1.102.0-nightly (39eba940b 2026-11-27)
+cargo-nextest 0.9.152 (26ebeda79 2026-11-13)
+release: 0.9.152
+commit-hash: 26ebeda79b9ae1d008cf64ddb01984bcaa6e1239
+commit-date: 2026-11-13
+host: x86_64-unknown-linux-gnu
+RENTED-MACHINE: prepared
+git-policy rented machine: pushing the worktree's snapshot
+git-policy rented machine: running test-binary on 'de-r1', whose log of this call is /mnt/shared/rented-action-test-binary-<masked 32-hex>.log
+RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/worktree/worktree_removal_the_names_that_die_with_the_worktree.rs,package/git-policy/cli/src/native/worktree/mod.rs package/git-policy/cli/src/native/worktree/worktree_removal_keeps_git_work.rs,package/git-policy/cli/src/native/worktree/worktree_removal_the_entries_gits_own_expiry_keeps.rs package/git-policy/cli/src/native/worktree/worktree_removal_the_lines_of_a_reflog.rs,package/git-policy/cli/src/native/worktree/worktree_removal_what_no_surviving_name_reaches.rs package/git-policy/cli/src/native/worktree/worktree_removal_the_names_that_survive_it.rs,package/git-policy/cli/src/native/binary/binary_fault_limits_tests.rs package/git-policy/cli/src/native/worktree_copying/mod.rs,package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward_the_removal_a_command_serves.rs package/git-policy/cli/src/native/worktree_copying/worktree_copy_forward.rs,package/git-policy/cli/src/native/service/service_server_start_by_the_wrapper.rs (given the time of this unpack)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 27.57s
+────────────
+ Nextest run ID <masked uuid> with nextest profile: default
+    Starting 4 tests across 1 binary (1527 tests skipped)
+        PASS [   1.253s] (1/4) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_commit_with_a_short_runtime_directory_is_made_as_it_is_today
+        PASS [   1.291s] (2/4) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_commit_is_made_where_the_runtime_directory_is_past_what_a_socket_path_carries
+        PASS [   1.295s] (3/4) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_commit_is_made_where_the_runtime_directory_is_as_long_as_a_socket_path_allows
+        PASS [   1.313s] (4/4) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet
+────────────
+     Summary [   1.314s] 4 tests run: 4 passed, 1527 skipped
+git-policy rented machine: 'de-r1' had 3277 MiB in use at its highest, from its own /proc/meminfo, sampled once a second
+git-policy rented machine: 'de-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend ovh destroy de-r1

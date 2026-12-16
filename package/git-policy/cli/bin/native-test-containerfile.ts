@@ -39,6 +39,13 @@ export const runArguments = [
   'run',
   '--offline',
   '--locked',
+  // The controls arm their own test-only variables, so the suite runs a build that reads them: a build without this
+  // feature holds no read of any `CLI_GIT_TEST_ONLY_*` variable at all
+  // (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md). The Clippy step below keeps its own compile
+  // without the feature, so the release's shape is the one it lints, and the build layers here carry the feature so the
+  // run recompiles nothing.
+  '--features',
+  'test-only-switches',
   '--all-targets',
   '--no-fail-fast',
   // A control that needs btrfs prints one line naming itself and the filesystem it found, then passes; that line is
@@ -108,11 +115,34 @@ export function testContainerfile({
         `CARGO_BUILD_JOBS=${String(jobs)}`,
         'CARGO_PROFILE_DEV_DEBUG=0',
         'CARGO_INCREMENTAL=0',
-        // The gate runs on an overlay filesystem, where the btrfs controls cannot run. They fail loudly unless the run
-        // states that this is known; with it they print one line per control that did not run, which
-        // `--success-output=final` brings into the log, and `native:test:host:btrfs` runs them on btrfs, setting
-        // nothing.
+        // The gate's fixture root is a tmpfs that is never a btrfs filesystem, so the btrfs controls cannot run there.
+        // They fail loudly unless the run states that this is known; with it they print one line per control that did
+        // not run, which `--success-output=final` brings into the log, and `native:test:host:btrfs` runs them on
+        // btrfs, setting nothing.
         'CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1',
+        // That root is never a ZFS dataset either, so the one ZFS control that needs a real mount states the same
+        // absence here; a run that believes it is on ZFS leaves it unset, and the control then fails instead of
+        // passing without running.
+        'CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1',
+        // Four controls mount a procfs of a PID namespace of their own, and this container's engine lays files over parts
+        // of its `/proc`, so the kernel refuses that mount here (`FS_USERNS_MOUNT_RESTRICTED`). The gate's own program
+        // runs exactly those four on the machine itself before this container starts
+        // (`bin/native-rented-gate-pid-namespace-controls.ts`), and this states that they ran there: each prints one line
+        // naming the place and passes, and `--success-output=final` brings that line into the log. Only those four names
+        // are covered, so a fifth control that asks is never acknowledged and runs as it would anywhere else
+        // (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/pid_namespace_controls_that_ran_elsewhere.rs`).
+        'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1',
+        // The base image installs the real `git-lfs`, and this says so: a control that proves the upload against the
+        // real program fails rather than skipping where `PATH` finds none, so an image built without it is red
+        // (`src/the_real_git_and_the_stand_ins_a_control_starts/real_git_lfs_the_run_requires.rs`).
+        'CLI_GIT_REQUIRE_REAL_GIT_LFS=1',
+        // The base image installs `strace`, so no acknowledgement of its absence is set here: a control that traces a
+        // command under it fails when `PATH` finds none, and an image built without the tracer is then red instead of
+        // green with every traced control unchecked (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`). Setting
+        // `CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED` would state that the absence is known, which this image must never say.
+        // Adding that program must leave every control able to run: a control that cannot run in this image fails
+        // instead of passing without checking (see the four end-to-end carry controls, which hand a push lists made only
+        // of their fixture's own folders).
       ].join(' '),
     }),
     // Some crate archives carry files only their owner may read, so the tester must own the vendored copy.
@@ -140,8 +170,9 @@ export function testContainerfile({
       }),
       cargoArguments: compileArguments,
     }),
-    // Subject layer: the wrapper's sources and the README its tests include. The test run, each planted control and
-    // each mutant then rebuild only what changed, instead of the linked scanner and its dependencies every time.
+    // Subject layer: the wrapper's sources, the README its tests include and the SPEC.md a control reads. The test run,
+    // each planted control and each mutant then rebuild only what changed, instead of the linked scanner and its
+    // dependencies every time.
     `COPY --chown=1000:1000 package/${subjectCrate} ${imagePackageRoot}/${subjectCrate}`,
     touchedCargoRun({
       touchedPaths: [

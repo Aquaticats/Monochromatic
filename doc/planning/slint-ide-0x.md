@@ -368,8 +368,7 @@ Python,
 Java,
 and other documentation examples do not automatically add full semantic-language requirements.
 
-Raw evidence and task definition are in the private scratch directory
-`~/temp/agent/slint-ide-languages.mEr8K9`.
+Raw evidence and task definition are in the private scratch directory `~/temp/agent/slint-ide-languages.mEr8K9`.
 The durable findings are recorded here so the plan does not depend on scratch retention.
 
 ### Standalone counts from the corrected pass

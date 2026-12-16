@@ -5,16 +5,13 @@
 //! `emit` writes one `ui_state` line with the page,
 //! the focus zone,
 //! the rings,
-//! the playback facts and the badges the
-//! window shows now.
+//! the playback facts and the badges the window shows now.
 //! Why:
 //! the end-to-end run presses real keys through the nested compositor and needs to read what happened.
-//! The release
-//! binary has no MCP server,
+//! The release binary has no MCP server,
 //! so the state goes to the log,
 //! and each line is written where the effect lands:
-//! after a key is
-//! used,
+//! after a key is used,
 //! when focus moves,
 //! when the badges change,
 //! and when the engine reports a position,
@@ -34,7 +31,13 @@ use slint::ComponentHandle;
 /// Imports the state reader of the screen.
 use crate::ui_screen::read_screen;
 /// Imports the window and the generated globals that the line reads.
-use crate::{AppWindow, Focus, FolderLayout, Keys, TrackLayout};
+use crate::{
+    AppWindow,
+    Focus,
+    FolderLayout,
+    Keys,
+    TrackLayout,
+};
 
 thread_local! {
     /// What:
@@ -105,7 +108,10 @@ fn badges_shown(window: &AppWindow) -> Vec<String> {
 /// Why:
 /// the menu's geometry properties keep the last menu's values after it closes,
 /// and the log should show only an open menu's.
-fn menu_pixels(window: &AppWindow, length: f32) -> i32 {
+fn menu_pixels(
+    window: &AppWindow,
+    length: f32,
+) -> i32 {
     if !window.get_menu_open() {
         return 0;
     }
@@ -218,7 +224,10 @@ struct StateSnapshot {
 /// Why:
 /// see the module description.
 /// The line starts with `ui_state ` so a reader can pick it out of the log.
-pub(crate) fn emit(window: &AppWindow, reason: &str) {
+pub(crate) fn emit(
+    window: &AppWindow,
+    reason: &str,
+) {
     SEQUENCE.set(SEQUENCE.get() + 1);
     let sequence = SEQUENCE.get();
     let zone = FocusZone::from_int(window.global::<Focus>().get_zone());
@@ -265,7 +274,11 @@ pub(crate) fn emit(window: &AppWindow, reason: &str) {
             ring_visible: window.global::<Focus>().get_ring_visible(),
             focus_request: window.get_focus_request(),
             badges,
-            first_run_title: if window.get_first_run_state() == 0 { String::new() } else { window.get_first_run_title().to_string() },
+            first_run_title: if window.get_first_run_state() == 0 {
+                String::new()
+            } else {
+                window.get_first_run_title().to_string()
+            },
             deck_disabled: window.global::<crate::DeckState>().get_disabled(),
             auto_play_on_select: state.auto_play_on_select,
             text_size_pane_title_px: state.text_sizes.get(TextElement::PaneTitle),
@@ -277,7 +290,10 @@ pub(crate) fn emit(window: &AppWindow, reason: &str) {
     let line = match serde_json::to_string(&snapshot) {
         Ok(text) => text,
         Err(error) => {
-            tracing::warn!(?error, "the window state could not be written as a log line");
+            tracing::warn!(
+                ?error,
+                "the window state could not be written as a log line"
+            );
             return;
         }
     };

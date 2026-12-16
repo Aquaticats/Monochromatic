@@ -25,6 +25,9 @@ ERR_PNPM_NO_OFFLINE_META: Failed to resolve showify in package mirror
 
 The existing host mirror is `metadata-full-filtered`.
 A package store or successful regeneration does not establish that the fresh verifier's mirror paths exist.
+A second offline refusal,
+of a different shape and with a different cause,
+is recorded in [`pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md`](pnpm-offline-lockfile-regeneration-tarball-url-mismatch.md).
 
 ## Source trace
 
@@ -42,8 +45,7 @@ filter_metadata: false,
 offline: self.offline,
 ```
 
-Its full trust-metadata fallback at `create_npm_resolution_verifier.rs:1239`
-requests a different namespace:
+Its full trust-metadata fallback at `create_npm_resolution_verifier.rs:1239` requests a different namespace:
 
 ```rust
 // create_npm_resolution_verifier.rs
@@ -52,8 +54,7 @@ filter_metadata: false,
 offline: self.offline,
 ```
 
-`pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs:82`
-selects the directory from those flags.
+`pnpm/crates/resolving-npm-resolver/src/fetch_full_metadata_cached.rs:82` selects the directory from those flags.
 Its offline branch at line 118 does not fetch a missing body:
 
 ```rust
@@ -86,7 +87,7 @@ This is evidence about the trust projection,
 not documentation endorsing an on-disk directory alias.
 The custom mount mapping is verified separately by real offline invocation.
 
-## Verification and retained workaround
+## Verified workarounds
 
 The native CLI help confirms that `--lockfile-only` does not download packages or write `node_modules`,
 `--ignore-scripts` disables lifecycle scripts,
@@ -162,6 +163,33 @@ The repository's `.out-of-scope/` inventory has no PNPM-specific exemption.
 Nothing new is filed:
 the existing issue already explains offline cache misses,
 and no additive upstream defect is established here.
+
+## Frozen verification with full metadata at 2026-12-12T13:40:43+00:00
+
+Codex checked pnpm `12.29.0` with a lock for the public registry package `ms@2.1.3`.
+The controls used separate disposable homes and no prior lockfile verification result.
+This evidence is unapproved.
+
+- With an empty cache,
+  or only the store's package files and index,
+  the installer printed `ERR_PNPM_META_FETCH_FAIL` with `ERR_PNPM_NO_OFFLINE_META`.
+- An abbreviated metadata record without the payload reached `ERR_PNPM_NO_OFFLINE_TARBALL`.
+  With both and the fixture's initial settings pnpm reused the package without downloading anything.
+- With the repository's strict age and trust settings,
+  the abbreviated mirror still left the `metadata-full` record missing.
+  The error named the mirror in the disposable home.
+  Putting the matching full metadata back let the same frozen install verify the lock and resolve the dependency.
+  The linked [guest check][registry-check] reproduced the refusal and recovery with loopback only.
+
+Preserve the cache for the registry named in the error as well as the package store.
+Seed it with the required policy settings while connected.
+Keep lock verification enabled.
+A Node import can resolve a parent checkout's dependency after the clone's own link has disappeared.
+Inspect the link in the importing workspace and verify its actual target.
+This is a cache prerequisite under those settings.
+The check provides no new evidence for an upstream change.
+
+[registry-check]: ../../package/git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md
 
 [issue]: https://github.com/pnpm/pnpm/issues/11801
 [pull]: https://github.com/pnpm/pnpm/pull/13671

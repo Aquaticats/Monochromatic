@@ -10,11 +10,9 @@ Do not require comparative benchmarks or a new language-selection audit to reope
 The main agent over-investigated the original decision after the direction was sufficiently settled.
 The user confirmed the shared first-release scope,
 then asked to see the implementation approach before code changes.
-That proposal is recorded in
-[`cli-git-rust-implementation.md`](cli-git-rust-implementation.md).
+That proposal is recorded in [`cli-git-rust-implementation.md`](cli-git-rust-implementation.md).
 Implementation was authorized on 2026-10-04 with "Do it."
-Current execution state is in
-[`cli-git-rust-implementation.md`](../handover/cli-git-rust-implementation.md).
+Current execution state is in [`cli-git-rust-implementation.md`](../handover/cli-git-rust-implementation.md).
 
 On 2026-10-04,
 the user restricted support to latest Git,
@@ -160,6 +158,15 @@ No scanner replacement is requested.
   The existing packed tarball and built artifact have different modification dates.
   Do not benchmark the tarball as the current installed wrapper without verifying artifact identity.
 
+Note added 2026-12-15T19:19:26-05:00:
+at the inspection the `monochromatic-jsonc-edit` bullet described
+`package/rust-module/jsonc-edit/Cargo.toml` at version `0.1.0`.
+The 2026-10-29 category elimination (`592d78b143`) moved the crate to
+`package/jsonc-edit/core-rust/Cargo.toml` and rewrote that path in the bullet;
+the manifest there now declares `0.1.3` (`33d20fa630`,
+2026-11-07),
+with the same exports and still no runtime dependencies.
+
 ## Next preference frontier
 
 The configuration-authority and release-scope questions are answered.
@@ -215,13 +222,10 @@ No production sources are changed.
 The task runs the existing lifecycle benchmark twice in fresh,
 mount-free containers.
 It copies the installed wrapper rather than the differently dated packed tarball.
-Both original and copied `index.mjs` have SHA-256
-`a418ca48f202850cbda6943efe8eaaad02488c16aad5d9e7321ea10af22894cd`.
+Both original and copied `index.mjs` have SHA-256 `a418ca48f202850cbda6943efe8eaaad02488c16aad5d9e7321ea10af22894cd`.
 
-The source Containerfile for the reused local image is
-`package/git-policy/cli/e2e/concurrent-commits.Containerfile`.
-The pinned local base image ID is
-`1d29d429cddf5663ca721fc1f4bc2480c90e09694b3acacafc648e7638748910`.
+The source Containerfile for the reused local image is `package/git-policy/cli/e2e/concurrent-commits.Containerfile`.
+The pinned local base image ID is `1d29d429cddf5663ca721fc1f4bc2480c90e09694b3acacafc648e7638748910`.
 The probe reuses its installed dependencies,
 replaces the wrapper artifact,
 and selects its Git 2.55.0 executable.

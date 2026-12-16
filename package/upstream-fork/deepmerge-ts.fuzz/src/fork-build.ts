@@ -97,11 +97,12 @@ async function run({
 }
 
 /**
- Replace one exact snippet, failing loudly when upstream's config changed.
+ Replace the first occurrence of an exact snippet, failing loudly when the
+ snippet is missing.
 
  @param text - Source text.
  
- @param from - Snippet expected exactly once.
+ @param from - Snippet to replace; only its first occurrence is replaced.
  
  @param to - Replacement.
 

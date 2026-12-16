@@ -6,7 +6,7 @@ with dynamic IP range aggregation from multiple CDNs and services.
 ## Overview
 
 Manages firewall rules on Hetzner Cloud,
- with support for:
+with support for:
 
 - Dynamic IP range fetching from multiple sources (Cloudflare,
    CloudFront,
@@ -14,8 +14,7 @@ Manages firewall rules on Hetzner Cloud,
    GitHub,
    YouTube,
    etc.)
-- ASN-based IP lookups via ipinfo.
-  io
+- ASN-based IP lookups via ipinfo.io
 - CIDR block summarization to reduce rule counts
 - Home ISP ranges for ssh/ping access (supplied locally,
    never committed)
@@ -116,24 +115,24 @@ all generated firewalls without using the Hetzner web UI.
 ### Balancing decision
 
 Rules are balanced by effective-rule cost,
- not by traffic category.
+not by traffic category.
 Hetzner counts one rule with many source or destination CIDRs as many effective rules,
 so descriptive firewalls such as `web_out` and `ubuntu_http` can exceed the 500-effective-rule cap
 while other firewalls still have spare capacity.
 
 The balancer sorts generated rules by effective-rule cost,
- heaviest first,
+heaviest first,
 then assigns them in a snake pattern across the five firewalls:
 `tofu-0`,
- `tofu-1`,
- `tofu-2`,
- `tofu-3`,
- `tofu-4`,
- `tofu-4`,
- `tofu-3`,
- `tofu-2`,
- `tofu-1`,
- `tofu-0`.
+`tofu-1`,
+`tofu-2`,
+`tofu-3`,
+`tofu-4`,
+`tofu-4`,
+`tofu-3`,
+`tofu-2`,
+`tofu-1`,
+`tofu-0`.
 This keeps large rules from accumulating on one firewall while staying deterministic and readable in HCL.
 
 A true greedy bin-packer could produce a marginally tighter distribution,
@@ -154,6 +153,9 @@ without adding another helper script to the OpenTofu plan path.
    from home ISP IPs
 - Syncthing (21027/22000/22067/22070):
    from all
+- RustDesk (21115-21119 TCP,
+   21116 UDP):
+   from all
 
 ### Outbound
 
@@ -161,11 +163,8 @@ without adding another helper script to the OpenTofu plan path.
 - DNS to Hetzner (53)
 - HTTPS TCP/UDP to CDN IPs (chunked to respect rule limits)
 - HTTP TCP to package repository ranges for Ubuntu APT,
-   archive.
-  ubuntu.
-  com,
-   and nginx.
-  org
+   archive.ubuntu.com,
+   and nginx.org
 - HTTPS TCP (443) to top Tor guards by consensus weight,
    filtered to ORPort 443 (for the v3 onion service)
 - SMB/CIFS TCP (445) to configured Hetzner Storage Box hostnames or CIDRs
@@ -179,11 +178,8 @@ The configuration aggregates IPs from:
 - Fastly (via API)
 - GitHub (via meta API)
 - Ubuntu (ASN AS41231)
-- archive.
-  ubuntu.
-  com DNS edge IPs for HTTP APT bootstrap
-- nginx.
-  org DNS edge IPs for HTTP and HTTPS package access
+- archive.ubuntu.com DNS edge IPs for HTTP APT bootstrap
+- nginx.org DNS edge IPs for HTTP and HTTPS package access
 - YouTube (via GitHub repo)
 - Coolify (via API)
 - Tor guards advertising ORPort 443 (via Onionoo,
@@ -232,7 +228,7 @@ Provides these Caddy modules:
    `http.handlers.webdav`
 
 Verify after building:
- `./caddy list-modules` and `./caddy version`.
+`./caddy list-modules` and `./caddy version`.
 
 ## SSH authentication
 
@@ -248,10 +244,10 @@ PasswordAuthentication no
 
 This eliminates brute-force password attacks entirely.
 SSH access is further restricted at the firewall level to home ISP and Coolify IP ranges only (see `hetzner.tf`,
- port 22 rule).
+port 22 rule).
 
 For emergency access without the SSH key,
- use Hetzner Cloud Console's **Rescue** tab to boot a rescue system
+use Hetzner Cloud Console's **Rescue** tab to boot a rescue system
 and reset credentials or mount the filesystem.
 
 ## Local-only files

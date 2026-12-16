@@ -1,0 +1,13 @@
+yi-inside-standing-1     active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yg-inside-1              active  (2 vCPUs, 8 GiB)  in EU-WEST-PAR
+yr-a1                    active  (2 vCPUs, 8 GiB)  in RBX-A
+yl-i1                    deleting  (2 vCPUs, 8 GiB)  in GRA11
+yc-os1b                  active  (2 vCPUs, 8 GiB)  in DE1
+ye-inside-standing-2     active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+yf-o1                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+ys-control-r1            active  (2 vCPUs, 8 GiB)  in DE1
+ya-cs-big-1              active  (4 vCPUs, 16 GiB)  in SBG5
+yd-i1                    active  (2 vCPUs, 8 GiB)  in EU-SOUTH-MIL
+qu-r6-fallback           active  (2 vCPUs, 8 GiB)  in BHS5
+qt-release-wait          active  (2 vCPUs, 8 GiB)  in BHS5
+qr-removal-resume-2026-11-29 active  (2 vCPUs, 8 GiB)  in BHS5

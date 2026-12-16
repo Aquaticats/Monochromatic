@@ -1,0 +1,323 @@
+//! What:
+//!  The proof-refusal fallback:
+//!  releasing the managed lock,
+//!  running Git's own checkout in the kept slot,
+//!  removing the add's records and naming the route that made the worktree.
+//! Why:
+//!  The accepted decision of 2026-11-22 requires a refused add to destroy only what it made and recorded,
+//!  finish with Git's own checkout at the same slot,
+//!  and say which route made the worktree and why the first was abandoned
+//!  (`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`).
+//!  Issue 6974 bounds how many times the proof is tried before this fallback,
+//!  and the last line it prints gives advice a person can follow at the same name.
+//!  The fallback is split from the retry settle so each file holds one settle's order.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const lines = await finishWithGitsOwnCheckout(steps, record, reason);
+//! ```
+
+use super::add_proof_retry::{
+    PROOF_ATTEMPT_BOUND,
+    SettleNext,
+    fallback_failed_line,
+    fallback_route_line,
+    read_settle_marker,
+    remove_settle_marker,
+    write_settle_marker,
+};
+use super::add_proof_objects::{
+    destroy_the_added_objects,
+    keep_a_tree_the_add_did_not_write,
+    the_tree_the_settle_leaves,
+    unmount_the_added_clone,
+};
+use super::add_route_report::end_step_with;
+use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
+use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
+    StepRefusal,
+    Steps,
+    write_the_record,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_finish_git_checkout::checkout_like_git_with;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
+    capture_name,
+    marker_name,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_git::RouteGit;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
+    Phase,
+    SettleReason,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_destruction_proof::{
+    TheLiveCloneAnswer,
+    prove_the_recorded_clone_is_gone,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_installation::{
+    InstallAnswer,
+    write_the_lost_lock,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::lock_release::release_the_managed_lock;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::recorded_lock_facts::read_the_recorded_facts;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    binding_name,
+    clone_inventory_name,
+    home_folder,
+    origin_inventory_name,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Remove one record file,
+/// reading a name already gone as done.
+fn remove_a_record(
+    home: &Path,
+    name: &str,
+) -> Result<(), StepRefusal> {
+    let path: PathBuf = home.join(name);
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(StepRefusal::refused(format!(
+            "the record {} cannot be removed ({error})",
+            path.display()
+        ))),
+    };
+}
+
+/// What:
+///  Release the managed lock and run Git's own checkout in the kept slot.
+/// Why:
+///  The fallback's next step needs the registration,
+///  so the lock goes but the registration and slot folder stay;
+///  the checkout runs only against the association this add's record and pointer prove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = await releaseAndCheckoutWithGit(steps, record);
+/// ```
+fn release_and_checkout_with_git(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+) -> Result<Vec<String>, StepRefusal> {
+    let mut lines: Vec<String> = Vec::new();
+    let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
+    let facts =
+        read_the_recorded_facts(steps.route.common_dir.as_path(), steps.route.slot.as_str())
+            .map_err(|refusal| {
+                return StepRefusal::refused(format!(
+                    "the lock's facts cannot be read ({})",
+                    refusal.words(steps.route.slot.as_str(), home_path.as_path())
+                ));
+            })?;
+    let registration_path: PathBuf = record.registration_path().ok_or_else(|| {
+        return StepRefusal::refused(String::from(
+            "the record names no registration, so the managed lock cannot be released",
+        ));
+    })?;
+    let registration: std::fs::File =
+        std::fs::File::open(registration_path.as_path()).map_err(|error| {
+            return StepRefusal::refused(format!(
+                "the registration {} cannot be opened ({error})",
+                registration_path.display()
+            ));
+        })?;
+    match write_the_lost_lock(
+        registration_path.as_path(),
+        steps.route.slot.as_str(),
+        &facts.nonce,
+    ) {
+        InstallAnswer::Wrote {
+            line,
+        } => lines.push(format!("monochromatic-git-policy-cli: {line}\n")),
+        InstallAnswer::ALockStands => {}
+        InstallAnswer::Refused {
+            reason,
+        } => {
+            return Err(StepRefusal::refused(format!(
+                "the managed lock could not be written again before its release ({reason})"
+            )));
+        }
+    }
+    let proof = prove_the_recorded_clone_is_gone(
+        steps.route.slot.as_str(),
+        &facts.clone,
+        &TheLiveCloneAnswer::Absent,
+    )
+    .map_err(|refusal| return StepRefusal::refused(refusal.words()))?;
+    let released = release_the_managed_lock(
+        &registration,
+        registration_path.as_path(),
+        steps.route.slot.as_str(),
+        &facts,
+        &proof,
+    )
+    .map_err(|refusal| return StepRefusal::refused(refusal.words()))?;
+    let _registration: &Path = released.registration.as_path();
+    if let Some(recorded) = record.slot_identity {
+        let live: FolderIdentity = FolderIdentity::of_folder(steps.route.destination.as_path())
+            .map_err(|error| {
+                return StepRefusal::refused(format!(
+                    "the slot {} cannot be identified ({error})",
+                    steps.route.destination.display()
+                ));
+            })?;
+        if live != recorded {
+            return Err(StepRefusal::refused(format!(
+                "the slot {} is another folder than the one the registration was made in, so Git's own checkout did not run",
+                steps.route.destination.display()
+            )));
+        }
+    }
+    let bound = bind_registration(
+        steps.route.common_dir.as_path(),
+        steps.route.destination.as_path(),
+    )
+    .map_err(StepRefusal::refused)?;
+    let mut runner: RouteGit<'_> = RouteGit {
+        real_git: steps.real_git,
+        overlay: steps.overlay,
+    };
+    let status = checkout_like_git_with((steps.plan, &bound, &mut runner), None, steps.quiet);
+    if !status.succeeded() {
+        let ended: String = match status.code {
+            Some(code) => code.to_string(),
+            None => String::from("signal"),
+        };
+        return Err(StepRefusal::refused(format!(
+            "Git's own checkout in {} did not succeed (status {ended})",
+            steps.route.destination.display()
+        )));
+    }
+    return Ok(lines);
+}
+
+/// Remove every record the add left,
+/// the marker and capture before the settle marker and the binding last.
+fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {
+    remove_a_record(
+        steps.home_path,
+        marker_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    remove_a_record(
+        steps.home_path,
+        capture_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    remove_settle_marker(steps.home_path, steps.route.slot.as_str())
+        .map_err(StepRefusal::refused)?;
+    remove_a_record(
+        steps.home_path,
+        origin_inventory_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    remove_a_record(
+        steps.home_path,
+        clone_inventory_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    remove_a_record(
+        steps.home_path,
+        binding_name(steps.route.slot.as_str()).as_str(),
+    )?;
+    return Ok(());
+}
+
+/// Keep the settle marker a resume must not rewrite,
+/// or publish a fresh one with the mounted tree's digest.
+pub(crate) fn settle_marker_tree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    next: SettleNext,
+    attempt: u32,
+    reason: &str,
+) -> Result<Option<String>, StepRefusal> {
+    if let Some(marker) =
+        read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+            .map_err(StepRefusal::refused)?
+    {
+        return Ok(marker.tree);
+    }
+    let tree: Option<String> = the_tree_the_settle_leaves(steps, record)?;
+    write_settle_marker(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        next,
+        attempt,
+        reason,
+        tree.as_deref(),
+    )
+    .map_err(StepRefusal::refused)?;
+    return Ok(tree);
+}
+
+/// What:
+///  Destroy what this add made and finish the worktree with Git's own checkout at the same slot,
+///  naming the route that made it and why the clone was abandoned.
+/// Why:
+///  The bound is spent or the settle was resumed after a kill;
+///  the binding stays until the checkout succeeds,
+///  so a failed step leaves a state the next add at the same name can continue.
+///
+/// # Errors
+/// A step of the settle or Git's own checkout refused,
+/// with the advice that names the next add at the same slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = await finishWithGitsOwnCheckout(steps, record, reason);
+/// ```
+pub(crate) fn finish_with_gits_own_checkout(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+    reason: &str,
+) -> Result<Vec<String>, StepRefusal> {
+    if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
+        record.phase = Phase::Settling;
+        record.settle_reason = Some(SettleReason::Proof);
+        write_the_record(steps, record)?;
+    }
+    let tree: Option<String> = settle_marker_tree(
+        steps,
+        record,
+        SettleNext::Fallback,
+        PROOF_ATTEMPT_BOUND,
+        reason,
+    )?;
+    let result: Result<Vec<String>, StepRefusal> = end_step_with(
+        begin_step("zfsProofFallback"),
+        (|| -> Result<Vec<String>, StepRefusal> {
+            keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+            unmount_the_added_clone(steps, record)?;
+            destroy_the_added_objects(steps, record)?;
+            let lines: Vec<String> = release_and_checkout_with_git(steps, record)?;
+            remove_the_adds_records(steps)?;
+            return Ok(lines);
+        })(),
+    );
+    return match result {
+        Ok(mut lines) => {
+            lines.push(fallback_route_line(
+                steps.route.slot.as_str(),
+                PROOF_ATTEMPT_BOUND,
+                reason,
+            ));
+            Ok(lines)
+        }
+        Err(failure) => {
+            let code: i32 = match failure.code == 0 {
+                true => REFUSED_EXIT_CODE,
+                false => failure.code,
+            };
+            Err(StepRefusal {
+                message: fallback_failed_line(steps.route.slot.as_str(), failure.message.as_str()),
+                code,
+                proof: false,
+            })
+        }
+    };
+}

@@ -42,8 +42,7 @@ The statement quoted in the historical investigation from PR `19567` was by `cri
 whose GitHub association is `NONE`,
 and should not itself have been attributed to a maintainer.
 
-The new Bazzite deployment also exposes a
-[Ghostty 1.3.1 language-value crash](ghostty-fontconfig-language-type.md).
+The new Bazzite deployment also exposes a [Ghostty 1.3.1 language-value crash](ghostty-fontconfig-language-type.md).
 The installed binary still lacks that fix.
 The upstream patch applies cleanly to `v1.3.1` under `git apply --check`,
 so [a local backport is proposed](../planning/ghostty-fontconfig-backport.md).
@@ -67,8 +66,7 @@ ghostty-1.3.1-3.fc44.x86_64
 ```
 
 `ujust update` reports no updates for it.
-Its last manual run on 2026-10-29 at 20:01 ends the System module with
-`No upgrade available.`
+Its last manual run on 2026-10-29 at 20:01 ends the System module with `No upgrade available.`
 and the other modules with `Nothing to update.`:
 
 ```text
@@ -81,19 +79,16 @@ and the other modules with `Nothing to update.`:
 
 This differs from upstream's latest release,
 [Ghostty v1.4.0][ghostty-v140],
-tagged on 2026-10-27 at 15:51:48 UTC at commit
-`83fb95624b0439ee660c2679b43b38c8b63769cd`.
+tagged on 2026-10-27 at 15:51:48 UTC at commit `83fb95624b0439ee660c2679b43b38c8b63769cd`.
 
 ## Root cause
 
 ### Ghostty is a layered Terra RPM
 
-`rpm-ostree status` lists `ghostty` under `LayeredPackages` in both retained
-deployments,
+`rpm-ostree status` lists `ghostty` under `LayeredPackages` in both retained deployments,
 and `rpm --query ghostty` reports vendor `Terra`,
 packager `Gilver E. <roachy@fyralabs.com>`.
-Ghostty is therefore a repository-backed rpm-ostree package layer from the
-Terra repository,
+Ghostty is therefore a repository-backed rpm-ostree package layer from the Terra repository,
 not part of the Bazzite base image and not a Flatpak,
 Snap,
 Homebrew package,
@@ -125,8 +120,7 @@ The build did not.
 
 ### The Terra build of 1.4.0 fails on the Zig 0.17 floor
 
-Ghostty 1.4.0 declares its toolchain floor in `build.zig.zon:6`
-at the tag commit:
+Ghostty 1.4.0 declares its toolchain floor in `build.zig.zon:6` at the tag commit:
 
 ```zig
 // ghostty-org/ghostty build.zig.zon at 83fb956
@@ -160,8 +154,7 @@ not `0.17 or later`.
 A Zig `0.18.x` fails this gate for the same reason `0.16.x` does.
 
 Terra's buildroot supplies `zig0.15` at `0.15.2`,
-and the 1.4.0 build fails with that exact message
-in [Terra CI run 40538321263][terra-run-40538321263],
+and the 1.4.0 build fails with that exact message in [Terra CI run 40538321263][terra-run-40538321263],
 jobs `build (anda/devs/ghostty/stable/pkg, x86_64, 44)` and the aarch64 twin,
 both `completed/failure` on 2026-10-28:
 
@@ -173,8 +166,7 @@ rpmbuild │ error: Bad exit status from /var/tmp/rpm-tmp.sjw2pN (%install)
 rpmbuild │ RPM build errors:
 ```
 
-Related `@fromBackingInt` and `b.root` compile errors in the same log are
-consequences of the same version mismatch,
+Related `@fromBackingInt` and `b.root` compile errors in the same log are consequences of the same version mismatch,
 not separate defects.
 The published toolchains cannot satisfy the floor:
 on 2026-10-29 the enabled repositories offer `zig 0.15.2-3.fc44` (fedora),
@@ -216,8 +208,7 @@ ghostty 1.3.1-3.fc44 terra-source
 which starts `uupd-manual.service`,
 whose `ExecStart` is `/usr/bin/uupd --hw-check=false --json --log-level=debug`.
 Its System module executes `rpm-ostree upgrade`
-(`/usr/share/ublue-os/just/10-update.just:5-9` pipes the service output to
-`jq` for display).
+(`/usr/share/ublue-os/just/10-update.just:5-9` pipes the service output to `jq` for display).
 The driver constructs that invocation at `drv/rpmostree/rpmostree.go:143`:
 
 ```go
@@ -225,8 +216,7 @@ The driver constructs that invocation at `drv/rpmostree/rpmostree.go:143`:
 	cli := []string{binaryPath, "upgrade"}
 ```
 
-rpm-ostree resolves the layered packages against the enabled rpm-md
-repositories and,
+rpm-ostree resolves the layered packages against the enabled rpm-md repositories and,
 when nothing newer is published,
 prints its own verdict at `src/daemon/rpmostreed-transaction-types.cxx:365-370`:
 
@@ -251,23 +241,20 @@ both are correct while Terra publishes no newer build.
 A newer base deployment,
 `44.20261026`,
 is staged and awaiting reboot.
-`rpm-ostree db diff` between the booted and staged deployments
-reports 260 changed package lines and no `ghostty` line:
+`rpm-ostree db diff` between the booted and staged deployments reports 260 changed package lines and no `ghostty` line:
 the staged update does not alter the ghostty layer.
 Rebooting applies those upgrades but keeps ghostty at `1.3.1-3.fc44`.
 
 ## Verification
 
-The installed and available package probes were run on Bazzite 44
-on 2026-10-29.
+The installed and available package probes were run on Bazzite 44 on 2026-10-29.
 The source checks used:
 
 - Ghostty tag commit `83fb95624b0439ee660c2679b43b38c8b63769cd` at `v1.4.0`.
 - Terra spec commit `f2b0addf9d679cfe661fc0048b283b6dde6e63ce` on branch `f44`.
 - uupd commit `9c3148fd989df9baf1444e6245c373847a724f88`.
 - rpm-ostree commit `e5f67f1be7dfb50bc64bf98b37b0a70f08568c7f`.
-- Terra repodata `primary.xml` with
-  sha256 `3afe48c1f8c430843b58ba5bbf31ca325648dcdd4711305efc319cd128c62555`,
+- Terra repodata `primary.xml` with sha256 `3afe48c1f8c430843b58ba5bbf31ca325648dcdd4711305efc319cd128c62555`,
   generated 2026-10-29T23:55:13Z,
   signature verified against `/etc/pki/rpm-gpg/RPM-GPG-KEY-terra44`.
 
@@ -285,19 +272,15 @@ journalctl --unit uupd-manual.service --since '2026-10-29 20:00' \
 
 Working catalog:
 
-- `/usr/bin/ghostty` is owned by `ghostty-1.3.1-3.fc44.x86_64` and reports
-  `Ghostty 1.3.1`.
-- `rpm-ostree status` identifies `ghostty` as a layered package in both
-  retained deployments.
-- The Terra 44 repositories return `1.3.1-3.fc44` as the latest available
-  build for both x86_64 and aarch64.
+- `/usr/bin/ghostty` is owned by `ghostty-1.3.1-3.fc44.x86_64` and reports `Ghostty 1.3.1`.
+- `rpm-ostree status` identifies `ghostty` as a layered package in both retained deployments.
+- The Terra 44 repositories return `1.3.1-3.fc44` as the latest available build for both x86_64 and aarch64.
 - The staged `44.20261026` deployment composes and boots normally.
 
 Unavailable catalog:
 
 - The Terra 44 repositories return no `ghostty` NEVRA above `1.3.1-3.fc44`.
-- Terra CI run 40538321263 fails to build the bumped `1.4.0` spec on both
-  x86_64 and aarch64.
+- Terra CI run 40538321263 fails to build the bumped `1.4.0` spec on both x86_64 and aarch64.
 - No enabled repository provides Zig `0.17.x`.
 - `ghostty-tip` in the same repository is a `1:202610150459` snapshot,
   older than the 1.4.0 tag,
@@ -308,8 +291,7 @@ Unavailable catalog:
 
 No immediate Bazzite 44 workaround was applied or represented as verified
 because no 1.4.0 RPM is published anywhere reachable.
-The verified distribution path is to wait until the Terra-only upgrade query
-returns a `ghostty-1.4.0` NEVRA,
+The verified distribution path is to wait until the Terra-only upgrade query returns a `ghostty-1.4.0` NEVRA,
 then compose and boot the new deployment:
 
 ```sh
@@ -332,8 +314,7 @@ No date is promised:
 the measured rates below bound expectations,
 and this bump carries a prerequisite the measured samples did not.
 
-Historical lag from upstream Zig release to the first Fedora stable push
-of that release,
+Historical lag from upstream Zig release to the first Fedora stable push of that release,
 from the complete Bodhi `zig` update history
 (56 updates,
 covering `0.8.0` through `0.16.0`):
@@ -362,8 +343,7 @@ Two structural gates stand between Fedora and a zig `0.17.x`:
 
 - LLVM major coupling.
   Zig minors pair with LLVM majors:
-  the 0.17.0 `README.md` requires
-  `LLVM, Clang, LLD development libraries, version 22.x`,
+  the 0.17.0 `README.md` requires `LLVM, Clang, LLD development libraries, version 22.x`,
   and Fedora's `zig` spec pins `%global llvm_compat 21`.
   Fedora 44 offers only `llvm20-devel` and `llvm21-devel`;
   a repoquery for `llvm22*` returns nothing.
@@ -371,20 +351,17 @@ Two structural gates stand between Fedora and a zig `0.17.x`:
   (Bodhi carries fc45,
   fc46,
   and eln builds).
-  The measured samples above all had their LLVM major already in
-  Fedora 44 or its predecessor at push time,
+  The measured samples above all had their LLVM major already in Fedora 44 or its predecessor at push time,
   so the 16 to 83 day window is optimistic for this bump.
 - Self-hosting bootstrap.
-  The Fedora `zig` spec's non-bootstrap build requires
-  `BuildRequires: (zig >= 0.16 with zig < 0.17)`,
+  The Fedora `zig` spec's non-bootstrap build requires `BuildRequires: (zig >= 0.16 with zig < 0.17)`,
   so a 0.17 non-bootstrap build first needs a 0.17 compiler.
   The bootstrap path exists
   (Terra's `zig0.15` package builds with `%bcond bootstrap 1`),
   but it still links system LLVM.
 
 Progress check on 2026-10-29:
-Fedora rawhide's `zig` spec still reads `Version: 0.16.0`
-with `llvm_compat 21`,
+Fedora rawhide's `zig` spec still reads `Version: 0.16.0` with `llvm_compat 21`,
 so no Fedora branch has started the 0.17 retool.
 
 Skip risk is real.
@@ -408,12 +385,10 @@ The wait is therefore almost entirely the toolchain wait.
 
 ## What does not work
 
-- Re-running `ujust update` resolves the same `1.3.1-3.fc44` NEVRA and
-  repeats `No upgrade available.`
+- Re-running `ujust update` resolves the same `1.3.1-3.fc44` NEVRA and repeats `No upgrade available.`
 - Rebooting into the staged `44.20261026` deployment applies 234 base and
   layered upgrades but `rpm-ostree db diff` shows ghostty is not among them.
-- Reinstalling `ghostty` from the enabled Terra 44 repositories selects the
-  same `1.3.1-3.fc44` RPM.
+- Reinstalling `ghostty` from the enabled Terra 44 repositories selects the same `1.3.1-3.fc44` RPM.
 - Switching to `ghostty-tip` does not reach 1.4.0 content:
   the published snapshot is `1:202610150459`,
   which predates the 2026-10-27 tag,
@@ -425,13 +400,11 @@ The wait is therefore almost entirely the toolchain wait.
   (`flatpak remote-ls flathub` lists none,
   `brew info --formula ghostty` reports no such formula).
 
-A separate transient incident occurred during the nightly `uupd.service` run
-at 2026-10-29 04:09:
+A separate transient incident occurred during the nightly `uupd.service` run at 2026-10-29 04:09:
 `error: Updating rpm-md repo 'terra': cannot update repo 'terra':
 repomd.xml GPG signature verification error: Bad PGP signature`,
 ending that run with `Updates finished with errors!`.
-The manual runs at 04:33 and 20:01 refreshed the same repository metadata
-successfully,
+The manual runs at 04:33 and 20:01 refreshed the same repository metadata successfully,
 so that failure neither caused nor masks the version lag.
 
 ## Upstream filing decision
@@ -464,11 +437,9 @@ Nothing new is worth a second issue.
 Work in progress check,
 run 2026-10-29:
 
-- `gh issue list --repo terrapkg/packages --state all --search ghostty`
-  returns issue 19566 open and assigned.
+- `gh issue list --repo terrapkg/packages --state all --search ghostty` returns issue 19566 open and assigned.
 - `gh pr list --repo terrapkg/packages --state all --search 'ghostty zig'`
-  returns pull request 19567 closed unmerged and its merged `zig0.15`
-  macro predecessors.
+  returns pull request 19567 closed unmerged and its merged `zig0.15` macro predecessors.
 - No merged change adds a Zig 0.17 package,
   and the enabled repositories confirm none is published.
 - The maintainer named both fix paths on the closed pull request,
@@ -478,8 +449,7 @@ run 2026-10-29:
     No.
     Ghostty 1.4.0 declares and enforces a Zig 0.17.0 build floor,
     Terra correctly serves its currently published `1.3.1-3.fc44`,
-    and rpm-ostree correctly installs the newest package available
-    from that repository.
+    and rpm-ostree correctly installs the newest package available from that repository.
     This is toolchain availability and publication lag rather than a defect.
 2.  Can upstream fix it?
     Terra can:
@@ -492,8 +462,7 @@ run 2026-10-29:
     and its tracker has a dedicated `Failing` issue type that this fills.
 4.  Would the repository welcome our contribution?
     The `failing.yml` issue template requires an LLM disclosure field
-    and instructs agents to write
-    `I did use an LLM to write this issue`.
+    and instructs agents to write `I did use an LLM to write this issue`.
     AI-assisted filings are accepted with truthful disclosure,
     so constraint 4 holds only for a draft that discloses assistance
     and names which checks a human verified.
@@ -504,8 +473,7 @@ run 2026-10-29:
 6.  Have we prototyped a minimal fix compatible with their architecture?
     No.
     The minimal fix is a new Zig 0.17 package plus a `BuildRequires` bump,
-    and constraint 1 fails because this is publication timing
-    rather than a defect,
+    and constraint 1 fails because this is publication timing rather than a defect,
     so no prototype was required or built.
 
 One additive detail is absent from the thread and sharpens its plan:

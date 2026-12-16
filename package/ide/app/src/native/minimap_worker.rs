@@ -7,7 +7,11 @@
 /// The row key of the vertical mapping a picture is built from.
 use super::rows::RowKey;
 /// A worker that cannot start or has stopped is a visible diagnostic.
-use anyhow::{Context, Result, bail};
+use anyhow::{
+    Context,
+    Result,
+    bail,
+};
 /// Hints and diagnostics that decorate the lines.
 use ide_app::annotation::Mark;
 /// The annotation inks.
@@ -18,7 +22,10 @@ use ide_app::code_colors::CodeColors;
 /// cloned as a rope snapshot.
 use ide_app::document::Document;
 /// The matches of the in-file find.
-use ide_app::find::{FindRange, FindRanges};
+use ide_app::find::{
+    FindRange,
+    FindRanges,
+};
 /// Which text a picture is for.
 use ide_app::language::identity::DocumentStamp;
 /// The fill inks.
@@ -39,13 +46,27 @@ use ide_app::tile_scene::TileScene;
 use ide_app::virtual_row::Block;
 /// Owned snapshots and the newest-request flag are shared between the window thread and the worker.
 use std::{
-    panic::{AssertUnwindSafe, catch_unwind},
+    panic::{
+        AssertUnwindSafe,
+        catch_unwind,
+    },
     sync::{
         Arc,
-        atomic::{AtomicU64, Ordering},
-        mpsc::{Receiver, Sender, TryRecvError, channel},
+        atomic::{
+            AtomicU64,
+            Ordering,
+        },
+        mpsc::{
+            Receiver,
+            Sender,
+            TryRecvError,
+            channel,
+        },
     },
-    thread::{self, JoinHandle},
+    thread::{
+        self,
+        JoinHandle,
+    },
     time::Duration,
 };
 
@@ -96,8 +117,7 @@ pub(super) static OFF_WORKER_BUILDS: AtomicU64 = AtomicU64::new(0);
 /// and the annotations).
 /// Why:
 ///  A request is posted only when this changes,
-/// and a finished picture is shown only while it still describes
-///  the displayed text;
+/// and a finished picture is shown only while it still describes the displayed text;
 /// the accept rule compares its stamp with the window's.
 ///  The scroll offset is none of it but through the bands it shows:
 /// a scroll that keeps the same bands moves the picture and the viewport box in the markup.
@@ -298,7 +318,10 @@ impl MinimapWorker {
 
     /// Make `job` the request the worker builds next,
     /// stopping the build of an older one.
-    pub(super) fn post(&mut self, job: Job) -> Result<()> {
+    pub(super) fn post(
+        &mut self,
+        job: Job,
+    ) -> Result<()> {
         self.newest.store(job.id, Ordering::SeqCst);
         let sender = self
             .jobs

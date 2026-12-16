@@ -16,6 +16,27 @@
         { "file": "AGENTS.md" },
       ],
     },
+    // Antigravity silently truncates each rule file at 24,000 bytes on a line boundary. Keep AGENTS.md whole
+    // for every harness and emit the overflow past 24,000 bytes as always_on rules under .agents/rules/.
+    {
+      "kind": "split-lines",
+      "id": "agents-md-antigravity-overflow",
+      "source": "AGENTS.md",
+      "directory": ".agents/rules",
+      "prefix": "agents-overflow-",
+      "suffix": ".md",
+      "skipBytes": 24000,
+      "maxBytes": 24000,
+      "header": {
+        "concat": [
+          "---\ntrigger: always_on\ndescription: \"AGENTS.md continuation past Antigravity's 24,000-byte per-file rule cap (part ",
+          { "var": "part" },
+          " of ",
+          { "var": "total" },
+          ").\"\n---\n\nGenerated from `AGENTS.md` by file-enforcer.\n\n",
+        ],
+      },
+    },
     // GitHub detects the project license from a root file; it is the canonical REUSE text.
     {
       "kind": "concat",
@@ -38,6 +59,8 @@
       "manifests": ["package/*/*/Cargo.toml", "package/*/*/*/Cargo.toml"],
       "edits": [
         { "guard": ["package"], "path": ["package", "edition"], "value": "2024" },
+        // The owner answered the packages-with-no-license question (issue 2994) at 2026-11-10T08:19:14-05:00:
+        // "LGPL-3.0-or-later (Recommended)", for the 27 packages that declared none.
         { "guard": ["package", "license"], "path": ["package", "license"], "value": "LGPL-3.0-or-later" },
         { "guard": ["package", "publish"], "path": ["package", "publish"], "value": false },
         { "guard": ["lints", "clippy"], "path": ["lints", "clippy", "disallowed_methods"], "value": "deny" },
@@ -46,6 +69,8 @@
         { "guard": ["lints", "clippy"], "path": ["lints", "clippy", "shadow_reuse"], "value": "deny" },
         { "guard": ["lints", "clippy"], "path": ["lints", "clippy", "shadow_same"], "value": "deny" },
         { "guard": ["lints", "clippy"], "path": ["lints", "clippy", "shadow_unrelated"], "value": "deny" },
+        // The owner answered the repository-links question (issue 1124) at 2026-11-10T08:19:14-05:00:
+        // "A file-enforcer rule (Recommended)", for `repository` and `homepage`.
         {
           "guard": ["package", "repository"],
           "path": ["package", "repository"],
@@ -68,7 +93,10 @@
       "kind": "toml-keys",
       "id": "cargo-dylint",
       "manifests": ["package/*/*/Cargo.toml", "package/*/*/*/Cargo.toml"],
-      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/nested-wayland-session/cli"],
+      // `package/parallel-work-within-a-budget/core-rust` is here because round 11 lifted three files of the wrapper's
+      // crate that carry `#[cfg_attr(dylint_lib = "monochromatic_lint_closure", ...)]` suppressions, and a manifest that
+      // does not declare the name makes every one of them an `unexpected_cfgs` warning.
+      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/nested-wayland-session/cli", "package/parallel-work-within-a-budget/core-rust"],
       "edits": [
         {
           "guard": ["lints", "rust", "unexpected_cfgs"],
@@ -167,6 +195,7 @@
         "package/jsonc-edit/core-rust.fuzz",
         "package/linter/monochromatic-lint.fuzz",
         "package/xml-edit/core-rust.fuzz",
+        "package/zfs/request-to-openzfs-kernel-device.fuzz",
       ],
       "edits": [
         { "guard": ["profile", "release"], "path": ["profile", "release", "panic"], "value": "unwind" },
@@ -204,14 +233,14 @@
       "blocks": [],
     },
     // Shadowed installers: optimized and stripped binaries that abort on panic, so a failed check exits rather
-    // than unwinding (the cargo, mpm, pnpm and search shadows).
+    // than unwinding (chromapm and the Cargo, pnpm and search shadows).
     {
       "kind": "toml-keys",
       "id": "cargo-profile-shadow",
       "manifests": ["package/*/*/Cargo.toml"],
       "onlyDirs": [
         "package/cargo-shadow/cli",
-        "package/mpm-shadow/cli",
+        "package/chromapm/cli",
         "package/pnpm-shadow/cli",
         "package/search-shadow/cli",
       ],
@@ -261,6 +290,51 @@
       "id": "rust-catalog",
       "catalog": "rust-catalog.toml",
       "manifests": ["package/*/*/Cargo.toml", "package/*/*/*/Cargo.toml"],
+    },
+    // package.json metadata, owned from where each file sits: the repository object and the homepage link both
+    // derive from the directory, so the pre-transfer URL cannot come back (issue 1124). Each shape is handled
+    // on purpose: an object is managed, gaining type, url, directory and the homepage beside it; a manifest with
+    // no repository is not managed, so it gains no homepage either; a repository written as a string, null, an
+    // array, a number or a boolean is a `manifest-shape` finding naming the file and the value it holds, so
+    // `check` fails and `write` changes nothing until it is an object. A repeated key answers as its last
+    // occurrence, so an edit never lands in a copy an earlier duplicate shadows. A manifest over 64 KiB is
+    // refused by name, because the rule parses each manifest several times per edit.
+    {
+      "kind": "json-keys",
+      "id": "package-metadata",
+      "manifests": ["package/*/*/package.json"],
+      "edits": [
+        { "guard": ["repository"], "path": ["repository", "type"], "value": "git" },
+        {
+          "guard": ["repository"],
+          "path": ["repository", "url"],
+          "value": "https://github.com/Aquaticats/Monochromatic.git",
+        },
+        {
+          "guard": ["repository"],
+          "path": ["repository", "directory"],
+          "value": { "var": "dir" },
+        },
+        {
+          "guard": ["repository"],
+          "path": ["homepage"],
+          "value": { "concat": ["https://github.com/Aquaticats/Monochromatic/tree/main/", { "var": "dir" }] },
+        },
+      ],
+    },
+    // The workspace root manifest has no directory of its own, so only its repository object is owned.
+    {
+      "kind": "json-keys",
+      "id": "root-package-metadata",
+      "manifests": ["package.json"],
+      "edits": [
+        { "guard": ["repository"], "path": ["repository", "type"], "value": "git" },
+        {
+          "guard": ["repository"],
+          "path": ["repository", "url"],
+          "value": "https://github.com/Aquaticats/Monochromatic.git",
+        },
+      ],
     },
     // Placed after the rules that write manifests: it reads each manifest's license, which the toml-keys rules set.
     // Every package carries the license texts its manifest needs. LGPL-3.0-or-later is an additional-permissions layer

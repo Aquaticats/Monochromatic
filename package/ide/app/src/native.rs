@@ -34,15 +34,25 @@ use ide_app::refresh_policy::SourceRefresh;
 /// The one vertical mapping between pixels and source lines.
 use ide_app::row_map::RowMap;
 /// Shared shaping replaces terminal-column assumptions in native hit testing.
-use ide_app::shaped_text::{Clip, ShapedView, TextShaper};
+use ide_app::shaped_text::{
+    Clip,
+    ShapedView,
+    TextShaper,
+};
 /// Paint identity prevents caret movement from rebuilding source pixels.
 use ide_app::source_frame::FrameStamp;
 /// One line's block of virtual rows.
 use ide_app::virtual_row::Block;
 /// Source and display geometry use the same library interface tested headlessly.
-use ide_app::{document::Document, source_style::SourceStyles};
+use ide_app::{
+    document::Document,
+    source_style::SourceStyles,
+};
 /// Toolkit handles and models bridge owned Rust state to the window.
-use slint::{Timer, VecModel};
+use slint::{
+    Timer,
+    VecModel,
+};
 /// What:
 ///  Rc shares one UI-thread owner;
 ///  RefCell permits checked mutable borrowing.
@@ -53,7 +63,12 @@ use slint::{Timer, VecModel};
 /// ```ts
 /// const shared = { current: state };
 /// ```
-use std::{path::PathBuf, rc::Rc, sync::Arc, time::Instant};
+use std::{
+    path::PathBuf,
+    rc::Rc,
+    sync::Arc,
+    time::Instant,
+};
 /// Native window and model row generated from the UI declaration.
 use ui::AppWindow;
 
@@ -412,8 +427,7 @@ mod wrap_keys_tests;
 #[cfg(test)]
 mod wrap_measure_tests;
 /// A new window width:
-/// the window thread breaks the lines near the view again and paints the tile for it before the
-///  next frame,
+/// the window thread breaks the lines near the view again and paints the tile for it before the next frame,
 /// within a counted allowance,
 /// and what does not fit goes to the tile worker.
 #[cfg(test)]
@@ -448,7 +462,10 @@ use ide_app::wrap_sign::Sign;
 /// Bind pointer selection.
 use input::bind_pointer;
 /// Shared rendering entry point.
-use render::{bind_appearance, render};
+use render::{
+    bind_appearance,
+    render,
+};
 /// The one entry point of the native window.
 pub use start::run;
 /// Tile bounds of the displayed and requested windows.
@@ -544,8 +561,7 @@ struct State {
     /// What:
     ///  The blocks of virtual rows of every annotated line,
     ///  in line order;
-    ///  `Arc` shares each block
-    ///       with the frames that paint it (siblings:
+    ///  `Arc` shares each block with the frames that paint it (siblings:
     ///  single-thread `Rc`,
     ///  owning `Box`).
     /// Why:
@@ -560,8 +576,7 @@ struct State {
     /// What:
     ///  What `blocks` and `row_map` were built from:
     ///  the displayed text's stamp,
-    ///  the annotation store's
-    ///       change counter,
+    ///  the annotation store's change counter,
     ///  and the display scale as exact bits;
     ///  `Option<...>` is nothing before the first build.
     /// Why:
@@ -631,8 +646,7 @@ struct State {
     ///  Per gutter entry,
     ///  the severity letter:
     ///  0 for none,
-    ///  otherwise one more than the rank of
-    ///      the worst diagnostic starting on the line;
+    ///  otherwise one more than the rank of the worst diagnostic starting on the line;
     ///  only the first visual row of a line carries one.
     ///
     /// In TS you'd write (pseudocode):

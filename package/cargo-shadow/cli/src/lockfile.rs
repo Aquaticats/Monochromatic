@@ -4,8 +4,7 @@
 //! that another does not.
 //! Why:
 //! Only a version no lockfile held before needs the release-age and trust checks,
-//! so one run costs one registry lookup per
-//! moved crate instead of one per locked crate.
+//! so one run costs one registry lookup per moved crate instead of one per locked crate.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -28,17 +27,6 @@
 use std::collections::BTreeSet;
 
 /// What:
-/// `use toml_edit::DocumentMut;` imports `DocumentMut` from the external crate `toml_edit` so this file can name it unqualified.
-/// Why:
-/// `DocumentMut` is used by `parse_registry_versions`,
-/// `direct_dependency_names`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DocumentMut } from 'toml_edit';
-/// ```
-use toml_edit::DocumentMut;
-/// What:
 /// `use crate::adapt::text_of;` imports `text_of` from another module of this crate so this file can name it unqualified.
 /// Why:
 /// `text_of` is used by `parse_registry_versions`,
@@ -49,6 +37,17 @@ use toml_edit::DocumentMut;
 /// import { text_of } from 'crate/adapt';
 /// ```
 use crate::adapt::text_of;
+/// What:
+/// `use toml_edit::DocumentMut;` imports `DocumentMut` from the external crate `toml_edit` so this file can name it unqualified.
+/// Why:
+/// `DocumentMut` is used by `parse_registry_versions`,
+/// `direct_dependency_names`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DocumentMut } from 'toml_edit';
+/// ```
+use toml_edit::DocumentMut;
 /// What:
 /// `use toml_edit::Item;` imports `Item` from the external crate `toml_edit` so this file can name it unqualified.
 /// Why:
@@ -87,7 +86,10 @@ pub const UNSUPPORTED_REGISTRY_MARK: &str = "which the policy checks do not supp
 /// ```ts
 /// const CRATES_IO_SOURCES = ['registry+https://github.com/rust-lang/crates.io-index', 'sparse+https://index.crates.io/'] as const;
 /// ```
-const CRATES_IO_SOURCES: [&str; 2] = ["registry+https://github.com/rust-lang/crates.io-index", "sparse+https://index.crates.io/"];
+const CRATES_IO_SOURCES: [&str; 2] = [
+    "registry+https://github.com/rust-lang/crates.io-index",
+    "sparse+https://index.crates.io/",
+];
 
 /// One registry crate version.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -120,8 +122,7 @@ impl LockedVersion {
 /// Why:
 /// Workspace members and path dependencies have no source;
 /// git dependencies have a `git+` source.
-/// Neither goes through the
-/// registry's release-age and trust rules.
+/// Neither goes through the registry's release-age and trust rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,7 +146,8 @@ pub fn parse_registry_versions(source: &str) -> Result<Vec<LockedVersion>, Strin
         // ```ts
         // const name: Type = value;
         // ```
-        let from_registry: bool = source_text.starts_with(REGISTRY_SOURCE_PREFIX) || source_text.starts_with(SPARSE_SOURCE_PREFIX);
+        let from_registry: bool = source_text.starts_with(REGISTRY_SOURCE_PREFIX)
+            || source_text.starts_with(SPARSE_SOURCE_PREFIX);
         if !from_registry {
             continue;
         }
@@ -188,7 +190,10 @@ pub fn parse_registry_versions(source: &str) -> Result<Vec<LockedVersion>, Strin
                     "{found_name}@{found_version} comes from the registry {source_text}, which the policy checks do not support: they ask crates.io only, so they would approve it by an unrelated crates.io release of the same name and version. Use crates.io, or a path or git dependency"
                 ));
             }
-            versions.push(LockedVersion { name: found_name.to_string(), version: found_version.to_string() });
+            versions.push(LockedVersion {
+                name: found_name.to_string(),
+                version: found_version.to_string(),
+            });
         }
     }
     return Ok(versions);
@@ -219,8 +224,14 @@ pub fn registry_versions(sources: &[String]) -> Result<Vec<LockedVersion>, Strin
 /// ```ts
 /// export function addedVersions({ before, after }): LockedVersion[]
 /// ```
-pub fn added_versions(before: &[String], after: &[String]) -> Result<Vec<LockedVersion>, String> {
-    let previous: BTreeSet<String> = registry_versions(before)?.iter().map(LockedVersion::key).collect();
+pub fn added_versions(
+    before: &[String],
+    after: &[String],
+) -> Result<Vec<LockedVersion>, String> {
+    let previous: BTreeSet<String> = registry_versions(before)?
+        .iter()
+        .map(LockedVersion::key)
+        .collect();
     let mut added: Vec<LockedVersion> = Vec::new();
     for version in registry_versions(after)? {
         if !previous.contains(&version.key()) {
@@ -272,3 +283,21 @@ pub fn direct_dependency_names(source: &str) -> Result<BTreeSet<String>, String>
     }
     return Ok(names);
 }
+
+/// What:
+/// `#[cfg(test)] mod lockfile_tests;` declares the tests in `src/lockfile_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the lockfile reading,"
+/// so the behavior of `lockfile` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // lockfile_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "lockfile_tests.rs"]
+mod lockfile_tests;

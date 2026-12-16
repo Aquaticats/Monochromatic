@@ -150,8 +150,7 @@ whether or not it does.
 The sections dated 2026-09-09 and 2026-09-10 are those days' readings and stay as evidence.
 The current state is in the handover
 ([`translation-repair-handover-2026-09-06.md`](../handover/translation-repair-handover-2026-09-06.md),
-"What to do next")
-and the pass log;
+"What to do next") and the pass log;
 this section is the readiness reading of it.
 
 - The signal is still not given.
@@ -165,8 +164,7 @@ this section is the readiness reading of it.
   four found no class,
   ten found one each
   (one hundred eight to one hundred sixteen,
-  with the chain arm of one hundred eleven found on its own read)
-  and CuspariaKLSY13 found two (one hundred seventeen,
+  with the chain arm of one hundred eleven found on its own read) and CuspariaKLSY13 found two (one hundred seventeen,
   list spacing,
   and one hundred eighteen,
   GLM-5.3-Flash's latency on Synthetic).
@@ -207,8 +205,7 @@ this section is the readiness reading of it.
   `shi_Yumiaoya`,
   `zheermao101`,
   `CuspariaKLSY`,
-  `yingying`)
-  in which every page ships SETTLED and every read finds no class,
+  `yingying`) in which every page ships SETTLED and every read finds no class,
   on one frozen build,
   under the seven-hour ceiling,
   on whichever providers are wet.
@@ -323,8 +320,7 @@ this section is the readiness reading of it.
   (digest `sha256-tree-v1:06c97a69446d…`):
   `zheermao21` and `CuspariaKLSY21` shipped SETTLED
   (reads running),
-  and `XingZ6016` stopped INCOMPLETE after 6.7 min of pass
-  with `visual evidence incomplete for 1 referenced assets`.
+  and `XingZ6016` stopped INCOMPLETE after 6.7 min of pass with `visual evidence incomplete for 1 referenced assets`.
   Its one picture needs two corroborating readings;
   `minimax-m3` read it,
   `GLM-5.3-Flash` returned an empty reply,
@@ -335,8 +331,7 @@ this section is the readiness reading of it.
   and no further entry runs on it:
   OpenRouter's balance is kept for runs that count.
   The rotation restarts at `zheermao101` on the build that lands the archive review fixes
-  (B712 to B715 and their follow-ups)
-  with a picture bench that two wet readers can corroborate.
+  (B712 to B715 and their follow-ups) with a picture bench that two wet readers can corroborate.
 - It restarted on `2a336603bf`
   (digest `sha256-tree-v1:5d4265dfab83…`),
   the build that lifted the Gemma readers and landed a KaTeX shim;
@@ -352,8 +347,7 @@ this section is the readiness reading of it.
   stream guards that cannot fire,
   and comment lines counted as progress;
   K3:
-  accepted minor claims never reach the polish writers)
-  and one design class
+  accepted minor claims never reach the polish writers) and one design class
   (K4:
   the composite refuses line-count changes).
   The fixes are in progress,
@@ -392,8 +386,7 @@ this section is the readiness reading of it.
   and a hold on seats re-asked after abandoned calls (B810) was examined and rejected;
   the coverage rounds over an untranslated tail (B811) were examined and kept unchanged.
   The run's build lacked commits `e336d8efc7` (B804 to B807) and `f829fc31b6` (B803),
-  so its K2 split (52 mercury abandonments) and its K3 lost claims (6 verified)
-  are a baseline from before those fixes,
+  so its K2 split (52 mercury abandonments) and its K3 lost claims (6 verified) are a baseline from before those fixes,
   not recurrences after them.
 - It restarted on `8864316eb2`
   (digest `sha256-tree-v1:4e516f924c6f…`),
@@ -481,8 +474,7 @@ this section is the readiness reading of it.
   The cause is a chain of absolute floors
   (tally weight 3,
   3 non-translation votes,
-  a slate of 2 ballots)
-  that a bench of two cannot meet,
+  a slate of 2 ballots) that a bench of two cannot meet,
   reached when Synthetic's credit ran dry 72.4 min in;
   the archive stayed by omission and not by a recorded decision,
   and no publish check measures whether the wording follows the source.
@@ -516,5 +508,4 @@ this section is the readiness reading of it.
   and Synthetic had gone dry at 19:38 UTC.
   NeuralWatt's 550 Wh a day of free energy on `deepseek-v4.1-flash` and `glm-5.3-flash`
   (owner,
-  2026-10-20)
-  reaches the 119 and 50 asks those two seats took in `zheermao17`.
+  2026-10-20) reaches the 119 and 50 asks those two seats took in `zheermao17`.

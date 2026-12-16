@@ -1,19 +1,17 @@
 /**
  `<task-card>` web component and its factory function `createTaskCard()`.
  
- Unlike other web components that live in `components/`, task-card is in `lib/`
+ Unlike other web components that live in `component/`, task-card is in `lib/`
  because it's always created programmatically (never placed in server HTML).
  */
-import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 
 import type { Task, } from '../../lib/types.ts';
 import {
-  buildChipTexts,
   formatTrackedTime,
   type TaskCardOptions,
 } from './task-card-helpers.ts';
-import { TASK_CARD_STYLES, } from './task-card-styles.ts';
+import { renderTaskCardContent, } from './task-card-render.ts';
 
 /**
  Sentinel returned by `getChipElement` when no chip matches the prefix.
@@ -83,8 +81,8 @@ class TaskCard extends HTMLElement {
   }
 
   /**
-   Renders the card content (checkbox, title, chips built via
-   {@link buildChipTexts}) into the shadow root.
+   Renders the card content into the shadow root via
+   {@link renderTaskCardContent}.
    */
   #render(): void {
     /**
@@ -97,75 +95,11 @@ class TaskCard extends HTMLElement {
     const options = this.#options;
     if ((task === undefined) || (options === undefined))
       return;
-
-    /**
-     Chip label strings built from the task fields.
-     */
-    const chipTexts = buildChipTexts(task,);
-    /**
-     Chip DOM nodes mutated below when the blocked badge needs to be appended.
-     */
-    const chipElements: HTMLElement[] = chipTexts.map(function toChipElement(text,) {
-      return h({
-        tag: 'span',
-        class: 'chip',
-        text,
-      },);
+    renderTaskCardContent({
+      shadow: this.#shadow,
+      task,
+      options,
     },);
-    if (options.showBlockedBadge
-      === true) {
-      chipElements.push(h({
-        tag: 'span',
-        class: 'chip blocked',
-        text: 'blocked',
-      },),);
-    }
-
-    this.#shadow
-      .replaceChildren(
-      h({
-        tag: 'style',
-        text: TASK_CARD_STYLES,
-      },),
-      h({
-        tag: 'div',
-        class: 'row',
-        children: [
-          h({
-            tag: 'button',
-            class: 'checkbox',
-            attrs: { title: 'Complete task', },
-            children: [h({
-              tag: 'span',
-              class: 'checkbox-box',
-            },),],
-            on: {
-              click: function handleCheckboxClick(event,): void {
-                event.stopPropagation();
-                if (options.onToggleComplete
-                  !== undefined)
-                  void options.onToggleComplete(task.id,);
-              },
-            },
-          },),
-          h({
-            tag: 'span',
-            class: 'title',
-            text: task.title,
-          },),
-        ],
-        on: {
-          click: function handleCardClick() {
-            options.onOpen(task.id,);
-          },
-        },
-      },),
-      h({
-        tag: 'div',
-        class: 'chips',
-        children: chipElements,
-      },),
-      );
   }
 }
 

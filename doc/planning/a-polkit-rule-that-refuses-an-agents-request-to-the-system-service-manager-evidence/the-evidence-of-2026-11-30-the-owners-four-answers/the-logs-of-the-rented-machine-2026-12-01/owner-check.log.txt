@@ -1,0 +1,22 @@
+===== OWNER CHECK at=2026-12-01T01:42:47+00:00
+Running as unit: run-p92019-i91115.scope; invocation ID: 6a1d9cdd80984d2388d06c498d7e045f
+scope pid=92019 cgroup=/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p92019-i91115.scope
+matched-scope org.freedesktop.systemd1.manage-units 1
+matched-scope org.freedesktop.login1.reboot 1
+matched-scope org.freedesktop.login1.power-off 1
+matched-scope org.freedesktop.login1.suspend 1
+matched-scope org.freedesktop.login1.hibernate 1
+matched-scope org.freedesktop.login1.halt 1
+console reboot 0
+Terminated
+===== OWNER CHECK at=2026-12-01T01:43:09+00:00
+Running as unit: run-p92229-i91224.scope; invocation ID: 7f0ca1a18f5b476dbdc5fffdaeace5fe
+scope pid=92229 cgroup=/user.slice/user-1000.slice/user@1000.service/agent.slice/agent-work.slice/run-p92229-i91224.scope
+matched-scope org.freedesktop.systemd1.manage-units 2
+matched-scope org.freedesktop.login1.reboot 1
+matched-scope org.freedesktop.login1.power-off 1
+matched-scope org.freedesktop.login1.suspend 1
+matched-scope org.freedesktop.login1.hibernate 1
+matched-scope org.freedesktop.login1.halt 2
+console reboot 1
+Terminated

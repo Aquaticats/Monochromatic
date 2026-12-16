@@ -5,6 +5,16 @@
  icon centered over it. On `:focus` the input expands, reveals
  placeholder text, and shifts the icon to the inline-start edge.
  The results dropdown positions absolutely below the search wrapper.
+
+ Below the dock breakpoint the open field takes the whole header row instead of
+ growing inside the navigation: a 16rem field, the brand and the two 48px
+ navigation controls do not fit a phone, and growing inside the row pushed the
+ page 84px sideways at 320px.
+
+ An empty `<ul>` receives the results, and an empty `<p role="status">` beside it
+ carries the localized line the client writes when a query matches nothing or the
+ index cannot be read. Both come from the same rule, so the message looks like the
+ result list.
  The input draws no focus ring of its own; the site-wide `:focus-visible`
  rule in `src/style/global.ts` owns that, so the ring appears for keyboard
  focus only, like every other control.
@@ -17,20 +27,16 @@
 import {
   cssCalc,
   cssCommaList,
+  cssCompounded,
   cssInt,
+  cssPercent,
   cssRem,
   cssS,
   type CssValue,
   cssVar,
   hCss as $,
-  hHtml as h,
 } from '@monochromatic-dev/hyperscript-core/ts';
 
-import {
-  i18n,
-  type Locale,
-} from '../i18n/index.ts';
-import { icon, } from '../lib/icon/icon.ts';
 import {
   BORDER_WIDTH_REM,
   FONT_SIZE_SMALL,
@@ -57,6 +63,17 @@ const SEARCH_EXPANDED = 16;
  */
 const SEARCH_TRANSITION = cssS(1 / 2
   / 2,);
+
+/**
+ Viewport width below which the open search owns the whole header row, in rem.
+
+ Measured in Chromium on 2026-12-03: the expanded input's row needs the
+ header's inline padding (2rem), the brand with its whole site name (7.125rem)
+ and the navigation holding the 16rem field, so the navigation lands on the
+ brand below 486px and the page grows sideways below 404px. 32rem clears both
+ with room for a longer site name.
+ */
+const SEARCH_DOCK_BREAKPOINT = 32;
 
 //endregion Constants
 
@@ -86,7 +103,8 @@ export function css(): string {
       rule: 'site-search .search-icon',
       decls: {
         position: 'absolute',
-        inset: '0',
+        'inset-block': cssInt(0,),
+        'inset-inline': cssInt(0,),
         display: 'flex',
         'align-items': 'center',
         'justify-content': 'center',
@@ -110,6 +128,7 @@ export function css(): string {
         'border-radius': cssRem(SEARCH_COLLAPSED / 2,),
         'background-color': 'transparent',
         color: 'transparent',
+        'font-family': cssVar('font-body',),
         'font-size': cssRem(1,),
         cursor: 'pointer',
         'transition-property': cssCommaList([
@@ -160,18 +179,22 @@ export function css(): string {
       ],
     },),
     $({
-      rule: 'site-search .search-results',
+      rule: 'site-search .search-results, site-search .search-status',
       decls: {
         position: 'absolute',
-        inset: `${cssRem(SEARCH_COLLAPSED,)} 0 auto auto`,
+        // The old shorthand's four sides: block start at the search size,
+        // block end auto, inline start auto, inline end 0.
+        'inset-block': cssCompounded([
+          cssRem(SEARCH_COLLAPSED,),
+          'auto',
+        ],),
+        'inset-inline': cssCompounded([
+          'auto',
+          cssInt(0,),
+        ],),
         'min-inline-size': cssRem(SEARCH_EXPANDED,),
-        'max-block-size': cssRem(16 + (2 * 2
-          * 2),),
-        'overflow-y': 'auto',
         'margin-block': cssInt(0,),
         'padding-block': cssRem(GAP_SMALL,),
-        'padding-inline': cssInt(0,),
-        'list-style-type': 'none',
         'background-color': cssVar('color-bg',),
         'border-style': 'solid',
         'border-width': cssCalc(BORDER_WIDTH_REM,),
@@ -182,12 +205,31 @@ export function css(): string {
         'z-index': 10,
       },
       children: [
-        $({
+        $({ 
           rule: '&:empty',
           decls: {
             display: 'none',
           },
         },),
+      ],
+    },),
+    $({ 
+      rule: 'site-search .search-status',
+      decls: {
+        'padding-inline': cssRem(GAP,),
+        color: cssVar('color-muted',),
+      },
+    },),
+    $({ 
+      rule: 'site-search .search-results',
+      decls: {
+        'max-block-size': cssRem(16 + (2 * 2
+          * 2),),
+        'overflow-y': 'auto',
+        'padding-inline': cssInt(0,),
+        'list-style-type': 'none',
+      },
+      children: [
         $({
           rule: 'li',
           decls: {
@@ -225,7 +267,7 @@ export function css(): string {
             'margin-block-start': cssRem(GAP_SMALL / 2,),
           },
         },),
-        $({
+        $({ 
           rule: 'mark',
           decls: {
             'background-color': 'transparent',
@@ -235,83 +277,42 @@ export function css(): string {
         },),
       ],
     },),
+    $({ 
+      at: 'media',
+      params: `(width < ${cssRem(SEARCH_DOCK_BREAKPOINT,)})`,
+      children: [
+        $({ 
+          rule: 'site-search search:has(.search-input:focus)',
+          decls: {
+            position: 'absolute',
+            'inset-block-start': cssRem(GAP,),
+            'block-size': cssRem(TOUCH_TARGET,),
+            'inset-inline-start': cssRem(GAP,),
+            'inset-inline-end': cssRem(GAP,),
+            'z-index': 11,
+          },
+          children: [
+            $({ 
+              rule: '& .search-input',
+              decls: {
+                'inline-size': cssPercent(100,),
+              },
+            },),
+            $({ 
+              rule: '& .search-results, & .search-status',
+              decls: {
+                'inset-inline-start': cssInt(0,),
+                'min-inline-size': cssInt(0,),
+              },
+            },),
+          ],
+        },),
+      ],
+    },),
   ]
     .join('\n',);
 }
 
 //endregion CSS
 
-//region HTML
-
-/**
- Renders the expanding search input with results dropdown
- as a `<site-search>` custom element.
- 
- The `<search>` landmark wraps an `<input type="search">` that collapses
- to icon size when unfocused, with a Material Symbols `search` icon
- overlaid via absolute positioning, and an empty `<ul>` for Pagefind
- results populated client-side.
- 
- @param lang - locale code resolving the placeholder text
- 
- @returns HTML string for the search widget
- 
- @example
- ```ts
- const markup = html('en');
- ```
- */
-export function html(lang: Locale,): string {
-  return h({
-    tag: 'site-search',
-    attrs: { 'data-is': '', },
-    children: [
-      h({
-        tag: 'search',
-        children: [
-          h({
-            tag: 'input',
-            attrs: {
-              type: 'search',
-              id: 'search-input',
-              placeholder: i18n.label(
-                lang,
-                'searchPlaceholder',
-              ),
-              autocomplete: 'off',
-              role: 'combobox',
-              'aria-label': i18n.label(
-                lang,
-                'searchPlaceholder',
-              ),
-              'aria-controls': 'search-results',
-              'aria-expanded': 'false',
-              'aria-autocomplete': 'list',
-            },
-            class: 'search-input',
-          },),
-          h({
-            tag: 'span',
-            class: 'material-symbols-outlined search-icon',
-            attrs: { 'aria-hidden': 'true', },
-            text: icon('search',),
-          },),
-          h({
-            tag: 'ul',
-            attrs: {
-              id: 'search-results',
-              role: 'listbox',
-              'aria-label': i18n.label(
-                lang,
-                'searchPlaceholder',
-              ),
-            },
-            class: 'search-results',
-          },),
-        ],
-      },),
-    ],
-  },);
-}
-
-//endregion HTML
+export { html, } from './site-search-markup.ts';

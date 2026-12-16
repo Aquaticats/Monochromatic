@@ -2,24 +2,24 @@
 
 Written Feb 9,
  2026.
- Historical record only:
- it documents the reasoning behind the original vanilla TS + Bun choice over SvelteKit,
- Vue Vapor,
- or Web Components frameworks.
- The current app runtime is Node with h3 and tsdown,
- as documented in `README.md` and `SPEC.md`.
+Historical record only:
+it documents the reasoning behind the original vanilla TS + Bun choice over SvelteKit,
+Vue Vapor,
+or Web Components frameworks.
+The current app runtime is Node with h3 and tsdown,
+as documented in `README.md` and `SPEC.md`.
 
 ## Context
 
 The original plan used SvelteKit with SSR (adapter-bun).
- While working through the Svelte tutorial,
- accumulated architectural concerns led to a full framework re-evaluation.
- See `svelte-first-impressions.md` in Nextcloud notes for the complete critique.
+While working through the Svelte tutorial,
+accumulated architectural concerns led to a full framework re-evaluation.
+See `svelte-first-impressions.md` in Nextcloud notes for the complete critique.
 
 ## Svelte; why we're leaving
 
 Documented extensively in the Svelte notes.
- Summary of architectural problems:
+Summary of architectural problems:
 
 - **Shared mutable state with no access control.
   ** Exported `$state` is a global mutable singleton.
@@ -50,7 +50,7 @@ Documented extensively in the Svelte notes.
 ### What it gets right
 
 Vue Vapor (Vue 3.6,
- currently beta.
+currently beta.
 5 as of Jan 30 2026) addresses every Svelte concern:
 
 - `defineProps<{ title: string }>()`:
@@ -92,11 +92,11 @@ Vue Vapor (Vue 3.6,
 ### Revised assessment after dropping SSR requirement
 
 With SSR off the table,
- Vapor's beta status becomes less concerning;
- client-only SPA rendering is more stable than SSR/hydration.
- But this raised the question:
- if the app is a client-side SPA served from Bun,
- do we need a frontend framework at all?
+Vapor's beta status becomes less concerning;
+client-only SPA rendering is more stable than SSR/hydration.
+But this raised the question:
+if the app is a client-side SPA served from Bun,
+do we need a frontend framework at all?
 
 ## Do we actually need a framework?
 
@@ -131,9 +131,9 @@ Checked Done's spec against what frameworks provide:
 </table>
 
 No reactive state graph,
- no complex routing,
- no client-side store.
- A framework solves problems Done doesn't have.
+no complex routing,
+no client-side store.
+A framework solves problems Done doesn't have.
 
 ## Web Components frameworks considered
 
@@ -223,142 +223,142 @@ No reactive state graph,
 ### Tradeoffs vs Vue Vapor post-competition
 
 If Done grows beyond competition scope (more screens,
- complex state,
- collaborative features),
- Vue Vapor becomes worth revisiting once 3.6 is stable and Nuxt integrates it.
- The database layer,
- AI integration,
- orchestrator,
- and Docker setup are all framework-agnostic and won't change.
+complex state,
+collaborative features),
+Vue Vapor becomes worth revisiting once 3.6 is stable and Nuxt integrates it.
+The database layer,
+AI integration,
+orchestrator,
+and Docker setup are all framework-agnostic and won't change.
 
 ## The broader question: what actually needs a UI framework?
 
 Done is not a simple app.
- It has a multi-tenant orchestrator with auth and process spawning,
- AI integration with structured output parsing,
- a task blocking dependency graph with circular dependency handling,
- server-authoritative timers with client-side display math,
- two-way GitHub sync with lossless round-trip,
- FTS5 full-text search,
- email reminders,
- daily backups,
- and Docker deployment.
- It's genuinely complex,
- and none of that complexity lives in the UI layer.
+It has a multi-tenant orchestrator with auth and process spawning,
+AI integration with structured output parsing,
+a task blocking dependency graph with circular dependency handling,
+server-authoritative timers with client-side display math,
+two-way GitHub sync with lossless round-trip,
+FTS5 full-text search,
+email reminders,
+daily backups,
+and Docker deployment.
+It's genuinely complex,
+and none of that complexity lives in the UI layer.
 
 This prompted a harder question:
- if *this* app doesn't need a framework,
- what does?
+if *this* app doesn't need a framework,
+what does?
 
 ### Categories that supposedly need frameworks
 
 **Collaborative editors (Google Docs,
- Figma):
+Figma):
 ** Figma wrote their own renderer on Canvas/WebGL,
- not a component framework.
- The hard problem is CRDT/OT conflict resolution,
- not UI reactivity.
- No startup should build this from scratch regardless.
+not a component framework.
+The hard problem is CRDT/OT conflict resolution,
+not UI reactivity.
+No startup should build this from scratch regardless.
 
 **Spreadsheets:
 ** Genuine reactive dependency graph (cell A1 depends on B2 depends on C3).
- But the rendering is a grid:
- typically a `<canvas>` or virtualized table,
- not a component tree.
- The reactive engine is the spreadsheet formula evaluator,
- not the UI framework.
+But the rendering is a grid:
+typically a `<canvas>` or virtualized table,
+not a component tree.
+The reactive engine is the spreadsheet formula evaluator,
+not the UI framework.
 
 **DAWs / video editors:
 ** The rendering path is WebGL/WebGPU.
- A UI framework doesn't help with waveform rendering or timeline scrubbing at 60fps.
- These should wait for WebGPU maturity anyway.
+A UI framework doesn't help with waveform rendering or timeline scrubbing at 60fps.
+These should wait for WebGPU maturity anyway.
 
 **Chat with presence:
 ** Typing indicators,
- read receipts,
- message arrival,
- presence dots:
- each is one or two DOM mutations on specific,
- known elements.
- New message = `container.appendChild(messageEl)`.
- Typing indicator = `indicator.hidden = !isTyping`.
- Presence = `dot.dataset.online = "true"` + CSS.
- Each WebSocket event maps to an independent DOM update.
- No dependency graph,
- no cascading recalculations.
- A `switch` statement in `onmessage` covers it.
- Discord and Slack use React with 500+ engineers
- and regularly rebuild their rendering pipeline
- because React's reconciliation is the performance problem at their scale.
+read receipts,
+message arrival,
+presence dots:
+each is one or two DOM mutations on specific,
+known elements.
+New message = `container.appendChild(messageEl)`.
+Typing indicator = `indicator.hidden = !isTyping`.
+Presence = `dot.dataset.online = "true"` + CSS.
+Each WebSocket event maps to an independent DOM update.
+No dependency graph,
+no cascading recalculations.
+A `switch` statement in `onmessage` covers it.
+Discord and Slack use React with 500+ engineers
+and regularly rebuild their rendering pipeline
+because React's reconciliation is the performance problem at their scale.
 
 **Gmail/Slack-scale SPAs:
 ** Dozens of views,
- deep linking,
- split panels.
- But no startup should build this scope,
- and the ones that did (Superhuman,
- Linear) ended up fighting their frameworks.
+deep linking,
+split panels.
+But no startup should build this scope,
+and the ones that did (Superhuman,
+Linear) ended up fighting their frameworks.
 
 **Offline-first apps (Notion,
- Linear):
+Linear):
 ** The hard part is sync and conflict resolution,
- not UI state.
- Debatable whether offline-first is the right direction at all:
- it trades server simplicity for enormous client complexity.
- And the state container is really a local database (IndexedDB,
- SQLite via WASM),
- not a framework store.
+not UI state.
+Debatable whether offline-first is the right direction at all:
+it trades server simplicity for enormous client complexity.
+And the state container is really a local database (IndexedDB,
+SQLite via WASM),
+not a framework store.
 
 **Complex undo/redo:
 ** A version control problem.
- Should defer to git-like approaches (event sourcing,
- operation logs),
- not UI framework state snapshots.
+Should defer to git-like approaches (event sourcing,
+operation logs),
+not UI framework state snapshots.
 
 ### Where this lands
 
 The set of apps that genuinely need a client-side UI framework is close to empty.
- The things that look like they need frameworks either need a custom rendering engine (Figma,
- DAWs) or are doing independent DOM mutations that don't benefit from a reactive dependency graph (chat,
- dashboards,
- CRUD apps).
+The things that look like they need frameworks either need a custom rendering engine (Figma,
+DAWs) or are doing independent DOM mutations that don't benefit from a reactive dependency graph (chat,
+dashboards,
+CRUD apps).
 
 Frameworks solve the *developer ergonomics* problem (components,
- templates,
- file-based routing,
- hot reload tooling) not an *architectural* problem.
- And the ergonomics gap is shrinking as runtimes like Bun absorb the tooling pieces (native TS,
- `--watch`,
- `Bun.build()` with tree-shaking,
- `Bun.serve()` with file routing).
+templates,
+file-based routing,
+hot reload tooling) not an *architectural* problem.
+And the ergonomics gap is shrinking as runtimes like Bun absorb the tooling pieces (native TS,
+`--watch`,
+`Bun.build()` with tree-shaking,
+`Bun.serve()` with file routing).
 
 Done is strong evidence for this:
- an app with AI,
- multi-tenant orchestration,
- real-time timers,
- dependency graphs,
- full-text search,
- external sync,
- and email notifications.
- The UI is the simplest layer,
- trivially handleable with vanilla TS and platform APIs.
+an app with AI,
+multi-tenant orchestration,
+real-time timers,
+dependency graphs,
+full-text search,
+external sync,
+and email notifications.
+The UI is the simplest layer,
+trivially handleable with vanilla TS and platform APIs.
 
 ### Post-competition: empirical validation
 
 The above is coherent reasoning but still speculation.
- After the competition,
- we'll rewrite Done's UI layer in multiple frameworks and compare empirically.
- The codebase is structured for this:
- `src/lib/` (database,
- AI,
- email,
- sync),
- `orchestrator/`,
- and Docker setup are all framework-agnostic.
- Only `src/server/page/`,
- `src/client/`,
- and the router change per framework.
- Planned rewrites:
+After the competition,
+we'll rewrite Done's UI layer in multiple frameworks and compare empirically.
+The codebase is structured for this:
+`src/lib/` (database,
+AI,
+email,
+sync),
+`orchestrator/`,
+and Docker setup are all framework-agnostic.
+Only `src/server/page/`,
+`src/client/`,
+and the router change per framework.
+Planned rewrites:
 
 - Vanilla TS + Bun (competition baseline)
 - SvelteKit
@@ -369,9 +369,9 @@ The above is coherent reasoning but still speculation.
 - Lit (Web Components)
 
 Compare on:
- lines of code,
- bundle size,
- time-to-implement,
- dev experience friction,
- runtime performance,
- and whether any framework provided an architectural advantage the vanilla version lacked.
+lines of code,
+bundle size,
+time-to-implement,
+dev experience friction,
+runtime performance,
+and whether any framework provided an architectural advantage the vanilla version lacked.

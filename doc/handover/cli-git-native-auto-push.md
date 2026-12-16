@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 Lane:
@@ -86,15 +84,13 @@ Phase 1 (`package/git-policy/cli/src/native/`):
   9 tests):
   parse and validate,
   tolerant read,
-  `JSON.stringify`-identical
-  encoding,
+  `JSON.stringify`-identical encoding,
   candidate write with mode `0600` then rename,
   candidate removal on failure.
 - `auto_push_single_flight.rs` (+ `_tests.rs`,
   14 tests):
   early join,
-  join after the owner lock with the owner-token
-  rule,
+  join after the owner lock with the owner-token rule,
   dead-owner takeover,
   failed push output,
   uncovered tip,
@@ -122,14 +118,12 @@ Phase 2:
   11 tests):
   a private dry-run push (`git -c core.hooksPath=<private> push
   --dry-run --verify`) whose generated `pre-push` shell hook writes each update record,
-  then `git ls-remote --refs` per
-  destination.
+  then `git ls-remote --refs` per destination.
   A value that changed after negotiation stops the probe.
 - `manual_push_range.rs` (+ `_tests.rs`,
   8 tests):
   peeled prior values,
-  remote-tracking refs matched literally per
-  remote,
+  remote-tracking refs matched literally per remote,
   published tips,
   `rev-list --not` scopes,
   final-tree scope when no base is known,
@@ -140,8 +134,7 @@ Phase 2:
   from probe to candidate request.
 - `wrapped_command.rs` (shared):
   `prepare_manual_push` runs before the manual-push stage.
-  The probe working directory is
-  the worktree root from the repository location,
+  The probe working directory is the worktree root from the repository location,
   falling back to the process directory.
 
 ## Shared modules changed (outside the lane's own files)
@@ -150,13 +143,11 @@ Phase 2:
   `CandidateRequest::Landed(ObjectId)` and `CandidateRequest::Pushed(PushedScope)`.
   Both return before the staged prediction;
   no private-index work is needed for them,
-  but the private index is still
-  created for uniform cleanup.
+  but the private index is still created for uniform cleanup.
 - `candidate_store.rs`:
   `committed_records`,
   `tree_records` and the `added_raw_from_ls_tree` converter.
-Tree listing skips
-  submodule entries,
+Tree listing skips submodule entries,
   whose content is a commit name that no content policy reads.
 - `policy_events.rs`:
   `PolicyEvent::CommitLanded { oid }`,
@@ -167,14 +158,12 @@ Tree listing skips
 - `policy_trigger_tests.rs`,
   `policy_pass_tests.rs`,
   `policy_engine_tests.rs`:
-  expectations that the post-commit and
-  manual-push refusals exist were replaced;
+  expectations that the post-commit and manual-push refusals exist were replaced;
   the `unported_triggers_are_unavailable_not_clean` and
   `an_unported_lifecycle_is_unavailable` tests were removed because no trigger is unported now.
 - `wrapped_command_tests.rs`:
   scripted-fact push cases now expect exit `2` with a content-unavailable failure;
-  the
-  manual-push refusal helper was removed.
+  the manual-push refusal helper was removed.
 - `binary_frontier_tests.rs`:
   `a_real_push_is_scanned_and_forwarded` (replaces the refusal test) and
   `a_real_push_of_a_nonconforming_commit_is_refused_and_publishes_nothing`.
@@ -228,13 +217,11 @@ e.g. `--edit-description`,
 `default_mode_matches_...`,
 `stop_at_non_option_mode_...`,
 `keep_dashdash_mode_...` (help request parsing:
-`-h` is a help request in 2.55 and not in
-2.56 mode),
+`-h` is a help request in 2.55 and not in 2.56 mode),
 `git_metadata::tests::queries_capture_output_and_exit_state` and
 `global_arguments::tests::native_git_256_controls_confirm_the_option_boundary` (the `git version` text is 2.55.0).
 The native minimum is being lowered to 2.55.0 (user decision 2026-10-10),
-so these expectations need the integrator's
-attention before cutover.
+so these expectations need the integrator's attention before cutover.
 
 ## Mutation
 
@@ -246,8 +233,7 @@ run at `6648ae7512`:
 
 - Planted controls:
   18 of 18 noticed (exit 101 each).
-  The manual-push confirmation and single-flight join controls
-  were repointed in `1ad7cc9617`.
+  The manual-push confirmation and single-flight join controls were repointed in `1ad7cc9617`.
   The coordinated-Git lease control is noticed after the transactions merge.
 - cargo-mutants:
   110 mutants;
@@ -261,8 +247,7 @@ run at `6648ae7512`:
   `the_pushed_scope_lists_each_final_tree_once` (commit `e2bf4ba277`);
   the mutation fails that test.
 - The 55 timeouts are not verified kills.
-  The test phase limit is 90 seconds (`--timeout 90` in
-  `bin/mutate-native-container.mjs`),
+  The test phase limit is 90 seconds (`--timeout 90` in `bin/mutate-native-container.mjs`),
   and the unmutated baseline test phase took about 73 seconds under host load.
   Rerun these mutants with a larger limit on an idle host to classify them.
 
@@ -294,11 +279,9 @@ one file at a time through `gate-slot.ts`):
   1 missed,
   1 baseline success.
   The missed mutant (`replace trigger_is_ported -> bool with true`) is equivalent:
-  the exhaustive match over the five
-  `Trigger` variants already answers true for each,
+  the exhaustive match over the five `Trigger` variants already answers true for each,
   so no test can kill it.
-  The doc comment that still said manual
-  push was unported was corrected in `15cc6dfd70`.
+  The doc comment that still said manual push was unported was corrected in `15cc6dfd70`.
 - `post_commit.rs`:
   6 mutants;
   2 caught,
@@ -339,8 +322,7 @@ With `<name>` and `<file>` set to `manual-push-probe` and `manual_push_probe.rs`
 Auto-push-only modules (not run):
 mutation over `auto_push.rs`,
 `auto_push_branch_key.rs`,
-`auto_push_record.rs` and
-`auto_push_single_flight.rs`;
+`auto_push_record.rs` and `auto_push_single_flight.rs`;
 fuzz (none names auto-push or manual-push);
 the interop matrix beyond one-direction fixtures;
 Windows checks (the probe and auto-push code is unix-only).
@@ -351,8 +333,7 @@ the auto-push-only modules and the four timed-out files are queued as the unit `
 `e10b8186bc`];
 the results will be recorded there.
 The reconcile change to `auto_push_reconcile.rs`,
-`auto_push_record.rs` and `auto_push_single_flight.rs` already
-passed a scoped mutation run (55 mutants,
+`auto_push_record.rs` and `auto_push_single_flight.rs` already passed a scoped mutation run (55 mutants,
 none missed).
 
 ## Open facts and choices to veto
@@ -367,8 +348,7 @@ The incumbent generates a Node hook,
 - Non-commit pushed objects (annotated tags,
   trees,
   blobs) fail closed with a content-unavailable failure.
-  The incumbent
-  materializes them;
+  The incumbent materializes them;
   that scan is not ported.
 - Submodule entries in a pushed tree are not scanned (no content policy reads them).
 - The post-commit gate takes the landed commit as input;
@@ -380,11 +360,9 @@ The incumbent generates a Node hook,
   post-commit end to end) are reproduced at the library level with helper processes and the
   binary-level auto-push test waits for the integration step.
 - The post-commit exit status for a blocked gate is `2` (the incumbent's `PolicyDecisionError(2)`),
-  not the native
-  `BLOCKED_EXIT_CODE`.
+  not the native `BLOCKED_EXIT_CODE`.
 - The TypeScript post-commit and manual-push fixtures use injected plugin policies;
-  the native port uses the built-in
-  final-newline and forbidden-strings policies at fixed severities.
+  the native port uses the built-in final-newline and forbidden-strings policies at fixed severities.
 
 ## Status
 
@@ -396,8 +374,7 @@ doc 1,
 Clippy).
 Planted controls:
 18 of 18 noticed in the lane run.
-The one surviving lane mutant from the first run is closed in
-`e2bf4ba277`.
+The one surviving lane mutant from the first run is closed in `e2bf4ba277`.
 Mutation:
 the trailing rerun results are above;
 64 of 66 timeouts are unverified.

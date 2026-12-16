@@ -1,0 +1,26 @@
+Running as unit: run-p2349180-i27550498.scope; invocation ID: a39e9b3debbe48aaa1009186f1378159
+measured_at=2026-11-30T21:18:04-05:00
+shape: 2000 refused directories, find -type f, standard output empty
+round=1 arm=direct-file microseconds=47218
+round=1 arm=both-file microseconds=15275
+round=1 arm=direct-null microseconds=13454
+round=1 arm=both-null microseconds=15386
+round=2 arm=direct-file microseconds=39866
+round=2 arm=both-file microseconds=13725
+round=2 arm=direct-null microseconds=12158
+round=2 arm=both-null microseconds=14816
+round=3 arm=direct-file microseconds=42417
+round=3 arm=both-file microseconds=13564
+round=3 arm=direct-null microseconds=12066
+round=3 arm=both-null microseconds=14175
+round=4 arm=direct-file microseconds=39485
+round=4 arm=both-file microseconds=14537
+round=4 arm=direct-null microseconds=20220
+round=4 arm=both-null microseconds=16777
+round=5 arm=direct-file microseconds=42638
+round=5 arm=both-file microseconds=31480
+round=5 arm=direct-null microseconds=12400
+round=5 arm=both-null microseconds=14660
+ 94000 the run folder/control-direct-file.err
+ 94000 the run folder/control-both-file.err
+188000 total

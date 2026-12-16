@@ -13,7 +13,9 @@ use gtk4::gdk::Display;
 /// Why:
 ///  a provider at application priority overrides the theme's background across the app.
 use gtk4::{
-    CssProvider, STYLE_PROVIDER_PRIORITY_APPLICATION, style_context_add_provider_for_display,
+    CssProvider,
+    STYLE_PROVIDER_PRIORITY_APPLICATION,
+    style_context_add_provider_for_display,
 };
 
 /// What:
@@ -27,8 +29,7 @@ use crate::constants::DEBUG_TINT_ENV;
 ///  a pure-black background across the window and its views.
 /// Why:
 ///  black is easier on the eyes than the theme's dark grey;
-///  row selection and text keep the
-///      theme's colors so highlighting and readability are unaffected.
+///  row selection and text keep the theme's colors so highlighting and readability are unaffected.
 const APP_CSS: &str =
     "window, scrolledwindow, viewport, listview, .view { background-color: #000000; }";
 
@@ -66,8 +67,7 @@ const DEBUG_CSS: &str = "
 ///  plus the debug tint when its env is set.
 /// Why:
 ///  installed once at startup (the display exists only after GTK init);
-///  a missing display is
-///      logged and skipped rather than panicking.
+///  a missing display is logged and skipped rather than panicking.
 pub(crate) fn install() {
     let Some(display) = Display::default() else {
         tracing::warn!("no default display; skipping stylesheet");
@@ -75,7 +75,11 @@ pub(crate) fn install() {
     };
     let provider = CssProvider::new();
     provider.load_from_string(APP_CSS);
-    style_context_add_provider_for_display(&display, &provider, STYLE_PROVIDER_PRIORITY_APPLICATION);
+    style_context_add_provider_for_display(
+        &display,
+        &provider,
+        STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
     if std::env::var_os(DEBUG_TINT_ENV).is_some() {
         let debug = CssProvider::new();
         debug.load_from_string(DEBUG_CSS);

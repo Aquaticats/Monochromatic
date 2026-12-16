@@ -1,0 +1,6 @@
+samples in the whole arm 229
+peak AnonPages in the whole arm 2666148 kB
+lowest MemAvailable in the whole arm 4793268 kB
+samples in the build window 167
+peak AnonPages in the build window 2666148 kB
+lowest MemAvailable in the build window 4793268 kB

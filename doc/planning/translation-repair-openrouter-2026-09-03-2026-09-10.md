@@ -115,8 +115,7 @@ name-policy change,
 quorum change or new production stage has been made.
 Task 21 separately tracks full-packet name authority.
 No full-entry pass is active and no clean page is claimed.
-See [temporal context measurement](translation-repair-temporal-context-2026-09-10.md)
-for experiments,
+See [temporal context measurement](translation-repair-temporal-context-2026-09-10.md) for experiments,
 controls,
 costs and open verification.
 
@@ -146,8 +145,7 @@ Actual new spend was 0.00046112 USD on Bedrock,
 two OpenRouter calls reporting zero,
 and three Hyper plus seven Synthetic calls without dollar prices.
 The daily helper ran afterward.
-Full trace and preceding probe costs live in
-[the wording follow-up](translation-repair-mio12-wording-2026-09-10.md).
+Full trace and preceding probe costs live in [the wording follow-up](translation-repair-mio12-wording-2026-09-10.md).
 
 Readiness remains false.
 Retained-label audit accuracy remains unresolved after the context experiments.
@@ -162,8 +160,7 @@ and the sequential entry queue has not advanced.
 
 ## Naming scope reaches a bounded production stage, 2026-09-10
 
-The Mio12 wording trace is in
-[the naming and context follow-up](translation-repair-mio12-wording-2026-09-10.md).
+The Mio12 wording trace is in [the naming and context follow-up](translation-repair-mio12-wording-2026-09-10.md).
 Its first name-form treatment improved writing but split the fixed-slate judges.
 Scoping the actual faithfulness and name criteria moved selection of the distinguishing wording from two of six
 judgments to four,
@@ -302,8 +299,7 @@ Its six visible rows are the title,
 four poem lines and attribution with dedication.
 Each line's continuation wraps softly within that row.
 The parser-based projection and MDX compilation both succeed,
-and the canonical source-file hash remains
-`e963638c509636fbe804d27e4e63be7a19d63b893a49ab24e0bbe8aba87d05b1`.
+and the canonical source-file hash remains `e963638c509636fbe804d27e4e63be7a19d63b893a49ab24e0bbe8aba87d05b1`.
 Translation and publication carry the same poem;
 consolidation kept the standing wording and did not rewrap it.
 This is published-page evidence for the upstream verse remedy,
@@ -489,8 +485,7 @@ Direct writer outputs are measured before any structural repair or rejection.
 The first scratch invocation failed before generation because a meter-call argument was omitted;
 that was corrected without changing pipeline source.
 
-The [verse-remedy review](translation-repair-verse-remedy-review-2026-09-10.md)
-records the scope,
+The [verse-remedy review](translation-repair-verse-remedy-review-2026-09-10.md) records the scope,
 720000 ms deadline,
 nominal calls,
 interface reasoning and verification.

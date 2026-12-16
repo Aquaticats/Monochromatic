@@ -1,8 +1,7 @@
 //! What:
 //! The shadow mode:
 //! when the binary is started as `cargo`,
-//! it warns about manifest problems in the workspace of the
-//! current directory,
+//! it warns about manifest problems in the workspace of the current directory,
 //! finds the real `cargo` on PATH,
 //! runs it as a child with the arguments untouched,
 //! waits for it,
@@ -10,8 +9,7 @@
 //! Why:
 //! The warning never blocks.
 //! A scan problem,
-//! a missing workspace and a closed standard error all lead to the same
-//! thing:
+//! a missing workspace and a closed standard error all lead to the same thing:
 //! cargo runs.
 //! Only a missing or unstartable cargo is the shadow's own failure.
 //!
@@ -55,8 +53,7 @@ use std::os::unix::process::ExitStatusExt;
 
 /// What:
 /// `use std::os::unix::process::CommandExt;` imports a trait that adds `.exec()` to a command:
-/// replace this process with the
-/// program instead of starting it as a child.
+/// replace this process with the program instead of starting it as a child.
 /// Why:
 /// A run that needs no notice hands over completely,
 /// so the shadow's cost ends before cargo starts.
@@ -68,23 +65,74 @@ use std::os::unix::process::ExitStatusExt;
 use std::os::unix::process::CommandExt;
 
 /// Imports the borrowed and owned path types.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports `Command` (build and start a program) and `ExitStatus` (how a finished program ended).
-use std::process::{Command, ExitStatus};
+use std::process::{
+    Command,
+    ExitStatus,
+};
 
 /// Imports the fixed values.
-use crate::constants::{EXEC_FAILED_EXIT_CODE, INSTALL_FAILED_EXIT_CODE, NOT_FOUND_EXIT_CODE, SHADOWED_NAME, SIGNAL_EXIT_CODE_OFFSET};
+use crate::constants::{
+    EXEC_FAILED_EXIT_CODE,
+    INSTALL_FAILED_EXIT_CODE,
+    NOT_FOUND_EXIT_CODE,
+    SHADOWED_NAME,
+    SIGNAL_EXIT_CODE_OFFSET,
+    WARNING_LEAD,
+};
 /// Imports the loop guard.
-use crate::guard::{GUARD_VARIABLE, Guard, GuardKind, format_guard, is_meant_for, parse_guard};
+use crate::guard::{
+    GUARD_VARIABLE,
+    Guard,
+    GuardKind,
+    format_guard,
+    is_meant_for,
+    parse_guard,
+};
 /// Imports the notice handshake.
-use crate::notice_marker::{claim_marker_in, leave_marker_in, runtime_dir};
-/// Imports the PATH lookup.
-use crate::real_binary::{find_in_path, own_real_path};
-/// Imports the notice that follows cargo's version and help.
-use crate::shadow_notice::{TopLevelRequest, notice_text, top_level_request};
+use crate::notice_marker::{
+    claim_marker_in,
+    leave_marker_in,
+    runtime_dir,
+};
 /// Imports the command-word rules.
 use crate::options::asserts_lock;
+/// Imports the PATH lookup.
+use crate::real_binary::{
+    find_in_path,
+    own_real_path,
+};
+/// What:
+/// `use crate::refused_start::{refused_by_the_check, refused_by_the_system};` imports the one print a refused start gives:
+/// its cause,
+/// what to do about it,
+/// and what the exit status means,
+/// and the status itself.
+/// Why:
+/// Four places of this file report a start that did not happen,
+/// and all four end with the same status,
+/// so no one of them may print a different text,
+/// and the repair a person acts on is chosen by the state the print was built from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { refusedByTheCheck, refusedByTheSystem } from 'crate/refused_start';
+/// ```
+use crate::refused_start::{
+    refused_by_the_check,
+    refused_by_the_system,
+};
+/// Imports the notice that follows cargo's version and help.
+use crate::shadow_notice::{
+    TopLevelRequest,
+    notice_text,
+    top_level_request,
+};
 /// What:
 /// `use crate::shadow_step::{Preflight, before_cargo, warn_after_cargo, with_locked};` imports `before_cargo`,
 /// `warn_after_cargo`,
@@ -99,7 +147,12 @@ use crate::options::asserts_lock;
 /// ```ts
 /// import { Preflight, before_cargo, warn_after_cargo, with_locked } from 'crate/shadow_step';
 /// ```
-use crate::shadow_step::{Preflight, before_cargo, warn_after_cargo, with_locked};
+use crate::shadow_step::{
+    Preflight,
+    before_cargo,
+    warn_after_cargo,
+    with_locked,
+};
 /// What:
 /// `use crate::shadow_update::run_update_command;` imports `run_update_command` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -121,7 +174,10 @@ use crate::shadow_update::run_update_command;
 /// ```ts
 /// import { Treatment, treatment_of } from 'crate/verb';
 /// ```
-use crate::verb::{Treatment, treatment_of};
+use crate::verb::{
+    Treatment,
+    treatment_of,
+};
 
 /// What:
 /// `pub fn exit_code_of(status: ExitStatus) -> i32` turns a finished child's status into the number the shadow exits with.
@@ -149,25 +205,56 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 /// `pub fn run_program(program: &Path, arguments: &[OsString]) -> std::io::Result<i32>` returns `Ok(code)` when the
 /// program ran to the end and `Err(error)` when it could not be started.
 /// Why:
-/// The caller reports a start failure with the right exit code.
+/// The caller reports a start failure with the right exit code,
+/// and the two shapes a start fails in have to survive that answer:
+/// a check's refusal rides inside the `std::io::Error` as its own type
+/// (`crate::shadow_identity::VetRefusal`),
+/// so the caller prints the check's words and its repair for that state,
+/// while the kernel's own answer keeps its family for the sentence chosen by it.
+/// A sentence turned into an `std::io::Error` as text was printed as the kernel's refusal,
+/// and named the program twice
+/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
+/// L-1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function runProgram(program: string, args: string[]): number  // throws when the spawn fails
 /// ```
-pub fn run_program(program: &Path, arguments: &[OsString], guard_value: Option<&str>) -> std::io::Result<i32> {
-    // `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its environment
-    // only (this process's own environment is untouched). `.status()` starts it with the standard streams inherited from
-    // this process and waits for it; `?` leaves the function with the `Err` when the start failed.
-    let vetted = crate::real_binary::vet(program).map_err(std::io::Error::other)?;
-    let mut command: Command = vetted.command().map_err(std::io::Error::other)?;
+pub fn run_program(
+    program: &Path,
+    arguments: &[OsString],
+    guard_value: Option<&str>,
+) -> std::io::Result<i32> {
+    // What: `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its
+    //       environment only (this process's own environment is untouched). `.status()` starts it with the standard
+    //       streams inherited from this process and waits for it; `?` leaves the function with the `Err` when the start
+    //       failed.
+    // Why: The check's refusal is wrapped with `Error::other`, which keeps the value itself inside the error, so the
+    //      caller can ask the error what it carries rather than read its text back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const vetted = vet(program, SHADOWED_NAME);  // throws VetRefusal
+    // ```
+    let vetted: crate::shadow_identity::Vetted =
+        crate::shadow_identity::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
+            .map_err(std::io::Error::other)?;
+    let mut command: Command = vetted.command();
     command.args(arguments);
     if let Some(value) = guard_value {
         command.env(GUARD_VARIABLE, value);
     }
     // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-    crate::lean_keyed_folder::apply_keyed_build_dir(&mut command, arguments, &env::current_dir().unwrap_or_default());
-    crate::shadow_identity::mark_start(&mut command, crate::shadow_identity::StartMode::Spawn);
+    crate::lean_keyed_folder::apply_keyed_build_dir(
+        &mut command,
+        arguments,
+        &env::current_dir().unwrap_or_default(),
+    );
+    crate::shadow_identity::mark_start(
+        &mut command,
+        crate::shadow_identity::StartMode::Spawn,
+        SHADOWED_NAME,
+    );
     let status: ExitStatus = command.status()?;
     return Ok(exit_code_of(status));
 }
@@ -194,16 +281,52 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // what to type (owner decision of 2026-11-04, option A); there is no second try with another file.
     if let Ok(text) = env::var(GUARD_VARIABLE)
         && let Some(guard) = parse_guard(&text)
-        && is_meant_for(&guard, std::process::id(), std::os::unix::process::parent_id())
+        && is_meant_for(
+            &guard,
+            std::process::id(),
+            std::os::unix::process::parent_id(),
+        )
     {
         let own: PathBuf = env::current_exe().unwrap_or_default();
-        eprint!("{}", crate::arrival::arrival_message(&guard, &own, &env::var("PATH").unwrap_or_default()));
+        // What: `crate::real_binary::path_variable()` reads the list as operating-system text;
+        // `list.as_deref()` lends the owned value as `Option<&OsStr>`: `Some(list)` when the variable is set,
+        // whatever its bytes,
+        // and `None` when it is not set at all.
+        // Why: The message shows the list this program saw,
+        // and a value that is not valid text must reach it as the entries the
+        // search walked rather than as an empty list (issue 6802).
+        let list: Option<OsString> = crate::real_binary::path_variable();
+        let seen_list: Option<&std::ffi::OsStr> = list.as_deref();
+        eprint!(
+            "{}",
+            crate::arrival::arrival_message(&guard, &own, seen_list)
+        );
         return crate::arrival::ARRIVAL_EXIT_CODE;
     }
     // The marker every shadow leaves for the program it starts (`shadow_identity.rs`): another shadow (any crate, any version) started this
-    // one as its real tool. One line, a non-zero status, nothing done. The guard above is cargo-shadow's own and keeps its long message.
-    if let Some(arrival) = crate::shadow_identity::arrival_at_this_process() {
-        eprintln!("{}", crate::shadow_identity::arrival_line(SHADOWED_NAME, &arrival));
+    // one as its real tool. It stops when it runs under the name that start looked up, and runs when a script of the family
+    // handed it another name. One line, a non-zero status, nothing done. The guard above is cargo-shadow's own and keeps its long message.
+    if let Some(arrival) = crate::shadow_identity::arrival_at_this_process()
+        && let Some(stop) = crate::shadow_identity::arrival_stop(&arrival, SHADOWED_NAME)
+    {
+        eprintln!(
+            "{}",
+            crate::shadow_identity::arrival_line(SHADOWED_NAME, &arrival, stop)
+        );
+        return crate::shadow_identity::ARRIVAL_EXIT_CODE;
+    }
+    // The same marker, handed on through a program this shadow's chain started: a `cargo` script that runs this shadow as a
+    // child of its own is a process the marker does not name, so the count is what ends the ring it makes. The line says
+    // the marker came through a program in between, because the process it names is not this one's starter.
+    if let Some(arrival) = crate::shadow_identity::arrival_handed_on_at_its_cap() {
+        eprintln!(
+            "{}",
+            crate::shadow_identity::arrival_line(
+                SHADOWED_NAME,
+                &arrival,
+                crate::shadow_identity::ArrivalStop::TooManyHopsThroughAnotherProcess
+            )
+        );
         return crate::shadow_identity::ARRIVAL_EXIT_CODE;
     }
 
@@ -247,25 +370,40 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 // ```
                 eprintln!("{text}");
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: the command was not run: the install step stopped it, for the reason given above");
+                eprintln!(
+                    "cargo-shadow: the command was not run: the install step stopped it, for the reason given above"
+                );
                 return INSTALL_FAILED_EXIT_CODE;
             }
             Preflight::Failed(text) => text,
         };
         eprintln!("{message}");
         if !asserts_lock(&arguments) {
-            eprintln!("cargo-shadow: warning: the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock");
+            eprintln!(
+                "{WARNING_LEAD}the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock"
+            );
         }
         arguments = with_locked(&arguments);
     }
 
-    let path_variable: String = env::var("PATH").unwrap_or_default();
+    // What: `crate::real_binary::path_variable()` is this crate's one read of the list, as operating-system text;
+    // `Option<OsString>` is a value-or-nothing whose value is that text.
+    // Why: `env::var` refuses a value that is not valid text and answers the same error an absent variable gives,
+    // so it cannot tell
+    // the two apart and read a list that is not text as an empty list (issue 6802).
+    let path_variable: Option<OsString> = crate::real_binary::path_variable();
     let mut skip_list: Vec<PathBuf> = vec![own_real_path()];
     skip_list.extend(skipped.iter().cloned());
-    let program: PathBuf = match find_in_path(SHADOWED_NAME, &path_variable, &skip_list) {
+    // What: `path_variable.as_deref()` lends the owned list as `&OsStr`, and `None` in the absent case;
+    // `.and_then(...)` answers `None` at once when there is no list, so the lookup walks no folder then.
+    // Why: With no list there is no search, and the shadow keeps no default path of its own.
+    let searched: Option<PathBuf> = path_variable.as_deref().and_then(|list| {
+        return find_in_path(SHADOWED_NAME, list, &skip_list);
+    });
+    let program: PathBuf = match searched {
         Some(found) => found,
         None => {
-            eprintln!("cargo-shadow: no real {SHADOWED_NAME} found on PATH");
+            eprintln!("{}", crate::real_binary::no_real_cargo_line(""));
             return NOT_FOUND_EXIT_CODE;
         }
     };
@@ -282,11 +420,21 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     // Review finding (recursion guard kind): the guard kind must follow the way the program is really launched below, not the
     // notice classification. An `Other` request that has a catalog notice to print afterwards (`add`, `remove`) is started as a
     // child, so its guard is the spawn kind; only the exec branch below leaves an exec guard.
-    let will_exec: bool = request == TopLevelRequest::Other && treatment != Treatment::CatalogWarning;
+    let will_exec: bool =
+        request == TopLevelRequest::Other && treatment != Treatment::CatalogWarning;
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     // Typed binding: `guard_kind: GuardKind`.
-    let guard_kind: GuardKind = if will_exec { GuardKind::Exec } else { GuardKind::Spawn };
-    let guard_value: String = format_guard(&Guard { kind: guard_kind, pid: std::process::id(), hops: hops + 1, skipped });
+    let guard_kind: GuardKind = if will_exec {
+        GuardKind::Exec
+    } else {
+        GuardKind::Spawn
+    };
+    let guard_value: String = format_guard(&Guard {
+        kind: guard_kind,
+        pid: std::process::id(),
+        hops: hops + 1,
+        skipped,
+    });
 
     // What:     `Command::new(&program).args(&arguments).exec()` replaces this process with cargo: same process id, same
     //           standard streams, and the exit status and signals are cargo's own because nothing of the shadow is left to
@@ -300,27 +448,34 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     if will_exec {
         // The vetted program owns the open file that a compiled program is started through (`/proc/self/fd/<n>`): it must stay open
         // until `exec` has replaced this process, so it is a binding of this block and is not taken apart into the command.
-        let vetted: crate::real_binary::Vetted = match crate::real_binary::vet(&program) {
-            Ok(vetted) => vetted,
-            Err(reason) => {
-                eprintln!("cargo-shadow: {reason}");
-                return EXEC_FAILED_EXIT_CODE;
-            }
-        };
-        let mut command: Command = match vetted.command() {
-            Ok(started) => started,
-            Err(reason) => {
-                eprintln!("cargo-shadow: {reason}");
-                return EXEC_FAILED_EXIT_CODE;
-            }
-        };
+        let vetted: crate::shadow_identity::Vetted =
+            match crate::shadow_identity::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
+                Ok(vetted) => vetted,
+                // What:     The check refused the program, which is a state of its own.
+                // Why:      The value says which state it found, so the sentence about what to do is the one for that
+                //           state, and the print names the program the lookup chose.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // case 'the check refused': return refusedByTheCheck(program, refusal);
+                // ```
+                Err(refusal) => return refused_by_the_check(&program, &refusal),
+            };
+        let mut command: Command = vetted.command();
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-        crate::lean_keyed_folder::apply_keyed_build_dir(&mut command, &arguments, &env::current_dir().unwrap_or_default());
-        crate::shadow_identity::mark_start(&mut command, crate::shadow_identity::StartMode::Exec);
+        crate::lean_keyed_folder::apply_keyed_build_dir(
+            &mut command,
+            &arguments,
+            &env::current_dir().unwrap_or_default(),
+        );
+        crate::shadow_identity::mark_start(
+            &mut command,
+            crate::shadow_identity::StartMode::Exec,
+            SHADOWED_NAME,
+        );
         let error: std::io::Error = command.exec();
-        eprintln!("cargo-shadow: could not start {}: {error}", program.display());
-        return EXEC_FAILED_EXIT_CODE;
+        return refused_by_the_system(&program, &error);
     }
 
     // A version or help request keeps the shadow alive until cargo finishes, because the notice follows cargo's text.
@@ -361,10 +516,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
             }
             return code;
         }
-        Err(error) => {
-            eprintln!("cargo-shadow: could not start {}: {error}", program.display());
-            return EXEC_FAILED_EXIT_CODE;
-        }
+        Err(error) => return refused_by_the_system(&program, &error),
     }
 }
 
@@ -399,7 +551,11 @@ pub(crate) fn rerun_command(arguments: &[std::ffi::OsString]) -> String {
 fn shell_word(argument: &std::ffi::OsStr) -> String {
     let text: String = argument.to_string_lossy().to_string();
     let plain: bool = !text.is_empty() && text.chars().all(is_plain_shell_character);
-    return if plain { text } else { format!("'{}'", text.replace('\'', "'\\''")) };
+    return if plain {
+        text
+    } else {
+        format!("'{}'", text.replace('\'', "'\\''"))
+    };
 }
 
 /// What:

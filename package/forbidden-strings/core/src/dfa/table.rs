@@ -2,8 +2,7 @@
 //!     The serializable DFA table and its allocation-free match loop.
 //! Why:
 //!      This file is the Rust module that groups the table implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -15,21 +14,22 @@
 /// Why:
 ///      The code below uses `Deserialize`,
 ///  `Serialize` directly;
-///  importing from `serde`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `serde` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Deserialize, Serialize } from "serde";
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 
 /// What:
 ///     Imports the error type for validation of a decoded automaton.
 /// Why:
 ///      The code below uses `CompileError` directly;
-///  importing from `crate/error` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/error` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,8 +41,7 @@ use crate::error::CompileError;
 ///     Imports the byte set used to report a DFA's possible first match bytes.
 /// Why:
 ///      The code below uses `ByteSet` directly;
-///  importing from `crate/charset` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/charset` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,11 +52,9 @@ use crate::charset::ByteSet;
 /// Returns the single-bit acceptance mask for one boundary context.
 ///
 /// What:
-///  encodes `(word_after, line_end)` into a bit index `0..=3` and shifts a
-/// `1` into it.
+///  encodes `(word_after, line_end)` into a bit index `0..=3` and shifts a `1` into it.
 ///  Why:
-///  each state stores which of these four boundary contexts make
-/// it accepting,
+///  each state stores which of these four boundary contexts make it accepting,
 ///  so the matcher tests acceptance with one mask-and.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,9 +63,12 @@ use crate::charset::ByteSet;
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-pub fn accept_bit(word_after: bool, line_end: bool) -> u8 {
+pub fn accept_bit(
+    word_after: bool,
+    line_end: bool,
+) -> u8 {
     let index = ((line_end as u8) << 1) | (word_after as u8);
-    return 1u8 << index
+    return 1u8 << index;
 }
 
 /// A compiled,
@@ -77,14 +77,11 @@ pub fn accept_bit(word_after: bool, line_end: bool) -> u8 {
 /// What:
 ///  a byte-to-class map,
 ///  per-class word/newline flags,
-///  a dense transition
-/// table,
+///  a dense transition table,
 ///  a per-state 4-bit acceptance mask,
 ///  and the start state.
 ///  Why:
-///  this flat
-/// shape serializes directly with serde and matches in a tight per-byte loop with
-/// no allocation,
+///  this flat shape serializes directly with serde and matches in a tight per-byte loop with no allocation,
 ///  which is what beats the lazy,
 ///  lock-guarded alternatives.
 ///
@@ -100,8 +97,7 @@ pub struct Dfa {
     ///     Number of distinct byte classes.
     /// Why:
     ///      `nclasses` stores number of distinct byte classes,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -112,9 +108,7 @@ pub struct Dfa {
     ///     Length-256 map from a byte to its class id.
     /// Why:
     ///      `class_map` stores length-256 map from a byte to its class id,
-    ///  so matcher code
-    ///          reads that precomputed state by name instead of recomputing or passing it
-    ///          separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -126,10 +120,8 @@ pub struct Dfa {
     ///  is a byte of this class a word byte (for `\b`)?
     /// Why:
     ///      `class_word` stores per-class flag:
-    ///  is a byte of this class a word byte (for
-    ///          `\b`)?,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  is a byte of this class a word byte (for `\b`)?,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -141,10 +133,8 @@ pub struct Dfa {
     ///  is a byte of this class a newline (for `^`/`$`)?
     /// Why:
     ///      `class_newline` stores per-class flag:
-    ///  is a byte of this class a newline (for
-    ///          `^`/`$`)?,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///  is a byte of this class a newline (for `^`/`$`)?,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,27 +148,21 @@ pub struct Dfa {
     ///  so the table is half the width of a `u32` one.
     ///  Why:
     /// the hot match loop reads one entry per byte,
-    ///  so a denser table fits more of the
-    /// automaton in cache;
+    ///  so a denser table fits more of the automaton in cache;
     ///  the build caps states at 65534,
     ///  well above any real rule's
     /// (and the engine cap of 20000),
     ///  so a `u16` id never overflows.
     /// Why:
     ///      `trans` stores state ids are `u16`,
-    ///  so the table is half the width of a `u32`
-    ///          one.
+    ///  so the table is half the width of a `u32` one.
     ///  Why:
     ///  the hot match loop reads one entry per byte,
-    ///  so a denser table fits
-    ///          more of the automaton in cache;
+    ///  so a denser table fits more of the automaton in cache;
     ///  the build caps states at 65534,
-    ///  well above any
-    ///          real rule's (and the engine cap of 20000),
+    ///  well above any real rule's (and the engine cap of 20000),
     ///  so a `u16` id never overflows,
-    ///  so
-    ///          matcher code reads that precomputed state by name instead of recomputing or
-    ///          passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -188,10 +172,8 @@ pub struct Dfa {
     /// What:
     ///     Per-state acceptance mask over the four `(word_after, line_end)` contexts.
     /// Why:
-    ///      `accept` stores per-state acceptance mask over the four `(word_after, line_end)`
-    ///          contexts,
-    ///  so matcher code reads that precomputed state by name instead of
-    ///          recomputing or passing it separately.
+    ///      `accept` stores per-state acceptance mask over the four `(word_after, line_end)` contexts,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -202,8 +184,7 @@ pub struct Dfa {
     ///     Start state id.
     /// Why:
     ///      `start` stores start state id,
-    ///  so matcher code reads that precomputed state by
-    ///          name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -214,8 +195,7 @@ pub struct Dfa {
     ///     Total number of states.
     /// Why:
     ///      `num_states` stores total number of states,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -227,26 +207,19 @@ pub struct Dfa {
     ///
     /// What:
     ///  the dead state the match loop early-exits on;
-    ///  `num_states` (no real id)
-    /// disables the exit.
+    ///  `num_states` (no real id) disables the exit.
     ///  Why:
     ///  an anchored DFA dies on the first non-matching byte,
-    ///  so
-    /// without this the loop walks the rest of the line for nothing;
-    ///  this is the bulk
-    /// of the gate's per-hit and line-start cost.
+    ///  so without this the loop walks the rest of the line for nothing;
+    ///  this is the bulk of the gate's per-hit and line-start cost.
     /// Why:
     ///      `dead` stores the dead state the match loop early-exits on;
-    ///  `num_states` (no
-    ///          real id) disables the exit.
+    ///  `num_states` (no real id) disables the exit.
     ///  Why:
-    ///  an anchored DFA dies on the first non-matching
-    ///          byte,
+    ///  an anchored DFA dies on the first non-matching byte,
     ///  so without this the loop walks the rest of the line for nothing;
-    ///  this is
-    ///          the bulk of the gate's per-hit and line-start cost,
-    ///  so matcher code reads that
-    ///          precomputed state by name instead of recomputing or passing it separately.
+    ///  this is the bulk of the gate's per-hit and line-start cost,
+    ///  so matcher code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -257,7 +230,10 @@ pub struct Dfa {
 
 /// Whether any value reaches the limit,
 /// the range check of a decoded class map or transition table.
-fn has_value_at_least<Value: Copy + Into<usize>>(values: &[Value], limit: usize) -> bool {
+fn has_value_at_least<Value: Copy + Into<usize>>(
+    values: &[Value],
+    limit: usize,
+) -> bool {
     for &value in values {
         if value.into() >= limit {
             return true;
@@ -268,7 +244,10 @@ fn has_value_at_least<Value: Copy + Into<usize>>(values: &[Value], limit: usize)
 
 /// Whether any transition of one state's row leads somewhere other than `state`,
 /// which a self-looping sink never does.
-fn row_leaves_state(row: &[u16], state: usize) -> bool {
+fn row_leaves_state(
+    row: &[u16],
+    state: usize,
+) -> bool {
     for &target in row {
         if target as usize != state {
             return true;
@@ -280,8 +259,7 @@ fn row_leaves_state(row: &[u16], state: usize) -> bool {
 /// What:
 ///     Construction-from-parts and matching for `Dfa`.
 /// Why:
-///      The program attaches these functions to the named Rust type so callers can use
-///          method syntax.
+///      The program attaches these functions to the named Rust type so callers can use method syntax.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -294,11 +272,9 @@ impl Dfa {
     ///  the builder's only constructor;
     ///  takes ownership of each `u16`-id table.
     /// Why:
-    ///  fields stay private so a `Dfa` can only arise from the builder or a
-    /// validated decode;
+    ///  fields stay private so a `Dfa` can only arise from the builder or a validated decode;
     ///  ids are `u16` because the build caps states at 65534,
-    ///  so each
-    /// caller narrows its own ids and the stored table is half a `u32` table's width.
+    ///  so each caller narrows its own ids and the stored table is half a `u32` table's width.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -328,21 +304,18 @@ impl Dfa {
             start,
             num_states,
             dead,
-        }
+        };
     }
 
     /// Reports whether the pattern matches some substring of `line`.
     ///
     /// What:
     ///  walks the byte-class transitions,
-    ///  checking the acceptance mask at
-    /// each boundary against the upcoming byte's context,
-    ///  and returns on the
-    /// first match.
+    ///  checking the acceptance mask at each boundary against the upcoming byte's context,
+    ///  and returns on the first match.
     ///  Why:
     ///  this is the hot path;
-    ///  it is branch-light and never
-    /// allocates,
+    ///  it is branch-light and never allocates,
     ///  and early exit makes a positive answer cheap.
     ///
     /// In TS you'd write (pseudocode):
@@ -351,7 +324,10 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn is_match(&self, line: &[u8]) -> bool {
+    pub fn is_match(
+        &self,
+        line: &[u8],
+    ) -> bool {
         let nc = self.nclasses as usize;
         let dead = self.dead as usize;
         let mut state = self.start as usize;
@@ -388,20 +364,17 @@ impl Dfa {
         // ```ts
         // // Same step as the Rust statement below, written with ordinary TS objects/functions.
         // ```
-        return self.accept[state] & accept_bit(false, true) != 0
+        return self.accept[state] & accept_bit(false, true) != 0;
     }
 
     /// Adds to `set` every byte that could begin a match from the start state.
     ///
     /// What:
     ///  marks byte `b` when the start already accepts (an empty match,
-    ///  so any byte
-    /// qualifies) or its start transition does not go straight to the dead sink.
+    ///  so any byte qualifies) or its start transition does not go straight to the dead sink.
     ///  Why:
-    ///  a
-    /// line-start rule is checked only when `line[0]` is one of these,
-    ///  so a single byte
-    /// test skips the anchored DFA call on almost every line.
+    ///  a line-start rule is checked only when `line[0]` is one of these,
+    ///  so a single byte test skips the anchored DFA call on almost every line.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -409,7 +382,10 @@ impl Dfa {
     ///   // Rust body below is the implementation.
     /// }
     /// ```
-    pub fn mark_first_bytes(&self, set: &mut ByteSet) {
+    pub fn mark_first_bytes(
+        &self,
+        set: &mut ByteSet,
+    ) {
         let nc = self.nclasses as usize;
         let start = self.start as usize;
         let start_accepts = self.accept[start] != 0;
@@ -426,14 +402,11 @@ impl Dfa {
     /// What:
     ///  checks every length and that all class ids,
     ///  transition targets,
-    ///  and
-    /// the start id are in range.
+    ///  and the start id are in range.
     ///  Why:
-    ///  a serialized DFA may be hostile or
-    /// corrupt,
+    ///  a serialized DFA may be hostile or corrupt,
     ///  and it is executed against attacker-influenced input,
-    ///  so it must
-    /// be proven well-formed before first use.
+    ///  so it must be proven well-formed before first use.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -488,11 +461,15 @@ impl Dfa {
             if dead > ns {
                 return Err(CompileError::invalid("dead state out of range"));
             }
-            if self.accept[dead] != 0 || row_leaves_state(&self.trans[dead * nc..(dead + 1) * nc], dead) {
-                return Err(CompileError::invalid("dead state is not a non-accepting sink"));
+            if self.accept[dead] != 0
+                || row_leaves_state(&self.trans[dead * nc..(dead + 1) * nc], dead)
+            {
+                return Err(CompileError::invalid(
+                    "dead state is not a non-accepting sink",
+                ));
             }
         }
-        return Ok(())
+        return Ok(());
     }
 }
 
@@ -500,8 +477,7 @@ impl Dfa {
 ///     Unit tests for the DFA table and match loop,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -516,14 +492,11 @@ mod tests;
 ///  or `num_states` if none.
 ///
 /// What:
-///  scans for the first state whose acceptance mask is zero and whose every
-/// byte-class transition returns to itself.
+///  scans for the first state whose acceptance mask is zero and whose every byte-class transition returns to itself.
 ///  Why:
-///  from such a state no input can ever
-/// accept,
+///  from such a state no input can ever accept,
 ///  so the match loop can stop there;
-///  minimization collapses all such states
-/// into one,
+///  minimization collapses all such states into one,
 ///  and `num_states` (no real id) signals there is none.
 ///
 /// In TS you'd write (pseudocode):
@@ -532,12 +505,17 @@ mod tests;
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn find_dead(trans: &[u16], accept: &[u8], nclasses: u32, num_states: u16) -> u16 {
+fn find_dead(
+    trans: &[u16],
+    accept: &[u8],
+    nclasses: u32,
+    num_states: u16,
+) -> u16 {
     let nc = nclasses as usize;
     for state in 0..num_states as usize {
         if accept[state] == 0 && !row_leaves_state(&trans[state * nc..(state + 1) * nc], state) {
             return state as u16;
         }
     }
-    return num_states
+    return num_states;
 }

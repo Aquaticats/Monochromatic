@@ -5,6 +5,8 @@
 //! Split out of `journal_unready.rs`,
 //! which recovers the journals this assessment clears,
 //! to keep that file under the code-line limit.
+//! The record and the context it was made in were split out of this file into `journal_unready_record_context.rs`,
+//! for the same reason.
 //! The items are re-exported from `journal_unready`,
 //! so their paths there are unchanged.
 //!
@@ -13,30 +15,46 @@
 //! export function assess(directory: string): Finding | undefined
 //! ```
 
-/// Imports `std::fs` for this file.
-use std::fs;
-
-/// Imports `std::io` for this file.
-use std::io;
-
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports `rustix::io::Errno` for this file.
 use rustix::io::Errno;
 
 /// Imports `rustix::process::{Pid, test_kill_process_group}` for this file.
-use rustix::process::{Pid, test_kill_process_group};
+use rustix::process::{
+    Pid,
+    test_kill_process_group,
+};
 
 /// Imports the control group records and queries for this file.
-use crate::control_group::{Identity, LauncherState, Membership, Record, current_identity, parse_record, populated_at, query, read_identity_text, view_of};
+use crate::control_group::{
+    LauncherState,
+    Membership,
+    Record,
+    parse_record,
+    query,
+};
 
-/// Imports the journal file names for this file.
-use crate::journal::{GROUPS_FILE, VIEW_FILE};
+/// Imports the finding,
+/// the record context and the reader of that context,
+/// which live in their own file (split out of this module),
+/// and re-exports them,
+/// so every caller keeps the path it had.
+pub(crate) use crate::journal_unready_record_context::{
+    Finding,
+    RecordContext,
+    record_and_context,
+};
 
 /// Imports the verdict on a journal that has no ready record for this file.
-use crate::journal_unready_verdict::{launcher_verdict_of, note_uncertain};
-
+use crate::journal_unready_verdict::{
+    launcher_verdict_of,
+    note_uncertain,
+};
 #[cfg(test)]
 thread_local! {
     /// A hook that runs inside `assess` after every record was queried and before the unsettled scopes are judged,
@@ -57,23 +75,9 @@ thread_local! {
 /// ```
 #[cfg(test)]
 pub(crate) fn after_query_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
-    AFTER_QUERY.with(|slot| { *slot.borrow_mut() = hook; });
-}
-
-/// What a check of one journal found.
-pub(crate) enum Finding {
-    /// A recorded scope or process group is positively observed to have a member:
-    /// nothing overrides this.
-    Live(
-        /// The message.
-        String,
-    ),
-    /// The containment context cannot establish that the run's writers stopped:
-    /// an acknowledgement overrides this.
-    Uncertain(
-        /// The message.
-        String,
-    ),
+    AFTER_QUERY.with(|slot| {
+        *slot.borrow_mut() = hook;
+    });
 }
 
 /// What:
@@ -103,89 +107,24 @@ fn acknowledge_hint(directory: &Path) -> String {
 /// or a directory with no files at all (a begin cut off right after its creation),
 /// shows that no child started;
 /// a directory that holds other files but lost its record is uncertainty,
-/// never "no children"
-/// (round 7,
+/// never "no children" (round 7,
 /// 6b2 2:
 /// neither the ready record nor the absence of one stands in for it).
-/// A journal that holds records is also checked for the mount and inode view it was made in (contract assumption c).
+/// A journal that holds records is also checked for the mount and inode view it was made in (contract assumption c),
+/// which `record_and_context` answers before the records are judged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function assess(directory: string): Finding | undefined
 /// ```
 pub(crate) fn assess(directory: &Path) -> Option<Finding> {
-    let path: PathBuf = directory.join(GROUPS_FILE);
     let hint: String = acknowledge_hint(directory);
-    let text: String = match fs::read_to_string(&path) {
+    let context: RecordContext = match record_and_context(directory, &hint) {
         Ok(found) => found,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            return match fs::read_dir(directory) {
-                Ok(mut entries) => match entries.next() {
-                    None => None,
-                    Some(Ok(_)) => Some(Finding::Uncertain(format!(
-                        "{}: the record of the containment of the killed run is missing, so a child of that run may still be writing; {hint}",
-                        directory.display()
-                    ))),
-                    Some(Err(listing_error)) => Some(Finding::Uncertain(format!("{}: the journal could not be listed ({listing_error}), so a child of the killed run may still be writing; {hint}", directory.display()))),
-                },
-                Err(listing_error) => Some(Finding::Uncertain(format!("{}: the journal could not be listed ({listing_error}), so a child of the killed run may still be writing; {hint}", directory.display()))),
-            };
-        }
-        Err(error) => {
-            return Some(Finding::Uncertain(format!(
-                "{}: the record of the containment of the killed run could not be read ({error}), so a child of that run may still be writing; {hint}",
-                directory.display()
-            )));
-        }
+        Err(answer) => return answer,
     };
-    // An empty record shows that no child ever started.
-    let _first_line: &str = text.lines().next()?;
-    let mut uncertain: Option<String> = None;
-    let view_text: io::Result<String> = fs::read_to_string(directory.join(VIEW_FILE));
-    // A reboot of the same machine ended every process of the run (assumption a: the run's writers are inside it, and a boot ends them
-    // all). The journal was made by one process in one boot, so its identity covers every record. A different boot id with the same
-    // machine id discharges only the question whether the run's processes live; every other check of a recovery still runs.
-    let recorded_identity: Option<Identity> = match view_text.as_ref() {
-        Ok(recorded) => read_identity_text(recorded),
-        Err(_) => None,
-    };
-    // Both identities must be well formed (the reader already refuses a malformed or repeated record): an id that is not an id differs
-    // from every real one and is no evidence of a reboot (round 10, 9a D2).
-    let rebooted: bool = match (&recorded_identity, current_identity()) {
-        (Some(recorded), Ok(now)) => recorded.is_well_formed() && now.is_well_formed() && recorded.machine == now.machine && recorded.boot != now.boot,
-        _ => false,
-    };
-    if rebooted {
-        // The one contradiction that is kept: a recorded scope (its name carries a random token, so it cannot be a reused name)
-        // that has a member after a reboot is not explained by the reboot.
-        for line in text.lines() {
-            if let Ok(Record::Scope { path: scope_path, .. }) = parse_record(line)
-                && populated_at(&scope_path).unwrap_or(false)
-            {
-                return Some(Finding::Live(format!(
-                    "{}: the scope {} of the killed run has a member although the boot id changed since the run; the journal was kept for a later run",
-                    directory.display(),
-                    scope_path.display()
-                )));
-            }
-        }
-        return None;
-    }
-    // The view of the journal directory: another mount view of the same path cannot be trusted to hold the same scopes.
-    match &view_text {
-        Ok(recorded) => {
-            let expected: String = recorded.lines().next().unwrap_or("").strip_prefix("view ").unwrap_or("").trim().to_string();
-            match view_of(directory) {
-                Ok(seen) if seen.to_string() == expected => {}
-                Ok(seen) => note_uncertain(&mut uncertain, format!(
-                    "{}: the journal is seen through another mount or path (mount and inode {seen} here, {expected:?} when it was made), so the containment it recorded may not be the one visible here; {hint}",
-                    directory.display()
-                )),
-                Err(error) => note_uncertain(&mut uncertain, format!("{}: the view of the journal cannot be examined ({error}); {hint}", directory.display())),
-            }
-        }
-        Err(error) => note_uncertain(&mut uncertain, format!("{}: the record of the journal's mount view could not be read ({error}); {hint}", directory.display())),
-    }
+    let text: String = context.text;
+    let mut uncertain: Option<String> = context.uncertain;
     // A "starting" line of the weaker path that no process group line follows: a child may run that no record names.
     let mut announced_without_group: bool = false;
     let mut weaker_path: bool = false;
@@ -199,7 +138,9 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
     let mut records: Vec<Result<Record, String>> = Vec::new();
     for (index, line) in text.lines().enumerate() {
         if !ends_whole && index + 1 == line_total && line.starts_with("launcher ") {
-            records.push(Err("the launcher line is not ended by a line feed, so it may be cut short".to_string()));
+            records.push(Err(
+                "the launcher line is not ended by a line feed, so it may be cut short".to_string(),
+            ));
         } else {
             records.push(parse_record(line));
         }
@@ -208,36 +149,66 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
     let mut scope_paths: Vec<&PathBuf> = Vec::new();
     for record in &records {
         match record {
-            Ok(Record::Settled { path: settled_path }) => settled_paths.push(settled_path),
-            Ok(Record::Scope { path: listed_path, .. }) => scope_paths.push(listed_path),
+            Ok(Record::Settled {
+                path: settled_path,
+            }) => settled_paths.push(settled_path),
+            Ok(Record::Scope {
+                path: listed_path,
+                ..
+            }) => scope_paths.push(listed_path),
             _ => {}
         }
     }
     for record in &records {
-        if let Ok(Record::Launcher { path: noted_path, .. }) = record
+        if let Ok(Record::Launcher {
+            path: noted_path,
+            ..
+        }) = record
             && !scope_paths.contains(&noted_path)
         {
-            note_uncertain(&mut uncertain, format!(
-                "{}: the record notes a launcher for the scope {}, which the journal does not list, so what it shows cannot be used; {hint}",
-                directory.display(),
-                noted_path.display()
-            ));
+            note_uncertain(
+                &mut uncertain,
+                format!(
+                    "{}: the record notes a launcher for the scope {}, which the journal does not list, so what it shows cannot be used; {hint}",
+                    directory.display(),
+                    noted_path.display()
+                ),
+            );
         }
     }
     for record in records.iter().cloned() {
         match record {
-            Err(reason) => note_uncertain(&mut uncertain, format!(
-                "{}: the record of the containment of the killed run holds a line that is not understood ({reason}), so a child of that run may still be writing; {hint}",
-                directory.display()
-            )),
-            Ok(Record::Settled { .. } | Record::Launcher { .. }) => {}
-            Ok(Record::Scope { namespace, parent_view, path: scope_path }) => {
+            Err(reason) => note_uncertain(
+                &mut uncertain,
+                format!(
+                    "{}: the record of the containment of an earlier run holds a line that is not understood ({reason}), so a child of that run may still be writing; {hint}",
+                    directory.display()
+                ),
+            ),
+            Ok(
+                Record::Settled {
+                    ..
+                }
+                | Record::Launcher {
+                    ..
+                },
+            ) => {}
+            Ok(Record::Scope {
+                namespace,
+                parent_view,
+                path: scope_path,
+            }) => {
                 // The launcher is asked about before the scope is read (round 11): a launcher that is gone can never join the scope, so
                 // what the scope shows afterwards is final; one that is alive keeps blocking, and no acknowledgement overrides it.
                 let settled: bool = settled_paths.contains(&&scope_path);
                 let mut launcher: Option<(i32, u64, u64)> = None;
                 for other in records.iter().rev() {
-                    if let Ok(Record::Launcher { pid, start, pid_namespace, path: noted_path }) = other
+                    if let Ok(Record::Launcher {
+                        pid,
+                        start,
+                        pid_namespace,
+                        path: noted_path,
+                    }) = other
                         && *noted_path == scope_path
                     {
                         launcher = Some((*pid, *start, *pid_namespace));
@@ -245,21 +216,25 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
                     }
                 }
                 if !settled {
-                    let launcher_verdict: Option<(i32, LauncherState)> = launcher.map(launcher_verdict_of);
+                    let launcher_verdict: Option<(i32, LauncherState)> =
+                        launcher.map(launcher_verdict_of);
                     match launcher_verdict {
                         None => unsettled.push(scope_path.clone()),
                         Some((pid, LauncherState::Alive)) => {
                             return Some(Finding::Live(format!(
-                                "{}: the launcher (pid {pid}, which becomes the program) of the scope {} of the killed run is still running; the journal was kept for a later run",
+                                "{}: the launcher (pid {pid}, which becomes the program) of the scope {} of an earlier run is still running; the journal was kept for a later run",
                                 directory.display(),
                                 scope_path.display()
                             )));
                         }
-                        Some((pid, LauncherState::Unknown(reason))) => note_uncertain(&mut uncertain, format!(
-                            "{}: whether the launcher (pid {pid}) of the scope {} is gone cannot be told ({reason}), so it may still join the scope; {hint}",
-                            directory.display(),
-                            scope_path.display()
-                        )),
+                        Some((pid, LauncherState::Unknown(reason))) => note_uncertain(
+                            &mut uncertain,
+                            format!(
+                                "{}: whether the launcher (pid {pid}) of the scope {} is gone cannot be told ({reason}), so it may still join the scope; {hint}",
+                                directory.display(),
+                                scope_path.display()
+                            ),
+                        ),
                         Some((_, LauncherState::Gone)) => {}
                     }
                 }
@@ -267,15 +242,18 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
                     Membership::Gone => {}
                     Membership::Alive => {
                         return Some(Finding::Live(format!(
-                            "{}: a process in the scope {} of the killed run is still running; the journal was kept for a later run",
+                            "{}: a process in the scope {} of an earlier run is still running; the journal was kept for a later run",
                             directory.display(),
                             scope_path.display()
                         )));
                     }
-                    Membership::Unknown(reason) => note_uncertain(&mut uncertain, format!(
-                        "{}: whether the scope of the killed run still has a member cannot be told ({reason}), so a child of that run may still be writing; {hint}",
-                        directory.display()
-                    )),
+                    Membership::Unknown(reason) => note_uncertain(
+                        &mut uncertain,
+                        format!(
+                            "{}: whether the scope of that run still has a member cannot be told ({reason}), so a child of that run may still be writing; {hint}",
+                            directory.display()
+                        ),
+                    ),
                 }
             }
             Ok(Record::ProcessGroupStarting) => {
@@ -292,7 +270,7 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
                 };
                 if alive {
                     return Some(Finding::Live(format!(
-                        "{}: a process group of the killed run (pid {leader}) is still running; the journal was kept for a later run",
+                        "{}: a process group of an earlier run (pid {leader}) is still running; the journal was kept for a later run",
                         directory.display()
                     )));
                 }
@@ -300,7 +278,9 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
         }
     }
     #[cfg(test)]
-    if let Some(hook) = AFTER_QUERY.with(|slot| { return slot.borrow().clone(); }) {
+    if let Some(hook) = AFTER_QUERY.with(|slot| {
+        return slot.borrow().clone();
+    }) {
         hook();
     }
     for open in unsettled {
@@ -308,24 +288,33 @@ pub(crate) fn assess(directory: &Path) -> Option<Finding> {
         // the scope: an absent scope may not be made yet, and one that exists and is empty may be waiting for the launcher to be
         // attached. A look at the scope, however late, does not turn this into a completed lifecycle (round 10, 9a D1); a positively
         // populated scope has already blocked.
-        note_uncertain(&mut uncertain, format!(
-            "{}: the run that was to make the scope {} did not record its end, so its launcher may not have finished entering the scope \
+        note_uncertain(
+            &mut uncertain,
+            format!(
+                "{}: the run that was to make the scope {} did not record its end, so its launcher may not have finished entering the scope \
              (whether the scope is absent or empty now) and a program may still start in it; {hint}",
-            directory.display(),
-            open.display()
-        ));
+                directory.display(),
+                open.display()
+            ),
+        );
     }
     if announced_without_group {
-        note_uncertain(&mut uncertain, format!(
-            "{}: the killed run announced a child (the weaker path, no delegated control group) and never recorded its process group, so that child may still be writing; {hint}",
-            directory.display()
-        ));
+        note_uncertain(
+            &mut uncertain,
+            format!(
+                "{}: an earlier run announced a child (the weaker path, no delegated control group) and never recorded its process group, so that child may still be writing; {hint}",
+                directory.display()
+            ),
+        );
     }
     if weaker_path {
-        note_uncertain(&mut uncertain, format!(
-            "{}: the killed run had no delegated control group, so a process that left its process group cannot be found and the end of that group does not show that the run's writers stopped; {hint}",
-            directory.display()
-        ));
+        note_uncertain(
+            &mut uncertain,
+            format!(
+                "{}: an earlier run had no delegated control group, so a process that left its process group cannot be found and the end of that group does not show that the run's writers stopped; {hint}",
+                directory.display()
+            ),
+        );
     }
     return uncertain.map(Finding::Uncertain);
 }

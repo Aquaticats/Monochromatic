@@ -1,0 +1,1 @@
+pushed <round folder>/keep/logs/inside-b3-16-flex-run1/subject.tar.gz -> /mnt/shared/subject.tar.gz in VM yq-b16-r1

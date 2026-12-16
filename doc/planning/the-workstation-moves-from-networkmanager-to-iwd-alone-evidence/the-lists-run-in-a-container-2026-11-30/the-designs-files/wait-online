@@ -1,0 +1,32 @@
+#!/bin/sh
+# /usr/local/lib/iwd-alone/wait-online
+# Waits for the wireless link and an IPv4 default route on it, then exits 0; gives up after the bound
+# and exits 1.  The bound is the one "The bound and the measurement behind it" cites.  It says nothing
+# about IPv6 and nothing about name resolution, for the reasons "What the waiter checks, and what it
+# does not" gives.
+set -eu
+
+device=
+for link in /sys/class/net/*; do
+	if [ -e "$link/phy80211" ]; then
+		device=${link##*/}
+	fi
+done
+
+if [ -z "$device" ]; then
+	echo "no wireless device in /sys/class/net, nothing to wait for" >&2
+	exit 0
+fi
+
+deadline=$(( $(cut -d. -f1 /proc/uptime) + 90 ))
+while [ "$(cut -d. -f1 /proc/uptime)" -lt "$deadline" ]; do
+	if [ "$(cat "/sys/class/net/$device/carrier" 2>/dev/null || echo 0)" = 1 ] &&
+		ip -4 route show default dev "$device" | grep -q .; then
+		echo "$device has a carrier and an IPv4 default route"
+		exit 0
+	fi
+	sleep 2
+done
+
+echo "$device did not reach a carrier and an IPv4 default route within 90 s" >&2
+exit 1

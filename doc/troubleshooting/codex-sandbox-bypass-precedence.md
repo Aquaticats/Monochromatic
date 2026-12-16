@@ -75,8 +75,7 @@ sandbox_mode,
 
 Skipping approval prompts and disabling filesystem restrictions are separate choices.
 The bypass flag requests both.
-Its installed help describes it as
-"Skip all confirmation prompts and execute commands without sandboxing."
+Its installed help describes it as "Skip all confirmation prompts and execute commands without sandboxing."
 
 The transcript's under-development-feature warning is a separate startup diagnostic.
 The explicit policy-selection branch explains this result without attributing it to those features or to the model.

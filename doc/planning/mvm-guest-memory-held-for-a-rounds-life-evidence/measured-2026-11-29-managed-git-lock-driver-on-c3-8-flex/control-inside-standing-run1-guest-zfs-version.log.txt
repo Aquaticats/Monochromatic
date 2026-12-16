@@ -1,0 +1,10 @@
+# mise run //package/mvm/cli:run -- --backend ovh exec ys-control-r1 -- test "$(hostname)" = mvm-ys-control-r1 && sudo --non-interactive -- timeout 240 sh -ec 'set -eu
+LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin zfs version'
+# start 2026-11-29T22:44:17.731-05:00
+# end 2026-11-29T22:44:42.082-05:00
+# --- stdout
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1
+
+# --- stderr
+[//package/mvm/cli:run] $ node src/cli.ts --backend ovh exec ys-control-r1 -- 'test "$(hostname)" = mvm-ys-control-r1 && sudo --non-interactive -- timeout 240 sh -ec '\''set -eu

@@ -1,0 +1,50 @@
+== folder-rule.txt entries by first word: 945
+   uses: 490
+   missing-link: 335
+   group-file: 62
+   names-group: 34
+   summary-missing: 17
+   glob: 3
+   link: 3
+   unused-link: 1
+== file-rule.txt entries by first word: 15
+   {'index-item': 15} (7 comment lines)
+
+== the folder loop the list tolerates
+   uses lines: 490
+   folders named in them: 54
+   mutual unordered pairs: 99
+   one-way uses lines: 292
+
+== the links the list says are owed, read against the record's condition
+   missing-link lines: 335
+   whose ordered pair is itself a tolerated loop use (refused): 322
+   whose ordered pair is no tolerated loop use (edge reading allows): 13
+      src/native/health/sanoid_coverage -> src/native/health/doctor_zfs_route
+      src/native/kept_references -> src/native
+      src/native/landing -> src/native
+      src/native/push -> src/native
+      src/native/repair -> src/native
+      src/native/service -> src/native
+      src/native/start_probe -> src/native/zfs_compatibility_gate
+      src/native/worktree -> src/native
+      src/native/worktree_clone_add_route -> src/native/zfs_compatibility_gate
+      src/native/worktree_clone_link_repair -> src/native/zfs_compatibility_gate
+      src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_snapshot_batch
+      src/native/worktree_clone_removal_proof_and_plan -> src/native/zfs_compatibility_gate
+      src/native/worktree_copying -> src/native/zfs_compatibility_gate
+   whose from-folder is in no loop at all (folder reading allows): 0
+   from-folders of missing-link lines: 37
+   of those, outside every loop: 0
+
+== the target folder graph the placement data holds
+   folders in the graph: 122 of the program crate: 109
+   crate cli: folders 109, loop members 83, mutual pairs 102, ordered uses inside the loop 731
+   crate dependent-version-bump-check: folders 1, loop members 0, mutual pairs 0, ordered uses inside the loop 0
+   crate fix-packages-after-copying-a-folder: folders 1, loop members 0, mutual pairs 0, ordered uses inside the loop 0
+   crate linux-file-and-disk-calls: folders 3, loop members 0, mutual pairs 0, ordered uses inside the loop 0
+   crate parallel-work-within-a-budget: folders 1, loop members 0, mutual pairs 0, ordered uses inside the loop 0
+   crate safe-file-saving: folders 1, loop members 0, mutual pairs 0, ordered uses inside the loop 0
+   crate starting-and-watching-programs: folders 3, loop members 3, mutual pairs 2, ordered uses inside the loop 5
+   crate talking-to-the-systemd-user-manager: folders 1, loop members 0, mutual pairs 0, ordered uses inside the loop 0
+   crate text-time-and-log-line-formats: folders 2, loop members 0, mutual pairs 0, ordered uses inside the loop 0

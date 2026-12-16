@@ -5,17 +5,14 @@ sops/age decryption of `.env.local.json` on every request.
 Under host pressure one decryption hit the reader's 15 s bound,
 the resolution answered "no credential",
 and pi ended a working session with `Provider is not configured: neuralwatt`.
-The fix is a per-process memory of the store read in
-`package/pi-plugin/neuralwatt/src/credential-memory.ts`.
+The fix is a per-process memory of the store read in `package/pi-plugin/neuralwatt/src/credential-memory.ts`.
 
 Versions under test:
 `@earendil-works/pi-ai` 1.5.0,
 `@earendil-works/pi-coding-agent` 1.5.0,
-sops from the repository toolchain (the `sops` file in
-`~/.cache/toolchain-bin`),
+sops from the repository toolchain (the `sops` file in `~/.cache/toolchain-bin`),
 `@monochromatic-dev/env-local-json-core` at commit `3414461d99`,
-and `@monochromatic-dev/pi-plugin-neuralwatt` at the commit that added
-`src/credential-memory.ts`.
+and `@monochromatic-dev/pi-plugin-neuralwatt` at the commit that added `src/credential-memory.ts`.
 
 ## Symptom
 
@@ -41,9 +38,7 @@ and a failed read counted as "no credential in this process".
 
 ### pi resolves auth once per request and twice per availability refresh
 
-`@earendil-works/pi-ai` 1.5.0
-`node_modules/@earendil-works/pi-ai/dist/models.js:346` resolves auth in
-`getAuth`,
+`@earendil-works/pi-ai` 1.5.0 `node_modules/@earendil-works/pi-ai/dist/models.js:346` resolves auth in `getAuth`,
 which every streamed request reaches:
 
 ```js
@@ -60,10 +55,8 @@ and `dist/auth/resolve.js:126` is the provider-facing call:
 ```
 
 `checkAuth` resolves too when the provider carries no `check` callback,
-and the model runtime runs both `getAvailable` and `checkAuth` for every
-provider on an availability pass,
-at
-`node_modules/@earendil-works/pi-coding-agent/dist/core/model-runtime.js:192-197`:
+and the model runtime runs both `getAvailable` and `checkAuth` for every provider on an availability pass,
+at `node_modules/@earendil-works/pi-coding-agent/dist/core/model-runtime.js:192-197`:
 
 ```js
         const [available, checks, credentials] = await Promise.all([
@@ -74,8 +67,7 @@ at
             ])),
 ```
 
-Measured with `createModels` from the same pi-ai build and the package's
-provider over a counting store-reader seam:
+Measured with `createModels` from the same pi-ai build and the package's provider over a counting store-reader seam:
 each of `checkAuth`,
 `getAuth`,
 and `getAvailable` cost one store read,
@@ -93,8 +85,7 @@ export const SOPS_TIMEOUT_MS = 15_000;
 
 `package/env-local-json/core/src/sops.ts:295` turns that into an
 `AbortSignal.timeout` and a `timeout` option for the child process,
-and the failure class reaches the caller as
-`sops could not decrypt env store <path> (timeout)`.
+and the failure class reaches the caller as `sops could not decrypt env store <path> (timeout)`.
 
 One warm decryption of the repository store costs 17.6 to 23.4 ms
 (eleven reads across two runs),
@@ -138,8 +129,7 @@ suite `createNeuralWattApiKeyAuth`):
 
 Timing the real decryption,
 with the built `@monochromatic-dev/env-local-json-core`.
-Run this file as `measure-decrypt.ts` with
-`node --experimental-strip-types measure-decrypt.ts 6`;
+Run this file as `measure-decrypt.ts` with `node --experimental-strip-types measure-decrypt.ts 6`;
 it prints durations,
 the loaded flag,
 and whether a value came back,
@@ -197,13 +187,11 @@ printed:
 The first read of that harness in a fresh process measured 1125.8 ms,
 against 20.4 to 21.4 ms for the following four reads.
 
-Driving the built extension through pi-ai's own `Models` class against the
-real store,
+Driving the built extension through pi-ai's own `Models` class against the real store,
 after the fix,
 six operations (an availability pass,
 a prompt preflight,
-three requests)
-caused exactly one decryption,
+three requests) caused exactly one decryption,
 and every later resolution took 0.0 to 0.1 ms:
 
 ```json
@@ -230,17 +218,14 @@ and every later resolution took 0.0 to 0.1 ms:
 - A failed read keeps the last good key,
  and logs `keeping the NeuralWatt credential resolved earlier`.
 - Concurrent resolutions share one in-flight read.
-- A cold read is attempted `STORE_READ_ATTEMPTS` (2) times inside
- `STORE_READ_DEADLINE_MS` (32 s),
+- A cold read is attempted `STORE_READ_ATTEMPTS` (2) times inside `STORE_READ_DEADLINE_MS` (32 s),
  which is two 15 s sops windows plus a 250 ms retry delay,
  so one stalled window delays a request instead of ending the session.
 
 Tradeoffs,
 stated:
-a key rotated in the store reaches the process within the revalidation
-window rather than at the next request,
-and a key deleted from the store keeps being served until a window passes
-with a failed read.
+a key rotated in the store reaches the process within the revalidation window rather than at the next request,
+and a key deleted from the store keeps being served until a window passes with a failed read.
 
 ## What does not work
 
@@ -249,8 +234,7 @@ with a failed read.
  calls the callback only after `withResponse()` returns,
  and a 401 rejects that call,
  so the callback never sees the status.
- A test asserting a rejection report over a 401 failed with
- `expected [] to deeply equal [ 'unauthorized' ]`,
+ A test asserting a rejection report over a 401 failed with `expected [] to deeply equal [ 'unauthorized' ]`,
  and the callback is removed rather than kept as dead code.
 - Raising `SOPS_TIMEOUT_MS`.
  A warm decryption measures about 20 ms,
@@ -275,8 +259,7 @@ Walked through the six constraints:
 1.  Is it upstream's fault?
  No.
  The extension asked for a decryption per request,
- while sops timing out under host starvation and pi-ai resolving per
- request are both documented behavior.
+ while sops timing out under host starvation and pi-ai resolving per request are both documented behavior.
 2.  Can upstream fix it?
  Not applicable.
 3.  Does upstream support this use case?

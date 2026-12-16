@@ -35,8 +35,7 @@ A path written `s<N>/...`,
   clean.
 - The rounds n159 and n161 landed together in two commits,
   oldest first:
-  `5fe3173cc5` (tests) and
-  `277145a862` (code).
+  `5fe3173cc5` (tests) and `277145a862` (code).
   n159 built the tenth review's deferred findings
   (X1,
   X2,
@@ -53,8 +52,7 @@ A path written `s<N>/...`,
   `REFINE_CACHE_VERSION` 7,
   `TRANSLATE_SLICE_CACHE_VERSION` 17,
   `CONSOLIDATE_CACHE_VERSION` 23,
-  `LANE_CONTEST_CACHE_VERSION` 8 and
-  `PAGE_TITLE_CACHE_VERSION` 2,
+  `LANE_CONTEST_CACHE_VERSION` 8 and `PAGE_TITLE_CACHE_VERSION` 2,
   all set in `277145a862`;
   `CONSISTENCY_CACHE_VERSION` 4 stays because its key hashes the sheet,
   and `PAIRING_CACHE_VERSION` 3 because the pairing sheets carry no tense rule
@@ -64,8 +62,7 @@ A path written `s<N>/...`,
 - The consistency pass had landed earlier the same day in three commits,
   oldest first:
   `7ae9914d3d` (tests),
-  `1fb06389e1` (code) and
-  `44c8f57784` (docs:
+  `1fb06389e1` (code) and `44c8f57784` (docs:
   ledger B463 to B574 and M167 to M209,
   the consistency ledger filed by subject,
   and the troubleshooting doc on the V8 first-call compile at the stack edge).
@@ -81,8 +78,7 @@ A path written `s<N>/...`,
   `SLICE_CACHE_VERSION` 35,
   `REFINE_CACHE_VERSION` 6,
   `TRANSLATE_SLICE_CACHE_VERSION` 16,
-  `CONSOLIDATE_CACHE_VERSION` 22 and
-  `LANE_CONTEST_CACHE_VERSION` 7,
+  `CONSOLIDATE_CACHE_VERSION` 22 and `LANE_CONTEST_CACHE_VERSION` 7,
   all set in `1fb06389e1`;
   `CONSISTENCY_CACHE_VERSION` stays 4,
   because that cache stores ballots only;
@@ -150,8 +146,7 @@ At the launch of `TianqiChen66624`:
   quoted in her own words,
   in the past,
   as `TianqiChen66623`'s did (ledger M220).
-  The read is in
-  [the pass log for 2026-10-15](../planning/translation-repair-openrouter-2026-09-03-2026-10-15.md).
+  The read is in [the pass log for 2026-10-15](../planning/translation-repair-openrouter-2026-09-03-2026-10-15.md).
 - `TianqiChen66625`:
   `--only TianqiChen666` through the runbook's unit form at `277145a862`,
   into the fresh runs directory `/var/home/user/temp/agent/corpus-pass-TianqiChen66625`,
@@ -166,16 +161,14 @@ At the launch of `TianqiChen66624`:
   (its majority quoted three different spans).
   Seven replies were refused for naming a shown label in another form,
   such as `Occurrence 3` for `OCCURRENCE 3`.
-  The read is in
-  [the pass log for 2026-10-15](../planning/translation-repair-openrouter-2026-09-03-2026-10-15.md).
+  The read is in [the pass log for 2026-10-15](../planning/translation-repair-openrouter-2026-09-03-2026-10-15.md).
   Hyper's balance fell from 140 to 27 over the pass.
 
 ### Next
 
 1.  The investigation n170
     (brief `prompts/prompt-n170-consistency-pass-voices-66625.md`,
-    notes `s241/notes-n170.md`)
-    read the consistency pass of `TianqiChen66625`.
+    notes `s241/notes-n170.md`) read the consistency pass of `TianqiChen66625`.
     The lead's rulings,
     each fixed in the round after n169:
     a reply naming exactly one shown label in another form counts as that label;
@@ -190,20 +183,17 @@ At the launch of `TianqiChen66624`:
 2.  The review n162 of the n159 and n161 commits
     (brief `prompts/prompt-n162-review-of-n159-and-n161.md`,
     findings Z1 to Z11 in `s233/review.md`,
-    none of them on a corpus page)
-    is ruled:
+    none of them on a corpus page) is ruled:
     every finding is fixed,
     the lead's own Z4 by the commit comments on `5fe3173cc5` and `277145a862`.
     The fix round n166
     (brief `prompts/prompt-n166-z-findings.md`,
     worktree `w161`,
-    scratch `s237`)
-    handed back green,
+    scratch `s237`) handed back green,
     and two follow-up rounds in the same worktree finish the empty-link reading it began:
     n168
     (scratch `s239`,
-    green)
-    and n169
+    green) and n169
     (brief `prompts/prompt-n169-empty-link-twins.md`,
     scratch `s240`,
     green:
@@ -213,8 +203,7 @@ At the launch of `TianqiChen66624`:
     Two rounds run on top of them at the same time:
     n171 in `w161`
     (brief `prompts/prompt-n171-consistency-voices.md`,
-    scratch `s242`)
-    builds the rulings on the investigation n170,
+    scratch `s242`) builds the rulings on the investigation n170,
     and n173 in `w164`,
     a copy of `w161` after n169
     (brief `prompts/prompt-n173-labelled-links-read-as-shown.md`,
@@ -274,8 +263,7 @@ At the launch of `TianqiChen66624`:
     the owner runs its `force` mode.
 
 The ledger entries for the rounds n150 to n157
-(B575 to B615 and M210 to M219)
-landed in `2bb5d72bb5`.
+(B575 to B615 and M210 to M219) landed in `2bb5d72bb5`.
 
 ### Identifiers
 
@@ -335,8 +323,7 @@ each choice an agent left open is recorded beside its ledger entry.
   a run-off on a tie,
   the choice carried through writers,
   the bench and every floor;
-  generation 16)
-  in `6e5afaa41a` and `3085924af4`,
+  generation 16) in `6e5afaa41a` and `3085924af4`,
   gate g80 green on the merged head
   (2207 passing cases and the 8 environmental `bench-sample-draw` failures,
   lint clean,
@@ -412,8 +399,7 @@ Times are UTC.
   with a check read back from systemd right after launch.
 - THE OWNER'S ANSWERS.
   Two batches,
-  each in the package's
-  [design commitments](../../package/translation-repair/doc/design-commitments.md)
+  each in the package's [design commitments](../../package-paused/translation-repair/doc/design-commitments.md)
   under 2026-10-11:
   a majority of flawed contest ballots runs the slate off and forfeits an eligible standing past an undecided gate;
   a tie the standing drew no ballot in is run off among the tied;
@@ -425,8 +411,7 @@ Times are UTC.
   whose sense the corpus corrected (ledger M148).
 - LANDED.
   The run-off rules (`52a38dc6c`,
-  `c66cb5e47`)
-  and the majority forfeit (`46fe30664`,
+  `c66cb5e47`) and the majority forfeit (`46fe30664`,
   `b640f2392`),
   with the consolidation cache at version 21;
   the 扑面而来 entry and Hyper's price rows read again that day (`6bc235960`,
@@ -481,8 +466,7 @@ this one says what changed after it and who works next.
   the trial's first step.
 - NEXT.
   MiMo 2.6 Pro works the package on the branch `translation-repair-mimo-trial` from 2026-10-03 for about 48 hours,
-  and
-  [`translation-repair-mimo-trial-2026-10-03.md`](translation-repair-mimo-trial-2026-10-03.md)
+  and [`translation-repair-mimo-trial-2026-10-03.md`](translation-repair-mimo-trial-2026-10-03.md)
   is its start point and log.
   The owner's answer on its authority:
   "Same authority as Claude,

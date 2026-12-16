@@ -1,0 +1,607 @@
+The tables of the read-only round of 2026-12-07 on the test waits of split round 12, as the round kept them: the ledger's entries by folder and file, the rounds the item is cut into, and which waits of the executable's tests run in a guest. Unapproved and non-final.
+
+==================== ledger-by-folder-and-file.txt ====================
+ 447  binary                                     120 files
+  36  commit                                       7 files
+  33  landing                                     17 files
+  32  push                                        11 files
+  29  worktree_clone_forced_removal                7 files
+  27  process                                     11 files
+  23  worktree                                    14 files
+  19  lock                                        10 files
+  16  testing                                     13 files
+  15  worktree_copying                            11 files
+  14  merge                                        8 files
+  10  invocation                                   7 files
+   8  repo_read                                    6 files
+   6  repair                                       4 files
+   6  worktree_clone_mount_protocol                4 files
+   5  worktree_clone_removal_proof_and_plan        1 files
+   4  candidate                                    4 files
+   4  service                                      2 files
+   4  subvolume                                    4 files
+   4  worktree_removal_deferred_origin_check       1 files
+   3  index                                        1 files
+   3  lfs                                          3 files
+   2  account_companion                            1 files
+   2  conflict                                     2 files
+   2  foundation                                   2 files
+   2  policy                                       1 files
+   2  standards_review                             2 files
+   2  worktree_clone_snapshot_batch                1 files
+   2  worktree_clone_unmount                       2 files
+   1  checkout_boot_units                          1 files
+   1  checkout_propagation                         1 files
+   1  the_dataset_the_checkout_sits_on             1 files
+   1  health                                       1 files
+   1  shadow                                       1 files
+   1  source_guard                                 1 files
+   1  transaction                                  1 files
+   1  worktree_clone_add_route                     1 files
+   1  worktree_clone_mount                         1 files
+total 771 folders 38 files 286
+
+== binary files with their counts
+  22 binary/binary_service_native_tests.rs
+  22 binary/binary_zfs_add_guest_tests.rs
+  19 binary/binary_service_commit_tests.rs
+  15 binary/binary_zfs_step_22_measurement_guest_tests.rs
+  13 binary/binary_commit_during_merge_tests.rs
+  13 binary/binary_lfs_server_tests.rs
+  12 binary/binary_repository_naming_commit_tests.rs
+  11 binary/binary_client_service_tests.rs
+  10 binary/binary_abort_during_an_operation_tests.rs
+  10 binary/binary_commit_form_refusal_tests.rs
+  10 binary/binary_zfs_add_grants_guest_tests.rs
+  10 binary/binary_zfs_holder_scan_guest_tests.rs
+  10 binary/binary_zfs_sweep_guest_tests.rs
+   9 binary/binary_budget_tests.rs
+   8 binary/binary_killed_holder_lock_tests.rs
+   8 binary/binary_ssh_terminal_tests.rs
+   7 binary/binary_package_repair_tests.rs
+   7 binary/binary_service_landing_state_tests.rs
+   7 binary/binary_service_tests.rs
+   7 binary/binary_zfs_step9_m_arms_tests.rs
+   6 binary/binary_merge_rr_cleanup_tests.rs
+   6 binary/binary_moved_branch_commit_tests.rs
+   6 binary/binary_zfs_unmount_guest_tests.rs
+   5 binary/binary_conclusion_on_a_moved_branch_tests.rs
+   5 binary/binary_fault_stream_tests.rs
+   5 binary/binary_hooks_off_tests.rs
+   5 binary/binary_push_programs_end_to_end_tests.rs
+   5 binary/binary_push_programs_held_in_memory_tests.rs
+   5 binary/binary_push_queued_after_a_killed_wrapper_tests.rs
+   5 binary/binary_service_sequencer_tests.rs
+   5 binary/binary_supervisor_tests.rs
+   5 binary/binary_zfs_doctor_route_guest_tests.rs
+   4 binary/binary_commit_timing_tests.rs
+   4 binary/binary_merge_isolation_tests.rs
+   4 binary/binary_service_amend_tests.rs
+   4 binary/binary_service_landing_lock_tests.rs
+   3 binary/binary_a_record_nothing_announced_is_found_tests.rs
+   3 binary/binary_fault_limits_tests.rs
+   3 binary/binary_held_push_carried_by_a_later_push_tests.rs
+   3 binary/binary_held_push_settled_by_the_verdict_tests.rs
+   3 binary/binary_hooks_off_escape_tests.rs
+   3 binary/binary_housekeeping_beside_a_commit_tests.rs
+   3 binary/binary_mount_git_worktree_clone_datasets_tests.rs
+   3 binary/binary_option_order_guard_tests.rs
+   3 binary/binary_push_minimum_rate_tests.rs
+   3 binary/binary_service_mode_tests.rs
+   3 binary/binary_service_options_tests.rs
+   3 binary/binary_service_replay_tests.rs
+   3 binary/binary_service_selection_tests.rs
+   3 binary/binary_service_withdraw_tests.rs
+   3 binary/binary_worktree_copy_concurrent_tests.rs
+   3 binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs
+   3 binary/binary_zfs_removal_refusal_guest_tests.rs
+   3 binary/binary_zfs_step_21_guest_fixture.rs
+   2 binary/binary_fixture_tests.rs
+   2 binary/binary_long_runtime_directory_tests.rs
+   2 binary/binary_merge_carries_edits_kill_tests.rs
+   2 binary/binary_merge_carries_edits_tests.rs
+   2 binary/binary_merge_never_fails_tests.rs
+   2 binary/binary_push_stacking_tests.rs
+   2 binary/binary_root_mode_name_tests.rs
+   2 binary/binary_service_earlier_release_units_tests.rs
+   2 binary/binary_service_landing_selection_tests.rs
+   2 binary/binary_service_scratch_tests.rs
+   2 binary/binary_service_stop_ends_its_gits_tests.rs
+   2 binary/binary_stale_ref_lock_tests.rs
+   2 binary/binary_zfs_grammar_commands_guest_tests.rs
+   2 binary/binary_zfs_managed_lock_guest_tests.rs
+   2 binary/binary_zfs_removal_force_guest_pool.rs
+   2 binary/binary_zfs_sanoid_coverage_guest_tests.rs
+   2 binary/binary_zfs_shutdown_unmount_guest_tests.rs
+   2 binary/binary_zfs_slot_state_guest_tests.rs
+   1 binary/binary_commit_when_the_service_stops_tests.rs
+   1 binary/binary_coordination_tests.rs
+   1 binary/binary_external_hook_tests.rs
+   1 binary/binary_fault_run.rs
+   1 binary/binary_fault_support.rs
+   1 binary/binary_fault_trace_a_query_after_a_kill_tests.rs
+   1 binary/binary_forwarded_command_makes_no_thread_tests.rs
+   1 binary/binary_forwarding_tests.rs
+   1 binary/binary_held_lock_support.rs
+   1 binary/binary_hold_at_prepare_support.rs
+   1 binary/binary_kept_references_tests.rs
+   1 binary/binary_lfs_command_scope_tests.rs
+   1 binary/binary_lfs_pre_push_tests.rs
+   1 binary/binary_merge_notice_tests.rs
+   1 binary/binary_program_rename_tests.rs
+   1 binary/binary_push_environment_tests.rs
+   1 binary/binary_push_failure_tests.rs
+   1 binary/binary_push_probe_tests.rs
+   1 binary/binary_push_stops_before_a_refused_commit_tests.rs
+   1 binary/binary_reconcile_report_shown_once_tests.rs
+   1 binary/binary_refused_commit_tells_what_stands_tests.rs
+   1 binary/binary_resolution_tests.rs
+   1 binary/binary_runtime_build_under_limits_tests.rs
+   1 binary/binary_service_connections_without_a_thread_each_tests.rs
+   1 binary/binary_service_finished_record_retention_tests.rs
+   1 binary/binary_service_lane_tests.rs
+   1 binary/binary_service_no_manager_tests.rs
+   1 binary/binary_service_starts_tests.rs
+   1 binary/binary_support.rs
+   1 binary/binary_support_a_fillings_record_moves.rs
+   1 binary/binary_support_a_full_standard_error.rs
+   1 binary/binary_support_fixture_directories.rs
+   1 binary/binary_support_fixture_service.rs
+   1 binary/binary_support_native_git_command.rs
+   1 binary/binary_support_observation_bound.rs
+   1 binary/binary_support_observation_tests.rs
+   1 binary/binary_support_package_filling_tests.rs
+   1 binary/binary_support_zfs_controls.rs
+   1 binary/binary_wait_notice_tests.rs
+   1 binary/binary_word_merge_pass_gate.rs
+   1 binary/binary_wrapper_store_tests.rs
+   1 binary/binary_zfs_adoption_guest_tests.rs
+   1 binary/binary_zfs_removal_force_guest_holders_tests.rs
+   1 binary/binary_zfs_removal_force_guest_wrapper.rs
+   1 binary/binary_zfs_slot_state_guest_fixture.rs
+   1 binary/binary_zfs_step_21_guest_layout.rs
+   1 binary/binary_zfs_step_21_launcher_arm.rs
+   1 binary/binary_zfs_step_21_queued_service.rs
+
+==================== rounds-of-this-item.txt ====================
+ledger total 771 library-bound 65 mine 706 files 255
+unassigned non-binary: []
+B1 23 20 files
+B2 74 6 files
+B3 28 10 files
+B4 108 23 files
+B5 72 15 files
+B6 60 16 files
+B7 82 30 files
+P1 36 7 files
+P2 33 17 files
+P3 41 25 files
+P4 46 17 files
+P5 37 21 files
+P6 39 28 files
+P7 27 20 files
+sum 706
+== B1 23
+     1 binary/binary_fault_run.rs
+     1 binary/binary_fault_support.rs
+     1 binary/binary_held_lock_support.rs
+     1 binary/binary_hold_at_prepare_support.rs
+     1 binary/binary_support.rs
+     1 binary/binary_support_a_fillings_record_moves.rs
+     1 binary/binary_support_a_full_standard_error.rs
+     1 binary/binary_support_fixture_directories.rs
+     1 binary/binary_support_fixture_service.rs
+     1 binary/binary_support_native_git_command.rs
+     1 binary/binary_support_observation_bound.rs
+     1 binary/binary_support_zfs_controls.rs
+     1 binary/binary_word_merge_pass_gate.rs
+     2 binary/binary_zfs_removal_force_guest_pool.rs
+     1 binary/binary_zfs_removal_force_guest_wrapper.rs
+     1 binary/binary_zfs_slot_state_guest_fixture.rs
+     3 binary/binary_zfs_step_21_guest_fixture.rs
+     1 binary/binary_zfs_step_21_guest_layout.rs
+     1 binary/binary_zfs_step_21_launcher_arm.rs
+     1 binary/binary_zfs_step_21_queued_service.rs
+== B2 74
+    10 binary/binary_zfs_add_grants_guest_tests.rs
+    22 binary/binary_zfs_add_guest_tests.rs
+    10 binary/binary_zfs_holder_scan_guest_tests.rs
+     7 binary/binary_zfs_step9_m_arms_tests.rs
+    15 binary/binary_zfs_step_22_measurement_guest_tests.rs
+    10 binary/binary_zfs_sweep_guest_tests.rs
+== B3 28
+     1 binary/binary_zfs_adoption_guest_tests.rs
+     5 binary/binary_zfs_doctor_route_guest_tests.rs
+     2 binary/binary_zfs_grammar_commands_guest_tests.rs
+     2 binary/binary_zfs_managed_lock_guest_tests.rs
+     3 binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs
+     3 binary/binary_zfs_removal_refusal_guest_tests.rs
+     2 binary/binary_zfs_sanoid_coverage_guest_tests.rs
+     2 binary/binary_zfs_shutdown_unmount_guest_tests.rs
+     2 binary/binary_zfs_slot_state_guest_tests.rs
+     6 binary/binary_zfs_unmount_guest_tests.rs
+== B4 108
+    11 binary/binary_client_service_tests.rs
+     1 binary/binary_commit_when_the_service_stops_tests.rs
+     4 binary/binary_service_amend_tests.rs
+    19 binary/binary_service_commit_tests.rs
+     1 binary/binary_service_connections_without_a_thread_each_tests.rs
+     2 binary/binary_service_earlier_release_units_tests.rs
+     1 binary/binary_service_finished_record_retention_tests.rs
+     4 binary/binary_service_landing_lock_tests.rs
+     2 binary/binary_service_landing_selection_tests.rs
+     7 binary/binary_service_landing_state_tests.rs
+     1 binary/binary_service_lane_tests.rs
+     3 binary/binary_service_mode_tests.rs
+    22 binary/binary_service_native_tests.rs
+     1 binary/binary_service_no_manager_tests.rs
+     3 binary/binary_service_options_tests.rs
+     3 binary/binary_service_replay_tests.rs
+     2 binary/binary_service_scratch_tests.rs
+     3 binary/binary_service_selection_tests.rs
+     5 binary/binary_service_sequencer_tests.rs
+     1 binary/binary_service_starts_tests.rs
+     2 binary/binary_service_stop_ends_its_gits_tests.rs
+     7 binary/binary_service_tests.rs
+     3 binary/binary_service_withdraw_tests.rs
+== B5 72
+    13 binary/binary_commit_during_merge_tests.rs
+    10 binary/binary_commit_form_refusal_tests.rs
+     4 binary/binary_commit_timing_tests.rs
+     5 binary/binary_conclusion_on_a_moved_branch_tests.rs
+     3 binary/binary_housekeeping_beside_a_commit_tests.rs
+     2 binary/binary_merge_carries_edits_kill_tests.rs
+     2 binary/binary_merge_carries_edits_tests.rs
+     4 binary/binary_merge_isolation_tests.rs
+     2 binary/binary_merge_never_fails_tests.rs
+     1 binary/binary_merge_notice_tests.rs
+     6 binary/binary_merge_rr_cleanup_tests.rs
+     6 binary/binary_moved_branch_commit_tests.rs
+     1 binary/binary_push_stops_before_a_refused_commit_tests.rs
+     1 binary/binary_refused_commit_tells_what_stands_tests.rs
+    12 binary/binary_repository_naming_commit_tests.rs
+== B6 60
+     3 binary/binary_held_push_carried_by_a_later_push_tests.rs
+     3 binary/binary_held_push_settled_by_the_verdict_tests.rs
+     3 binary/binary_hooks_off_escape_tests.rs
+     5 binary/binary_hooks_off_tests.rs
+     1 binary/binary_lfs_command_scope_tests.rs
+     1 binary/binary_lfs_pre_push_tests.rs
+    13 binary/binary_lfs_server_tests.rs
+     1 binary/binary_push_environment_tests.rs
+     1 binary/binary_push_failure_tests.rs
+     3 binary/binary_push_minimum_rate_tests.rs
+     1 binary/binary_push_probe_tests.rs
+     5 binary/binary_push_programs_end_to_end_tests.rs
+     5 binary/binary_push_programs_held_in_memory_tests.rs
+     5 binary/binary_push_queued_after_a_killed_wrapper_tests.rs
+     2 binary/binary_push_stacking_tests.rs
+     8 binary/binary_ssh_terminal_tests.rs
+== B7 82
+     3 binary/binary_a_record_nothing_announced_is_found_tests.rs
+    10 binary/binary_abort_during_an_operation_tests.rs
+     9 binary/binary_budget_tests.rs
+     1 binary/binary_coordination_tests.rs
+     1 binary/binary_external_hook_tests.rs
+     3 binary/binary_fault_limits_tests.rs
+     5 binary/binary_fault_stream_tests.rs
+     1 binary/binary_fault_trace_a_query_after_a_kill_tests.rs
+     2 binary/binary_fixture_tests.rs
+     1 binary/binary_forwarded_command_makes_no_thread_tests.rs
+     1 binary/binary_forwarding_tests.rs
+     1 binary/binary_kept_references_tests.rs
+     8 binary/binary_killed_holder_lock_tests.rs
+     2 binary/binary_long_runtime_directory_tests.rs
+     3 binary/binary_mount_git_worktree_clone_datasets_tests.rs
+     3 binary/binary_option_order_guard_tests.rs
+     7 binary/binary_package_repair_tests.rs
+     1 binary/binary_program_rename_tests.rs
+     1 binary/binary_reconcile_report_shown_once_tests.rs
+     1 binary/binary_resolution_tests.rs
+     2 binary/binary_root_mode_name_tests.rs
+     1 binary/binary_runtime_build_under_limits_tests.rs
+     2 binary/binary_stale_ref_lock_tests.rs
+     5 binary/binary_supervisor_tests.rs
+     1 binary/binary_support_observation_tests.rs
+     1 binary/binary_support_package_filling_tests.rs
+     1 binary/binary_wait_notice_tests.rs
+     3 binary/binary_worktree_copy_concurrent_tests.rs
+     1 binary/binary_wrapper_store_tests.rs
+     1 binary/binary_zfs_removal_force_guest_holders_tests.rs
+== P1 36
+     2 commit/commit_index_builds_tests.rs
+     3 commit/commit_index_stat_tests.rs
+     4 commit/commit_index_tests.rs
+     3 commit/commit_preparation_tests.rs
+     6 commit/commit_worktree_records_tests.rs
+     9 commit/native_commit_waiting_notice_tests.rs
+     9 commit/scratch_step_ceiling_stop_tests.rs
+== P2 33
+     1 landing/held_push_holder_and_verdict_tests.rs
+     1 landing/push_record_waiting_for_its_programs_tests.rs
+     1 landing/service_handoff_tests.rs
+     1 landing/service_index_claim_tests.rs
+     1 landing/service_index_lock_by_creation_tests.rs
+     3 landing/service_index_lock_tests.rs
+     1 landing/service_index_reclaim_tests.rs
+     3 landing/service_index_unheld_removal_tests.rs
+     1 landing/service_land_client_gone_tests.rs
+     9 landing/service_land_owed_index_tests.rs
+     1 landing/service_land_reference_lock_tests.rs
+     2 landing/service_land_tests.rs
+     2 landing/service_land_witness_tests.rs
+     1 landing/service_prepare_awaiting_tests.rs
+     1 landing/service_push_retry_tests.rs
+     1 landing/service_round_tests.rs
+     3 landing/unreachable_git_dir_proven_gone_tests.rs
+== P3 41
+     1 worktree/worktree_add_option_table_tests.rs
+     1 worktree/worktree_audit_tests.rs
+     1 worktree/worktree_clone_conversion_size_read_tests.rs
+     2 worktree/worktree_convert_ownership_tests.rs
+     1 worktree/worktree_convert_safety_tests.rs
+     3 worktree/worktree_convert_tests.rs
+     1 worktree/worktree_dirty_restore_tests.rs
+     1 worktree/worktree_ladder_finish_tests.rs
+     2 worktree/worktree_landed_removal_tests.rs
+     4 worktree/worktree_process_inside_tests.rs
+     1 worktree/worktree_process_mount_namespace_tests.rs
+     2 worktree/worktree_remove_hand_over_tests.rs
+     2 worktree/worktree_trash_entries_tests.rs
+     1 worktree_copying/worktree_copy_forward_tests.rs
+     1 worktree_copying/worktree_copy_interrupted_checkout_tests.rs
+     1 worktree_copying/worktree_copy_lifecycle_tests.rs
+     1 worktree_copying/worktree_copy_manifest_tests.rs
+     1 worktree_copying/worktree_copy_recovery_tests.rs
+     1 worktree_copying/worktree_copy_selection_tests.rs
+     1 worktree_copying/worktree_copy_settling_tests.rs
+     3 worktree_copying/worktree_copy_stage_claim_tests.rs
+     1 worktree_copying/worktree_copy_stage_reaping_of_a_filled_stage_tests.rs
+     3 worktree_copying/worktree_copy_stage_tests.rs
+     1 worktree_copying/worktree_copy_unreadable_records_tests.rs
+     4 worktree_removal_deferred_origin_check/live_origin_check_tests.rs
+== P4 46
+     1 worktree_clone_add_route/add_route_git_tests.rs
+    15 worktree_clone_forced_removal/blocker_end_tests.rs
+     1 worktree_clone_forced_removal/the_act_the_removal_asks_for_tests.rs
+     1 worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_fallback_tests.rs
+     1 worktree_clone_forced_removal/the_forced_act_guest_arms_locked_unit_tests.rs
+     2 worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs
+     2 worktree_clone_forced_removal/the_forced_act_guest_fixture_tests.rs
+     7 worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not_tests.rs
+     1 worktree_clone_mount/attach_arm_tests.rs
+     1 worktree_clone_mount_protocol/clone_mount_readiness_file_tests.rs
+     1 worktree_clone_mount_protocol/clone_mount_receipts_folder_tests.rs
+     3 worktree_clone_mount_protocol/mount_protocol_arm_tests.rs
+     1 worktree_clone_mount_protocol/unanswered_requests_nudge_tests.rs
+     5 worktree_clone_removal_proof_and_plan/removal_live_fixtures_tests.rs
+     2 worktree_clone_snapshot_batch/snapshot_batch_arm_tests.rs
+     1 worktree_clone_unmount/reattach_tests.rs
+     1 worktree_clone_unmount/staged_unmount_tests.rs
+== P5 37
+     3 index/index_reset_publish_tests.rs
+     1 lfs/lfs_pointer_scan_tests.rs
+     1 lfs/lfs_pointer_tests.rs
+     1 lfs/lfs_upload_plan_tests.rs
+     4 lock/abandoned_lock_proving_tests.rs
+     1 lock/git_stop_lock_tests.rs
+     1 lock/index_holder_wait_tests.rs
+     1 lock/lock_holder_records_tests.rs
+     1 lock/single_owner_claim_tests.rs
+     3 lock/stale_ref_lock_killed_git.rs
+     1 lock/stale_ref_lock_message_tests.rs
+     1 lock/stale_ref_locks_tests.rs
+     5 lock/stopped_git_locks_tests.rs
+     1 push/auto_push_reconcile_tests.rs
+     2 push/bounded_push_tests.rs
+     2 push/bounded_query_tests.rs
+     2 push/manual_push_probe_tests.rs
+     2 push/push_held_back_by_a_blocked_commit_tests.rs
+     1 push/push_minimum_rate_socket_tests.rs
+     2 push/push_stacking_tests.rs
+     1 push/push_without_its_transport_tests.rs
+== P6 39
+     1 candidate/candidate_consumer_tests.rs
+     1 candidate/candidate_prediction_count_tests.rs
+     1 candidate/candidate_process_count_tests.rs
+     1 candidate/candidate_store_baseline_tests.rs
+     1 conflict/discarded_prune_guard_tests.rs
+     1 conflict/discarded_store_tests.rs
+     1 invocation/child_environment_count_tests.rs
+     1 invocation/child_environment_tests.rs
+     1 invocation/external_git_command_tests.rs
+     2 invocation/forwarded_command_tests.rs
+     2 invocation/hooks_off_tests.rs
+     1 invocation/real_git_candidate_tests.rs
+     2 invocation/startup_gate_tests.rs
+     1 merge/merge_isolation_a_special_file_the_merge_changes_tests.rs
+     3 merge/merge_isolation_carry_apply_tests.rs
+     2 merge/merge_isolation_carry_place_tests.rs
+     1 merge/merge_isolation_changes_tests.rs
+     2 merge/merge_isolation_editor_words_tests.rs
+     2 merge/merge_isolation_recovery_saved_merge_finish_tests.rs
+     1 merge/merge_isolation_recovery_saves_and_holders_tests.rs
+     2 merge/merge_isolation_repository_tests.rs
+     1 repo_read/repo_read_batch_tests.rs
+     1 repo_read/repo_read_hook_tests.rs
+     2 repo_read/repo_read_query_quiet_tests.rs
+     1 repo_read/repo_read_query_refs_tests.rs
+     1 repo_read/repo_read_tree_cached_tests.rs
+     2 repo_read/repository_facts_abort_discard_tests.rs
+     1 transaction/transaction_owner_tests.rs
+== P7 27
+     2 account_companion/companion_cost_measurement_tests.rs
+     1 checkout_boot_units/boot_unit_guest_tests.rs
+     1 checkout_propagation/propagation_guest_fixture_tests.rs
+     1 health/doctor_zfs_route/clone_facts_guest_arm_tests.rs
+     2 policy/direct_fix_install_tests.rs
+     2 repair/package_repair_prewarm_job_tests.rs
+     2 service/service_busy_tests.rs
+     2 service/service_server_connection_handling_tests.rs
+     1 shadow/replay_reverse_apply_test_support.rs
+     1 source_guard/packaged_uses_links_tests.rs
+     1 standards_review/standards_review_append_tests.rs
+     1 standards_review/standards_review_run_tests.rs
+     1 subvolume/subvolume_command_ownership_tests.rs
+     1 subvolume/subvolume_migrate_tests.rs
+     1 subvolume/subvolume_sha_tests.rs
+     1 testing/fixture_git_commands_with_no_account_setting.rs
+     1 testing/smart_http_support.rs
+     1 testing/test_support_dead_copy_owner.rs
+     3 testing/test_support_tests.rs
+     1 the_dataset_the_checkout_sits_on/underlay_entry_immutable_guest_tests.rs
+
+==================== binary-guest-and-local.txt ====================
+guest-gated binary files: 18 sites 104
+   22 binary/binary_zfs_add_guest_tests.rs
+   15 binary/binary_zfs_step_22_measurement_guest_tests.rs
+   10 binary/binary_zfs_sweep_guest_tests.rs
+   10 binary/binary_zfs_holder_scan_guest_tests.rs
+   10 binary/binary_zfs_add_grants_guest_tests.rs
+    7 binary/binary_zfs_step9_m_arms_tests.rs
+    6 binary/binary_zfs_unmount_guest_tests.rs
+    5 binary/binary_zfs_doctor_route_guest_tests.rs
+    3 binary/binary_zfs_removal_refusal_guest_tests.rs
+    3 binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs
+    2 binary/binary_zfs_slot_state_guest_tests.rs
+    2 binary/binary_zfs_shutdown_unmount_guest_tests.rs
+    2 binary/binary_zfs_sanoid_coverage_guest_tests.rs
+    2 binary/binary_zfs_managed_lock_guest_tests.rs
+    2 binary/binary_zfs_grammar_commands_guest_tests.rs
+    1 binary/binary_zfs_step_21_guest_layout.rs
+    1 binary/binary_zfs_adoption_guest_tests.rs
+    1 binary/binary_support_zfs_controls.rs
+local binary files: 102 sites 343
+   22 binary/binary_service_native_tests.rs
+   19 binary/binary_service_commit_tests.rs
+   13 binary/binary_lfs_server_tests.rs
+   13 binary/binary_commit_during_merge_tests.rs
+   12 binary/binary_repository_naming_commit_tests.rs
+   11 binary/binary_client_service_tests.rs
+   10 binary/binary_commit_form_refusal_tests.rs
+   10 binary/binary_abort_during_an_operation_tests.rs
+    9 binary/binary_budget_tests.rs
+    8 binary/binary_ssh_terminal_tests.rs
+    8 binary/binary_killed_holder_lock_tests.rs
+    7 binary/binary_service_tests.rs
+    7 binary/binary_service_landing_state_tests.rs
+    7 binary/binary_package_repair_tests.rs
+    6 binary/binary_moved_branch_commit_tests.rs
+    6 binary/binary_merge_rr_cleanup_tests.rs
+    5 binary/binary_supervisor_tests.rs
+    5 binary/binary_service_sequencer_tests.rs
+    5 binary/binary_push_queued_after_a_killed_wrapper_tests.rs
+    5 binary/binary_push_programs_held_in_memory_tests.rs
+    5 binary/binary_push_programs_end_to_end_tests.rs
+    5 binary/binary_hooks_off_tests.rs
+    5 binary/binary_fault_stream_tests.rs
+    5 binary/binary_conclusion_on_a_moved_branch_tests.rs
+    4 binary/binary_service_landing_lock_tests.rs
+    4 binary/binary_service_amend_tests.rs
+    4 binary/binary_merge_isolation_tests.rs
+    4 binary/binary_commit_timing_tests.rs
+    3 binary/binary_zfs_step_21_guest_fixture.rs
+    3 binary/binary_worktree_copy_concurrent_tests.rs
+    3 binary/binary_service_withdraw_tests.rs
+    3 binary/binary_service_selection_tests.rs
+    3 binary/binary_service_replay_tests.rs
+    3 binary/binary_service_options_tests.rs
+    3 binary/binary_service_mode_tests.rs
+    3 binary/binary_push_minimum_rate_tests.rs
+    3 binary/binary_option_order_guard_tests.rs
+    3 binary/binary_mount_git_worktree_clone_datasets_tests.rs
+    3 binary/binary_housekeeping_beside_a_commit_tests.rs
+    3 binary/binary_hooks_off_escape_tests.rs
+    3 binary/binary_held_push_settled_by_the_verdict_tests.rs
+    3 binary/binary_held_push_carried_by_a_later_push_tests.rs
+    3 binary/binary_fault_limits_tests.rs
+    3 binary/binary_a_record_nothing_announced_is_found_tests.rs
+    2 binary/binary_zfs_removal_force_guest_pool.rs
+    2 binary/binary_stale_ref_lock_tests.rs
+    2 binary/binary_service_stop_ends_its_gits_tests.rs
+    2 binary/binary_service_scratch_tests.rs
+    2 binary/binary_service_landing_selection_tests.rs
+    2 binary/binary_service_earlier_release_units_tests.rs
+    2 binary/binary_root_mode_name_tests.rs
+    2 binary/binary_push_stacking_tests.rs
+    2 binary/binary_merge_never_fails_tests.rs
+    2 binary/binary_merge_carries_edits_tests.rs
+    2 binary/binary_merge_carries_edits_kill_tests.rs
+    2 binary/binary_long_runtime_directory_tests.rs
+    2 binary/binary_fixture_tests.rs
+    1 binary/binary_zfs_step_21_queued_service.rs
+    1 binary/binary_zfs_step_21_launcher_arm.rs
+    1 binary/binary_zfs_slot_state_guest_fixture.rs
+
+==================== scope-of-this-item.txt ====================
+LIBRARY-BOUND (not this item's): 31 files, 65 sites
+    1 foundation/scratch_location_tests.rs                                   safe-file-saving/saving_files_so_a_crash_leaves_no_half_file
+    1 foundation/side_by_side_on_the_current_task_tests.rs                   parallel-work-within-a-budget/running_independent_jobs_side_by_side
+    1 lock/index_lock_holders_tests.rs                                       starting-and-watching-programs/which_programs_are_running_and_since_when
+    2 process/child_awaited_through_a_pidfd_descriptor_limit_tests.rs        starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    3 process/child_awaited_through_a_pidfd_tests.rs                         starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    4 process/member_signalled_through_its_pidfd_tests.rs                    starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    1 process/open_file_of_a_descriptor_in_a_child_tests.rs                  starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    2 process/open_file_of_a_descriptor_tests.rs                             starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    5 process/output_capture_tests.rs                                        starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    1 process/process_identity_tests.rs                                      starting-and-watching-programs/which_programs_are_running_and_since_when
+    1 process/process_tree_other_tests.rs                                    starting-and-watching-programs/which_programs_are_running_and_since_when
+    4 process/process_tree_tests.rs                                          starting-and-watching-programs/which_programs_are_running_and_since_when
+    3 process/process_use_tests.rs                                           starting-and-watching-programs/which_programs_are_running_and_since_when
+    1 process/signal_relay_tests.rs                                          starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    1 push/child_watch_drop_time_measurement_tests.rs                        starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress
+   16 push/child_watch_tests.rs                                              starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress
+    2 push/start_retry_tests.rs                                              starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output
+    2 repair/package_repair_command_tests.rs                                 fix-packages-after-copying-a-folder/repairing_installed_packages
+    1 repair/package_repair_tests.rs                                         fix-packages-after-copying-a-folder/repairing_installed_packages
+    1 repair/package_repair_toolchain_tests.rs                               fix-packages-after-copying-a-folder/repairing_installed_packages
+    1 subvolume/fs_beneath_walk_chain_tests.rs                               linux-file-and-disk-calls/file_operations_that_never_follow_a_link
+    1 testing/a_child_that_reports_itself.rs                                 disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/a_printed_command_and_its_words_tests.rs                       disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/a_writer_a_nested_namespace_gives_its_number.rs                disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/child_ended_with_its_whole_group.rs                            disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/child_test_process.rs                                          disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/fixture_root_taking_any_name_of_unit_tests_tests.rs            disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/root_namespace_test_support.rs                                 disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    2 testing/run_progress_tests.rs                                          disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 testing/strace_the_controls_run_under.rs                               disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away
+    1 worktree/shell_quote_tests.rs                                          fix-packages-after-copying-a-folder/repairing_installed_packages
+
+MINE by folder:
+ 447 binary
+  36 commit
+  33 landing
+  29 worktree_clone_forced_removal
+  22 worktree
+  18 lock
+  15 worktree_copying
+  14 merge
+  13 push
+  10 invocation
+   8 repo_read
+   6 testing
+   6 worktree_clone_mount_protocol
+   5 worktree_clone_removal_proof_and_plan
+   4 candidate
+   4 service
+   4 worktree_removal_deferred_origin_check
+   3 index
+   3 lfs
+   3 subvolume
+   2 account_companion
+   2 conflict
+   2 policy
+   2 repair
+   2 standards_review
+   2 worktree_clone_snapshot_batch
+   2 worktree_clone_unmount
+   1 checkout_boot_units
+   1 checkout_propagation
+   1 health
+   1 shadow
+   1 source_guard
+   1 the_dataset_the_checkout_sits_on
+   1 transaction
+   1 worktree_clone_add_route
+   1 worktree_clone_mount
+total mine 706

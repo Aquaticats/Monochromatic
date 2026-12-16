@@ -163,10 +163,8 @@ mise run //package/module/translation-repair:lint:types
 mise run //package/module/translation-repair:test:unit
 ```
 
-Moved on 2026-10-18 from `//package/module/translation-repair:build`
-to `//package/translation-repair/<package>:build`.
-Moved on 2026-10-18 from `//package/module/translation-repair:lint`
-to `//package/translation-repair/<package>:lint`.
+Moved on 2026-10-18 from `//package/module/translation-repair:build` to `//package/translation-repair/<package>:build`.
+Moved on 2026-10-18 from `//package/module/translation-repair:lint` to `//package/translation-repair/<package>:lint`.
 Moved on 2026-10-18 from `//package/module/translation-repair:lint:types`
 to `//package/translation-repair/<package>:lint:types`.
 Moved on 2026-10-18 from `//package/module/translation-repair:test:unit`
@@ -176,8 +174,7 @@ to `//package/translation-repair/<package>:test:unit`.
 
 `CPN`:
 a pathspec commit omits any file it does not name,
-and this lands SIXTEEN
-new files.
+and this lands SIXTEEN new files.
 Naming only the modified ones would commit a tree whose imports do not
 resolve at that commit while the working tree still builds,
 which is invisible
@@ -258,40 +255,30 @@ Modified files:
 
 Each one is a prediction already on record,
 and each is falsifiable.
-Take them on
-the first post-fix run rather than reasoning about them.
+Take them on the first post-fix run rather than reasoning about them.
 
 -   `qwen3.8-max` cut rate.
     Pre-fix baseline 21 of 119,
     17.6 percent,
-    stable
-    against an earlier 12 of 71.
-    `#211` predicts NOT that this falls but that
-    each cut costs a fraction of the time and bytes,
-    because `contentCap` can
-    finally see the model.
+    stable against an earlier 12 of 71.
+    `#211` predicts NOT that this falls but that each cut costs a fraction of the time and bytes,
+    because `contentCap` can finally see the model.
     Record whichever happens.
 -   `deepseek-v4-pro-0813` zero-content count.
     Pre-fix 12 of 127.
-    Twelve to zero
-    means it is the same mechanism as `qwen3.8-max`;
-    twelve holding means
-    `text_delta` inside a thinking block,
-    which `#211` deliberately does not
-    exempt,
+    Twelve to zero means it is the same mechanism as `qwen3.8-max`;
+    twelve holding means `text_delta` inside a thinking block,
+    which `#211` deliberately does not exempt,
     and that opens its own task.
 -   `qwen3.8-max` content characters at p50 and p95.
     Pre-fix both are 0.
-    Any
-    nonzero value confirms the routing fix at the user boundary rather than in a
-    unit test.
+    Any nonzero value confirms the routing fix at the user boundary rather than in a unit test.
 
 ## The run will finish, and budget is not what would stop it (2026-08-25)
 
 Measured at 4h21m into the full-roster calibration,
 off its own 115 `METERS` readings,
-read with `node dist/final/node/meter-report.mjs` directly
-rather than through the task,
+read with `node dist/final/node/meter-report.mjs` directly rather than through the task,
 which would have rebuilt `dist` underneath it.
 
 Both providers answered every reading:
@@ -309,8 +296,7 @@ which is the only question that mattered:
     so 1.18pp per hour,
     leaving 79 hours.
 -   Seventeen of forty slices are done,
-    and the remaining twenty three come to
-    6.0 hours at the whole-run mean gap of 943s,
+    and the remaining twenty three come to 6.0 hours at the whole-run mean gap of 943s,
     7.3 hours at the slower last-half mean of 1150s,
     and 12.9 hours if every remaining slice were as slow as the slowest one yet seen at 2017s.
 
@@ -360,8 +346,7 @@ Whatever `#215` adds should cover the progress lines too.
 
 Both were found by testing documentation against reality rather than by reading code,
 and both edit `src/`,
-which restamps the pipeline digest and invalidates
-the slice cache the calibration has been buying since 01:29Z.
+which restamps the pipeline digest and invalidates the slice cache the calibration has been buying since 01:29Z.
 So both wait for the run,
 and both belong in the landing sequence
 after the standing is read and the parked work is extracted.
@@ -374,8 +359,7 @@ after the standing is read and the parked work is extracted.
     `doc/runbook/translation-repair-corpus-pass.md` carries the workaround until it lands.
 
 -   `#218`:
-    a real Bilibili account UID sat in the TSDoc `@example` for `readingAnchors`
-    in `image-reading-sense.ts`.
+    a real Bilibili account UID sat in the TSDoc `@example` for `readingAnchors` in `image-reading-sense.ts`.
     NOW FIXED AND PARKED beside `#217`.
     An invented UID was rejected,
     because any ten-digit number could be somebody's real account.

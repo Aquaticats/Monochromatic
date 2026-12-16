@@ -1,28 +1,36 @@
 /**
  The base images of the container runners: the newest CachyOS image the host CPU runs, on its `latest` tag, plus what
  each runner needs from the network. The gate's base (`native-test-base.Containerfile`) adds the Rust toolchain, the
- build tools and the tools the tests start (Git, Node, pnpm, strace, cargo-nextest); the end-to-end base
+ build tools and the tools the tests start (Git, Node, pnpm, strace, cargo-nextest), plus the pinned browserslist data
+ tarballs an offline `file-enforcer check` resolves against; the end-to-end base
  (`e2e/concurrent-commits.Containerfile`) adds Node and Git. Every tool is a current pacman package, with no pin (owner
- decisions of 2026-11-04, recorded in both Containerfiles).
+ decisions of 2026-11-04, recorded in both Containerfiles), except the Rust toolchain: pacman has no dated nightly, so
+ the gate's base installs the name `chromapm.lock.json` records, read here by the lock's own reader and passed as the
+ build argument `RUST_TOOLCHAIN` (owner decision of 2026-11-15: "Everything nightly").
 
  The gate image builds without network from a content-addressed base, but the repository's container base rule
  (`doc/decision/container-base-distro.md`) forbids pinning a base to a version or a digest. This module keeps both:
- each run pulls the `latest` tag once, and the derived base image is named after what that pull returned and the
- Containerfile text. A pull that returns the image already held, and an unchanged Containerfile, find the derived base
- present and build nothing; an upstream update, or a change to the Containerfile, builds a new derived base with
- network, and every later step of the gate stays offline and cached on that base's ID.
+ each run pulls the `latest` tag once, and the derived base image is named after what that pull returned, the
+ Containerfile text and the build arguments. A pull that returns the image already held, an unchanged Containerfile and
+ unchanged arguments find the derived base present and build nothing; an upstream update, or a change to the
+ Containerfile or the arguments, builds a new derived base with network, and every later step of the gate stays offline
+ and cached on that base's ID.
  */
 import { createHash, } from 'node:crypto';
 import {
-  mkdir,
-  mkdtempDisposable,
   readFile,
 } from 'node:fs/promises';
 import {
-  join,
   resolve,
 } from 'node:path';
 
+import {
+  LockedRustToolchainError,
+  RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
+  readLockedRustToolchain,
+} from '@monochromatic-dev/test-harness-core-matrix/ts/locked-rust-toolchain.ts';
+
+import { createNativeContext, } from './native-container-scratch.ts';
 import {
   buildLimitArguments,
   type ContainerLimits,
@@ -62,9 +70,44 @@ const gateContainerfilePath = resolve(
 );
 
 /**
- Repository of the gate's base image; its tag names the CachyOS image and the Containerfile it came from.
+ Repository of the gate's base image; its tag names the CachyOS image, the Containerfile it came from and the arguments
+ that build was given.
  */
 const gateRepository = 'localhost/git-policy-native-test-base';
+
+/**
+ Repository path of the browserslist data lock: the versions and sha512 digests of the pinned npm tarballs the gate's
+ base image caches for `file-enforcer`'s `browserslist` rule (`browserslist-data.lock.json` at the repository root).
+ */
+export const browserslistDataLockPath: string = resolve(
+  import.meta.dirname,
+  '..',
+  '..',
+  '..',
+  '..',
+  'browserslist-data.lock.json',
+);
+
+/**
+ Name of the build argument that carries the browserslist data lock into the gate base's Containerfile.
+ */
+const browserslistDataLockArgument = 'BROWSERSLIST_DATA_LOCK';
+
+/**
+ Name of the build argument that carries the text of the download step's program into the gate base's Containerfile.
+ */
+const browserslistDataDownloadArgument = 'BROWSERSLIST_DATA_DOWNLOAD';
+
+/**
+ Repository path of the download step's program: the program the gate base's build runs to fetch the pinned npm data
+ tarballs, read as text because the Containerfile copies nothing from its build context.
+ */
+export const browserslistDataDownloadPath: string = resolve(
+  import.meta.dirname,
+  '..',
+  'native-test-base',
+  'browserslist-data-download.py',
+);
 
 /**
  Containerfile of the end-to-end suite's base image.
@@ -144,7 +187,8 @@ function shortHash(text: string): string {
 }
 
 /**
- Name the derived base image after its two inputs: the pulled CachyOS image and the Containerfile.
+ Name the derived base image after its inputs: the pulled CachyOS image, the Containerfile and the arguments the build is
+ given.
 
  @param repository - image repository the tag belongs to
 
@@ -152,7 +196,10 @@ function shortHash(text: string): string {
 
  @param containerfileText - text of the derived base's Containerfile
 
- @returns the image reference; it changes when either input changes and only then
+ @param buildArgumentsText - text of the arguments the build is given, which carry files the build reads instead of
+ copying them; empty when the build takes none, which leaves the tag the one the Containerfile text alone produces
+
+ @returns the image reference; it changes when an input changes and only then
 
  @example
  ```ts
@@ -163,10 +210,12 @@ export function testBaseTag({
   repository,
   cachyosImageId,
   containerfileText,
+  buildArgumentsText = '',
 }: {
   readonly repository: string;
   readonly cachyosImageId: string;
   readonly containerfileText: string;
+  readonly buildArgumentsText?: string;
 },): string {
   /**
    Image ID digits, so the same image is named the same with or without the `sha256:` prefix.
@@ -174,10 +223,17 @@ export function testBaseTag({
   const digits = cachyosImageId.startsWith(digestPrefix)
     ? cachyosImageId.slice(digestPrefix.length)
     : cachyosImageId;
+  /**
+   Hash of the build's inputs: the Containerfile alone for a build that is given no arguments, so a tag recorded before
+   the arguments existed still names the same image, and the arguments added after a newline otherwise.
+   */
+  const inputsHash = buildArgumentsText === ''
+    ? shortHash(containerfileText,)
+    : shortHash(`${containerfileText}\n${buildArgumentsText}`,);
   return `${repository}:${digits.slice(
     0,
     tagHashLength,
-  )}-${shortHash(containerfileText)}`;
+  )}-${inputsHash}`;
 }
 
 /**
@@ -307,6 +363,8 @@ export async function pullCachyosLatest(): Promise<PulledCachyos> {
 
  @param limits - container limits of the build
 
+ @param buildArguments - `NAME=value` arguments the Containerfile reads, which carry a file the build context lacks
+
  @throws NativeVerificationError when the build fails
  */
 async function buildDerivedImage({
@@ -314,36 +372,19 @@ async function buildDerivedImage({
   containerfilePath,
   cachyosImage,
   limits,
+  buildArguments,
 }: {
   readonly tag: string;
   readonly containerfilePath: string;
   readonly cachyosImage: string;
   readonly limits: ContainerLimits;
+  readonly buildArguments: readonly string[];
 },): Promise<void> {
-  // Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
-  // whose backing device is unknowable.
-  /**
-   Parent of the empty build context.
-   */
-  const scratchBase = join(
-    import.meta.dirname,
-    '..',
-    'node_modules',
-    '.monochromatic',
-    'git-policy',
-  );
-  await mkdir(
-    scratchBase,
-    { recursive: true },
-  );
   // The Containerfiles copy nothing, so an empty directory is the whole context.
   /**
    Empty build context, removed when the build ends.
    */
-  await using context = await mkdtempDisposable(join(
-    scratchBase,
-    'monochromatic-git-policy-cli-base-',
-  ));
+  await using context = await createNativeContext({ prefix: 'monochromatic-git-policy-cli-base-', });
   await runCommand({
     command: 'podman',
     args: [
@@ -351,6 +392,12 @@ async function buildDerivedImage({
       '--pull=never',
       '--build-arg',
       `CACHYOS_IMAGE=${cachyosImage}`,
+      ...buildArguments.flatMap(function buildArgument(argument) {
+        return [
+          '--build-arg',
+          argument,
+        ];
+      }),
       ...buildLimitArguments(limits),
       '--tag',
       tag,
@@ -372,6 +419,8 @@ async function buildDerivedImage({
 
  @param limits - container limits of a build, if one is needed
 
+ @param buildArguments - `NAME=value` arguments the build is given, which the tag names too
+
  @returns the derived image and whether this run built it
 
  @throws NativeVerificationError when the build fails
@@ -381,14 +430,16 @@ async function ensureDerivedImage({
   containerfilePath,
   source,
   limits,
+  buildArguments,
 }: {
   readonly repository: string;
   readonly containerfilePath: string;
   readonly source: PulledCachyos;
   readonly limits: ContainerLimits;
+  readonly buildArguments: readonly string[];
 },): Promise<TestBase> {
   /**
-   Reference of the derived image for these two inputs.
+   Reference of the derived image for these inputs.
    */
   const tag = testBaseTag({
     repository,
@@ -397,6 +448,7 @@ async function ensureDerivedImage({
       containerfilePath,
       'utf8',
     ),
+    buildArgumentsText: buildArguments.join('\n'),
   });
   /**
    ID of a derived image an earlier run built, when there is one.
@@ -415,6 +467,7 @@ async function ensureDerivedImage({
     containerfilePath,
     cachyosImage: source.cachyosImage,
     limits,
+    buildArguments,
   });
   /**
    ID of the image just built.
@@ -431,7 +484,39 @@ async function ensureDerivedImage({
 }
 
 /**
+ The Rust toolchain the repository's nearest lock records, which the gate base installs and compiles the crate with.
+
+ Why the lock and not the caller's environment: the image is the gate's compiler, and a name taken from the shell a
+ person ran the gate in would compile the crate with a toolchain no other gate ran
+ (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`: "Everything nightly." and "the lock's
+ nightly is always the latest nightly anyway."), read from the lock so no date of this package's own decides it.
+
+ @returns the dated nightly the lock records, such as `nightly-2026-11-30`
+
+ @throws NativeVerificationError when no lock is above this module or the lock records no Rust toolchain, naming what to
+ run
+
+ @example
+ ```ts
+ const toolchain = await lockedRustToolchain();
+ ```
+ */
+async function lockedRustToolchain(): Promise<string> {
+  try {
+    return await readLockedRustToolchain(import.meta.dirname,);
+  }
+  catch (error) {
+    if (!(error instanceof LockedRustToolchainError))
+      throw error;
+    throw new NativeVerificationError(`The gate's base image installs the Rust toolchain chromapm.lock.json records rather than the distribution's, and no lock was usable: ${error.message}. Run this from inside the repository that holds the lock.`,);
+  }
+}
+
+/**
  Make sure the gate's base image for the registry's current CachyOS image exists, and return its ID.
+
+ The image compiles with the Rust toolchain the lock names, which it installs from the build argument `RUST_TOOLCHAIN`;
+ the base's tag covers that value, so a lock that moved the date builds a base rather than reusing the night before's.
 
  @param limits - container limits of a build, if one is needed
 
@@ -454,11 +539,34 @@ export async function ensureTestBase({
   readonly limits: ContainerLimits;
   readonly source?: PulledCachyos;
 },): Promise<TestBase> {
+  /**
+   Text of the browserslist data lock, which the build reads through an argument: the Containerfile copies nothing from
+   its build context.
+   */
+  const browserslistDataLockText = await readFile(
+    browserslistDataLockPath,
+    'utf8',
+  );
+  /**
+   Text of the program the download step runs, which the build reads through an argument for the same reason.
+   */
+  const browserslistDataDownloadText = await readFile(
+    browserslistDataDownloadPath,
+    'utf8',
+  );
   return ensureDerivedImage({
     repository: gateRepository,
     containerfilePath: gateContainerfilePath,
     source: source ?? await pullCachyosLatest(),
     limits,
+    // The texts are build arguments because the Containerfile copies nothing from its build context, and the tag names
+    // every argument too: a changed lock, a changed program, or a lock that moved the Rust toolchain's date builds a
+    // new base instead of leaving a cache any of them no longer matches.
+    buildArguments: [
+      `${browserslistDataLockArgument}=${browserslistDataLockText}`,
+      `${browserslistDataDownloadArgument}=${browserslistDataDownloadText}`,
+      `${RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME}=${await lockedRustToolchain()}`,
+    ],
   });
 }
 
@@ -491,5 +599,6 @@ export async function ensureEndToEndBase({
     containerfilePath: endToEndContainerfilePath,
     source: source ?? await pullCachyosLatest(),
     limits,
+    buildArguments: [],
   });
 }

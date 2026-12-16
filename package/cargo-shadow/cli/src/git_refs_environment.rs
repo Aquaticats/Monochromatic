@@ -10,7 +10,7 @@
 /// The predicate that finds a blocking variable that is set.
 use crate::git_refs::is_set;
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{PathBuf};
+use std::path::PathBuf;
 
 /// Re-exports the configuration reader,
 /// which lives in `git_settings.rs`.
@@ -96,6 +96,30 @@ pub struct GitProgram {
 /// all in a warm repository.
 /// A minute is about 3,000 times the slowest of these and leaves room for a cold disk or a promisor fetch,
 /// neither of which was measured.
+/// Measured again 2026-11-29 on this repository,
+/// under this host's own load (one-minute load average 20.62,
+/// `io some avg10` 26.7% to 26.9%,
+/// six rounds of five arms alternated in one capped scope):
+/// `git cat-file --batch-check` with the four inputs took 46.6 ms to 58.6 ms (median 50.3 ms),
+/// `git show HEAD:<dir>/Cargo.lock` 77.3 ms to 194.6 ms (median 85.5 ms),
+/// `git rev-parse --verify --quiet HEAD^{commit}` 45.0 ms to 196.3 ms (median 48.4 ms) and
+/// `git var GIT_CONFIG_SYSTEM` 43.2 ms to 165.1 ms (median 46.7 ms),
+/// each against a `git --version` control of 34.2 ms to 59.8 ms (median 37.0 ms) in the same round.
+/// Those calls start `git` from `PATH`,
+/// which on this host is the repository's wrapper,
+/// so each reading carries the wrapper's own work and is 0.76 to 5.74 times the control of its round,
+/// and the control itself takes the wrapper's announced-query path.
+/// The two measurements are of different host states,
+/// so neither is a control for the other,
+/// and the second was taken where a wrapper's owed copy can sit inside a single call.
+/// Both are one-time readings:
+/// the 2026-11-04 scripts are gone from this machine,
+/// and the 2026-11-29 figures are the ones this repository's page on the bound carries,
+/// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
+/// in its section on the four calls taken again with a control that day,
+/// together with the shape of the measurement and what its control cannot separate.
+/// What ends one of these calls is that page's first open question,
+/// so this number is unchanged by the second measurement.
 /// The owner's rule of 2026-11-03 justifies that a bound exists;
 /// the number is a Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
 /// (handover "Picks made under the owner's delegation"),
@@ -123,7 +147,12 @@ impl Default for GitProgram {
         // ```ts
         // // TS has one type for this: T[] / Set / Map / number
         // ```
-        return GitProgram { program: PathBuf::from("git"), bound: std::time::Duration::from_secs(GIT_CALL_SECONDS), clean_environment: false, environment: Vec::new() };
+        return GitProgram {
+            program: PathBuf::from("git"),
+            bound: std::time::Duration::from_secs(GIT_CALL_SECONDS),
+            clean_environment: false,
+            environment: Vec::new(),
+        };
     }
 }
 
@@ -201,7 +230,10 @@ impl NativeEnvironment {
         // ```ts
         // // TS has one type for this: string
         // ```
-        let blocking_variable: Option<String> = BLOCKING_VARIABLES.iter().find(is_set).map(ToString::to_string);
+        let blocking_variable: Option<String> = BLOCKING_VARIABLES
+            .iter()
+            .find(is_set)
+            .map(ToString::to_string);
         // What:     `.collect()` gathers the items an iterator yields into a collection; the collection type (`Vec`, `String`, `BTreeSet`, ...) comes from the type the result is bound to or named in `::<...>`.
         // Why:      Iterator steps are lazy; `collect` is what actually runs them and builds the result.
         //
@@ -212,6 +244,13 @@ impl NativeEnvironment {
         // Iterator step (`.iter()`/`.into_iter()`/`.cloned()`): walks the collection by reference or copies the items.
         // Adapter `.map(`: transforms or selects items with a closure.
         // Typed binding: `other_system_configs: Vec<PathBuf>`.
-        return NativeEnvironment { home, xdg_config_home, system_config: None, blocking_variable, git: GitProgram::default(), user_id: current_user_id() };
+        return NativeEnvironment {
+            home,
+            xdg_config_home,
+            system_config: None,
+            blocking_variable,
+            git: GitProgram::default(),
+            user_id: current_user_id(),
+        };
     }
 }

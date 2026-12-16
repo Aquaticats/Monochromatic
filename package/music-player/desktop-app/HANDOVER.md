@@ -10,22 +10,21 @@
 > Use `~/temp/agent` for current work.
 
 Working handover for the in-progress Slint music player.
- Read this top to bottom before continuing;
- it captures every
-design decision,
- the build environment,
- what exists,
- and the exact next steps with the API research already done.
+Read this top to bottom before continuing;
+it captures every design decision,
+the build environment,
+what exists,
+and the exact next steps with the API research already done.
 
 ## Goal
 
 A native Linux music player:
- Slint UI,
- Wayland + PipeWire only,
- broad codec support.
- Toy/personal scope.
+Slint UI,
+Wayland + PipeWire only,
+broad codec support.
+Toy/personal scope.
 Approved plan:
- `/home/user/.claude/plans/build-a-music-player-frolicking-nebula.md`.
+`/home/user/.claude/plans/build-a-music-player-frolicking-nebula.md`.
 
 ## Resolved decisions (do not relitigate)
 
@@ -77,24 +76,20 @@ Approved plan:
    filename only.
    No tag parsing,
    no album art.
-   The seek bar's duration/position come from the
-  decoder (frame count / rate),
+   The seek bar's duration/position come from the decoder (frame count / rate),
    which is not tag metadata,
    so the position bar stays.
 - Volume:
    applied as a PCM gain multiply before the ring buffer (simple,
    reliable).
-   Native PipeWire stream `Props`
-  volume is an unverified optional upgrade,
+   Native PipeWire stream `Props` volume is an unverified optional upgrade,
    not the default.
 - Time values:
    `f64` seconds across engine + messages (seek/position/duration share a unit,
-   derived from exact frame
-  counts),
+   derived from exact frame counts),
    narrowed to Slint's `float` (f32) only at the property edge.
    Volume is `f32` end to end.
-   If you ever want
-  the messages to carry `u64` frame counts instead,
+   If you ever want the messages to carry `u64` frame counts instead,
    the user is open to it but f64-seconds is the current contract.
 - Placement:
    `package/music-player/desktop-app/` (new category,
@@ -105,8 +100,7 @@ Approved plan:
    `rfd` crate (Wayland via `xdg-desktop-portal`);
    CLI path args also accepted.
 - Session persistence:
-   save queue paths + current index + position + volume + shuffle/repeat to a JSON file under the
-  config dir;
+   save queue paths + current index + position + volume + shuffle/repeat to a JSON file under the config dir;
    restore on launch,
    prune tracks whose files moved.
 - Cargo workspace:
@@ -117,9 +111,18 @@ Approved plan:
 
 The host is an immutable-style Fedora (`/home` -> `var/home`) and the user refused host package installs
 (`pipewire-devel`,
- `opus-devel`,
- `clang` are absent).
- All cargo work runs inside a Fedora podman container.
+`opus-devel`,
+`clang` are absent).
+All cargo work runs inside a Fedora podman container.
+
+> Superseded,
+> as noted on 2026-12-15:
+> the container base is CachyOS
+> (unpinned `docker.io/cachyos/cachyos:latest` from `Containerfile`),
+> not Fedora 41,
+> and the image builds with the nightly `chromapm.lock.json` records,
+> not rustup's stable toolchain
+> (the last Fedora rebuild measured rustc 1.96).
 
 > Superseded:
 > `opus-devel` is no longer needed anywhere.
@@ -151,11 +154,9 @@ The host is an immutable-style Fedora (`/home` -> `var/home`) and the user refus
   rustup installs the proxies into `/usr/local/bin` (CARGO_HOME=/usr/local during the install) so the run-time
   `music-player-cargo:/cargo` volume does not shadow them;
    RUSTUP_HOME=/rustup holds the toolchain.
-   Revert the pin
-  to a crates.
+   Revert the pin to a crates.
   io `version` once a Slint release including #11338 ships.
-   See
-  `doc/troubleshooting/slint-flickable-smooth-scroll.md`.
+   See `doc/troubleshooting/slint-flickable-smooth-scroll.md`.
   > Superseded:
   > the git pin moved to crates.io Slint 1.17 on 2026-06-24 and to crates.io 1.18.1 on 2026-10-11.
   > `Cargo.toml` and `Cargo.lock` hold 1.18.1,
@@ -171,6 +172,13 @@ The host is an immutable-style Fedora (`/home` -> `var/home`) and the user refus
    `test`,
   `run` (Wayland/PipeWire/D-Bus/DRI passthrough),
    `gen:fixtures` (host ffmpeg).
+  > Superseded,
+  > as noted on 2026-12-15:
+  > the tasks do not all wrap `podman run`:
+  > they run cargo on the host when the dev libraries are present,
+  > and fall back to the container otherwise;
+  > `run` builds host-first with a container fallback via cargo-zigbuild,
+  > then runs directly on the host with no socket passthrough.
 - The image is already built.
    Rebuild with `mise run //package/music-player/desktop-app:image` if the Containerfile changes.
 
@@ -188,17 +196,17 @@ Gotchas learned:
 ## What exists now (committed checkpoint)
 
 Build infra:
- `Cargo.toml`,
- `Containerfile`,
- `mise.toml`,
- `build.rs` (slint-build compiles `ui/app.slint`),
+`Cargo.toml`,
+`Containerfile`,
+`mise.toml`,
+`build.rs` (slint-build compiles `ui/app.slint`),
 `.gitignore`,
- `README.md` placeholder,
- `ui/app.slint` (placeholder window).
+`README.md` placeholder,
+`ui/app.slint` (placeholder window).
 
 Source modules (all carry the mandated `dum-dum-non-ts` TS-explainer comments;
- keep that style,
- it is enforced):
+keep that style,
+it is enforced):
 - `src/command.rs`:
    `RepeatMode` enum (Off/All/One,
    serde),
@@ -207,8 +215,7 @@ Source modules (all carry the mandated `dum-dum-non-ts` TS-explainer comments;
    Done.
 - `src/queue.rs`:
    pure queue model (load order + shuffle order + cursor),
-   seedable xorshift PRNG for deterministic
-  shuffle,
+   seedable xorshift PRNG for deterministic shuffle,
    methods (set_tracks,
    advance(natural),
    prev,
@@ -221,8 +228,7 @@ Source modules (all carry the mandated `dum-dum-non-ts` TS-explainer comments;
    Done.
 - `src/session.rs`:
    `Session` (serde) + `prune_missing` + `load`/`save` under `directories::ProjectDirs`.
-   Tests for
-  round-trip and pruning.
+   Tests for round-trip and pruning.
    Done.
 - `src/error.rs`:
    `PlayerError` enum (Io/Decode/Opus/Unsupported/Audio) + Display + Error + From impls for io,
@@ -239,54 +245,47 @@ Source modules (all carry the mandated `dum-dum-non-ts` TS-explainer comments;
    Real wiring pending.
 
 Status:
- compilation not yet confirmed green,
- but close.
- A `cargo check` (mise `lint`) compiled the entire dependency
-tree (slint,
- symphonia,
- pipewire,
- opus,
- all transitive) and failed only on a missing BUILD dep:
+compilation not yet confirmed green,
+but close.
+A `cargo check` (mise `lint`) compiled the entire dependency tree (slint,
+symphonia,
+pipewire,
+opus,
+all transitive) and failed only on a missing BUILD dep:
 `yeslogic-fontconfig-sys` (a Slint font dependency) needs `fontconfig.pc`.
- Fixed by adding `fontconfig-devel` and
-`freetype-devel` to the Containerfile;
- the image is being rebuilt.
- The cargo cache volume `music-player-cargo` is now warm,
+Fixed by adding `fontconfig-devel` and `freetype-devel` to the Containerfile;
+the image is being rebuilt.
+The cargo cache volume `music-player-cargo` is now warm,
 so the next `lint`/`test` only recompiles from fontconfig-sys onward plus our crate.
- First action next session:
+First action next session:
 `mise run //package/music-player/desktop-app:image` if not already done,
- then `mise run //package/music-player/desktop-app:lint`
+then `mise run //package/music-player/desktop-app:lint`
 to confirm `command`/`queue`/`session`/`error` compile (high confidence;
- the failure was environmental,
- not source).
+the failure was environmental,
+not source).
 
 ## Next steps (in order)
 
 1. Confirm `cargo check` is green;
     fix any path/type issues in `error.rs`.
 2. Write `src/opus.rs` and `src/decode.rs` (designs + verified APIs below),
-    add `pub mod decode; pub mod opus;` to
-   `lib.rs`.
+    add `pub mod decode; pub mod opus;` to `lib.rs`.
 3. `mise run //package/music-player/desktop-app:gen:fixtures` to create per-codec fixtures,
     then run `test`.
 4. Write `src/output.rs` (PipeWire ThreadLoop + Stream,
     ringbuf consumer in the process callback,
-    per-track
-   reconnect at native rate/channels) and `src/engine.rs` (controller thread:
-    command loop owning queue + current
-   `Box<dyn Source>`,
+    per-track reconnect at native rate/channels) and `src/engine.rs` (controller thread:
+    command loop owning queue + current `Box<dyn Source>`,
     decode -> ringbuf with volume gain,
     position/state Updates).
 5. Build the real `ui/app.slint` and wire `src/main.rs` (callbacks -> Commands via mpsc,
-    Updates ->
-   `slint::invoke_from_event_loop`,
+    Updates -> `slint::invoke_from_event_loop`,
     `rfd` open + CLI args,
     session save on quit).
 6. Verify on Wayland (run task),
     then clippy clean (`lint:clippy`,
     `-D warnings`).
-    Write
-   `doc/troubleshooting/opus-symphonia-libopus.md` per the troubleshooting-doc rule.
+    Write `doc/troubleshooting/opus-symphonia-libopus.md` per the troubleshooting-doc rule.
 
 ## Verified API facts (researched this session; do not re-research)
 
@@ -314,18 +313,15 @@ Sources cloned at `/tmp/agent/symphonia-20260601` (checked out tag `v0.5.4`) and
   - decoder:
      `symphonia::default::get_codecs().make(&params, &DecoderOptions::default())?`.
   - `format.next_packet()` returns `Result<Packet>`;
-     end of stream is `Err(Error::IoError(e))` with
-    `e.kind() == ErrorKind::UnexpectedEof`;
+     end of stream is `Err(Error::IoError(e))` with `e.kind() == ErrorKind::UnexpectedEof`;
      also handle `Err(Error::ResetRequired)` as end.
-     Skip `DecodeError`/`IoError`
-    on `decoder.decode()`.
+     Skip `DecodeError`/`IoError` on `decoder.decode()`.
   - `packet.track_id()`,
      `packet.buf()`.
   - interleaved f32:
      `SampleBuffer::<f32>::new(audio_buf.capacity() as u64, *audio_buf.spec())` then
     `buf.copy_interleaved_ref(audio_buf)` then `buf.samples() -> &[f32]`.
-     Recreate the SampleBuffer if a later packet's
-    `capacity()` exceeds the current one.
+     Recreate the SampleBuffer if a later packet's `capacity()` exceeds the current one.
      `SampleBuffer::capacity()` exists.
   - codec_params fields:
      `sample_rate: Option<u32>`,
@@ -400,8 +396,7 @@ pub fn decode_all(path: &Path) -> Result<(AudioSpec, Vec<f32>), PlayerError>;
   `Option<SampleBuffer<f32>>`,
    `AudioSpec`.
    `next_chunk` runs the decode loop above,
-   returns one decoded packet's
-  interleaved samples per call.
+   returns one decoded packet's interleaved samples per call.
    `seek` -> `format.seek(...)` + `decoder.reset()`.
 - `OpusSource` (in `opus.rs`):
    holds `Box<dyn FormatReader>`,
@@ -412,14 +407,11 @@ pub fn decode_all(path: &Path) -> Result<(AudioSpec, Vec<f32>), PlayerError>;
    reusable scratch `Vec<f32>` of `5760*channels`,
    `pre_skip: usize` (= params.
   delay).
-   Only
-  mono/stereo supported (else `PlayerError::Unsupported`).
+   Only mono/stereo supported (else `PlayerError::Unsupported`).
    `next_chunk` feeds `packet.buf()` to `decode_float`,
-   drops
-  the first `pre_skip` frames,
+   drops the first `pre_skip` frames,
    returns interleaved samples.
-   `seek` -> `format.seek(...)` + `decoder.reset_state()` +
-  `pre_skip = 0`.
+   `seek` -> `format.seek(...)` + `decoder.reset_state()` + `pre_skip = 0`.
 - decode tests:
    one per codec (`tone.wav/flac/mp3/ogg/opus`,
    `tone.aac.m4a`,
@@ -428,27 +420,23 @@ pub fn decode_all(path: &Path) -> Result<(AudioSpec, Vec<f32>), PlayerError>;
    channels>=1,
    non-empty,
    interleaved length % channels == 0.
-   Fixtures generated by
-  `gen:fixtures`.
+   Fixtures generated by `gen:fixtures`.
 
 ## Architecture target (threads)
 
 UI thread (Slint event loop) <-> mpsc `Command` channel <-> engine/controller thread (owns queue + current
 `Box<dyn Source>`,
- decodes into a `ringbuf` SPSC producer,
- applies volume gain) -> PipeWire `ThreadLoop` Stream
-process callback (RT thread) drains the ringbuf consumer.
- Updates go engine -> UI via `slint::invoke_from_event_loop`.
+decodes into a `ringbuf` SPSC producer,
+applies volume gain) -> PipeWire `ThreadLoop` Stream process callback (RT thread) drains the ringbuf consumer.
+Updates go engine -> UI via `slint::invoke_from_event_loop`.
 On track change,
- tear down + recreate the PipeWire stream at the new track's native rate/channels (per-track native
-rate;
- no gapless).
+tear down + recreate the PipeWire stream at the new track's native rate/channels (per-track native rate;
+no gapless).
 
 ## Conventions reminders
 
 - Every non-TS source file needs the `dum-dum-non-ts` comment blocks (What / Why / TS map / pseudocode),
-   including
-  sibling-justification for numeric type choices.
+   including sibling-justification for numeric type choices.
    This is enforced and the user has already corrected one lapse.
 - Run only via mise tasks (which wrap podman);
    never raw cargo on the host.

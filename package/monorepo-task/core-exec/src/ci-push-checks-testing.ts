@@ -1,0 +1,183 @@
+/**
+ Built testing seam for the push-checks plan.
+
+ This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
+ no compatibility promise: the workflow runs `ci-push-checks.ts` from source, and nothing imports this seam but the tests
+ beside it.
+
+ @module
+ */
+
+export {
+  CHECK_CATALOGUE,
+  recordStepNameOf,
+  SHARED_INPUT_PATTERNS,
+} from './ci-push-checks-catalogue.ts';
+export { SelectionError, } from './ci-push-checks-error.ts';
+export {
+  coverageOf,
+  patternsOfCheck,
+  REASON_PATH_LIMIT,
+} from './ci-push-checks-coverage.ts';
+export {
+  decideCheck,
+  recordInstructionOf,
+  type CheckEvidence,
+  type RunKind,
+} from './ci-push-checks-decision.ts';
+export {
+  cargoDependenciesOf,
+  cargoFolderOf,
+  coveredFoldersOf,
+  manifestGraphOf,
+  nameOfPackageManifest,
+  type DependencyGraph,
+  type ManifestFile,
+} from './ci-push-checks-manifests.ts';
+export {
+  anyPathMatches,
+  folderOfPath,
+  folderOfPattern,
+  isFolderPath,
+  PATH_SEPARATOR,
+  pathMatches,
+} from './ci-push-checks-paths.ts';
+export {
+  outputLinesOf,
+  planOf,
+  runKindOf,
+  type PlanInput,
+} from './ci-push-checks-plan.ts';
+export { answerOf, } from './ci-push-checks-api-answer.ts';
+export {
+  readRecordsOf,
+  recordedOf,
+  recordsInJobsOf,
+  RUNS_READ_LIMIT,
+  runsOf,
+  stepsOf,
+  type RecordTable,
+} from './ci-push-checks-records.ts';
+export {
+  RECORDED_BASELINE_VARIABLE,
+  recordedBaselineCandidateSource,
+  WORKFLOW_FILE_PATH,
+} from './forbidden-strings-scan-baseline.ts';
+export { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
+export {
+  FAST_SUBSET_MARKER,
+  fastSubsetTasksOf,
+  outcomeLinesOf,
+  runTasksInOrder,
+  selectedTasksOf,
+  type SubsetTask,
+  type TaskOutcome,
+  type TaskRunner,
+} from './ci-push-checks-heavy-linux-logic.ts';
+export {
+  CLOSURE_DRIVER_GAP_STATUS,
+  findingsOf,
+  judgementOf,
+  LINT_EXEMPTIONS,
+  LintOutputError,
+} from './ci-push-checks-lint-exemptions.ts';
+export {
+  ARGUMENT_LIST_REFUSED,
+  listedPathsOf,
+  lintChangedFiles,
+  LintSelectionError,
+  refusedArgumentListLineOf,
+  STATIC_PATHSPECS,
+  staticCoverageOf,
+  staticFilesOf,
+  WHOLE_TREE_LINE,
+  wholeTreeLinesOf,
+  type GitAnswer,
+  type GitRunner,
+  type LintAnswer,
+  type LintRunner,
+  type StaticCoverage,
+} from './ci-push-checks-lint-files.ts';
+export {
+  runTasks as runCheckTasks,
+  taskLinesOf,
+  wordsOf,
+} from './ci-push-checks-task-list-logic.ts';
+export {
+  checkNamed,
+  DRIFT_CHECKS,
+  runDriftCheck,
+  type DriftCheck,
+  type DriftCommand,
+} from './ci-push-checks-drift-check-logic.ts';
+export {
+  CANCELLED_JOB_RESULT,
+  cancelledJobsOf,
+  concurrencyGroupOf,
+  QUICK_JOB,
+  replacementMessageOf,
+  replacementOf,
+  reportOf,
+  verdictOf,
+  type AnnotationRead,
+  type CheckReport,
+  type CheckVerdict,
+  type JobAnswer,
+  type JobReplacement,
+  type RunIdentity,
+  type RunReport,
+  type StatusInput,
+} from './ci-push-checks-status-logic.ts';
+export { withAnnotations, } from './ci-push-checks-status-annotations.ts';
+export {
+  allJobs,
+  inputOf,
+  jobVariableOf,
+  recordOf,
+  runOf,
+} from './ci-push-checks-status-input.ts';
+export { JOB_NAMES, } from './ci-push-checks-job-names.ts';
+export {
+  archiveOf,
+  archiveUrlOf,
+  installScanner,
+  versionOfCargoToml,
+  type Download,
+  type Downloader,
+  type ProgramAnswer,
+  type ProgramRequest,
+  type ReleaseArchive,
+} from './forbidden-strings-cli-install-logic.ts';
+export {
+  changedPathsReader,
+  decideRun,
+  eventOf,
+  momentOf,
+  recordStepLines,
+  runProgram,
+  runsLimitOf,
+  workflowFileOf,
+} from './ci-push-checks-run.ts';
+export {
+  ancestryOf,
+  deepenHistoryTo,
+  HISTORY_MARGIN_MILLISECONDS,
+  type HistoryDeepening,
+} from './ci-push-checks-history.ts';
+export {
+  type Absence,
+  type Ancestry,
+  type ChangedPaths,
+  type CheckDecision,
+  type CheckPlatform,
+  type CheckTier,
+  type ProgramRun,
+  type ProgramRunner,
+  type PushCheck,
+  type RecordInstruction,
+  type RecordState,
+  type WorkflowEventName,
+  NOTHING_FOUND,
+  present,
+  WHOLE_TREE_START,
+} from './ci-push-checks-types.ts';

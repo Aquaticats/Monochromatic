@@ -105,8 +105,7 @@ it was 0.0 min before 00:28 UTC on 2026-10-23.
     00:29:00 UTC (line 19970):
     `synthetic: refused us while its meter reads unreadable ... held out for 300000ms`.
     From here the translate lane re-seated under a hold 86 times in this attempt,
-    each time with
-    `translators 2 of 8 reachable, quorum 4; select 1 of 7 reachable, quorum 4; ...
+    each time with `translators 2 of 8 reachable, quorum 4; select 1 of 7 reachable, quorum 4; ...
     waiting Nms for the shortest hold to end`
     (first at line 20031,
     00:29:33 UTC;
@@ -522,7 +521,6 @@ the gap was recorded and never shown on the page.
 - The owner then ruled,
   on 2026-10-23,
   what a shipped page carries for such a slice:
-  "Source text + note"
-  (ledger B827;
+  "Source text + note" (ledger B827;
   the full ruling is in `package/translation-repair/doc/design-commitments-shipping-and-the-archive.md`).
   The fix and the other changes made for this read are in the defects file.

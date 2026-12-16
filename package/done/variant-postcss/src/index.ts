@@ -54,3 +54,50 @@ export {
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
 } from './lib/db/task-sql.ts';
+
+/**
+ Drawer navigation and header builders, exported for built-artifact
+ verification: the drawer must not offer a destination that only moves the
+ scroll position, nor a placeholder identity.
+
+ @internal
+ */
+export {
+  buildHeader,
+  buildNav,
+} from './client/component/side-drawer-nav.ts';
+
+/**
+ Popover panel styles, exported for built-artifact verification: the panel
+ carries the drawer link foreground colour its text and close button inherit.
+
+ @internal
+ */
+export { SIDE_DRAWER_PANEL_STYLES, } from './client/component/side-drawer-panel-styles.ts';
+
+/**
+ Task list item helpers, exported for built-artifact verification of list
+ semantics.
+
+ @internal
+ */
+export {
+  buildTaskListItems,
+  createTaskListItem,
+} from './client/lib/task-list.ts';
+
+/**
+ Task card shadow DOM renderer, exported for built-artifact verification of the
+ open and complete controls.
+
+ @internal
+ */
+export { renderTaskCardContent, } from './client/lib/task-card-render.ts';
+
+/**
+ Task shape shared by the task list builders and card renderer, exported for
+ typing built-artifact test fixtures.
+
+ @internal
+ */
+export type { Task, } from './lib/types.ts';

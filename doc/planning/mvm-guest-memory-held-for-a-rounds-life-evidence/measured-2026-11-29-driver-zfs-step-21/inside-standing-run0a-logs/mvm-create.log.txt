@@ -1,0 +1,6 @@
+[info] [2026-11-30T12:46:48.669Z] [mvm] [ovhCreate] read the whole hourly price of 189 sizes in CAD from OVHcloud's public catalogue
+[info] [2026-11-30T12:46:49.871Z] [mvm] [ovhCreate] the size named outright, made as typed, is b3-8-flex (2 vCPUs, 8000 MiB (7.81 GiB) of memory, which OVHcloud lists as 8 GiB, 50 GB of disk), 0.097985 CAD per hour counting the instance, its public IPv4 address and its local storage, excluding tax; the first region whose quota holds it is <region>
+[info] [2026-11-30T12:46:49.871Z] [mvm] [ovhCreate] creating mvm-yq-ins-r2-0746 (flavor b3-8-flex, image Ubuntu 24.04) in <region>
+[info] [2026-11-30T12:47:10.172Z] [mvm] [waitUntilRunning] instance yq-ins-r2-0746 is BUILD
+[info] [2026-11-30T12:48:28.072Z] [mvm] [ovhCreate] instance yq-ins-r2-0746 is running at <address>; waiting for SSH as ubuntu
+[info] [2026-11-30T12:48:32.926Z] [mvm] [ovhCreate] VM yq-ins-r2-0746 is ready at <address> as ubuntu. Connect with: mvm --backend ovh shell yq-ins-r2-0746

@@ -1,7 +1,6 @@
 # V8: a function first called with the stack almost spent throws the stack-exhaustion `RangeError`
 
-Code that catches a stack exhaustion and turns it into its own error
-can still let the engine's `RangeError` escape,
+Code that catches a stack exhaustion and turns it into its own error can still let the engine's `RangeError` escape,
 when the handler's code has never run in that process.
 Seen in Node v26.11.1 in `package/translation-repair` (2026-10-14).
 

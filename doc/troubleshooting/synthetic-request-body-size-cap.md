@@ -13,8 +13,7 @@ What this repository can measure about its own traffic is measured and marked as
 
 ## Summary
 
-A request whose body exceeds roughly 10 MiB returns `400`
-with a message naming a JSON parse failure:
+A request whose body exceeds roughly 10 MiB returns `400` with a message naming a JSON parse failure:
 
 ```text
 Could not parse request as valid JSON. Unterminated string in JSON at position 1044xxxx
@@ -111,8 +110,7 @@ once the source freeze recorded in `doc/handover/translation-repair-run-continui
   with its documentation rewritten around the gateway rather than the model.
 - The refusal reason renamed from `too-large-for-model` to `too-large-for-transport`,
   in both unions that declare it
-  (`image-asset.ts` and `image-reading-stage.ts`)
-  and in both tests that assert it.
+  (`image-asset.ts` and `image-reading-stage.ts`) and in both tests that assert it.
   No settled artifact carries the old spelling,
   checked across `~/temp/agent/*.json` and both run directories,
   and refusals are re-asked rather than cached under `#123`,

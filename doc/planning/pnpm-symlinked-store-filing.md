@@ -40,8 +40,7 @@ No upstream issue or PR has been posted.
   and the assertion verifies that the consumer is physically inside the shared store before testing the import.
 - The [prototype run][prototype] proves that the new source regression fails before the patch,
   then all 19 selected Linux symlink tests pass after it.
-  `git apply --check` also succeeds on current upstream commit
-  `1970b171712c7bff0aa57166d50138bd3beb96d2`.
+  `git apply --check` also succeeds on current upstream commit `1970b171712c7bff0aa57166d50138bd3beb96d2`.
 
 The full command evidence,
 source trace,

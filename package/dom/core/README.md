@@ -1,4 +1,4 @@
-# module-dom
+# @monochromatic-dev/dom-core
 
 Browser DOM utilities that require a live `document` context.
 
@@ -6,23 +6,21 @@ Each helper either reads from or writes to the page that already exists.
 None of them construct or own a document;
 they reach into one that is already mounted
 (`document.body`,
- `document.documentElement`,
- an element looked up by selector,
+`document.documentElement`,
+an element looked up by selector,
 or an element handed in by the caller).
 Importing this package from a non-DOM runtime
 (Node without a `document` shim,
- a service worker,
- a Bun script with no JSDOM)
-compiles,
- but every helper throws at call time.
+a service worker,
+a Bun script with no JSDOM) compiles,
+but every helper throws at call time.
 
-Public exports are source-only:
+Public exports:
+`.` resolves to the built bundle under `dist/final/neutral/` (listed in `files`),
 `./ts` resolves to `./src/index.ts` (the barrel),
-`./ts/*` resolves to individual modules for consumers that only need one helper.
-A browser-target build under `dist/` is produced by
-`mise run //package/dom/core:build:js:browser` and is for the local
-Playwright e2e fixtures only;
- it is not part of the public surface.
+and `./ts/*` resolves to individual modules for consumers that only need one helper.
+The browser-target build is produced by `mise run //package/dom/core:build:js:browser`
+and also backs the local Playwright e2e fixtures.
 
 ## Exports
 
@@ -33,10 +31,10 @@ so the dialog can be styled with CSS instead of locked to the browser's native c
 Return shape mirrors native `globalThis.prompt`:
 the entered string when the user clicks OK (including `''` for an empty field),
 or `null` when the user cancels (Esc,
- backdrop click,
- or the Cancel button).
+backdrop click,
+or the Cancel button).
 Unlike `globalThis.prompt`,
- it never blocks the main thread;
+it never blocks the main thread;
 the returned promise lets other work continue while the dialog is open.
 
 ```ts
@@ -49,10 +47,9 @@ if (newApiKey !== null)
 
 The dialog elements receive default class names
 (`prompt-polyfill-dialog`,
- `prompt-polyfill-cancel`,
- `prompt-polyfill-ok`)
-so a global stylesheet can theme them;
- no styles are bundled.
+`prompt-polyfill-cancel`,
+`prompt-polyfill-ok`) so a global stylesheet can theme them;
+no styles are bundled.
 Pass `classes` to override any subset of those names per call,
 useful when two prompts on the same page need distinct styling:
 
@@ -64,8 +61,7 @@ await prompt({
 ```
 
 Unset entries fall back to the defaults,
-exported as `DEFAULT_PROMPT_CLASSES` for consumers that want to compose with them
-instead of duplicating the literals.
+exported as `DEFAULT_PROMPT_CLASSES` for consumers that want to compose with them instead of duplicating the literals.
 
 ### `replicateElementAsParentContent({ templateElement, targetCount })`
 
@@ -74,13 +70,12 @@ The original template element is itself removed
 (it is replaced along with its siblings);
 the parent is inferred from `templateElement.parentElement`,
 and the function throws when the template is detached.
-Use when the template element you already hold a reference to
-is the one whose container you want to fill.
+Use when the template element you already hold a reference to is the one whose container you want to fill.
 
 ```ts
 import {
   replicateElementAsParentContent,
-} from '@monochromatic-dev/dom-core/ts/duplicateElement.ts';
+} from '@monochromatic-dev/dom-core/ts/replicateElement.ts';
 
 // Before:
 // <ul id="list">
@@ -110,14 +105,13 @@ the template element does not need to live inside it,
 and is not removed from wherever it currently sits.
 Use when the template lives in one tree
 (a `<template>` element,
- an off-DOM scratch element,
- a fixture in another container)
-and you need to fill a separate parent with copies.
+an off-DOM scratch element,
+a fixture in another container) and you need to fill a separate parent with copies.
 
 ```ts
 import {
   replicateElementAsContentOf,
-} from '@monochromatic-dev/dom-core/ts/duplicateElement.ts';
+} from '@monochromatic-dev/dom-core/ts/replicateElement.ts';
 
 // <template id="row-template"><li class="row">…</li></template>
 // <ul id="list"></ul>
@@ -148,23 +142,23 @@ The two helpers differ only in how the parent is supplied:
   so the same template can fill several parents.
 
 When in doubt,
- reach for `replicateElementAsContentOf`:
+reach for `replicateElementAsContentOf`:
 it is the more explicit shape,
 and works for the cases the other one cannot (detached templates,
- cross-container reuse).
+cross-container reuse).
 
 ### `deepCloneNode(node)`
 
 Type-preserving wrapper around `Node.prototype.cloneNode(true)`.
 `Node.cloneNode` returns `Node`,
- which forces a cast at every call site;
+which forces a cast at every call site;
 `deepCloneNode<T extends Node>(node: T): T` preserves the concrete element type,
 so a cloned `HTMLAnchorElement` stays an `HTMLAnchorElement` without a manual `as`.
 
 ```ts
 import {
   deepCloneNode,
-} from '@monochromatic-dev/dom-core/ts/duplicateElement.ts';
+} from '@monochromatic-dev/dom-core/ts/replicateElement.ts';
 
 const link = document.querySelector<HTMLAnchorElement>('a.primary',)!;
 const linkClone = deepCloneNode(link,);
@@ -181,7 +175,7 @@ calls `location.replace(anchor.href)`.
 so the redirect does not add a history entry;
 users pressing Back skip past the intermediate page.
 When no element matches,
- the function is a no-op,
+the function is a no-op,
 so it is safe to call unconditionally on every page.
 
 Expected markup:
@@ -215,8 +209,7 @@ additional `a.redirectingTo` elements are ignored.
 
 ### `onLoadSetCssFromUrlParams(allowedProperties?)`
 
-Reads `location.search` and calls
-`document.documentElement.style.setProperty(key, value)`
+Reads `location.search` and calls `document.documentElement.style.setProperty(key, value)`
 verbatim for every query-string pair.
 When `allowedProperties` is supplied,
 only keys present in that iterable are applied;
@@ -226,15 +219,11 @@ Each key passes through unchanged.
 A `--`-prefixed key (`--brand`) sets a CSS custom property on `:root`,
 visible to every `var(--brand)` read on the page.
 A standard CSS property name (`color`,
- `background-image`) sets an inline style on
-`<html>` itself,
- the same as writing it in a `<style>` block on the root element.
-A key that is neither a valid custom property nor a known CSS property is silently
-discarded by `setProperty`.
+`background-image`) sets an inline style on `<html>` itself,
+the same as writing it in a `<style>` block on the root element.
+A key that is neither a valid custom property nor a known CSS property is silently discarded by `setProperty`.
 
-The function is a thin bridge from
-"URL is the source of truth for theme"
-to
+The function is a thin bridge from "URL is the source of truth for theme" to
 "CSS state is the source of truth for styles",
 and is useful for shareable theme links,
 A/B-style configuration toggles,
@@ -244,7 +233,7 @@ an open-ended call accepts every key in the query string,
 and is therefore an attack surface for crafted links
 that overwrite layout-critical properties on `:root`
 (custom properties used by stylesheets,
- or standard properties like `display`
+or standard properties like `display`
 that affect the entire document).
 
 ```ts
@@ -264,36 +253,29 @@ onLoadSetCssFromUrlParams([
 
 ## Design decisions
 
-- **Source-only public exports.
-  **
-  Consumers import directly from `src/` via `./ts` and `./ts/*`.
-  A local browser-target build exists only to back the Playwright e2e
-  fixtures and is not part of the public surface.
+- **Built root export and source subpaths.
+  ** The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+  consumers wanting source import via `./ts` and `./ts/*`.
+  The browser-target build also backs the Playwright e2e fixtures.
 - **Named-params API.
-  **
-  Every helper with more than one parameter takes a single destructured
-  object so call sites are self-describing and parameter additions stay
-  backwards-compatible (per the project-wide
+  ** Every helper with more than one parameter takes a single destructured
+  object so call sites are self-describing and parameter additions stay backwards-compatible (per the project-wide
   `no-restricted-syntax/require-destructured-params` rule).
 - **One file per concern.
-  **
-  `prompt.ts`,
+  ** `prompt.ts`,
    `redirectingTo.ts`,
-   `duplicateElement.ts`,
+   `replicateElement.ts`,
    `set/cssFromParam.ts`;
   `index.ts` re-exports.
 - **`document` is the contract.
-  **
-  Every helper assumes a live document at call time.
+  ** Every helper assumes a live document at call time.
   Helpers do not feature-detect or fall back to a stub;
   calling them in a non-DOM runtime is a bug in the consumer,
   not a case the package handles.
 - **`onLoad*` naming.
-  **
-  Helpers that scan the document on call
+  ** Helpers that scan the document on call
   (`onLoadRedirectingTo`,
-   `onLoadSetCssFromUrlParams`)
-  are named for their intended call site:
+   `onLoadSetCssFromUrlParams`) are named for their intended call site:
   a script run after the document is parsed,
   typically at the end of `<body>` or inside a `DOMContentLoaded` listener.
   They do not attach their own listeners;

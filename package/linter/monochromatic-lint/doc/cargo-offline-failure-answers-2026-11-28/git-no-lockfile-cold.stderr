@@ -1,0 +1,10 @@
+error: failed to get `gdep` as a dependency of package `app-nolock-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-nolock-git)`
+
+Caused by:
+  failed to load source for dependency `gdep`
+
+Caused by:
+  unable to update file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep?rev=d16fa572768328797df7191f486d76a9699f0940
+
+Caused by:
+  can't checkout from 'file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep': you are in the offline mode (--offline)

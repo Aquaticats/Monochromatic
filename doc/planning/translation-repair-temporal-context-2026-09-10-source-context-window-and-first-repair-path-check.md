@@ -25,8 +25,7 @@ source slice three's childhood/SRS prose and slice five's heading,
 but not slice six's dated paragraph.
 This was reproduced in `~/temp/agent/Mio12-temporal-context-20260910.out`.
 The implementation in `package/module/translation-repair/src/fidelity-window.ts` (moved on 2026-10-18 to
-`package/translation-repair/repair/src/fidelity-window.ts`)
-budgets physical adjacent slices,
+`package/translation-repair/repair/src/fidelity-window.ts`) budgets physical adjacent slices,
 although its historical comments discuss neighboring sections.
 
 The actual old translation slate does not contain a corrected date-and-participant alternative.
@@ -218,8 +217,7 @@ types,
 zero-warning oxlint and full unit suite pass.
 `~/temp/agent/heading-window-check-unit-20260910.out` ends `unit exit 0` at line 9065.
 
-The frozen build is
-`package/module/translation-repair/node_modules/.frozen-dist-134a2e20c`.
+The frozen build is `package/module/translation-repair/node_modules/.frozen-dist-134a2e20c`.
 The actual reconstructed Mio12 window now byte-matches the measured widened source and archive contexts.
 This is checked by the next probe's offline plan,
 not inferred from the before-state code.
@@ -289,8 +287,7 @@ The daily helper ran afterward.
 reproduces all forty-six completed calls with no provider client,
 zero cache misses,
 and identical repaired text.
-Its captured exact requests and responses are in
-`~/temp/agent/temporal-repair-path-replay-20260910.json`.
+Its captured exact requests and responses are in `~/temp/agent/temporal-repair-path-replay-20260910.json`.
 Summaries and decisions:
 
 - `~/temp/agent/temporal-repair-path-summary-20260910.out`

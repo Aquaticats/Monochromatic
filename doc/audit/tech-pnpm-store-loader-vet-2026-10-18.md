@@ -121,18 +121,14 @@ The loaded linker,
 as documented at [pnpm.io/store-loader][store-loader] (fetched 2026-10-18):
 
 - enabled via `nodeLinker: { type: loaded, excluded: [...] }`;
-  install writes
-  `node_modules/.pnpm/.store-manifest.json` and `node_modules/.pnpm/.store-loader.mjs`;
+  install writes `node_modules/.pnpm/.store-manifest.json` and `node_modules/.pnpm/.store-loader.mjs`;
 - `pnpm run`,
   `pnpm test` and `pnpm exec` preload the loader;
-  Node children inherit it through
-  `NODE_OPTIONS`;
+  Node children inherit it through `NODE_OPTIONS`;
   generated JS bin shims register it;
-  bare `node` outside pnpm needs an explicit
-  `--import` preload;
+  bare `node` outside pnpm needs an explicit `--import` preload;
 - requires Node 24.18+ (24.x) or 26.2+,
-  else every preloaded process stops with
-  `ERR_PNPM_LOADER_UNSUPPORTED_NODE`;
+  else every preloaded process stops with `ERR_PNPM_LOADER_UNSUPPORTED_NODE`;
 - unsupported from the store:
   native addons,
   WebAssembly,
@@ -143,8 +139,7 @@ as documented at [pnpm.io/store-loader][store-loader] (fetched 2026-10-18):
   `__dirname` and `require.resolve()` of stored modules are virtual,
   so direct `fs` reads of package assets fail;
 - independent test-runner resolvers and direct filesystem reads need materialization
-  (`excluded` packages land in the global virtual store with their whole dependency tree)
-  or resolver integration;
+  (`excluded` packages land in the global virtual store with their whole dependency tree) or resolver integration;
 - `symlink: false` and `nodePackageMap.mode` other than `off` cannot combine with the mode;
 - the standalone `@pnpm/esm-loader` API exists for manual integration.
 
@@ -177,8 +172,7 @@ Each constraint lists its measured source.
     napi,
     WASM and platform-binary dependencies stay loadable and buildable.
     Source:
-    catalog entries in [pnpm-workspace.yaml](../../pnpm-workspace.yaml)
-    (sharp,
+    catalog entries in [pnpm-workspace.yaml](../../pnpm-workspace.yaml) (sharp,
     electron,
     Playwright,
     libsql/turso,
@@ -186,8 +180,7 @@ Each constraint lists its measured source.
     esbuild,
     wasm font packages),
     `allowBuilds` list,
-    napi incident record
-    [depot-git-host-failure evidence](depot-git-host-failure-mapping-2026-10-17.evidence.json)
+    napi incident record [depot-git-host-failure evidence](depot-git-host-failure-mapping-2026-10-17.evidence.json)
     and [napi-loader troubleshooting](../troubleshooting/napi-loader-bundled-out-of-package.md).
 3.  Supply-chain policy keeps effect:
     `.pnpmfile.mjs` substitution,
@@ -243,12 +236,10 @@ Each constraint lists its measured source.
   user request naming [pnpm.io/store-loader][store-loader].
 - Base category:
   inspectable open-source local technology (embedded in pnpm;
-  standalone
-  `@pnpm/esm-loader`).
+  standalone `@pnpm/esm-loader`).
 - Overlays:
   incumbent replacement,
-  high-trust execution (preload injected into every spawned Node
-  process),
+  high-trust execution (preload injected into every spawned Node process),
   native/Wasm/prebuilt boundary,
   multi-platform claim.
 - Screening result:
@@ -256,8 +247,7 @@ Each constraint lists its measured source.
   layout,
   runtime,
   toolchain probes);
-  **exited on hard-gate failures** (constraints 1 and 6) recorded in the
-  Hard-gate outcomes section.
+  **exited on hard-gate failures** (constraints 1 and 6) recorded in the Hard-gate outcomes section.
 
 ### Candidate C: pnpm hoisted linker
 
@@ -276,11 +266,9 @@ Each constraint lists its measured source.
   multi-platform.
 - Screening result:
   **exited at screening**.
-  A hoisted flat layout makes undeclared dependencies
-  resolvable by design,
+  A hoisted flat layout makes undeclared dependencies resolvable by design,
   failing constraint 8,
-  the guarantee this repository bought with
-  `hoist: false` + isolated after the napi incident recorded in
+  the guarantee this repository bought with `hoist: false` + isolated after the napi incident recorded in
   [doc/troubleshooting/napi-loader-bundled-out-of-package.md](../troubleshooting/napi-loader-bundled-out-of-package.md);
   prior repository trials used hoisted only as a control and discarded it
   ([doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md](../troubleshooting/pnpm-pack-dedupe-direct-deps.md)).
@@ -289,8 +277,7 @@ Each constraint lists its measured source.
 
 - Discovery source:
   repository evidence class;
-  scenarios in
-  [package/dev-script/catalog-tighten.matrix](../../package/dev-script/catalog-tighten.matrix/README.md)
+  scenarios in [package/dev-script/catalog-tighten.matrix](../../package/dev-script/catalog-tighten.matrix/README.md)
   and [version-pnp.ts](../../package/dev-script/catalog-tighten/src/version-pnp.ts).
 - Base category:
   inspectable open-source local technology.
@@ -302,16 +289,13 @@ Each constraint lists its measured source.
 - Screening result:
   **exited at screening**,
   failing the decision scope twice:
-  pnpm's pnp keeps
-  per-importer `node_modules` symlinks (a hybrid,
+  pnpm's pnp keeps per-importer `node_modules` symlinks (a hybrid,
   not node_modules-free;
   [catalog-tighten.matrix README](../../package/dev-script/catalog-tighten.matrix/README.md)),
-  and
-  with `symlink: false` the repository's own record concludes PnP is viable only for PnP-aware
+  and with `symlink: false` the repository's own record concludes PnP is viable only for PnP-aware
   toolchains ([doc/troubleshooting/pnpm-symlink-false-isolated.md](../troubleshooting/pnpm-symlink-false-isolated.md)),
   which this repository's tsc bundler-resolution,
-  native rolldown/oxlint resolvers and containerized
-  `npx` Playwright are not;
+  native rolldown/oxlint resolvers and containerized `npx` Playwright are not;
   both pnp variants were already exercised in the 21-scenario matrix.
 
 ### Candidate E: `@pnpm/esm-loader` standalone preload over the isolated layout
@@ -326,11 +310,9 @@ Each constraint lists its measured source.
   incumbent augmentation rather than replacement.
 - Screening result:
   **exited at screening** on scope mismatch:
-  the standalone loader is an
-  integration API over an already-materialized layout,
+  the standalone loader is an integration API over an already-materialized layout,
   not a linker switch,
-  so it delivers no
-  layout or file-count benefit for this decision;
+  so it delivers no layout or file-count benefit for this decision;
   recorded because it is the documented manual
   integration path and the likely vehicle for any future resolver-integration work.
 
@@ -338,11 +320,9 @@ Each constraint lists its measured source.
 
 Recorded before executing discovery.
 Saturation rule per source class:
-two consecutive complete pages
-add no screening survivor,
+two consecutive complete pages add no screening survivor,
 or the provider reports exhaustion;
-a cap reached earlier marks the class
-blocked,
+a cap reached earlier marks the class blocked,
 not saturated.
 
 Source class 1,
@@ -374,13 +354,11 @@ repository host (GitHub,
 8.  `gh search prs --repo pnpm/pnpm "loaded linker"` (open and closed)
 9.  `gh repo clone pnpm/pnpm` at depth 1 (record revision),
     source read of the loader,
-    manifest
-    generation,
+    manifest generation,
     `excluded` materialization,
     preload injection,
     Node floor gate,
-    and interactions with
-    pnpmfile hooks,
+    and interactions with pnpmfile hooks,
     overrides,
     `link:` deps,
     workspace packages,
@@ -406,8 +384,7 @@ broader web:
 
 Expansion round (de-duplicated,
 from taxonomy already observed on the docs page;
-frozen with the
-schedule):
+frozen with the schedule):
 `global virtual store pnpm`,
 `CAS install pnpm`,
 `ERR_PNPM_LOADER_UNSUPPORTED_NODE`,
@@ -443,14 +420,11 @@ result counts and access dates are recorded in
 gh release,
 search and api commands with exact-phrase totals;
 npm registry views;
-HTTP probes of the versioned
-docs) and `repo-inventory.md` (repository source-class sweeps with uncapped counts).
+HTTP probes of the versioned docs) and `repo-inventory.md` (repository source-class sweeps with uncapped counts).
 The expansion-round terms were exercised inside the source audit and tracker searches;
-they produced
-taxonomy evidence (GVS force-enable,
+they produced taxonomy evidence (GVS force-enable,
 `nodePackageMap` incompatibility,
-`frozenStore` registration
-behavior,
+`frozenStore` registration behavior,
 the Node-floor error code) but no additional candidates.
 Terminal discovery result:
 every source class saturated;
@@ -458,30 +432,26 @@ screening survivors were candidates A and B;
 candidates C,
 D and E exited at screening for the reasons recorded in the ledger.
 No new candidate emerged from any class,
-so the two-survivor rule is satisfied by the incumbent plus
-the user-named subject,
+so the two-survivor rule is satisfied by the incumbent plus the user-named subject,
 with three recorded exits.
 
 ## Frozen criteria and weights
 
 No user preference was stated,
-so every criterion carries weight 1 and scoring only runs if at least
-two finalists survive hard gates.
+so every criterion carries weight 1 and scoring only runs if at least two finalists survive hard gates.
 Criteria apply to every finalist at equal depth:
 
 1.  Workflow continuity:
     current mise,
     CI,
-    editor and packaging workflows keep functioning
-    without per-tool reengineering.
+    editor and packaging workflows keep functioning without per-tool reengineering.
 2.  Migration effort:
     size and risk of the change set required to adopt.
 3.  Dependency-graph compatibility:
     coverage of this graph's native,
     napi,
     WASM,
-    TypeScript-source and
-    bundler-consumed surfaces.
+    TypeScript-source and bundler-consumed surfaces.
 4.  Upstream maturity:
     experimental versus stable status,
     release history,
@@ -498,8 +468,7 @@ Criteria apply to every finalist at equal depth:
     release-age and trust policies.
 
 Ratings use the 0 to 4 scale with evidence and confidence per the governing skill;
-sensitivity reruns
-move every medium/low-confidence rating and each weight one at a time.
+sensitivity reruns move every medium/low-confidence rating and each weight one at a time.
 
 ## Execution manifest for the disposable-worktree experiment
 
@@ -517,8 +486,7 @@ Recorded before running the candidate command tree.
   probe commands `node -e`,
   `node --import ./node_modules/.pnpm/.store-loader.mjs -e`,
   `pnpm exec node -e`,
-  package `mise run`
-  tasks,
+  package `mise run` tasks,
   `node_modules/.bin` shims,
   one rolldown package build,
   one tsc type check.
@@ -527,8 +495,7 @@ Recorded before running the candidate command tree.
   `.pnpmfile.mjs` readPackage hook execution by pnpm,
   store blob clone-or-copy into the worktree,
   GVS materialization for excluded packages,
-  approved build scripts per `allowBuilds` (sharp fetches
-  prebuilt binaries),
+  approved build scripts per `allowBuilds` (sharp fetches prebuilt binaries),
   generation of `.store-manifest.json`,
   `.store-loader.mjs` and bin shims,
   `NODE_OPTIONS` injection into pnpm-run children.
@@ -538,16 +505,13 @@ Recorded before running the candidate command tree.
   [pnpm.io/store-loader][store-loader].
 - Expected reads:
   shared pnpm store under the mise-managed home,
-  public registry metadata and
-  tarballs.
+  public registry metadata and tarballs.
   Expected writes:
   the disposable worktree only,
   plus pnpm's normal store metadata
   (project registration for store pruning;
-  a stale registration may outlive worktree removal and is
-  harmless until the next store prune).
-  No network endpoints beyond the registry and sharp's
-  release download.
+  a stale registration may outlive worktree removal and is harmless until the next store prune).
+  No network endpoints beyond the registry and sharp's release download.
   No credentials in the environment.
 - Environment bounds:
   Fedora host,
@@ -555,14 +519,11 @@ Recorded before running the candidate command tree.
   61 GiB RAM,
   935 GiB free;
   no container cap.
-  Deviation
-  justification:
+  Deviation justification:
   pnpm is the incumbent package manager performing its routine install class;
-  the new
-  code path is pnpm's own loader generation;
+  the new code path is pnpm's own loader generation;
   isolation is provided by the disposable worktree;
-  a
-  memory/CPU cap would distort the install-time and layout measurements the evaluation needs.
+  a memory/CPU cap would distort the install-time and layout measurements the evaluation needs.
 - Success condition:
   install completes and probes classify the documented behavior on this graph.
   Failure and stop conditions:
@@ -580,8 +541,7 @@ Delegated evidence arrives in `${HOME}/temp/agent/store-loader-research-20261018
 (`upstream.md`,
 `repo-inventory.md`,
 `experiment.md`).
-Decisive records are folded into this report
-with citations when the delegations return;
+Decisive records are folded into this report with citations when the delegations return;
 the scratch files are the raw backing.
 
 ### Upstream source audit (pnpm clone, tracker, registry, docs; 2026-10-18)
@@ -589,8 +549,7 @@ the scratch files are the raw backing.
 Raw backing:
 `${HOME}/temp/agent/store-loader-research-20261018/upstream.md` (234 lines with the
 query log) plus 38 evidence files in the sibling `evidence/` directory;
-pnpm clone at
-`${HOME}/temp/agent/pnpm-src-20261018`,
+pnpm clone at `${HOME}/temp/agent/pnpm-src-20261018`,
 commit `07ab9fa881733154670f803fb4aa96dfd97e6cd9`
 (2026-10-18).
 The pnpm monorepo now holds `pnpm/` (the v12 Rust CLI,
@@ -607,90 +566,70 @@ Provenance and stability:
   The feature does not exist in pnpm 10 or 11:
   `https://pnpm.io/10.x/store-loader` returns 404
   while `/10.x/settings` returns 200,
-  and `pnpm11/docs/settings/node-modules.md` lists `nodeLinker`
-  types as isolated/hoisted/pnp only.
+  and `pnpm11/docs/settings/node-modules.md` lists `nodeLinker` types as isolated/hoisted/pnp only.
 - v12.10.1 (same day) moved the generated files from the project root into `node_modules/.pnpm/`
   (a layout break between consecutive patch releases;
-  stale files needed manual deletion) and fixed
-  three severe day-one bugs:
-  any package bundling its own `node_modules` (e.g. `npm`) stopped every
-  Node.js process from starting;
+  stale files needed manual deletion) and fixed three severe day-one bugs:
+  any package bundling its own `node_modules` (e.g. `npm`) stopped every Node.js process from starting;
   a `devEngines.runtime` shim recursion;
-  startup overhead cut from
-  67 ms to 18 ms per process.
+  startup overhead cut from 67 ms to 18 ms per process.
 - v12.11.0 added the `ERR_PNPM_LOADER_UNSUPPORTED_NODE` gate (`^24.18.0 || >=26.2.0`;
-  Node 25.x is
-  rejected;
+  Node 25.x is rejected;
   `pnpm/esm-loader/index.mjs:25-34`).
   Before the gate,
-  old-Node failure was silent CJS
-  breakage.
+  old-Node failure was silent CJS breakage.
 - No loaded-linker changes from v12.11.1 through v12.14.0 (2026-10-15,
   current).
-  The feature was
-  **12 days old** at audit time and experimental in every source (docs title,
+  The feature was **12 days old** at audit time and experimental in every source (docs title,
   settings reference,
   release notes);
   the design task `pnpm/tasks#64` is OPEN,
-  the config-surface rework
-  `pnpm/tasks#72` (scope linker settings under the `nodeLinker` object) is OPEN,
-  perf work `#77` is
-  OPEN,
+  the config-surface rework `pnpm/tasks#72` (scope linker settings under the `nodeLinker` object) is OPEN,
+  perf work `#77` is OPEN,
   and no stabilization roadmap or graduation milestone was found.
 - Bus factor 1:
   `pnpm/esm-loader` 8/8 commits,
   `deps-restorer/src/cas.rs` 2/2,
   docs 7/8,
-  all
-  @zkochan;
+  all @zkochan;
   eight fix PRs landed in release week,
   all by the same author.
 
 Architecture (clone citations at commit `07ab9fa8`):
 
 - pnpm 12 is a Rust CLI;
-  the loader is an esbuild bundle of `@pnpm/esm-loader` (npm 0.1.0
-  2026-10-06,
+  the loader is an esbuild bundle of `@pnpm/esm-loader` (npm 0.1.0 2026-10-06,
   0.1.1 2026-10-15;
   sole runtime dep `enhanced-resolve`) embedded via `include_str!`
   (`pnpm/crates/deps-restorer/src/cas.rs:23`);
   the npm `pnpm@12.14.0` package has zero dependencies,
   only 14 platform `@pnpm/exe.*` optional dependencies.
 - Registration uses Node's synchronous `module.registerHooks`;
-  stored package roots are virtual
-  `.pnpm-loader/<sha256(pkgId)>` directories that never exist on disk;
-  every read is SHA-512
-  verified (`store.mjs:174-177`,
+  stored package roots are virtual `.pnpm-loader/<sha256(pkgId)>` directories that never exist on disk;
+  every read is SHA-512 verified (`store.mjs:174-177`,
   `ERR_PNPM_LOADER_INTEGRITY`);
-  the manifest is built from the
-  resolved lockfile (`cas.rs:45-79`).
+  the manifest is built from the resolved lockfile (`cas.rs:45-79`).
 - Format gate:
   `.mjs`/`.cjs`/`.json` plus extensionless JS bins only;
   **`.ts`,
   `.d.ts`,
   `.node`,
   `.wasm` throw `ERR_PNPM_LOADER_UNSUPPORTED_FORMAT`** (`index.mjs:110-129`;
-  loader test
-  `loader.test.mjs:178-181` proves native addons fail through both `import` and `createRequire`).
+  loader test `loader.test.mjs:178-181` proves native addons fail through both `import` and `createRequire`).
 - Resolution is strictly the manifest dependency map with no `node_modules` fallback
   (`resolver.mjs:21-51`,
   `ERR_PNPM_LOADER_UNDECLARED_DEPENDENCY`;
-  a `node_modules` bundled inside
-  the importing package still wins,
+  a `node_modules` bundled inside the importing package still wins,
   fix #16643).
 - Build scripts:
   any `requires_build` snapshot not materialized hard-fails the install with
   `ERR_PNPM_CAS_REQUIRES_MATERIALIZATION` (`create_virtual_store/cas.rs:167-183`);
-  **build denial
-  does not exempt** (matches the experiment's `core-js` gate and the third-party `tesseract.js`
+  **build denial does not exempt** (matches the experiment's `core-js` gate and the third-party `tesseract.js`
   observation).
 - Workspace packages are not symlinked;
-  importers become manifest `root` entries pointing at their
-  real directories (`cas.rs:99-111`;
-  test `cas_linker.rs:234-286` asserts every `node_modules`
-  holds only dot-entries).
-  Bare imports from workspace roots still pass through the strict
-  dependency map.
+  importers become manifest `root` entries pointing at their real directories (`cas.rs:99-111`;
+  test `cas_linker.rs:234-286` asserts every `node_modules` holds only dot-entries).
+  Bare imports from workspace roots still pass through the strict dependency map.
 - Preload injection sites:
   `pnpm exec` (`exec.rs:352`),
   run/test (`run/execution.rs:184`),
@@ -699,24 +638,18 @@ Architecture (clone citations at commit `07ab9fa8`):
   install lifecycle scripts,
   and frozen-lockfile installs
   (`install_frozen_lockfile.rs:264`),
-  all through `Config::add_cas_loader_env` appending
-  `--import=file://.../.store-loader.mjs` to `NODE_OPTIONS`.
-  **Bare `node` outside pnpm never
-  receives the preload** (docs `store-loader.md:26`).
-  CAS bin shims register the loader and
-  re-export `NODE_OPTIONS` to children (`cas/bins.rs:112-120`);
-  GVS-materialized bins get plain
-  shims.
+  all through `Config::add_cas_loader_env` appending `--import=file://.../.store-loader.mjs` to `NODE_OPTIONS`.
+  **Bare `node` outside pnpm never receives the preload** (docs `store-loader.md:26`).
+  CAS bin shims register the loader and re-export `NODE_OPTIONS` to children (`cas/bins.rs:112-120`);
+  GVS-materialized bins get plain shims.
   `verify-deps-before-run` (default Install) regenerates deleted manifest/loader files on
   the next `pnpm exec` (`discovery.rs:99-110`,
   test `cas_linker.rs:340-355`).
 - The mode force-enables the global virtual store (`config/src/cas.rs:10-13`) and validate-errors on
   `symlink: false` and `nodePackageMap` other than off (`create_virtual_store/cas.rs:185-199`).
   Patched dependencies and `node@runtime:` trees auto-materialize.
-  `frozenStore` skips the
-  store-prune project registration (`fast_path.rs:220-222`).
-  Repeat installs re-verify the manifest
-  instead of using the optimistic shortcut (`optimistic_repeat_install.rs`
+  `frozenStore` skips the store-prune project registration (`fast_path.rs:220-222`).
+  Repeat installs re-verify the manifest instead of using the optimistic shortcut (`optimistic_repeat_install.rs`
   `config_blocks_fast_path`);
   generated files are machine-local.
 - Frozen-lockfile CAS installs are supported end to end and tested (`cas_linker.rs:136-166`,
@@ -725,84 +658,66 @@ Architecture (clone citations at commit `07ab9fa8`):
   `:154-166`).
 - Supply-chain interaction:
   pnpmfile hooks and overrides act at resolution stage;
-  the CAS manifest
-  derives from the resolved lockfile;
-  `rg` over all CAS code files found zero override/pnpmfile
-  specific handling,
+  the CAS manifest derives from the resolved lockfile;
+  `rg` over all CAS code files found zero override/pnpmfile specific handling,
   i.e. no known incompatibility.
-  `supportedArchitectures` platform-skipped
-  snapshots are dropped from the manifest (`cas.rs:63-66`);
+  `supportedArchitectures` platform-skipped snapshots are dropped from the manifest (`cas.rs:63-66`);
   the lockfile stays the portable artifact.
 - Store-prune safety:
   loaded installs register the project durably because CAS blobs have no
   project hardlinks protecting them (`fast_path.rs:210-232`);
-  prune walks registered projects and
-  keeps manifest-referenced blobs and `resolution: "node"` roots
+  prune walks registered projects and keeps manifest-referenced blobs and `resolution: "node"` roots
   (`store-dir/src/loader_references.rs:14-32`).
 - Platforms:
   loader JS is platform-neutral;
   Windows shim surface (`.cmd`/`.ps1`,
   CRLF,
-  BOM) is
-  generated through `pnpm_cmd_shim`;
+  BOM) is generated through `pnpm_cmd_shim`;
   the `cas_linker` suite runs on windows-2025,
-  ubuntu-2404 and
-  macos-latest in pnpm CI (`.github/workflows/pacquet-ci.yml:151-161`);
-  a third-party macOS arm64
-  field test corroborates loader function.
-  **Zero Electron-specific handling exists anywhere in the
-  loader or CAS code** (`rg 'electron'`:
+  ubuntu-2404 and macos-latest in pnpm CI (`.github/workflows/pacquet-ci.yml:151-161`);
+  a third-party macOS arm64 field test corroborates loader function.
+  **Zero Electron-specific handling exists anywhere in the loader or CAS code** (`rg 'electron'`:
   0 matches).
 - `pnpr` is a separate experimental Rust registry server (0.1.0-alpha.15) with no relation to the
   loaded linker beyond a `frozenStore` incompatibility note.
 
 Bug and ecosystem-compatibility surface:
 
-- Zero open loaded-linker-specific issues in the pnpm tracker as of 2026-10-18 (exact-phrase API
-  totals:
+- Zero open loaded-linker-specific issues in the pnpm tracker as of 2026-10-18 (exact-phrase API totals:
   `"loaded linker"` 0,
   `"nodeLinker loaded"` 0;
-  phrase hits for `"store loader"`/
-  `"esm-loader"` are GVS-hook or historical).
+  phrase hits for `"store loader"`/ `"esm-loader"` are GVS-hook or historical).
   Adjacent GVS resolve-hook bugs #16436 (ts-node on
   Node < 22.15) and #16979 (synthetic parentURL) were opened and closed same-day.
-  The original
-  feature request #5039 (2022) closed 2026-09-26,
+  The original feature request #5039 (2022) closed 2026-09-26,
   days before the PR merged.
 - Upstream's own 30-workload compatibility matrix (`pnpm/tasks#74`,
   closed 2026-10-05,
   Linux x64,
   Node 26.10.0,
   full table in `evidence/tasks-74-full.txt`):
-  pure compiler/unit-test corpora pass
-  all-CAS (Svelte compiler 200 compilations with matching hashes,
+  pure compiler/unit-test corpora pass all-CAS (Svelte compiler 200 compilations with matching hashes,
   Astro plugin suites,
-  Kysely Mocha
-  units,
+  Kysely Mocha units,
   Prisma coverage tools);
   **every Vite,
   Jest and native-Rolldown workload fails all-CAS**
   (runner fs-reads of virtual paths;
   native bindings);
-  GVS opt-outs recover some but many still
-  fail with their runner excluded (VueUse via `msw`,
+  GVS opt-outs recover some but many still fail with their runner excluded (VueUse via `msw`,
   Nuxt via `@nuxt/kit`,
   SvelteKit six suites,
   Prisma foundation "workspace tsconfig not locatable",
   Svelte stores via `esm-env`,
-  Turborepo
-  conflicting Babel GVS contexts).
+  Turborepo conflicting Babel GVS contexts).
 - Third-party field test (lilting.ch,
   2026-10-13,
   M4 macOS,
   pnpm 12.11.2;
   corroborating only):
-  Astro+Vite dev and build fail even with `astro` excluded (Vite reads its own virtual
-  `package.json` through fs;
-  `Cannot find module 'astro/config'` inside Vite's resolver while
-  `pnpm exec node` imports the same module fine);
-  exclusion widening flipped the manifest from 381
-  CAS packages to 134 (materialization snowball);
+  Astro+Vite dev and build fail even with `astro` excluded (Vite reads its own virtual `package.json` through fs;
+  `Cannot find module 'astro/config'` inside Vite's resolver while `pnpm exec node` imports the same module fine);
+  exclusion widening flipped the manifest from 381 CAS packages to 134 (materialization snowball);
   `sharp` + `better-sqlite3` force exclusion;
   build-denied `tesseract.js` still required exclusion.
 
@@ -820,8 +735,7 @@ Execution model (decisive for the preload mechanism):
   repository policy
   (AGENTS.md rule CM3,
   `AGENTS.md:609-611`) bans `pnpm exec` for task work.
-  pnpm appears only as
-  `pnpm install`,
+  pnpm appears only as `pnpm install`,
   `pnpm approve-builds sharp`,
   `pnpm install --lockfile-only`,
   `pnpm list`,
@@ -837,8 +751,7 @@ Execution model (decisive for the preload mechanism):
 - Native tooling resolves through `node_modules/.bin` shims injected into PATH by the generated
   mise `_.path` (root plus 47 package-level `.bin` dirs;
   `mise.toml:1342-1393`,
-  generator
-  `file-enforcer.config.ts:678-696`):
+  generator `file-enforcer.config.ts:678-696`):
   `tsc` (the tsc-filter wrapper spawns bare `tsc --build`),
   `rolldown` (137 configs:
   88 node,
@@ -850,8 +763,7 @@ Execution model (decisive for the preload mechanism):
   `h3`.
 - Consequence:
   the loader preload would reach zero current workflows;
-  adoption requires re-plumbing
-  every node spawn and every shim-mediated native tool,
+  adoption requires re-plumbing every node spawn and every shim-mediated native tool,
   and preload inheritance breaks at fixtures
   that deliberately clear `NODE_OPTIONS` (`package/module/test/src/rejection-fixture-process.ts:89`)
   and at containers that bind-mount the repo without the host store.
@@ -862,8 +774,7 @@ WASM and platform-binary surface (all would need `excluded` materialization):
 
 - `satteri@0.10.5` + `@bruits/satteri-*` (9 platforms incl.
   `wasm32-wasi`;
-  consumer
-  `package/pi-plugin/auto-mode`),
+  consumer `package/pi-plugin/auto-mode`),
   `@yuku-core/binding-*` (12),
   `sharp` + `@img/sharp-libvips-*` (25),
   `@rolldown/binding-*` (15),
@@ -883,8 +794,7 @@ WASM and platform-binary surface (all would need `excluded` materialization):
   section 3.2).
 - `allowBuilds` entries for `esbuild`,
   `@vscode/ripgrep`,
-  `protobufjs` are vestigial (zero lockfile
-  hits);
+  `protobufjs` are vestigial (zero lockfile hits);
   `core-js@3.50.0` is present with builds refused,
   yet CAS demanded its materialization
   (experiment install gate).
@@ -897,8 +807,7 @@ WASM and platform-binary surface (all would need `excluded` materialization):
 - Precedent:
   `doc/troubleshooting/napi-loader-bundled-out-of-package.md` documents that napi loaders
   anchor binding lookup at `createRequire(import.meta.url)`,
-  exactly the anchoring the loader's
-  virtual URLs break,
+  exactly the anchoring the loader's virtual URLs break,
   with `NAPI_RS_NATIVE_LIBRARY_PATH` as the only path-based escape hatch.
 
 Direct filesystem readers of the install layout (break by construction under virtualized paths):
@@ -923,8 +832,7 @@ Direct filesystem readers of the install layout (break by construction under vir
 - path-segment heuristics:
   test-diagnostic frame classification (`src/harness-frames.ts:90-109`),
   oxlint-plugin workspace-vs-external detection (`workspace-source-path.ts:4-22`),
-  tsc-filter
-  diagnostics suppression (`src/tsc-output-filter.ts:160-179`);
+  tsc-filter diagnostics suppression (`src/tsc-output-filter.ts:160-179`);
 - the desktop IDE (Rust) launches the nearest `node_modules/typescript/bin/tsc` as its TS language
   server (`package/desktop-app/ide/src/language/config/typescript.rs:50,53,186`).
 
@@ -932,25 +840,19 @@ TypeScript topology:
 
 - Shared config uses `moduleResolution: "bundler"`,
   `types: ["node"]`,
-  `composite` +
-  `declaration`,
+  `composite` + `declaration`,
   extends resolved through node_modules links
   (`package/config/typescript/tsconfig.options.json`;
-  every package tsconfig extends
-  `@monochromatic-dev/config-typescript/*` by package name);
-  2709 `/ts` subpath import lines
-  across 2251 files;
+  every package tsconfig extends `@monochromatic-dev/config-typescript/*` by package name);
+  2709 `/ts` subpath import lines across 2251 files;
   per-package `tsc --build`,
   no project references.
 - tsgo classifies files reached through a node_modules search path as external libraries even after
   realpath (`doc/planning/monorepo-manager-route-research/bazel-typescript.md:259-273`),
-  which is
-  what keeps `/ts` source imports free of TS6307/TS6059;
-  a layout without node_modules-resolved
-  paths removes the verified basis of that behavior.
+  which is what keeps `/ts` source imports free of TS6307/TS6059;
+  a layout without node_modules-resolved paths removes the verified basis of that behavior.
 - Node refuses type stripping under any `node_modules` path segment;
-  the repository relies on both
-  directions of that rule (workspace `/ts` realpath escapes,
+  the repository relies on both directions of that rule (workspace `/ts` realpath escapes,
   publish tooling strips TS exports:
   `file-enforcer.config.ts:1894-1975`,
   `package/config/pnpr/src/publish-plan.ts:128-255`).
@@ -960,12 +862,10 @@ Containers and CI:
 - Playwright runs inside podman (`mcr.microsoft.com/playwright:v1.63.0-noble` image) over a repo
   bind mount without the host store;
   `npx playwright test` (npm's npx,
-  not pnpm) and the webServer
-  `node playwright/serve.ts` resolve `@playwright/test` and `h3` from the mounted repo
+  not pnpm) and the webServer `node playwright/serve.ts` resolve `@playwright/test` and `h3` from the mounted repo
   `node_modules` (`mise.no-env.toml:592-607`,
   `playwright.Dockerfile:13`).
-  A CAS/GVS layout on the
-  host is invisible inside the container.
+  A CAS/GVS layout on the host is invisible inside the container.
   Incidental drift noted,
   not fixed (decision-verb scope):
   image tag v1.63.0 versus lockfile 1.64.0;
@@ -978,8 +878,7 @@ Containers and CI:
   `logger-fuzz.yml`,
   `readonly-semantic-bridge.yml`,
   `toml-edit-fuzz.yml`);
-  Node 26.12.0 via mise everywhere except
-  `fs-id.yml` (setup-node 26.5.0);
+  Node 26.12.0 via mise everywhere except `fs-id.yml` (setup-node 26.5.0);
   OS matrix ubuntu/macos-15/windows for semantic checks.
   No pnpm store or node_modules cache exists by measured decision
   (`doc/decision/ci-caching.md:75-83`,
@@ -998,12 +897,10 @@ caddy,
 llama.cpp,
 cargo/zig/gradle families),
 scanner ignore-lists (path-pattern based),
-logger
-`.monochromatic` sinks and the file-enforcer staleness cache (they need only a `node_modules`
+logger `.monochromatic` sinks and the file-enforcer staleness cache (they need only a `node_modules`
 directory to exist;
 the experiment observed the sink working),
-and install-time supply-chain
-machinery (`.pnpmfile.mjs` substitutions,
+and install-time supply-chain machinery (`.pnpmfile.mjs` substitutions,
 overrides,
 `packageExtensions`,
 stubs).
@@ -1014,11 +911,9 @@ measured 2026-10-18):
 - 180 workspace packages;
   root `node_modules`:
   20 GB / 1,761,234 files,
-  of which
-  `node_modules/.monochromatic` logger JSONL is **19 GB / 1,718,094 files** (157 package-level log
+  of which `node_modules/.monochromatic` logger JSONL is **19 GB / 1,718,094 files** (157 package-level log
   dirs add to this);
-  the dependency tree proper (`node_modules/.pnpm`) is **1020 MB / 40,534 files /
-  583 dirs / 1,103 symlinks**,
+  the dependency tree proper (`node_modules/.pnpm`) is **1020 MB / 40,534 files / 583 dirs / 1,103 symlinks**,
   mostly Btrfs reflinks (prior benchmark:
   about 372 KiB exclusive data).
 - Recorded warm-install benchmarks under the isolated linker (pnpm 11.9.0,
@@ -1028,13 +923,10 @@ measured 2026-10-18):
   lockfile-only 231 ms,
   catalog-edit about 3.8 s.
 - Debt signals (EL4):
-  package sources show zero real TODO/FIXME/workaround hits about
-  pnpm/linker/node_modules (17 raw hits,
+  package sources show zero real TODO/FIXME/workaround hits about pnpm/linker/node_modules (17 raw hits,
   all base64 image false positives);
-  `doc/` carries 45 hits
-  across 22 files concentrated in 16 pnpm troubleshooting records;
-  the live workaround inventory
-  the linker change must preserve is configuration-shaped (26 blocklist stubs,
+  `doc/` carries 45 hits across 22 files concentrated in 16 pnpm troubleshooting records;
+  the live workaround inventory the linker change must preserve is configuration-shaped (26 blocklist stubs,
   4 `link:` shims,
   10 removal overrides,
   `packageExtensions`,
@@ -1042,21 +934,17 @@ measured 2026-10-18):
 
 Prior mode trials (parallel implementations,
 EVL):
-`package/dev-script/catalog-tighten.matrix`
-already spans 21 container scenarios (isolated with hoist on/off,
+`package/dev-script/catalog-tighten.matrix` already spans 21 container scenarios (isolated with hoist on/off,
 hoisted,
 pnp,
-pnp +
-`symlink: false`,
+pnp + `symlink: false`,
 renamed `modulesDir`,
 relocated `virtualStoreDir`/`storeDir`,
-stale-orphan
-seeding);
+stale-orphan seeding);
 `doc/troubleshooting/pnpm-symlink-false-isolated.md` proved `symlink: false` + isolated
 builds an unresolvable store and that hoisted is the fallback for a symlink-free runnable tree;
 `doc/audit/tech-monorepo-manager-vet-2026-09-16.md` and
-`doc/audit/tech-mpm-and-pnpm-as-a-mise-replacement-vet-2026-09-12.md` contain no linker-relevant
-conclusions;
+`doc/audit/tech-mpm-and-pnpm-as-a-mise-replacement-vet-2026-09-12.md` contain no linker-relevant conclusions;
 `doc/audit/depot-linker-experiment-2026-10-16.md` is Rust lld-versus-mold despite the
 name (recorded here to prevent future confusion).
 
@@ -1080,10 +968,8 @@ Node v26.12.0,
 mise 2026.10.0.
 Environment deviation:
 the worktree lives on the encrypted volume,
-so pnpm fell back from the home
-store to `/var/mnt/encrypted/.pnpm-store/v11` (hard links cannot cross devices);
-recorded in every
-install log and harmless to the classification results.
+so pnpm fell back from the home store to `/var/mnt/encrypted/.pnpm-store/v11` (hard links cannot cross devices);
+recorded in every install log and harmless to the classification results.
 
 Configuration acceptance and install gates:
 
@@ -1091,11 +977,9 @@ Configuration acceptance and install gates:
   `node_modules/.modules.yaml` records `"nodeLinker": "loaded"`.
 - Install attempt 1 failed in 0.433 s with `ERR_PNPM_CAS_REQUIRES_MATERIALIZATION`:
   `Package core-js needs materialization with the loaded linker`,
-  even though `allowBuilds` maps
-  `core-js: false`.
+  even though `allowBuilds` maps `core-js: false`.
   The materialization gate fired despite disabled build scripts;
-  recorded as an
-  upstream-evidence wrinkle (lead-verified in `install-1.log`).
+  recorded as an upstream-evidence wrinkle (lead-verified in `install-1.log`).
 - With `excluded: [core-js]`,
   the warm install completed in 0.804 s (`Done in 770ms`);
   lockfile and supply-chain gates passed (`Lockfile passes supply-chain policies`).
@@ -1117,16 +1001,14 @@ lead-verified directly against the worktree):
   `.modules.yaml`,
   `.pnpm/` (`.store-loader.mjs` 115821 B,
   `.store-manifest.json` 6268011 B,
-  `cas-bins/` with 51
-  hashed JS bin wrappers,
+  `cas-bins/` with 51 hashed JS bin wrappers,
   `lock.yaml`) and `.pnpm-workspace-state-v1.json`.
   No package directories and no `@monochromatic-dev/` symlinks exist anywhere in the project.
 - Manifest v1 phase 1:
   762 entries = 181 `root` (project root,
   179 workspace directories,
   core-js GVS) + 581 CAS `files` entries;
-  the lockfile carries 652 packages over 181 workspace
-  projects.
+  the lockfile carries 652 packages over 181 workspace projects.
   Phase 2:
   238 roots / 524 files / 58 `resolution: "node"` entries.
 - The `link:` override shims appear as `root` entries pointing at their real `package/shim/*`
@@ -1141,8 +1023,7 @@ lead-verified directly against the worktree):
 - CAS bin shims self-register the loader and export
   `NODE_OPTIONS=--import=file://.../node_modules/.pnpm/.store-loader.mjs` to children;
   GVS-materialized bin shims do not register the loader.
-- The logger sink directory `node_modules/.monochromatic` was still created and written by the
-  unit-test probe run,
+- The logger sink directory `node_modules/.monochromatic` was still created and written by the unit-test probe run,
   so that first-party writer tolerates the layout.
 
 Runtime probes (phase 1,
@@ -1154,19 +1035,16 @@ then phase 2 delta):
   PASS;
   `pnpm exec node`:
   PASS via the NODE_OPTIONS mechanism.
-  The repository's mise tasks spawn bare
-  `node` and `.bin` shims directly,
+  The repository's mise tasks spawn bare `node` and `.bin` shims directly,
   never `pnpm run/test/exec`,
-  so no current workflow receives the
-  preload (corroborated by the repository inventory).
+  so no current workflow receives the preload (corroborated by the repository inventory).
 - CJS (`yaml`),
   JSON (require and ESM `with { type: 'json' }` on `@changesets/config/schema.json`),
   cross-package `createRequire`,
   exports gating:
   PASS.
 - Virtual URLs behave as documented:
-  `import.meta.resolve('execa')` returns
-  `.pnpm-loader/<sha256>/index.js`;
+  `import.meta.resolve('execa')` returns `.pnpm-loader/<sha256>/index.js`;
   `fs` reads of it fail ENOENT;
   the directory never exists.
 - Workspace TypeScript unit test (`package/module/or-throw/src/non-nullish-or-throw.unit.test.ts`):
@@ -1179,10 +1057,8 @@ then phase 2 delta):
 - Native/napi packages from CAS:
   FAIL (`rolldown`,
   `sharp`,
-  `satteri` with
-  `Cannot find native binding`;
-  TypeScript 7's JS launcher ENOENTs reading its own virtual
-  `package.json`).
+  `satteri` with `Cannot find native binding`;
+  TypeScript 7's JS launcher ENOENTs reading its own virtual `package.json`).
   Under phase-2 exclusions all six import/CLI probes PASS
   (`tsc --version` 7.0.2,
   `rolldown` v1.2.13,
@@ -1193,27 +1069,22 @@ then phase 2 delta):
   (`Package package/ssg/aquati.cat does not declare @bruits/satteri`).
 - `tsc --build` on `package/module/or-throw` (phase 2,
   typescript materialized):
-  exit 2 with 83
-  errors;
+  exit 2 with 83 errors;
   TS2307 for every workspace `/ts` import and the shared config packages,
-  cascading
-  TS5097/TS2550 from the lost base tsconfig.
+  cascading TS5097/TS2550 from the lost base tsconfig.
   tsc's own fs-based resolution sees neither CAS nor GVS.
 - rolldown build on `package/module/async-iter` (phase 2):
   without preload,
   config resolution fails
   (`Cannot find package '@monochromatic-dev/config-rolldown'`);
-  with NODE_OPTIONS preload the config
-  loads but the build fails with Rust-side `TSCONFIG_ERROR` on
+  with NODE_OPTIONS preload the config loads but the build fails with Rust-side `TSCONFIG_ERROR` on
   `@monochromatic-dev/config-typescript/dom` plus a transitive napi package
-  (`@yuku-core/binding-linux-x64-gnu` via `rolldown-plugin-dts`) whose `.node` blob cannot load from
-  CAS.
+  (`@yuku-core/binding-linux-x64-gnu` via `rolldown-plugin-dts`) whose `.node` blob cannot load from CAS.
   The napi exclusion tail is discovered at runtime,
   not statically.
 - Bin shims:
   pure-JS bins PASS standalone (`browserslist` 4.29.3);
-  napi bins FAIL in phase 1 and
-  PASS in phase 2.
+  napi bins FAIL in phase 1 and PASS in phase 2.
 
 Scale deltas (measured):
 
@@ -1227,34 +1098,25 @@ Scale deltas (measured):
   6.7 M / 97 files (phase 2).
 - Warm-store CAS install under 1 s for the whole 181-project graph.
 - Correction from the repository inventory (same day):
-  of the main worktree's 20 GB / 1,761,234
-  files,
-  **19 GB / 1,718,094 files are first-party logger JSONL** under
-  `node_modules/.monochromatic`,
+  of the main worktree's 20 GB / 1,761,234 files,
+  **19 GB / 1,718,094 files are first-party logger JSONL** under `node_modules/.monochromatic`,
   a retention concern orthogonal to the linker;
-  the dependency tree
-  proper (`node_modules/.pnpm`) is 1020 MB / 40,534 files / 583 dirs,
-  mostly Btrfs reflinks with
-  about 372 KiB exclusive data by prior benchmark,
-  and recorded warm isolated-linker installs are
-  already sub-second (frozen install 727 ms;
+  the dependency tree proper (`node_modules/.pnpm`) is 1020 MB / 40,534 files / 583 dirs,
+  mostly Btrfs reflinks with about 372 KiB exclusive data by prior benchmark,
+  and recorded warm isolated-linker installs are already sub-second (frozen install 727 ms;
   branch-switch install about 0.93 s on pnpm 11.9.0,
   [doc/handover/pnpm-modules-cache-benchmark.md](../handover/pnpm-modules-cache-benchmark.md)).
   The honest benefit delta of the loaded layout is therefore about 1 GB and about 40,000
   project-local dependency files removed with negligible warm-install time gain;
-  the 20 GB headline
-  belongs to the logger sink,
+  the 20 GB headline belongs to the logger sink,
   not to the linker.
 
 Experiment conclusion (gate outcomes recorded in the Hard-gate outcomes section):
 pure-JS runtime consumption works as documented today;
-the type-check and bundle workflows are broken
-under the loaded layout even with the toolchain materialized,
-because fs-based resolvers outside
-Node's loader hooks (tsc,
+the type-check and bundle workflows are broken under the loaded layout even with the toolchain materialized,
+because fs-based resolvers outside Node's loader hooks (tsc,
 rolldown's Rust side) cannot see CAS or GVS packages,
-and the napi
-materialization tail is long and only discovered at runtime.
+and the napi materialization tail is long and only discovered at runtime.
 
 ## Hard-gate outcomes
 
@@ -1270,42 +1132,31 @@ final dispositions against the constraints frozen in the metadata block:
   even with `typescript` materialized;
   rolldown build fails on the Rust-side tsconfig lookup plus a
   hidden napi dependency even with preload and exclusions);
-  repository inventory (zero workload
-  invocations pass through `pnpm run/test/exec`;
+  repository inventory (zero workload invocations pass through `pnpm run/test/exec`;
   AGENTS.md rule CM3 bans `pnpm exec`;
-  1076
-  bare-node test files,
+  1076 bare-node test files,
   270 inline TypeScript task bodies,
   137 rolldown configs,
-  tool PATH
-  injection through `.bin` shims);
+  tool PATH injection through `.bin` shims);
   upstream source (bare node never receives the preload;
-  stored
-  `.ts`/`.d.ts` throw `ERR_PNPM_LOADER_UNSUPPORTED_FORMAT`;
-  GVS bin shims do not register the
-  loader);
+  stored `.ts`/`.d.ts` throw `ERR_PNPM_LOADER_UNSUPPORTED_FORMAT`;
+  GVS bin shims do not register the loader);
   upstream compatibility matrix (every Vite/Jest/native-Rolldown workload fails all-CAS;
   Prisma-class "workspace tsconfig not locatable" failures under GVS opt-out).
 - Constraint 2 (native/napi/WASM stay loadable and buildable):
-  **conditional pass with recorded
-  risk**.
+  **conditional pass with recorded risk**.
   `excluded` materialization restored every probed native package,
-  but the required set is
-  not statically enumerable:
+  but the required set is not statically enumerable:
   `@yuku-core` surfaced only during a build,
   build-refused packages
   (`core-js` here,
   `tesseract.js` upstream) still force materialization,
-  and exclusion widening
-  snowballed 381 to 134 CAS packages in the third-party test.
-  Runtime-discovered tails conflict
-  with reproducible-CI expectations.
+  and exclusion widening snowballed 381 to 134 CAS packages in the third-party test.
+  Runtime-discovered tails conflict with reproducible-CI expectations.
 - Constraint 3 (supply-chain policy keeps effect):
   **PASS**.
-  Resolution-stage mechanisms are
-  untouched (manifest derives from the resolved lockfile;
-  zero CAS-specific pnpmfile/override code
-  paths in the source audit);
+  Resolution-stage mechanisms are untouched (manifest derives from the resolved lockfile;
+  zero CAS-specific pnpmfile/override code paths in the source audit);
   experiment installs ran the policy checks
   (`Lockfile passes supply-chain policies`);
   `link:` shims resolve as manifest root entries
@@ -1314,76 +1165,58 @@ final dispositions against the constraints frozen in the metadata block:
   **PASS**.
   The lockfile is retained unchanged by the mode;
   platform-skipped snapshots drop from the manifest (`cas.rs:63-66`);
-  frozen-lockfile CAS installs
-  are supported and tested upstream.
+  frozen-lockfile CAS installs are supported and tested upstream.
 - Constraint 5 (CI frozen installs):
   **PASS at mechanism level,
   moot at workflow level**.
-  Frozen
-  CAS install paths exist and inject the preload (`install_frozen_lockfile.rs:264`;
-  tests
-  `cas_linker.rs:136-166,289-358`),
+  Frozen CAS install paths exist and inject the preload (`install_frozen_lockfile.rs:264`;
+  tests `cas_linker.rs:136-166,289-358`),
   and CI Node versions (26.12.0 via mise,
-  26.5.0 in `fs-id.yml`)
-  meet the floor;
-  but every CI job proceeds to typecheck/test/build steps that hit the
-  constraint-1 failure,
+  26.5.0 in `fs-id.yml`) meet the floor;
+  but every CI job proceeds to typecheck/test/build steps that hit the constraint-1 failure,
   so no workflow can adopt the mode.
 - Constraint 6 (Electron and Playwright surfaces):
   **FAIL**.
-  Playwright runs in a podman container
-  bind-mounting only the repository:
+  Playwright runs in a podman container bind-mounting only the repository:
   the host CAS store and GVS are invisible inside,
-  the runner is
-  npm's `npx` (no preload),
+  the runner is npm's `npx` (no preload),
   and the image Node version is unverifiable locally (image absent;
-  the
-  tag already drifts from the lockfile,
+  the tag already drifts from the lockfile,
   v1.63.0 versus 1.64.0).
   Electron metadata reads
   (`require('electron/package.json')`,
-  `require('electron')` binary-path resolution) break by
-  construction on virtual paths,
+  `require('electron')` binary-path resolution) break by construction on virtual paths,
   and upstream has zero Electron-specific handling or tests.
-  The
-  packager operating on a staged dependency-free `dist/app` mitigates packaging only,
+  The packager operating on a staged dependency-free `dist/app` mitigates packaging only,
   not the build
   and test tooling around it.
 - Constraint 7 (Node floor):
   **PASS with reservation**.
   Host and CI floors met;
-  Node 25.x is
-  rejected upstream,
+  Node 25.x is rejected upstream,
   and mise tracks `latest` (currently 26.x),
   so a future Node 25-class skip
   release would fail loudly with `ERR_PNPM_LOADER_UNSUPPORTED_NODE` rather than silently;
-  the
-  Playwright container Node version is unknown and moot under constraint 6.
+  the Playwright container Node version is unknown and moot under constraint 6.
 - Constraint 8 (isolation guarantees):
   **PASS,
   improved**.
-  The loader enforces declared-dependency
-  edges strictly (`ERR_PNPM_LOADER_UNDECLARED_DEPENDENCY`,
+  The loader enforces declared-dependency edges strictly (`ERR_PNPM_LOADER_UNDECLARED_DEPENDENCY`,
   no node_modules fallback;
-  observed in
-  the experiment as `Package package/ssg/aquati.cat does not declare @bruits/satteri`) and
+  observed in the experiment as `Package package/ssg/aquati.cat does not declare @bruits/satteri`) and
   verifies SHA-512 on every stored read.
 
 Net:
 candidate B fails constraints 1 and 6 on proven evidence;
-per the governing skill a hard-gate
-failure removes the candidate,
+per the governing skill a hard-gate failure removes the candidate,
 and soft benefits cannot offset it.
 
 Candidate A (incumbent isolated linker):
 passes every constraint by measurement;
-every workflow is
-green under it today,
-and its recorded costs (about 1 GB / about 40,000 project-local dependency
-files,
+every workflow is green under it today,
+and its recorded costs (about 1 GB / about 40,000 project-local dependency files,
 mostly reflinked;
-warm installs already sub-second) are the baseline the alternatives had to
-beat.
+warm installs already sub-second) are the baseline the alternatives had to beat.
 Candidates C,
 D and E exited at screening with the reasons recorded in the ledger.
 
@@ -1393,10 +1226,8 @@ Not executed.
 Weighted scoring and the sensitivity matrix require at least two validated finalists;
 only the incumbent survived hard gates,
 and soft points cannot rescue a hard-gate failure.
-The
-frozen criteria and weights (six criteria,
-weight 1 each) remain recorded for any future
-re-evaluation triggered below.
+The frozen criteria and weights (six criteria,
+weight 1 each) remain recorded for any future re-evaluation triggered below.
 
 ## Ranking and recommendation
 
@@ -1404,55 +1235,40 @@ Complete ledger order with the reason for each adjacent ordering:
 
 1.  **Candidate A,
     keep `nodeLinker: isolated` (recommended)**:
-    the only candidate passing every
-    frozen hard constraint;
-    measured costs are bounded (about 1 GB / about 40,000 project-local
-    dependency files,
+    the only candidate passing every frozen hard constraint;
+    measured costs are bounded (about 1 GB / about 40,000 project-local dependency files,
     mostly Btrfs reflinks;
     warm installs already sub-second).
-2.  Candidate E (standalone `@pnpm/esm-loader`) ranks below A because it changes nothing for this
-    decision:
+2.  Candidate E (standalone `@pnpm/esm-loader`) ranks below A because it changes nothing for this decision:
     packages stay materialized,
     so no layout or file-count benefit exists;
-    it exited at
-    screening on scope mismatch.
-    A beats E because A is the working status quo and E is the same
-    status quo plus a manually maintained preload.
+    it exited at screening on scope mismatch.
+    A beats E because A is the working status quo and E is the same status quo plus a manually maintained preload.
 3.  Candidate D (pnp) ranks below E because it fails the decision scope twice:
-    pnpm's pnp keeps
-    per-importer `node_modules` symlinks (not node_modules-free),
+    pnpm's pnp keeps per-importer `node_modules` symlinks (not node_modules-free),
     and with `symlink: false` the
     repository's own troubleshooting record and 21-scenario matrix show the fs-resolver blindness
     class that also sank candidate B,
     with no compensating benefit.
     E beats D because E at least
-    preserves the layout guarantees while D trades them away for a resolver model this toolchain
-    does not speak.
+    preserves the layout guarantees while D trades them away for a resolver model this toolchain does not speak.
 4.  Candidate C (hoisted) ranks below D because it additionally fails constraint 8 by design:
     phantom dependencies become resolvable,
-    the exact guarantee this repository bought with
-    `hoist: false` + isolated after a documented napi incident.
-    D beats C because D preserves
-    strict declared-dependency resolution while C abandons it.
+    the exact guarantee this repository bought with `hoist: false` + isolated after a documented napi incident.
+    D beats C because D preserves strict declared-dependency resolution while C abandons it.
 5.  Candidate B (loaded linker) ranks last despite the largest measured upside (project-local
     dependency state about 1 GB / about 40,000 files down to about 7 MB / about 100 files;
-    strict
-    declared-dependency enforcement;
+    strict declared-dependency enforcement;
     per-read SHA-512 verification;
     sub-second warm installs),
     because it fails constraints 1 and 6 on proven evidence,
-    its exclusion tail is
-    runtime-discovered rather than statically enumerable,
-    and it is a 12-day-old experimental
-    feature with
-    a same-week layout break,
+    its exclusion tail is runtime-discovered rather than statically enumerable,
+    and it is a 12-day-old experimental feature with a same-week layout break,
     an open config-schema rework (`pnpm/tasks#72`),
-    no stabilization
-    roadmap,
+    no stabilization roadmap,
     and bus factor 1.
     C beats B because C at least runs every current workflow,
-    while B
-    breaks the typecheck/build/container surfaces outright.
+    while B breaks the typecheck/build/container surfaces outright.
 
 **Recommendation:
 do not migrate.
@@ -1466,8 +1282,7 @@ builds,
 type-aware lint,
 bare-node tests,
 containers,
-packaging) is precisely what the
-mode cannot serve yet.
+packaging) is precisely what the mode cannot serve yet.
 
 Pros and cons of the recommended path:
 
@@ -1475,8 +1290,7 @@ Pros and cons of the recommended path:
   Pros:
   all workflows stay green;
   strictness guarantees preserved;
-  zero migration
-  work;
+  zero migration work;
   supply-chain machinery (`.pnpmfile`,
   overrides,
   `allowBuilds`,
@@ -1484,11 +1298,9 @@ Pros and cons of the recommended path:
   `trustPolicy`) untouched;
   multi-OS CI unaffected.
   Cons:
-  about 1 GB / about 40,000 project-local
-  dependency files remain (mostly reflinked,
+  about 1 GB / about 40,000 project-local dependency files remain (mostly reflinked,
   about 372 KiB exclusive);
-  no per-read runtime hash
-  verification;
+  no per-read runtime hash verification;
   the separate 19 GB logger-JSONL volume under `node_modules/.monochromatic` stays a
   retention-policy problem for the logger,
   which the linker cannot solve.
@@ -1508,43 +1320,34 @@ Revisit triggers (any one reopens this evaluation with a fresh report):
 
 Terminal outcome:
 report complete with a recommendation (retain incumbent);
-no discovery or
-validation blockage;
+no discovery or validation blockage;
 scoring not applicable with a single surviving finalist.
-The adoption boundary
-was respected:
+The adoption boundary was respected:
 no product,
 configuration,
-dependency or decision-record mutation occurred during
-the evaluation,
+dependency or decision-record mutation occurred during the evaluation,
 and adoption of any candidate waits for a separate authorizing request.
 
 Cleanup record:
-the disposable worktree
-`${HOME}/temp/agent/store-loader-research-20261018/cas-worktree` (detached
+the disposable worktree `${HOME}/temp/agent/store-loader-research-20261018/cas-worktree` (detached
 `a1dfc3ab92a03ce6e647b1a5ccafab11e6cfd070`) was removed with `git worktree remove --force` on
 2026-10-18 after path verification;
 all probe outputs,
 install logs,
-timed re-runs and the phase-1
-manifest copy are preserved in the scratch directory backing this report.
-The shared pnpm store
-retains only a stale project registration whose manifest no longer exists;
+timed re-runs and the phase-1 manifest copy are preserved in the scratch directory backing this report.
+The shared pnpm store retains only a stale project registration whose manifest no longer exists;
 pruning tolerates it
 because registrations are consumed through the manifest (`store-dir/src/loader_references.rs:14-32`).
 
 Incidental observations outside this evaluation's scope (recorded,
 not fixed;
-the request was a
-decision verb):
+the request was a decision verb):
 Playwright image tag v1.63.0 versus lockfile `@playwright/test` 1.64.0 drift
 (`playwright.Dockerfile:11-13`);
 `docker-compose.yml` pins a stale `pnpm-store` volume at
 `store/v10` while the store is v11 and references an undefined `ai-proxy:start` task;
-`allowBuilds`
-entries for `esbuild`,
+`allowBuilds` entries for `esbuild`,
 `@vscode/ripgrep` and `protobufjs` are vestigial (zero lockfile hits);
-the
-19 GB logger JSONL volume under `node_modules/.monochromatic` deserves its own retention discussion.
+the 19 GB logger JSONL volume under `node_modules/.monochromatic` deserves its own retention discussion.
 
 [store-loader]: https://pnpm.io/store-loader

@@ -1,7 +1,11 @@
 //! One cap cuts a message to its row limit and counts the rows it left out.
 
 /// The cap under test and the row type it keeps.
-use super::{MESSAGE_ROWS, MessageRow, cap_message_rows};
+use super::{
+    MESSAGE_ROWS,
+    MessageRow,
+    cap_message_rows,
+};
 /// Every row of a message carries the severity that selects its ink.
 use crate::language::diagnostics::Severity;
 
@@ -21,8 +25,7 @@ fn row(index: usize) -> MessageRow {
 /// What:
 ///  A message with more rows than the cap keeps the cap's first rows and counts the rest on its last row.
 /// Why:
-///  The virtual rows of a diagnostic and the rows an annotation block draws after a width refit cut the same
-///  message,
+///  The virtual rows of a diagnostic and the rows an annotation block draws after a width refit cut the same message,
 ///  so the kept count,
 ///  the hidden count,
 ///  and the wording are one rule.

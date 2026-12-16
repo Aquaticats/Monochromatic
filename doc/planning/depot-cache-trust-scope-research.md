@@ -24,6 +24,13 @@ Only one job in this campaign may be active.
 Cloud starts also require coordination with the parent research lanes.
 
 The uniform two-CPU reference proxy is `6 × 2 × USD 0.006 = USD 0.072`.
+
+Note 2026-12-15T18:20:52-05:00:
+`USD 0.006` is the smallest Linux Depot runner's rate per runner minute
+(`pricingSource.scope` in the machine receipt),
+not per CPU minute;
+the `2` in this product is the two-minute job limit,
+so the product is six jobs times two minutes times the runner-minute rate.
 One correction window adds `USD 0.012`,
 giving an admitted maximum of `USD 0.084`.
 This reference proxy is distinct from each product's nominal compute:
@@ -38,15 +45,13 @@ or cache storage charges.
 The complete current [Depot cache integration documentation][depot-cache]
 has SHA-256 `0f0d228364a9bf30fa1b17080c4df92ac3549f88df5d34859ba2106a4848020f`.
 It says the cache is scoped by repository and does not enforce branch isolation.
-The complete current [GitHub cache reference][github-cache]
-says a workflow cannot restore a sibling branch's cache.
+The complete current [GitHub cache reference][github-cache] says a workflow cannot restore a sibling branch's cache.
 Both are claims to compare against execution,
 not expected outcomes to substitute for execution.
 
 The latest public `actions/cache` release is `v6.1.0`,
 resolved to `55cc8345863c7cc4c66a329aec7e433d2d1c52a9`.
-The read-only source clone is
-`/var/home/user/temp/agent/depot-cache-action-source-20261018`.
+The read-only source clone is `/var/home/user/temp/agent/depot-cache-action-source-20261018`.
 The probe uses the separate `save` and `restore` actions at that immutable revision.
 Restore jobs cannot create new cache entries through a post-save hook.
 The source's bundled `getCacheVersion()` hashes the literal input paths,
@@ -77,14 +82,12 @@ All six jobs are now terminal and successful;
 no correction job was allocated.
 The observed sibling result is a GitHub miss and a Depot hit,
 after actual same-branch exact-hit controls for both products.
-The [source-traced troubleshooting note](../troubleshooting/depot-github-cache-sibling-branches.md)
-records exact runs,
+The [source-traced troubleshooting note](../troubleshooting/depot-github-cache-sibling-branches.md) records exact runs,
 marker hashes,
 client behavior,
 and the source limits.
 Executable workflow changes live only in the owned research worktree.
-The private controller is
-`/var/home/user/temp/agent/depot-cache-trust-scope-20261018`.
+The private controller is `/var/home/user/temp/agent/depot-cache-trust-scope-20261018`.
 The source branches are `research/depot-cache-scope-a-20261018`
 and `research/depot-cache-scope-b-20261018`.
 The default-branch workflow remains unchanged.
@@ -104,6 +107,12 @@ Branch deletion will not be treated as proof of cache deletion.
 
 The observed Depot job intervals total `25` seconds,
 giving an elapsed list-compute proxy of `USD 0.0025`.
+
+Note 2026-12-15T18:20:52-05:00:
+at the receipt's per-runner-minute rate of `USD 0.006`,
+25 seconds gives `25 / 60 × USD 0.006 = USD 0.0025`;
+the figure does not drop a CPU factor because the rate is per two-CPU runner minute,
+not per CPU minute.
 Standard public GitHub's nominal compute remains zero.
 The uniform two-CPU rounded-completed proxy is `USD 0.036`;
 all remaining reservations and the unused correction window are released.

@@ -1,0 +1,25 @@
+what the guest holds at the test binary path: 4e9b3847e64944f9bf7ef255791f7230e4e5bcb6446426576b03ffb4ec8a1ae7
+what the guest holds at the wrapper path: e376b89aa647632cfbe31718ecadb55f3e2df0eb8b6e07d7ba180dd2b5ff1a34
+/opt/git-policy-cli-lock/package/git-policy/cli/target:
+x86_64-unknown-linux-gnu
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu:
+release
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release:
+build
+monochromatic-git-policy-cli
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build:
+monochromatic-git-policy-cli
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli:
+0f4f273a8a7c8f7e
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e:
+out
+
+/opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out:
+native_binary-0f4f273a8a7c8f7e
+the guest's own cargo: none on PATHbash: line 9: command: --: invalid option
+command: usage: command [-pVv] command [arg ...]

@@ -1,8 +1,7 @@
 # `patch-invalid` hides the finding that caused it
 
 Note 2026-11-09T16:47:44-05:00:
-`package/git-policy/cli/src/policy-engine/commit-transaction-patch.ts` left the tree on 2026-10-13 in
-`642b6d72cb`.
+`package/git-policy/cli/src/policy-engine/commit-transaction-patch.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 ## Symptom
 
@@ -19,8 +18,7 @@ The message points at the patch,
 so the natural next step is to inspect the patch,
 and the patch is fine.
 Checking it against everything `commitTransactionPatch` actually rejects
-(`package/git-policy/cli/src/policy-engine/commit-transaction-patch.ts`)
-finds exactly one `diff --git` line,
+(`package/git-policy/cli/src/policy-engine/commit-transaction-patch.ts`) finds exactly one `diff --git` line,
 one `---`,
 one `+++`,
 one `index`,
@@ -31,13 +29,11 @@ Retrying reproduces it exactly.
 `642b6d72cb` (refactor(*):
 delete the TypeScript Git policy wrapper,
 its tasks,
-bins and trust
-workflow);
+bins and trust workflow);
 no file in the working tree carries it now,
 and neither `commitTransactionPatch` nor `FORBIDDEN_PATCH_PREFIXES` has a successor there:
 the native wrapper keeps only the `patch-invalid` wire name,
-at
-`package/git-policy/cli/src/native/policy/diagnostics.rs:111`,
+at `package/git-policy/cli/src/native/policy/diagnostics.rs:111`,
 and no module under `package/git-policy/cli/src/native/` constructs it.
 The check above therefore describes the pre-Rust policy engine and cannot be re-run against the working tree.
 

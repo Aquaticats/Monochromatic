@@ -33,8 +33,7 @@ with an autofix that leaves template literal text alone,
 enabled in `package/config/oxlint/src/rule/style.ts`,
 then one `format:oxlint` sweep.
 The question is whether that enforcement belongs in the git wrapper
-(`package/git-policy/cli`)
-instead of the oxlint rule.
+(`package/git-policy/cli`) instead of the oxlint rule.
 
 ## Answer
 
@@ -59,8 +58,7 @@ git grep --count --extended-regexp '^[[:blank:]]+$'
 
 - TypeScript holds 31,023 whitespace-only lines in 2,843 files.
   The same command with `[[:blank:]]+$`
-  (any line ending in blanks)
-  sums to the same 31,023,
+  (any line ending in blanks) sums to the same 31,023,
   so every hit is a whitespace-only line.
   Issue [#585][] measured 30,859 lines in 2,800 files,
   and the debt grew slightly.
@@ -81,6 +79,13 @@ git grep --count --extended-regexp '^[[:blank:]]+$'
   Binary files matched by `git grep` are byte coincidences,
   not line findings.
 
+Note 2026-12-15T19:25:04-05:00:
+the patch-attachment figure has grown since this measurement.
+On 2026-12-15,
+`git grep --count --extended-regexp '^[[:blank:]]+$' -- '*.patch'`
+over the tracked tree finds 435 lines in 84 `*.patch` files.
+The 248 lines in 50 files are the state on 2026-10-22.
+
 So the enforceable debt is TypeScript,
 and every non-TypeScript hit is content a trimmer must not touch.
 
@@ -91,8 +96,7 @@ is that it enforces final-newline hygiene,
 which is about a file's last byte,
 not about line-end whitespace.
 
-- `final-newline` requires a non-empty UTF-8 text file without NUL bytes
-  to end with exactly one LF byte,
+- `final-newline` requires a non-empty UTF-8 text file without NUL bytes to end with exactly one LF byte,
   message "Non-empty text file must end with exactly one LF byte."
   (`package/git-policy/cli/src/native/policy/policy_final_newline.rs`).
 - Its normalizer rewrites only the run of trailing LF bytes at end of file,
@@ -102,8 +106,7 @@ not about line-end whitespace.
   A file whose lines end in spaces before their LF passes this policy unchanged.
 - Its preserved families are the files below `dist/final/node/` or `bundle/node/`
   (`is_final_newline_excluded` in `package/git-policy/cli/src/native/policy/policy_final_newline.rs`).
-  Fuzz seeds and fixture sources are exempt through a `-text` attribute
-  in each package's own `.gitattributes` instead,
+  Fuzz seeds and fixture sources are exempt through a `-text` attribute in each package's own `.gitattributes` instead,
   never through their path:
   four fuzz packages declare `seed/** -text` today
   (`forbidden-strings/cli.fuzz`,
@@ -114,8 +117,7 @@ not about line-end whitespace.
   (`markdown/autofix`,
   `mono/forbidden-root-context`,
   `mono/dependent-version-bump`,
-  `security/forbidden-strings`)
-  never read line-end whitespace.
+  `security/forbidden-strings`) never read line-end whitespace.
   `cli-git.config.jsonc` enables `markdown/autofix` for the `lfs-image-url` rule only.
 - The wrapper's JavaScript import scanner drops trailing whitespace in memory
   while locating specifiers
@@ -123,15 +125,13 @@ not about line-end whitespace.
   which is parsing,
   not file enforcement.
 - The active `.git/hooks` are Git LFS hooks only.
-- `package/claude-code-plugin/bash-output-filter` removes trailing whitespace from
-  terminal output lines,
+- `package/claude-code-plugin/bash-output-filter` removes trailing whitespace from terminal output lines,
   which is display hygiene,
   not file content.
 
 So no layer trims or blocks line-end whitespace today,
 and the policy whose name sounds closest
-(`final-newline`)
-is verified to leave it alone.
+(`final-newline`) is verified to leave it alone.
 
 ## Research coverage
 
@@ -162,6 +162,12 @@ Surfaces inspected for this recommendation on 2026-10-22:
 - The monochromatic-lint rule inventory and its semantic-line-break source,
   used as the probe target for this doc's own rendered check.
 
+Note 2026-12-15T19:25:04-05:00:
+the catalog now pins `oxlint` at `>=1.97.0` (`pnpm-workspace.yaml`),
+and the installed 1.97.0 lists 889 rules through `oxlint --rules`,
+none of them a trailing-whitespace rule.
+The 1.89.0 rules table and its 814 rules are what this record measured on 2026-10-22.
+
 Deeper digs available on request:
 the removed incumbent TypeScript wrapper's history,
 the exact fixable set of `monochromatic-lint --fix`,
@@ -175,17 +181,14 @@ and per-formatter trailing-whitespace behaviour of the active dprint plugins.
   That stripping is the diff noise the issue reports,
   and it also rewrites template literal text,
   where the whitespace is the value.
-- `package/config/dprint/index.json` comments out the TypeScript plugin
-  "to be replaced by our oxlint-stylistic",
+- `package/config/dprint/index.json` comments out the TypeScript plugin "to be replaced by our oxlint-stylistic",
   and comments out the Markdown plugin too.
   dprint still formats toml,
   html,
   css,
-  yaml and
-  json,
+  yaml and json,
   so those formats lose trailing whitespace as a formatter side effect.
-- `package/oxlint-plugin/stylistic` is
-  "the active layout authority for TypeScript expressions"
+- `package/oxlint-plugin/stylistic` is "the active layout authority for TypeScript expressions"
   (`package/oxlint-plugin/stylistic/README.md`).
   Its 18 rules cover per-line layout and none reads end-of-line whitespace.
   Fixers see AST nodes and ranges
@@ -198,8 +201,7 @@ and per-formatter trailing-whitespace behaviour of the active dprint plugins.
   and none covers trailing whitespace.
   Nothing covers Rust either,
   since the repository has no rustfmt configuration.
-- `package/translation-repair/source-scan/src/trailing-whitespace.unit.test.ts`
-  is the only guard that exists.
+- `package/translation-repair/source-scan/src/trailing-whitespace.unit.test.ts` is the only guard that exists.
   It parses each file and exempts a trailing run that overlaps a `TemplateElement` text span,
   because a template's text is the only literal that can hold a line-end run.
   Its module doc states the same gap issue [#585][] reports.
@@ -214,20 +216,28 @@ and per-formatter trailing-whitespace behaviour of the active dprint plugins.
   in `package/git-policy/cli/src/native/policy_final_newline.rs`.
   No shipped policy parses TypeScript or JavaScript.
 - CI runs `mise run lint:monochromatic-lint` on changed `*.md`,
-  `*.mdx` and
-  `*.rs` files,
+  `*.mdx` and `*.rs` files,
   and `mise run build` plus `mise run test:unit` in the baseline workflows.
   Nothing in CI runs `lint:oxlint`,
   `format:oxlint`,
   or dprint.
+
+Note 2026-12-15T19:25:04-05:00:
+`@monochromatic-dev/oxlint-plugin-stylistic` registers 19 rules now
+(`package/oxlint-plugin/stylistic/src/index.ts`).
+The nineteenth is `indentation`,
+added in `bee2e27eb7` on 2026-10-22;
+it rewrites leading indentation only and exempts blank lines,
+and none of the 19 reads end-of-line whitespace.
+The pinned `oxlint` is `>=1.97.0` (`pnpm-workspace.yaml`),
+and its `oxlint --rules` listing of 889 rules includes none for trailing whitespace.
 
 ## Options
 
 ### A. Trailing-whitespace rule in oxlint-stylistic
 
 The issue [#585][] proposal.
-Implement `stylistic/no-trailing-spaces` with an autofix that leaves template literal text
-alone,
+Implement `stylistic/no-trailing-spaces` with an autofix that leaves template literal text alone,
 enable it in `package/config/oxlint/src/rule/style.ts`,
 run one `format:oxlint` sweep,
 then retire `package/translation-repair/source-scan/src/trailing-whitespace.unit.test.ts`.
@@ -237,8 +247,7 @@ Pros:
 - The judge and the fixer need template ranges,
   and the rule runs on the AST the stylistic plugin already visits.
   The `@oxlint/plugins` node union carries `TemplateElement` spans,
-  and the translation-repair scan proves the range-masking approach on this repository's
-  own fixtures.
+  and the translation-repair scan proves the range-masking approach on this repository's own fixtures.
 - One fix path.
   `format:oxlint` already rewrites a package to a fixpoint,
   and the sweep is that task.
@@ -255,8 +264,7 @@ Cons:
 - Enforced wherever `lint:oxlint` runs,
   not at the commit boundary,
   and nothing in CI runs `lint:oxlint` today.
-- Covers TypeScript and TypeScript-adjacent files in the 204 packages that declare
-  `lint:oxlint`,
+- Covers TypeScript and TypeScript-adjacent files in the 204 packages that declare `lint:oxlint`,
   minus the fixtures and generated files `package/config/oxlint/src/config-base.ts` ignores.
   The `.editorconfig` promise is repo-wide.
 - The sweep rewrites 2,843 files in one commit.
@@ -289,8 +297,7 @@ Cons:
   or a shelled-out fixer,
   which is the lint rule anyway.
   The wrapper's strongest existing JavaScript scan
-  (`mono/dependent-version-bump`)
-  is lexical quote scanning that treats a backtick as a plain quote
+  (`mono/dependent-version-bump`) is lexical quote scanning that treats a backtick as a plain quote
   (`package/git-policy/cli/src/native/dependent_version_imports.rs`),
   so no template-aware machinery exists there to reuse.
 - Byte-level detection cannot separate noise from content.
@@ -306,8 +313,7 @@ Cons:
   (`doc/decision/cli-git-policies-platform.md`).
   The wrapper gate also declines to absorb repository linters
   (`doc/handover/cli-git-native-policy-engine.md`).
-- The 2026-10-04 Rust rewrite decision restricts the native wrapper to its shipped
-  policy catalog,
+- The 2026-10-04 Rust rewrite decision restricts the native wrapper to its shipped policy catalog,
   and names an expanded catalog out of scope
   (`doc/decision/cli-git-rust-rewrite.md`),
   so a new wrapper policy is itself a design decision,
@@ -318,8 +324,7 @@ Cons:
   config schema,
   JSONL event hint,
   unit,
-  binary and
-  config tests,
+  binary and config tests,
   a `cli.fuzz` target,
   per-format exemption families,
   and a crate version bump with release archives.
@@ -328,8 +333,7 @@ Cons:
   (`doc/planning/final-newline-normalization.md`),
   and this policy would meet a far larger legacy population.
 - Two fix paths
-  (`git cli-git fix` and `format:oxlint`)
-  and two implementations of one rule to keep in sync.
+  (`git cli-git fix` and `format:oxlint`) and two implementations of one rule to keep in sync.
 - Before the sweep lands,
   every commit touching legacy files reports pre-existing lines.
 
@@ -337,8 +341,7 @@ Cons:
 
 Same rule and sweep,
 plus a CI step running `lint:oxlint` on changed paths,
-the shape `.github/workflows/advisory-core.yml` already uses for
-`lint:monochromatic-lint`.
+the shape `.github/workflows/advisory-core.yml` already uses for `lint:monochromatic-lint`.
 
 Pros:
 
@@ -381,10 +384,8 @@ A > C > D > B.
 
 - A over C:
   the question asks where the check lives,
-  and option A answers that without folding in a repo-wide CI gate change
-  with its own precondition
-  (a clean `lint:oxlint` baseline)
-  and blast radius.
+  and option A answers that without folding in a repo-wide CI gate change with its own precondition
+  (a clean `lint:oxlint` baseline) and blast radius.
   Record the gate as the follow-up decision,
   not as hidden scope.
 - C over D:
@@ -431,21 +432,24 @@ A > C > D > B.
   (option B).
   It cannot honour the template-literal exemption,
   it flags the measured content holders,
-  and it moves a style check out of the styling stack
-  into the best-effort commit layer.
+  and it moves a style check out of the styling stack into the best-effort commit layer.
 - Waiting for editors alone.
   `.editorconfig` strips only the files a save touches,
   which is the diff-noise cause the issue reports.
 - A rule from upstream oxlint.
   The 1.89.0 rules table has no trailing-whitespace rule to enable.
 
+Note 2026-12-15T19:25:04-05:00:
+the pinned `oxlint` range is `>=1.97.0` (`pnpm-workspace.yaml`),
+and `oxlint --rules` on the installed 1.97.0 lists 889 rules with no trailing-whitespace rule to enable;
+the 1.89.0 rules table is what was probed on 2026-10-22.
+
 ## Outcome
 
 The owner chose not to enforce trailing whitespace on 2026-10-22,
 so nothing here is implemented.
 The decision,
-its rejected options and its accepted limits live in
-`doc/decision/trailing-whitespace.md`,
+its rejected options and its accepted limits live in `doc/decision/trailing-whitespace.md`,
 and issue [#585][] is closed as not planned.
 
 [#585]: https://github.com/Aquaticats/Monochromatic/issues/585

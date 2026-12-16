@@ -1,24 +1,24 @@
-# module-fs-path decisions
+# @monochromatic-dev/fs-path-core decisions
 
 ## Platform split behind `imports` conditions, with a native OPFS backend (2026-09-07)
 
 Decided by the owner during the first-release grilling recorded in `doc/planning/module-fs-path-release.md`.
 
 Before this change the package had one entry whose barrel re-exported `ensure.ts`,
- `empty.ts`,
- and `find-package-root.ts`,
- each with static `node:fs/promises` and `node:path` imports,
- while root discovery and the path operations probed the runtime and used dynamic imports
- (`import('node:fs/promises')`,
- `import('node:path')`,
- `import('happy-opfs')`) to stay cross-runtime.
+`empty.ts`,
+and `find-package-root.ts`,
+each with static `node:fs/promises` and `node:path` imports,
+while root discovery and the path operations probed the runtime and used dynamic imports
+(`import('node:fs/promises')`,
+`import('node:path')`,
+`import('happy-opfs')`) to stay cross-runtime.
 Both built artifacts therefore imported Node builtins statically and carried every dynamic import,
- so the `default` export condition handed a browser bundler `node:fs/promises`,
- and importing anything from the entry dragged Node into a client bundle
- (the done-postcss incident in `doc/troubleshooting/css-tooling.md`).
+so the `default` export condition handed a browser bundler `node:fs/promises`,
+and importing anything from the entry dragged Node into a client bundle
+(the done-postcss incident in `doc/troubleshooting/css-tooling.md`).
 
 The shape now follows `package/logger/core/DECISIONS.md`
- ("Platform-specific sinks live behind `./node` and `./browser`"):
+("Platform-specific sinks live behind `./node` and `./browser`"):
 
 - The root entry `.` is platform-neutral:
    `dirname`,
@@ -45,8 +45,7 @@ The shape now follows `package/logger/core/DECISIONS.md`
    `#posix-path` (`node`:
    `node:path/posix`;
    `default`:
-   the pure-JS implementation)
-   and `#root-filesystem` (`node`:
+   the pure-JS implementation) and `#root-filesystem` (`node`:
    `node:fs/promises`;
    `default`:
    OPFS or an empty backend).
@@ -123,34 +122,34 @@ Accepted consequences:
 
 `ensureDir` and `ensureFile` repaired an inaccessible existing path with `chmod(path, R_OK | W_OK)`.
 `R_OK | W_OK` is 6,
- so the resulting mode was `0o006`:
- world read and write,
- owner nothing,
- and the caller stayed locked out.
+so the resulting mode was `0o006`:
+world read and write,
+owner nothing,
+and the caller stayed locked out.
 Surfaced by the first tests written for the family.
 The repair now keeps the existing permission bits and adds owner read and write,
- plus owner traverse for directories.
+plus owner traverse for directories.
 
 ## The walker and its filesystem seam are the root-discovery interface (2026-09-08)
 
 Decided by the owner during the architecture grilling recorded in `doc/planning/module-fs-path-deepening.md`.
 
 Before this change the package exposed four root finders
- (`findMiseMonorepoRoot`,
- `findGitRepoRoot`,
- `findPnpmWorkspaceRoot`,
- `findPackageRoot`),
- each with a cached twin,
- its own error text,
- its own memo,
- and its own log tag,
- while the upward walk they shared sat behind them where no caller or test could reach it.
+(`findMiseMonorepoRoot`,
+`findGitRepoRoot`,
+`findPnpmWorkspaceRoot`,
+`findPackageRoot`),
+each with a cached twin,
+its own error text,
+its own memo,
+and its own log tag,
+while the upward walk they shared sat behind them where no caller or test could reach it.
 `findPackageRoot` kept its own recursion and read `node:fs/promises` directly,
- so it shipped from `./node`.
+so it shipped from `./node`.
 The `RootFilesystem` seam had two real adapters and no test adapter,
- so every marker test built a directory tree under `mkdtemp`.
+so every marker test built a directory tree under `mkdtemp`.
 Error identity was a string compare on the message,
- rewrapped into `GitRepositoryRootNotFoundError` for one finder only.
+rewrapped into `GitRepositoryRootNotFoundError` for one finder only.
 
 The shape now:
 
@@ -171,8 +170,7 @@ The shape now:
    `readSymbolicLink`,
    `exists`,
    `isDirectory`,
-   `isFile`)
-   and drops `resolvePath`:
+   `isFile`) and drops `resolvePath`:
    both adapters implemented it with the same POSIX arithmetic,
    so the Git marker resolves gitfile and `commondir` targets through `#posix-path`.
 - `createMemoryRootFilesystem({ files, directories, links })` is the third adapter,
@@ -239,19 +237,16 @@ Measured on 2026-09-08:
 
 ## ensureFile's create is exclusive, and the parent is created only when a create needs it (2026-11-09)
 
-`ensureFile` decided to create the file from a `stat` result and then opened
- it with flag `w`,
- which truncates.
+`ensureFile` decided to create the file from a `stat` result and then opened it with flag `w`,
+which truncates.
 The `stat` proved absence only at that moment:
-a second writer that created and wrote the file in between had its contents
- destroyed,
- measured as 40 truncations in 40 interleaved rounds against the previous code.
+a second writer that created and wrote the file in between had its contents destroyed,
+measured as 40 truncations in 40 interleaved rounds against the previous code.
 
 The shape now:
 
 - `ensureFile` creates with flag `wx`,
-   so an entry that appears in the window is reported as `EEXIST` instead of
-   being opened for writing.
+   so an entry that appears in the window is reported as `EEXIST` instead of being opened for writing.
    `EEXIST` falls back to the existing-entry path:
    re-stat,
    refuse a non-file,
@@ -272,8 +267,7 @@ The shape now:
     refusing `EACCES` again would instead break a parent that holds traverse
     but not write,
     which the previous code repaired.
-- A path that `EEXIST` reported while `stat` reports no entry is a symbolic
-   link whose target is absent,
+- A path that `EEXIST` reported while `stat` reports no entry is a symbolic link whose target is absent,
    since `stat` follows links.
    Its target is created with flag `a`:
    an append creates the file when it is absent and writes nothing to a file
@@ -298,25 +292,21 @@ Rejected shapes:
 ## One `?query` suffix policy for the ensure and empty families (2026-11-09)
 
 `ensurePath` parsed the path as given,
- so `dist/x.js?raw` counted `.js?raw` as its extension and `ensureFile` created
- a file literally named `x.js?raw`,
- while `emptyPath` stripped the suffix and truncated the unrelated `dist/x.js`.
-A caller that ensured a bundler-style spelling and then emptied it lost the
- contents of a file it never named.
+so `dist/x.js?raw` counted `.js?raw` as its extension and `ensureFile` created a file literally named `x.js?raw`,
+while `emptyPath` stripped the suffix and truncated the unrelated `dist/x.js`.
+A caller that ensured a bundler-style spelling and then emptied it lost the contents of a file it never named.
 
 The shape now:
 
 - `query-suffix.ts` owns the spelling:
    `stripQuerySuffix` cuts everything from the first `?`,
-   and every function in both families calls it before parsing a path or
-    touching the disk.
+   and every function in both families calls it before parsing a path or touching the disk.
    `ensurePath` decides file or directory from the stripped path,
     so `.js?raw` is a file and `logs?raw` a directory,
     the same decision `emptyPath` makes.
 - Each function returns the spelling it was given,
    suffix included.
-   `emptyPath` returned the stripped path down the directory branch and the
-    given spelling down the file branch,
+   `emptyPath` returned the stripped path down the directory branch and the given spelling down the file branch,
     which the function's own documentation contradicts;
     both branches now return the given spelling.
 

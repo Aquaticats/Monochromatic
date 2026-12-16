@@ -50,8 +50,7 @@ so for text repeating with period P
 the sample can only ever hold P divided by the greatest common divisor of P and 32 distinct windows.
 The predicted count matched the observed one in all fifteen cases tried.
 A verdict of degenerate needs that count at or below about 409,
-which makes the effective rule
-"the repeated unit is shorter than roughly 410 characters",
+which makes the effective rule "the repeated unit is shorter than roughly 410 characters",
 loosened only when the unit happens to be a multiple of 32.
 
 TWO NEIGHBOURING PERIODS LAND ON OPPOSITE SIDES:
@@ -202,8 +201,7 @@ CHECKED AND CLEARED at the same time,
 so it is not re-investigated:
 wrapping a failure in `StreamCutShortError` does NOT break caller-abort handling.
 `attemptExchange` reads the SIGNAL rather than the error's identity,
-so straggler abandonment and user steering still propagate untouched
-however the drain has wrapped them.
+so straggler abandonment and user steering still propagate untouched however the drain has wrapped them.
 A fixture whose signal is not aborted does see a cut retried,
 but that is the fixture rather than production.
 

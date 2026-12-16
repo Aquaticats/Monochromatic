@@ -146,6 +146,12 @@ export type SessionOptions = {
   readonly label: string;
   readonly library: string;
   readonly scheme: 'dark' | 'light';
+  /**
+   Output scale the compositor renders at, which multiplies the pixel size of every screenshot (`--scale`). A capture
+   that has to hold a fixed number of pixels per displayed pixel passes it; a check that does not, leaves it out and
+   gets the compositor's own default of 1.
+   */
+  readonly scale?: number;
   readonly width: number;
 };
 
@@ -304,6 +310,9 @@ type EnvironmentEntry = readonly [
 /**
  Builds the `systemd-run` argument vector that starts the compositor with the app inside a transient user unit whose
  output goes to the session log.
+
+ `--expand-environment=no` keeps the manager from reading a `${NAME}`, a whole `$NAME` or a `$$` in the socket path,
+ the log path or any app argument (`doc/troubleshooting/systemd-run-expands-dollar-brace-in-the-command-it-is-given.md`).
  
  @param display - where the compositor draws: a headless session gets `--headless --gpu <device>` and no host display
  variable; a visible one gets neither
@@ -358,6 +367,7 @@ export function systemdRunArguments(
     '--user',
     `--unit=${unit}`,
     '--collect',
+    '--expand-environment=no',
     `--property=MemoryMax=${limits.memoryMax}`,
     `--property=CPUQuota=${limits.cpuQuota}`,
     `--property=TasksMax=${limits.tasksMax}`,
@@ -383,6 +393,10 @@ export function systemdRunArguments(
     socket,
     '--size',
     `${options.width}x${options.height}`,
+    ...options.scale === undefined ? [] : [
+      '--scale',
+      String(options.scale,),
+    ],
     '--color-scheme',
     options.scheme,
     '--accent-color',

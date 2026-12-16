@@ -1,0 +1,59 @@
+# The counts of one run
+
+One run of the built linter (`target/release/monochromatic-lint`, 0.5.2-alpha.27)
+over the whole worktree with `repository-markdown-rules.jsonc`,
+in a scope capped as `command.txt` records,
+on the worktree as it stood when the run was made:
+the tree of `f6b447cfe7` with this folder's own files in it.
+A commit after that moves the tree,
+and a later run counts what that tree holds.
+
+The run printed these many findings, counted by code:
+
+```text
+total findings: 136571
+total bytes:    60846687
+
+markdown/semantic-line-breaks-at-no-boundary: 132228 findings in 7733 files, 59363891 bytes
+markdown/semantic-line-breaks: 4211 findings in 84 files, 1441832 bytes
+markdown/link-image-style: 95 findings in 1 files, 28795 bytes
+markdown/single-h1: 19 findings in 4 files, 6666 bytes
+markdown/no-bare-urls: 9 findings in 5 files, 2510 bytes
+markdown/commands-show-output: 4 findings in 4 files, 1364 bytes
+markdown/heading-increment: 2 findings in 2 files, 681 bytes
+markdown/link-image-reference-definitions: 1 findings in 1 files, 297 bytes
+markdown/no-duplicate-heading: 1 findings in 1 files, 364 bytes
+markdown/fenced-code-language: 1 findings in 1 files, 287 bytes
+```
+
+The class of a semantic line break at no boundary is 132228 findings in 7733 files.
+They are 59363891 bytes of the run,
+which is 449.0 bytes for each finding.
+One finding is printed for each break,
+so 132228 is a count of breaks.
+
+## The figure the survey gives for these answers
+
+The survey (`doc/a-survey-of-line-breaks-at-no-semantic-boundary/output.txt`)
+prints `B` as 124,259 findings under the answers this class takes,
+which permit the parenthesis and the conjunction kinds,
+and it prints no file count for that set.
+For `B` under no permission at all it prints 159,710 durable findings in 8,164 files.
+
+This run reports 132228 findings in 7733 files,
+which is 7969 more than the 124,259 that row prints,
+or 6.4 percent more.
+The survey prints no file count for that set,
+and the 8,164 files it prints belong to the wider set where no kind is permitted.
+The difference is not attributable to one cause,
+and `README.md` names the four causes under "Limits".
+
+## The digest of the output
+
+The whole output was 58 MiB,
+so it is not kept beside this record:
+a run of the command in `command.txt` prints it again.
+
+```text
+sha256 of the output: bcf9af0684d10c4dc3ccafc8516c70ab4d7b1acccb175363ca02c032e52fff2d
+```

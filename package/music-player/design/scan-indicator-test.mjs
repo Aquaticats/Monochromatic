@@ -9,6 +9,11 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { mkdirSync as makeScratchBase } from 'node:fs';
+import {
+  functionBody,
+  needRuleNames,
+  ruleStatement
+} from './text-scan.mjs';
 
 // Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
 // whose backing device is unknowable.
@@ -907,15 +912,6 @@ const relaxed = join(
   fixture,
   'scan-indicator-relaxed.mjs'
 );
-function ruleLine({
-  source,
-  rule
-}) {
-  const lines = source.split('\n')
-    .filter(line => line.includes(`need({ rule: '${rule}',`));
-  if (lines.length !== 1) throw new Error(`Exact scan-indicator rule line absent: ${  rule}`);
-  return `${lines[0]  }\n`;
-}
 function escapingHolds() {
   const input = structuredClone(manifest);
   pick({
@@ -955,7 +951,7 @@ try {
     ),
     'utf8'
   );
-  const rules = [...new Set([...source.matchAll(/need\(\{ rule: '([a-z-]+)',/g)].map(match => match[1]))];
+  const rules = [...new Set(needRuleNames({ source }))];
   const covered = new Set(cases.map(testCase => testCase.rule));
   const uncovered = rules.filter(rule => !covered.has(rule));
   const unknown = [...covered].filter(rule => !rules.includes(rule));
@@ -972,17 +968,19 @@ try {
       ...rules,
       'html-escape'
     ].includes(target)))) throw new Error('Unknown scan-indicator consumer mutation.');
-    const escape = `return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');`;
-    if (source.split(escape)
-      .length
-      !== 2) throw new Error('Exact scan-indicator escape body absent.');
+    // The escaping rule is checked by deleting the escape itself, so the mutation names the function and
+    // replaces everything between its braces; pinning the printed body made this test fail on a reformat.
+    const escapeBody = functionBody({
+      source,
+      name: 'escapeHtml'
+    });
     let subject = source;
     if (target === 'html-escape') subject = source.replace(
-      escape,
+      escapeBody,
       'return text;'
     );
     else if (target !== undefined) subject = source.replace(
-      ruleLine({
+      ruleStatement({
         source,
         rule: target
       }),
@@ -995,7 +993,7 @@ try {
     writeFileSync(
       relaxed,
       subject.replace(
-        ruleLine({
+        ruleStatement({
           source,
           rule: 'status-reading-authored'
         }),

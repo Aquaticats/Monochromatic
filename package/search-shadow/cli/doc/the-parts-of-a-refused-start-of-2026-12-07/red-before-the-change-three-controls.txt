@@ -1,0 +1,82 @@
+[//package/search-shadow/cli:test] $ cargo nextest run --release --no-fail-fast -E 'test(a_refusal_of_a_shadow_says_what_the_status_means) | test(a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126) | test(a_program_whose_interpreter_is_missing_says_the_file_is_still_there)'
+cargo-shadow: snapshotted 1 lockfiles
+cargo-shadow: package/search-shadow/cli: lockfile already satisfies its manifests
+cargo-shadow: comparing lockfiles with origin/main (882ec1ab4aeb8705f0f76c3b0d004eb8a0751d1c)
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+    Finished `release` profile [optimized] target(s) in 8.83s
+────────────
+ Nextest run ID <nextest run id> with nextest profile: default
+    Starting 3 tests across 10 binaries (330 tests skipped)
+        FAIL [   0.003s] (1/3) monochromatic-search-shadow refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means
+  stdout ───
+
+    running 1 test
+    test refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means ... FAILED
+
+    failures:
+
+    failures:
+        refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 230 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means' (1431639) panicked at src/refused_start_tests.rs:262:5:
+    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at <build scratch path>: <build scratch path> is or leads to monochromatic-search-shadow 0.2.3-alpha.6, a shadow, so it was not started. Put the real `rg` before the shadows on PATH, or remove the program on PATH that leads back to a shadow
+      left: 1
+     right: 3
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (2/3) monochromatic-search-shadow::shim a_program_whose_interpreter_is_missing_says_the_file_is_still_there
+  stdout ───
+
+    running 1 test
+    test a_program_whose_interpreter_is_missing_says_the_file_is_still_there ... FAILED
+
+    failures:
+
+    failures:
+        a_program_whose_interpreter_is_missing_says_the_file_is_still_there
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'a_program_whose_interpreter_is_missing_says_the_file_is_still_there' (1431643) panicked at tests/shim.rs:1619:5:
+    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at <build scratch path>: No such file or directory (os error 2). `<build scratch path>` is there, but the interpreter its first line names (`/nonexistent/interpreter`) is not (No such file or directory (os error 2)): a script is started by that program, and this start found nothing to start it with. Install the interpreter its first line names, or install or upgrade `rg` again, which writes the whole file and its first line into place
+
+      left: 1
+     right: 3
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.015s] (3/3) monochromatic-search-shadow::shim a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126
+  stdout ───
+
+    running 1 test
+    test a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126 ... FAILED
+
+    failures:
+
+    failures:
+        a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126' (1431638) panicked at tests/shim.rs:1542:5:
+    assertion `left == right` failed: a refused start prints three parts, each on its own line, and the third says what the status 126 means: search-shadow: could not start `rg` at <build scratch path>: Exec format error (os error 8). The kernel refuses this file: it begins with the ELF magic, so it is a program that is cut short, damaged, or built for another machine's processor. Install or upgrade `rg` again, which writes a whole new copy into place; if `<build scratch path>` is not a program this tool installs, put the real `rg` back in its place
+
+      left: 1
+     right: 3
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [   0.015s] 3 tests run: 0 passed, 3 failed, 330 skipped
+        FAIL [   0.003s] (1/3) monochromatic-search-shadow refused_start_tests::a_refusal_of_a_shadow_says_what_the_status_means
+        FAIL [   0.011s] (2/3) monochromatic-search-shadow::shim a_program_whose_interpreter_is_missing_says_the_file_is_still_there
+        FAIL [   0.015s] (3/3) monochromatic-search-shadow::shim a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126
+error: test run failed
+[//package/search-shadow/cli:test] ERROR task failed
+EXIT=100

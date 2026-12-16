@@ -3,6 +3,7 @@ import {
   cssClamp,
   cssCompounded,
   type CssDeclarations,
+  cssInt,
   cssMax,
   cssMin,
   cssNum,
@@ -33,6 +34,31 @@ await describe({
           .toBe(
           '.card{display:flex;gap:1rem}',
           );
+      },
+    },),
+    it({
+      name: 'emits inset-block and inset-inline declarations',
+      fn: async () => {
+        expect($({
+          rule: '.probe',
+          decls: {
+            'inset-block': cssInt(0,),
+            'inset-inline': cssInt(0,),
+          },
+        },),)
+          .toBe(
+          '.probe{inset-block:0;inset-inline:0}',
+          );
+      },
+    },),
+    it({
+      name: 'rejects inset in an inline rule declaration at the type level',
+      fn: async () => {
+        const rejected = $({ rule: '.probe', decls: {
+          // @ts-expect-error -- inset is banned; write inset-block and inset-inline
+          inset: cssInt(0,),
+        }, },);
+        expect(rejected,).toBe('.probe{inset:0}',);
       },
     },),
     it({

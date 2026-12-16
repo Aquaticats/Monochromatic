@@ -8,8 +8,7 @@ and the project's TypeScript 7.1.0-beta server.
 
 ## Symptom
 
-An information row of the IDE reads
-`mise said: bwrap: Can't bind mount ... on /tmp: ... No such file or directory`
+An information row of the IDE reads `mise said: bwrap: Can't bind mount ... on /tmp: ... No such file or directory`
 (or `bwrap: Can't find source path .../language/proj-<hash>/mise/tmp: No such file or directory`,
 or `Can't open source ...`),
 and the row map of the window is taller by the height of that row (90 to 154 px).
@@ -58,7 +57,7 @@ and a temporary directory of another program removing the path
 (no other writer of that folder exists in the code,
 and the sessions with a private cache folder each never showed it).
 
-## Reproduction with counts
+## Verification
 
 Input-free sessions (no wheel,
 no click),
@@ -97,22 +96,6 @@ p = 0.24):
 the race needs two processes inside a few milliseconds of each other.
 The deterministic evidence is the test below.
 
-## Fix
-
-`empty_in_place` (`src/language/launch/state.rs`) removes what is inside the scratch directory and keeps the directory.
-A link or a file where the directory belongs is replaced by a directory and never followed.
-An entry removed by another process at the same time is skipped.
-
-- `preparation_empties_a_scratch_directory_without_replacing_it` (`src/language/launch_tests.rs`)
-  holds the directory open across a preparation and needs it still linked and still the directory at the path.
-  Against the removing version it fails
-  (`the scratch directory was removed: a sandbox that holds it keeps a deleted directory`);
-  with the fix it passes.
-- `preparation_does_not_follow_a_link_where_the_scratch_directory_belongs`:
-  a link out of the state root is refused and what it led to stays,
-  a link inside is replaced and what it led to stays.
-- Guard case `scratch-kept-in-place` of `bin/inspect-language-guards.ts`.
-
 ## Can a real user hit it
 
 Yes,
@@ -144,7 +127,25 @@ The server path (`failed to start: <stderr lines>`,
 remedy:
 display the file again) already named the input and the remedy.
 
-## Second fix: a scratch directory for each process
+## Verified workarounds
+
+### History: first fix, emptying in place (superseded)
+
+`empty_in_place` (`src/language/launch/state.rs`) removes what is inside the scratch directory and keeps the directory.
+A link or a file where the directory belongs is replaced by a directory and never followed.
+An entry removed by another process at the same time is skipped.
+
+- `preparation_empties_a_scratch_directory_without_replacing_it` (`src/language/launch_tests.rs`)
+  holds the directory open across a preparation and needs it still linked and still the directory at the path.
+  Against the removing version it fails
+  (`the scratch directory was removed: a sandbox that holds it keeps a deleted directory`);
+  with the fix it passes.
+- `preparation_does_not_follow_a_link_where_the_scratch_directory_belongs`:
+  a link out of the state root is refused and what it led to stays,
+  a link inside is replaced and what it led to stays.
+- Guard case `scratch-kept-in-place` of `bin/inspect-language-guards.ts`.
+
+### Second fix: a scratch directory for each process
 
 Emptying in place stopped the `bwrap:` message but left the sharing:
 a second process on the project prepared the same path,
@@ -153,7 +154,7 @@ and took the temporary files of the first one's running server.
 The state folder is named by project and server only,
 so every process of the same user and project met in `<server state>/tmp`.
 
-### Where the scratch lives now
+#### Where the scratch lives now
 
 Each process binds `<server state>/tmp-<process id>-<hex nanoseconds at first use>` as the server's `/tmp`
 (`scratch_name` in `src/language/launch/scratch.rs`,
@@ -168,7 +169,7 @@ so a process holds one scratch directory per server it has launched
 `launch_request` in `src/language/toolchain/command.rs`,
 uses the server name `toolchain`).
 
-### How a dead owner is detected
+#### How a dead owner is detected
 
 A live process holds an exclusive `flock` (`File::try_lock`) on `tmp-<...>.lock`,
 beside its directory,
@@ -204,7 +205,7 @@ the shared `tmp` of earlier versions (an older process may still run in it),
 files,
 and links.
 
-### Tests
+#### Tests
 
 - `a_scratch_directory_is_named_for_the_process`
 - `a_second_process_does_not_empty_the_scratch_directory_of_a_running_first_one`:
@@ -222,14 +223,13 @@ and links.
 - `a_process_empties_its_own_scratch_directory_in_place_and_keeps_it`
 
 The tests were written first and fail against the shared name (6 of 6 new tests;
-the commit
-`test(desktop-app-ide): a second process must not empty ...` holds that state).
+the commit `test(desktop-app-ide): a second process must not empty ...` holds that state).
 Guard cases in `bin/inspect-language-guards.ts` (each observed failing with the code removed and passing again):
 `scratch-per-process` (the process-specific name),
 `scratch-lock-held` (the process keeps its lock),
 `scratch-ended-removed` (the removal of an ended process's directory).
 
-### Measurement
+#### Measurement
 
 Tool:
 a scratch script `measure.ts` (not in the repository) that starts `ide-language-inspect`,
@@ -290,12 +290,11 @@ a process killed with `SIGKILL` left its directory in 10 of 10
 the next launch removed it in 10 of 10,
 and a second live process's directory stayed in 10 of 10.
 At the end of the run,
-each old arm held 1 directory (`tmp`)
-and the new arm held 2 (the directories of the last two processes,
+each old arm held 1 directory (`tmp`) and the new arm held 2 (the directories of the last two processes,
 both ended,
 which only a later launch would remove).
 
-### What stays
+#### What stays
 
 - A directory of an ended process stays until the next launch of the same server on the same project.
   It holds only what the server left in its `/tmp`.
@@ -313,3 +312,66 @@ which only a later launch would remove).
   but it was not run in the harness.
 - A bubblewrap failure for another cause shows the new notice,
   and its cause is whatever bubblewrap says.
+
+
+### Workarounds available to a user
+
+- Give each IDE process its own cache folder
+  (set `XDG_CACHE_HOME` to a separate directory per window),
+  so two processes on one project do not meet in
+  `$XDG_CACHE_HOME/monochromatic-ide/language/<project>-<hash>/<server>/tmp`.
+  In the old-binary trial with three processes at a time,
+  the shared folder failed in 1 of 120,
+  1 of 300 and 2 of 289 sessions,
+  while a folder of its own had 0 of 120.
+  Tradeoff:
+  each window duplicates its cache and language-server state,
+  losing shared cache entries and paying startup work again.
+- Displaying the file again after a failed launch asks again
+  (the notice in `What the reader sees` states this);
+  it recovers the row but does not stop the race.
+  Tradeoff:
+  the underlying launch remains racy and the user may need to repeat the display.
+
+## What does not work
+
+- Emptying the shared scratch directory in place alone:
+  it ended the `bwrap:` stop,
+  but a second process still emptied the running first server's `/tmp`;
+  the old binary lost the first server's marker in 30 of 30 trials after a second process started.
+- Sharing one `<server state>/tmp` directory across processes:
+  that is the original race,
+  and an old binary sharing a cache folder with a fixed binary removed the path under a fixed launch
+  (the two mixed failures of 289).
+- Naming a scratch directory by process id alone:
+  process ids are reused and say nothing across process-id namespaces;
+  the nonce is needed.
+
+## Upstream filing decision
+
+Nothing is filed upstream.
+The defect is owned by this repository,
+not by bubblewrap:
+bubblewrap reports a missing bind source accurately,
+and the missing directory was this repository's shared scratch path between `remove_dir_all` and `create_dir_all`.
+
+1.  **Is it really upstream's fault?**
+    No.
+    The sandbox only tried to bind a directory this application had just removed to recreate.
+2.  **Can upstream fix it?**
+    No upstream change is needed;
+    the first and second fixes are in the application's own launch code.
+3.  **Are they supporting this use case?**
+    Not applicable to bubblewrap;
+    binding a prepared private directory is the supported use.
+4.  **Would the repo welcome our contribution?**
+    Not evaluated because no upstream change is proposed.
+5.  **Will they likely fix it?**
+    Not applicable because no upstream defect is established.
+6.  **Have we prototyped a minimal compatible fix?**
+    Yes at the consumer boundary:
+    `empty_in_place` and the per-process scratch directory with lock reaping are implemented and tested in this repository.
+
+No upstream issue,
+comment,
+or patch is drafted.

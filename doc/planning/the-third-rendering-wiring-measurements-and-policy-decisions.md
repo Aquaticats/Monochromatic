@@ -10,6 +10,13 @@ and what re-measuring the pairing costs.
 Part of [The third rendering](the-third-rendering.md),
 which lists every file of this record.
 
+Note 2026-12-15T19:29:20-05:00:
+each `#N` issue reference in this record is the writing session's task-tracker item id,
+not a GitHub issue;
+the same numbers name unrelated GitHub issues
+(`doc/handover/translation-repair-document-map.md`,
+"Task numbers in these documents").
+
 ## The gate's refusal policy, measured rather than asked
 
 I had this down as a values question and was about to put it to the owner.
@@ -110,6 +117,20 @@ carries the EMPTY STRING as its text:
 the contest named neither lane,
 so nothing stands.
 
+Note 2026-12-15T19:24:36-05:00:
+`ConsolidationTerminal` (`package-paused/translation-repair/consolidate/src/consolidate-settle.ts`)
+declares eight terminals now:
+`incumbent-only`,
+`no-standing-text`,
+`slate-endorsed-standing`,
+`slate-unjudged-standing`,
+`slate-declined-standing`,
+`gate-kept-standing`,
+`wrap-erased-difference` and `consolidated`.
+`ArtifactConsolidationTerminal` (`package-paused/translation-repair/artifact/src/corpus-run/artifact-two-lane-consolidate.ts`)
+also accepts the retired spelling `slate-kept-standing`.
+`consolidated` is still the one terminal that produces wording.
+
 A record with a plain `text` field per slice would therefore hand a consumer an empty string to write
 over every passage whose contest declined,
 which is deletion by default.
@@ -136,8 +157,7 @@ Adding the consolidation's own cache namespace exposed a live defect in the one 
 and `contest.` and `pairing.` were both missing from that list.
 
 Measured on a throwaway directory:
-writing one file per namespace and then opening the repair cache at a new generation deleted
-`abc.json`,
+writing one file per namespace and then opening the repair cache at a new generation deleted `abc.json`,
 `contest.abc.json` and `pairing.abc.json`,
 reporting `discarding 3 cached slices` as though all three were its own.
 `translate.` and `picture.` survived,
@@ -161,8 +181,7 @@ run the pipeline the way an operator runs it,
 then read what it produced.
 Two runs,
 because the first must show a consolidation reaching an artifact
-and the second must show a resumed settlement being read back and accepted
-rather than silently re-bought.
+and the second must show a resumed settlement being read back and accepted rather than silently re-bought.
 
 The second half turned out to be unreachable by simply running the pass twice,
 for a reason that is correct behaviour rather than a defect.
@@ -175,6 +194,12 @@ the cache exists to make a large document resumable,
 and an entry that settled has nothing left to resume.
 The discard runs after the artifact write and never before,
 so a failed write costs no bought work.
+
+Note 2026-12-15T19:24:36-05:00:
+`runOneEntry` exists in no source file now.
+The entry shell is `settleEntry` in `package-paused/translation-repair/corpus-pass/src/corpus-run/pass-entry-settle.ts`,
+which calls `runEntryPipeline` and then `retireSettledEntryCache` in `pass-entry-caches.ts`,
+and `retireSettledEntryCache` calls `discardSliceCache` after the artifact write.
 
 That leaves a second pass two possibilities,
 neither of which exercises the resume path:
@@ -197,8 +222,7 @@ is reached only when an entry did NOT settle.
 
 The run's slice cache is copied aside while the pass runs,
 by a poller outside the package that never writes into the run directory.
-The second run restores that capture into a fresh runs directory
-at the same pipeline digest,
+The second run restores that capture into a fresh runs directory at the same pipeline digest,
 with no artifacts,
 so every entry re-runs and every stage opens a cache that already holds its answers.
 
@@ -245,6 +269,12 @@ over `Acheron`,
     Runs 8 and 9 consolidated at eight and six slices of thirteen,
     so zero across the whole set would be a finding to record against those,
     not evidence that the wiring failed.
+
+Note 2026-12-15T19:24:36-05:00:
+`parseSettledArtifactV2` is now `parseSettledTwoLaneArtifact` in
+`package-paused/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`;
+`readSettledArtifact` in `artifact-read.ts` dispatches each generation to its reader,
+and `parseSettledArtifact` in `artifact-v1-read.ts` is the version 1 reader.
 
 Run 2,
 restored from the capture into a fresh directory:
@@ -387,8 +417,7 @@ adding 750 lines net.
 The archive's English is the right thing to wrap for this question.
 `TRANSLATE_LINE_STRUCTURE_RULE` asks the producer to keep the passage's line structure,
 so a proposal that obeyed it carries the structure that text carries.
-Wrapping proposals before the judges would therefore show them
-text breaking a rule they were told to enforce,
+Wrapping proposals before the judges would therefore show them text breaking a rule they were told to enforce,
 on 189 slices rather than none.
 
 `#162`'s free version is off the table.
@@ -527,14 +556,12 @@ by SHAPE rather than by wording:
 
 At the short end the source carries many blocks and the target carries one.
 `shi_Yumiaoya#2`,
-`#3` and `#4` pair 11 to 15 Chinese blocks against a single English HEADING
-of twelve to fourteen characters.
+`#3` and `#4` pair 11 to 15 Chinese blocks against a single English HEADING of twelve to fourteen characters.
 At the long end the source carries one block and the target carries several:
 `shihai4h#53` pairs a 21-character HTML block against 28 blocks and 10959 characters,
 and `windward0032#0`,
 `#8`,
-`#10` and `#14` each pair a bare Chinese heading
-against an English heading plus its body.
+`#10` and `#14` each pair a bare Chinese heading against an English heading plus its body.
 
 So under nearly every outlier is a block-count disparity,
 which is unit-free
@@ -569,8 +596,7 @@ The measurement bounds the population from above.
 
 ## What the pairing re-measurement actually costs
 
-`#163` records its remaining item as "re-measure the 64 WITH the pairing
- applied",
+`#163` records its remaining item as "re-measure the 64 WITH the pairing applied",
 and calls it free.
 It is not free,
 and the number is worth having before anyone schedules it.
@@ -578,8 +604,7 @@ and the number is worth having before anyone schedules it.
 `prepareDocumentPair` applies only a pairing it is HANDED.
 A pairing exists for an entry only where a real pass has already bought one,
 because the stage `#131` shipped is LLM-assisted.
-So the re-measurement is free exactly to the extent that the flagged entries
- already have a cached pairing on disk.
+So the re-measurement is free exactly to the extent that the flagged entries already have a cached pairing on disk.
 
 Measured,
 with the instrument first validated against the recorded numbers:
@@ -594,10 +619,8 @@ with the instrument first validated against the recorded numbers:
 
 VALIDATING THE INSTRUMENT FIRST MATTERED.
 A fresh reimplementation of the two flags returned a union of 88 rather than 64,
-because it used a Han-character denominator where the recorded measurement used
- plain string length,
-and because it skipped a slice with no Han characters before the block-gap flag
- could see it,
+because it used a Han-character denominator where the recorded measurement used plain string length,
+and because it skipped a slice with no Han characters before the block-gap flag could see it,
 which silently dropped 5 gap flags.
 Re-running the original script reproduced every recorded number exactly:
 1259 slices,
@@ -610,14 +633,12 @@ A number that does not reproduce is an instrument fault until proven otherwise.
 ### How to run it, and when
 
 No source change is needed.
-`prepareDocumentPairWithRoster` is exported from the built
- `dist/final/node/index.mjs`,
-so a scratch script can pair the 28 entries and re-measure without touching the
- package.
+`prepareDocumentPairWithRoster` is exported from the built `dist/final/node/index.mjs`,
+so a scratch script can pair the 28 entries and re-measure without touching the package.
 
 It must NOT run while a corpus pass is alive.
 A pairing sweep buys provider concurrency of its own,
 and `doc/troubleshooting/synthetic-aggregate-concurrency-stall.md` measured
- every backend degrading above roughly seven aggregate streams.
+every backend degrading above roughly seven aggregate streams.
 The sweep is therefore queued behind the `#138` verification,
 not blocked by it.

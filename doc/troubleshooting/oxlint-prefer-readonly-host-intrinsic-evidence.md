@@ -1,5 +1,21 @@
 # Oxlint prefer-readonly host intrinsic evidence
 
+Note 2026-12-15T17:59:04-05:00:
+the handwritten package,
+ECMAScript,
+DOM and Node effect catalogs this record describes were removed on 2026-07-23 in `2bf5f6bc5d`.
+`intrinsicEffect()` and `external-evidence.unit.test.ts` are not in the tree;
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/catalog-free-architecture.unit.test.ts`
+forbids `effect-catalog` module names and the removed opacity-discharge identifiers,
+and permits only the four authority modules registered there:
+`effect-member-channel-authority.ts`,
+`effect-default-library-reader-authority.ts`,
+`effect-unview-authority.ts` and `effect-result-provenance-authority.ts`.
+The package README states no package,
+ECMAScript,
+DOM or Node effect catalog participates in acceptance;
+workspace source is analyzed live and unresolved host calls stay opaque.
+
 ## Symptom
 
 TypeScript declarations identify callable names and parameter types,
@@ -136,15 +152,13 @@ The rule uses that private path only as fail-closed evidence:
   `Buffer.copyBytesFrom` reads typed-array internal slots through primordials and copies bytes;
   `Buffer.from` receives a type-qualified effect only for definite `Uint8Array` inputs,
   where bytes are copied but ordinary conversion-property reads can invoke caller behavior;
-  the internal buffer source digest is
-  `ce1f2b80ecaf7f4d8ef3ff5d40e77e48c4413760e1a743c8c1b24cabfc1c25d8`;
+  the internal buffer source digest is `ce1f2b80ecaf7f4d8ef3ff5d40e77e48c4413760e1a743c8c1b24cabfc1c25d8`;
 - `child_process.spawn` copies its argument array before modification;
   options can still expose object hooks,
   environment objects,
   abort signals,
   and standard-I/O capabilities;
-  the exact embedded source digest is
-  `fc85eea664a8db6e5492850961f9b2b84d553dde0217978ec60f304a0cd23585`;
+  the exact embedded source digest is `fc85eea664a8db6e5492850961f9b2b84d553dde0217978ec60f304a0cd23585`;
 - `fs.StatsBase` file-type predicates are accepted only through their exact `internal/fs/utils` definitions and
   public `fs.Stats` binding chain;
 - missing binding,
@@ -155,8 +169,7 @@ The rule uses that private path only as fail-closed evidence:
 The gate does not claim that arbitrary native C++ bindings are analyzable.
 For example,
 `Hash.update` in embedded `internal/crypto/hash` delegates caller-owned bytes to a native handle.
-The exact JavaScript module digest is
-`dd602adcb3c1fc6f1877782cef9ed3e6da5b32bf4a5b159f882d10a9d21d103c`,
+The exact JavaScript module digest is `dd602adcb3c1fc6f1877782cef9ed3e6da5b32bf4a5b159f882d10a9d21d103c`,
 but that source cannot prove the native boundary never affects supplied storage.
 `Buffer.from` is also overload-sensitive:
 typed arrays are copied,
@@ -208,17 +221,12 @@ without that guard,
 This is intentionally demand-driven at lookup time.
 The repository does not generate a complete catalog of every host API.
 
-Since
-[the traversal-narrowing refactor](../planning/prefer-readonly-traversal-narrowing.md)
+Since [the traversal-narrowing refactor](../planning/prefer-readonly-traversal-narrowing.md)
 the catalog covers only external packages and host intrinsics;
-workspace packages analyze from live repository source and never carry
-audited entries.
-External package evidence embedding
-`shipped <path> sha256 <digest>` claims is machine-validated against
-installed pnpm-store content by
-`external-evidence.unit.test.ts`,
-so a version bump or content drift fails the plugin suite and forces
-re-audit.
+workspace packages analyze from live repository source and never carry audited entries.
+External package evidence embedding `shipped <path> sha256 <digest>` claims is machine-validated against
+installed pnpm-store content by `external-evidence.unit.test.ts`,
+so a version bump or content drift fails the plugin suite and forces re-audit.
 
 ## Upstream filing decision
 

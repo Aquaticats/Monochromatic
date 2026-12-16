@@ -39,8 +39,7 @@ and Esc to close.
 The native implementation must keep original source positions and copy bytes,
 reject stale results after file navigation or external reload,
 and perform no project mutation.
-Every deliberate difference from the browser reference is named in
-`package/ide/app/README.md`.
+Every deliberate difference from the browser reference is named in `package/ide/app/README.md`.
 
 ## Measured reference
 
@@ -53,8 +52,7 @@ The profile's `Last Version` identifies Chrome `149.0.7827.54`.
 
 The first capture is `/tmp/ide-find-reference-is2TFy/results.json`.
 The extended capture is `/tmp/ide-find-reference-mskkxd/results.json`.
-The latter is preserved in
-`package/ide/app/tests/fixture/browser-find.json`.
+The latter is preserved in `package/ide/app/tests/fixture/browser-find.json`.
 
 Observed matches include case differences,
 canonical accent equivalents,
@@ -85,8 +83,7 @@ This does not yet establish multiline behavior in editord's actual one-div-per-l
 
 ## Pinned source trace
 
-Source snapshots are under
-`~/temp/agent/ide-find-chromium.s8LhH4ir`,
+Source snapshots are under `~/temp/agent/ide-find-chromium.s8LhH4ir`,
 using Chromium tag `149.0.7827.54`.
 The source fetch initially failed only for `third_party/icu/README.chromium`;
 ICU is a separate checkout,
@@ -157,29 +154,25 @@ They differ on 13 cases:
 - `kana-script`,
   `kana-width`,
   `kana-composed`:
-  browser folds kana
-  script/width and composed versus combining voicing marks.
+  browser folds kana script/width and composed versus combining voicing marks.
 - `single-quote`,
   `double-quote`:
   browser folds curly and straight quotes.
 - `soft-hyphen`:
   browser makes soft hyphen ignorable inside a word.
 - `combining-mark-only`:
-  browser rejects a lone combining mark while
-  regex matches it,
+  browser rejects a lone combining mark while regex matches it,
   so this is a false positive in the incumbent.
 
 Conclusion:
-literal escaping plus Unicode case folding does not reproduce
-Chrome's ICU collation search.
+literal escaping plus Unicode case folding does not reproduce Chrome's ICU collation search.
 Under the "Decision" section that gap is accepted:
 these cases are the documented deliberate differences,
 and `tests/find_reference.rs` pins the exact differing set so a behavior change is noticed.
 
 ## Next verification
 
-- [x] Run `inspect:find-regex` to measure the existing Helix regex engine
-  against the captured corpus.
+- [x] Run `inspect:find-regex` to measure the existing Helix regex engine against the captured corpus.
   Result recorded in “Comparison result”.
 - [x] Decide the matcher:
   plain literal case-insensitive substring matching,

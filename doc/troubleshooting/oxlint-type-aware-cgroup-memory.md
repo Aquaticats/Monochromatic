@@ -40,8 +40,7 @@ That first follow-up lacks a retained container identity and also lacks the read
 Its attempted `vfox-cmake` discovery and the memory failure are separate observations.
 No exact victim or cause is assigned from that first run alone.
 
-The partial formatter diff is retained in
-`/var/home/user/temp/agent/producer-input-format-incident-20260913`.
+The partial formatter diff is retained in `/var/home/user/temp/agent/producer-input-format-incident-20260913`.
 The owning source checkpoint is `7a3fb97ef`.
 Further experiments run in the disposable
 `/var/home/user/temp/agent/translation-repair-input-format-20260913` worktree,
@@ -59,8 +58,7 @@ Therefore the later failure is not established as a formatter-only effect or as 
 The one-worker/512 MiB recipe was sufficient for its recorded earlier source and harness,
 not a universal budget guarantee.
 
-This control retains container ID
-`45c30a054052de0032b413a4c7535e2138587ee0abcf85389826c65d7fcf2e35`,
+This control retains container ID `45c30a054052de0032b413a4c7535e2138587ee0abcf85389826c65d7fcf2e35`,
 Podman inspection/events,
 process samples and kernel messages.
 The kernel matches that ID in `oom_memcg` and records:
@@ -86,8 +84,7 @@ This reversal does not reproduce the memory failure.
 The measurements therefore do not establish that the lower Go target alone caused recovery,
 or that 512 MiB must fail on the later source.
 
-The disposable `format256-lcie4M` run then succeeds with
-`OXLINT_THREADS=1 GOMEMLIMIT=256MiB`,
+The disposable `format256-lcie4M` run then succeeds with `OXLINT_THREADS=1 GOMEMLIMIT=256MiB`,
 1515 files,
 484 rules,
 zero warnings/errors,
@@ -138,8 +135,7 @@ No checks or rules are disabled and the 2 GiB/2 CPU/512 PID/no-network envelope 
 
 `devformat-9XRrS1` formats the later host/child owner source with one Oxlint worker and `GOMEMLIMIT=256MiB`.
 It reaches 2147483648 bytes and records `oom_kill=2`.
-Kernel `CONSTRAINT_MEMCG` records match container
-`82eef0b9be1ad305773192d8c3fa36ecd5e237994d4125317ea01e1218f1cbb9`
+Kernel `CONSTRAINT_MEMCG` records match container `82eef0b9be1ad305773192d8c3fa36ecd5e237994d4125317ea01e1218f1cbb9`
 and name `tsgolint` victims `3260053` and `3261155`.
 This does not invalidate task 48's recorded successes;
 it demonstrates why its per-run target was not declared a universal remedy.
@@ -151,8 +147,7 @@ The same log contains an independent logger failure:
 logger internal error: file sink verification failed: EROFS: read-only file system
 ```
 
-The affected directory is
-`package/module/translation-repair/node_modules/.monochromatic`.
+The affected directory is `package/module/translation-repair/node_modules/.monochromatic`.
 The harness supplied root-level logger mounts but omitted this package-local sink.
 A new owned writable mount addresses that exact path without opening the rest of dependency storage.
 It is not attributed as the cause of the memory failure.
@@ -236,8 +231,7 @@ so it is not a post-exit counter reading.
 A separate read-only run,
 `devlint-ONOp7h`,
 does suffer memcg OOM.
-Container `ba4a33f9f9af507d670ffec0b6a4a2c928ecdf3aa0921b2c3bbce16548f43945`
-records `oom_kill 1` at the 2 GiB bound.
+Container `ba4a33f9f9af507d670ffec0b6a4a2c928ecdf3aa0921b2c3bbce16548f43945` records `oom_kill 1` at the 2 GiB bound.
 The kernel names host PID `3321998`,
 `tsgolint`,
 and `CONSTRAINT_MEMCG` for that container.
@@ -358,8 +352,7 @@ No claim about exact tsgolint worker implementation is inferred from that enviro
 
 `devlint224go1-k5IXiV` completes 1544 files and 484 rules with zero warnings or errors,
 peak `2137600000` bytes and no OOM/PID events.
-The source-only disposable overlay `devlint224go1control-218u2V`
-changes only `producer-input-command-close.ts`:
+The source-only disposable overlay `devlint224go1control-218u2V` changes only `producer-input-command-close.ts`:
 it removes one parameter comment and adds an unawaited promise.
 Under the same controls,
 it reports exactly `tsdoc/require-param` and `typescript/no-floating-promises`.
@@ -412,15 +405,13 @@ signal: 'SIGKILL'
 pid: 84
 ```
 
-Kernel capture binds container
-`0160a446d8d7f3ffd5d4e0bea635a33d895fea29254688f7fac24167d67429e3`
+Kernel capture binds container `0160a446d8d7f3ffd5d4e0bea635a33d895fea29254688f7fac24167d67429e3`
 to `CONSTRAINT_MEMCG` and killed `tsgolint` host PID `3455345`.
 The final report records peak `2147483648` bytes and `oom_kill 1`.
 Before/after source hashes are unchanged within this run.
 The source extraction and import-format change are not established as causes.
 
-Go's `src/runtime/extern.go:237-240` and `src/runtime/debug/garbage.go:181-195`
-remain the relevant source boundaries:
+Go's `src/runtime/extern.go:237-240` and `src/runtime/debug/garbage.go:181-195` remain the relevant source boundaries:
 `GOMAXPROCS` limits simultaneous Go execution,
 while the Go memory target is soft and excludes other memory owners.
 Neither establishes an aggregate process budget.
@@ -462,8 +453,7 @@ The Node-only increase is not a verified workaround.
 
 The next control retains Node old space `256MiB`
 and adds only `--max-semi-space-size=1`.
-The actual Node `26.8.2` executable lists this independent V8 setting in
-`node2682-v8-options-20260914.txt:1034-1035`:
+The actual Node `26.8.2` executable lists this independent V8 setting in `node2682-v8-options-20260914.txt:1034-1035`:
 
 ```text
 --max-semi-space-size (max size of a semi-space (in MBytes), the new space consists of two semi-spaces)
@@ -485,8 +475,7 @@ Hard container limits and the complete rule/source scope remain unchanged.
 
 `verify-preparation-lint-generation-controls-20260914.mts` completes the unchanged-source checks,
 default-young-space reversal and repeated designated positive control.
-`devlint256go1-xa6ehO` and `devlint256go1-i6DA05`
-each report zero findings on 1545 files with 484 rules.
+`devlint256go1-xa6ehO` and `devlint256go1-i6DA05` each report zero findings on 1545 files with 484 rules.
 Their peaks are `2134024192` and `2131234816` bytes.
 `devlint256go1control-GqAxby` repeats the exact designated warning/error pair,
 with peak `2142965760` bytes.
@@ -494,8 +483,7 @@ These runs record no OOM/PID events or observed swap use.
 
 The default-young-space reversal `devlint256go1control-J0Twig` also delivers the designated findings,
 with peak `2147483648` bytes and no OOM/PID event.
-Therefore the experiment does not establish that `--max-semi-space-size=1`
-is necessary or alone caused recovery.
+Therefore the experiment does not establish that `--max-semi-space-size=1` is necessary or alone caused recovery.
 The old-space and semi-space settings describe measured successful invocations,
 not a hard aggregate budget,
 spare capacity,
@@ -512,8 +500,7 @@ Fresh types,
 normal/bootstrap builds and both focused native-root and names-only entries also pass.
 This does not represent a new complete-package unit-suite run or any root/phase/writer approval.
 
-Private evidence is retained in
-`/var/home/user/temp/agent/preparation-current-proof-BqAe6I`:
+Private evidence is retained in `/var/home/user/temp/agent/preparation-current-proof-BqAe6I`:
 8429 hash-checked regular files totaling 113562339 bytes,
 122 empty directories,
 no foreign owners and no special entries.
@@ -552,8 +539,7 @@ Its kernel record binds a `tsgolint` memcg kill of host PID `3489961` to contain
 `61d8baea1537c048c043f6af3b6d138816dbe8b3baddfdef6afd3a39d42f2c06`.
 The second overlay `devformatcomparison-hw4tpo` also retains partial edits to ten files.
 Its `kernel.json` records host PIDs `3499979` and `3500341`
-as `tsgolint` victims in container
-`b5298fd752501207dd34b34d9fb8f46429a8bce1e58b92f331f75cfc8e09a255`:
+as `tsgolint` victims in container `b5298fd752501207dd34b34d9fb8f46429a8bce1e58b92f331f75cfc8e09a255`:
 
 ```text
 # devformatcomparison-hw4tpo/kernel.json, MESSAGE excerpts
@@ -660,8 +646,7 @@ Post-transfer types,
 normal/bootstrap builds and affected units pass.
 `devlint256go1control-xuqvsT` detects exactly the introduced missing-parameter warning
 and unhandled-promise error.
-Restored `devlint256go1-1a4Xnt` reports zero warnings and zero errors
-across 1561 files and 485 rules.
+Restored `devlint256go1-1a4Xnt` reports zero warnings and zero errors across 1561 files and 485 rules.
 Its peak is `2171211776` bytes with zero OOM events;
 source hashes remain unchanged across both lint invocations.
 These controls close task61's lint verification at this source/host envelope,
@@ -686,8 +671,7 @@ Memory cgroup out of memory: Killed process 3085719 (tsgolint)
 
 The kernel's `oom_memcg` names the libpod scope for container
 `c2239323ee8c0d191bdd23bb908e82fbe5503d94a707aec606f39631d44da843`.
-Retained Podman events bind that ID to
-`translation-repair-root-inputs-baseline-lint-default-r2-20260913`.
+Retained Podman events bind that ID to `translation-repair-root-inputs-baseline-lint-default-r2-20260913`.
 The separate R9 events name the TypeScript `tsc` child and `node-MainThread` as victims.
 `root-lint-r9-container-events-20260913.jsonl` binds their scope ID
 `00bd1beb826a54161fce11722991116e88d9488ae7c7e44ef5b36abf58df1646`
@@ -723,8 +707,7 @@ if let Some(type_aware_linter) = self.type_aware_linter.take() {
 
 These stages need not execute callbacks simultaneously to have overlapping resident processes.
 The project-owned semantic plugin starts its TypeScript API at module initialization:
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/index.ts:82` calls
-`initializeSemanticBridge()`.
+`package/oxlint-plugin/prefer-readonly-parameter-type/src/index.ts:82` calls `initializeSemanticBridge()`.
 Its `typescript-sync-adapter.ts:158-170` retains the API:
 
 ```ts
@@ -752,8 +735,7 @@ if (!bridgeState.beforeExitHookRegistered) {
 }
 ```
 
-Installed TypeScript `7.0.2` starts the native child in
-`node_modules/typescript/dist/api/syncChannel.js:124-128`:
+Installed TypeScript `7.0.2` starts the native child in `node_modules/typescript/dist/api/syncChannel.js:124-128`:
 
 ```js
 this.child = spawn(exe, args, {
@@ -872,16 +854,13 @@ file,
 contract or semantic check is suppressed.
 No comparative timing claim is made.
 
-Evidence is retained under `/var/home/user/temp/agent/semantic-root-guard-proof-20260913/runs/`
-in `lint-default-r2`,
+Evidence is retained under `/var/home/user/temp/agent/semantic-root-guard-proof-20260913/runs/` in `lint-default-r2`,
 `lint-one`,
 `lint-go512`,
 `lint-positive512` and `lint-one-recheck`.
 The launchers were generated by `prepare-root-lint-probe-20260913.mts`,
-retained in the proof's `drivers/` directory alongside
-`root-lint-kernel-memory-20260913.out`,
-`root-lint-default-container-events-20260913.jsonl` and
-`root-lint-r9-container-events-20260913.jsonl`.
+retained in the proof's `drivers/` directory alongside `root-lint-kernel-memory-20260913.out`,
+`root-lint-default-container-events-20260913.jsonl` and `root-lint-r9-container-events-20260913.jsonl`.
 The original verification worktree is removed after audited proof retention;
 recreate its recorded fixture before using a launcher rather than invoking a path into the removed worktree.
 
@@ -952,10 +931,8 @@ No production package task or installed dependency is patched.
 The `.out-of-scope/` search finds no Oxlint memory exemption.
 Searches for `GOMEMLIMIT` in Oxc issues/PRs and `tsgolint out of memory` in Oxc issues find no matches.
 Wider Oxc `OOM` and tsgolint `memory` searches find related work.
-The complete bodies and comments of
-[Oxc issue 20331](https://github.com/oxc-project/oxc/issues/20331)
-and [tsgolint issue 295](https://github.com/oxc-project/tsgolint/issues/295)
-were read.
+The complete bodies and comments of [Oxc issue 20331](https://github.com/oxc-project/oxc/issues/20331)
+and [tsgolint issue 295](https://github.com/oxc-project/tsgolint/issues/295) were read.
 The allocator-creation panic in issue 20331 and the larger profiling discussion in issue 295
 are not proof of this job's specific cause.
 

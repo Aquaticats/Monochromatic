@@ -1,10 +1,10 @@
 # Planning: shared Rust dependency catalog
 
 Status:
- accepted 2026-10-29;
- the decision record is `doc/decision/rust-dependency-catalog.md`.
+accepted 2026-10-29;
+the decision record is `doc/decision/rust-dependency-catalog.md`.
 Three veto lists asked as multi-select questions came back without any answer;
- the owner then accepted every item explicitly in the two acceptance questions.
+the owner then accepted every item explicitly in the two acceptance questions.
 Implementation in progress.
 Tracks [issue #1800](https://github.com/Aquaticat/Monochromatic/issues/1800).
 Builds on `doc/planning/cargo-toml-file-enforcer.md` and respects `.out-of-scope/cargo-workspace.md`.
@@ -73,8 +73,7 @@ Each item links to its decision section for evidence and rejected alternatives.
    counterpart),
    with dry run,
    then enforces release age (strict,
-  from the sparse index `pubtime`)
-   and the trust policy (heuristic levels from the crates.io API,
+  from the sparse index `pubtime`) and the trust policy (heuristic levels from the crates.io API,
    cached per `name@version`),
    refusing and reporting violations.
 - `catalog-tighten` gains a Cargo source that raises `>=` floors to the highest version locked across consuming crates;
@@ -112,8 +111,8 @@ and their `target.<cfg>.*` variants.
 ### What the current mechanism covers and misses
 
 `CARGO_SHARED_DEPENDENCIES` in `file-enforcer.config.ts` owns 19 entries,
- each as a whole value (version plus features).
- Its guard paths are `dependencies.<name>` and `build-dependencies.<name>` only,
+each as a whole value (version plus features).
+Its guard paths are `dependencies.<name>` and `build-dependencies.<name>` only,
 so it never sees:
 
 - `dev-dependencies`
@@ -125,12 +124,12 @@ so it never sees:
    `zbus` under `cfg(target_os = "linux")`).
 
 Because it owns features,
- any crate needing a different feature set must leave the catalog entirely
- (`tokio`,
+any crate needing a different feature set must leave the catalog entirely
+(`tokio`,
 `slint`,
 `image` today).
 `gtk4` is excluded with a "divergent" note,
- but both crates now declare the identical `{ version = "0.11", features = ["v4_12"] }`.
+but both crates now declare the identical `{ version = "0.11", features = ["v4_12"] }`.
 
 ### Divergent requirements today
 
@@ -179,14 +178,14 @@ Because it owns features,
 `forbidden-regex` (`0.1.1`),
 `monochromatic-jsonc-edit` (`0.1.1`),
 and `forbidden-strings` (`0.5.0`) are depended on by path plus `version`,
- so `cargo publish` can resolve them.
+so `cargo publish` can resolve them.
 All three match the target crate's `package.version` today;
- nothing enforces it.
+nothing enforces it.
 
 ### Resolved versions drift across lockfiles
 
 Each crate has its own `Cargo.lock`,
- so identical requirements still resolve differently.
+so identical requirements still resolve differently.
 Sampled resolved versions:
 `anyhow` 1.0.102,
 1.0.103,
@@ -205,22 +204,22 @@ No workflow runs `file-enforcer` or checks its output.
 `.depot/workflows/current-baseline.yml` runs only on `workflow_dispatch`.
 Lightweight checks on `pull_request` exist (`.github/workflows/forbidden-strings.yml`,
 `fs-id.yml`);
- `advisory-core.yml` also runs on `push`.
+`advisory-core.yml` also runs on `push`.
 Auto-push lands commits on `main` directly,
- so a drift check must run on `push` to catch most changes.
+so a drift check must run on `push` to catch most changes.
 No Renovate or Dependabot configuration exists.
 Installed git hooks are `post-checkout`,
 `post-commit`,
 `post-merge`,
 and a Git LFS `pre-push`;
- there is no `pre-commit` gate.
+there is no `pre-commit` gate.
 No crate declares `package.rust-version`.
 
 ## Ecosystem research (2026-10-29)
 
 Primary sources gathered by a research subagent;
- probes marked as such were run on the repo's cargo
- (`.cache/toolchain-bin/cargo`,
+probes marked as such were run on the repo's cargo
+(`.cache/toolchain-bin/cargo`,
 `cargo 1.101.0-nightly (3960fa69b 2026-10-12)`).
 
 ### Cargo cannot share requirements across workspace roots
@@ -243,21 +242,20 @@ Primary sources gathered by a research subagent;
 ### Each crate may carry its own `[workspace.dependencies]`
 
 Every crate here is already its own workspace root,
- so it can declare `[workspace.dependencies]` and reference it with `workspace = true`.
+so it can declare `[workspace.dependencies]` and reference it with `workspace = true`.
 The use site may add only `features` (additive),
 `optional`,
 and `default-features`.
 `[workspace.dependencies]` entries cannot themselves be `optional`.
 
 Probe (throwaway crate,
- `memchr = "2.7.2"` and `itoa = "=1.0.18"` in its own `[workspace.dependencies]`,
- use site `memchr = { workspace = true, default-features = false, features = ["alloc"] }`):
+`memchr = "2.7.2"` and `itoa = "=1.0.18"` in its own `[workspace.dependencies]`,
+use site `memchr = { workspace = true, default-features = false, features = ["alloc"] }`):
 
 - `cargo tree --offline --edges features` listed `memchr feature "alloc"` only,
    while `itoa` (defaults kept) listed `itoa feature "default"`,
    so a member-side `default-features = false` override works on edition 2024.
-- `cargo package --offline --no-verify` produced a normalized `Cargo.toml` with literal
-   `version = "2.7.2"`,
+- `cargo package --offline --no-verify` produced a normalized `Cargo.toml` with literal `version = "2.7.2"`,
    `default-features = false`,
    `features = ["alloc"]`,
    and the exact pin `version = "=1.0.18"`,
@@ -295,8 +293,7 @@ pnpm catalogs,
 Bazel `crate_universe`,
 and Buck2 Reindeer all keep identity plus version centrally and leave variation (features,
 classifiers,
-optional) at
- the consumer.
+optional) at the consumer.
 pnpm alone offers enforcement modes (`catalogMode`:
 `manual`,
 `prefer`,
@@ -304,7 +301,7 @@ pnpm alone offers enforcement modes (`catalogMode`:
 named catalogs for alternative versions,
 and pruning of unused entries (`catalogPrune`).
 Gradle's `[versions]` section shares one version across several libraries,
- the shape the Slint and rust-analyzer families need.
+the shape the Slint and rust-analyzer families need.
 
 [cargo-workspaces]: https://doc.rust-lang.org/cargo/reference/workspaces.html
 [rust-lang/cargo#5042]: https://github.com/rust-lang/cargo/issues/5042
@@ -317,231 +314,229 @@ Gradle's `[versions]` section shares one version across several libraries,
 
 Owner answers of 2026-10-29.
 An earlier round of answers was voided by the owner because the questions did not state why each option ranked where
- it did;
- only answers given with stated rankings count.
+it did;
+only answers given with stated rankings count.
 
 ### Owner of the sync and the check
 
 Extend `file-enforcer`'s existing Cargo engine
- (`package/file-enforcer/core/src/cargo/`) with the catalog and a check-only mode.
+(`package/file-enforcer/core/src/cargo/`) with the catalog and a check-only mode.
 Why:
- `Cargo.toml` keeps one owner (edition,
+`Cargo.toml` keeps one owner (edition,
 lints,
 `[workspace]`,
 profiles,
 and dependencies);
- a new Rust CLI built on `toml_edit` (the crate Cargo itself depends on) would split ownership for a lighter CI setup;
- contributing upstream (for example to `cargo-rail`,
+a new Rust CLI built on `toml_edit` (the crate Cargo itself depends on) would split ownership for a lighter CI setup;
+contributing upstream (for example to `cargo-rail`,
 which unifies each workspace separately) waits on another roadmap.
 Consequence:
- the CI check needs Node and a pnpm install.
+the CI check needs Node and a pnpm install.
 
 ### Manifest shape
 
 Each crate's own root manifest gets a generated `[workspace.dependencies]` table holding only the catalog entries it
- uses,
- and its use sites reference them with `workspace = true` plus crate-local `features`,
+uses,
+and its use sites reference them with `workspace = true` plus crate-local `features`,
 `optional`,
 and `default-features`.
 This is not a root workspace:
- every crate stays its own workspace root.
+every crate stays its own workspace root.
 Why:
- use sites become a catalog reference instead of a literal requirement (the issue's own complaint),
- and Cargo rejects a hand-written `version` beside `workspace = true` between check runs.
+use sites become a catalog reference instead of a literal requirement (the issue's own complaint),
+and Cargo rejects a hand-written `version` beside `workspace = true` between check runs.
 Consequence:
- features are additive under `workspace = true`,
- so catalog entries carry versions and no features.
+features are additive under `workspace = true`,
+so catalog entries carry versions and no features.
 
 ### Membership
 
 Strict:
- every registry and git dependency references the catalog;
- a literal requirement fails the check unless it is a documented exception.
+every registry and git dependency references the catalog;
+a literal requirement fails the check unless it is a documented exception.
 Path dependencies stay out of the catalog.
 Why:
- one place then covers every version,
- matching the JS rule that every external dependency uses `catalog:`.
+one place then covers every version,
+matching the JS rule that every external dependency uses `catalog:`.
 
 ### Catalog format
 
 A standalone TOML file in Cargo dependency syntax,
- not named `Cargo.toml`,
- read and validated by `file-enforcer` on every sync and in the CI check.
+not named `Cargo.toml`,
+read and validated by `file-enforcer` on every sync and in the CI check.
 Why:
- it uses the syntax Rust contributors already write and is a plain data file like `pnpm-workspace.yaml`;
- a standalone TypeScript module would add edit-time typing but put Rust versions in TypeScript syntax,
- and inline data in `file-enforcer.config.ts` fails the issue's "discoverable" requirement.
+it uses the syntax Rust contributors already write and is a plain data file like `pnpm-workspace.yaml`;
+a standalone TypeScript module would add edit-time typing but put Rust versions in TypeScript syntax,
+and inline data in `file-enforcer.config.ts` fails the issue's "discoverable" requirement.
 
 ### Lockfile alignment
 
 Out of scope for #1800,
- tracked in [issue #1801](https://github.com/Aquaticat/Monochromatic/issues/1801).
+tracked in [issue #1801](https://github.com/Aquaticat/Monochromatic/issues/1801).
 Why:
- aligning resolved versions also covers transitive dependencies and legitimate per-crate older resolutions,
- a separate policy that does not change the catalog's design.
+aligning resolved versions also covers transitive dependencies and legitimate per-crate older resolutions,
+a separate policy that does not change the catalog's design.
 
 ### Follow pnpm's full catalog feature set
 
 Owner direction:
- model the Rust catalog on everything pnpm catalogs offer,
- not only the subset this repo's JS side uses today,
- and ask which features to omit.
+model the Rust catalog on everything pnpm catalogs offer,
+not only the subset this repo's JS side uses today,
+and ask which features to omit.
 The mapping is in the section "pnpm feature map".
 
 ### Exceptions
 
 pnpm-style named catalogs:
- alternative versions live in `[catalogs.<name>]` tables of the catalog file.
+alternative versions live in `[catalogs.<name>]` tables of the catalog file.
 Where a crate selects a named catalog is still open
- (pnpm selects at the consumer with `catalog:<name>`).
+(pnpm selects at the consumer with `catalog:<name>`).
 
 ### Catalog name and location
 
 `rust-catalog.toml` at the repository root,
- beside `pnpm-workspace.yaml`.
+beside `pnpm-workspace.yaml`.
 Why:
- it names the content in the repo's own term ("catalog");
- `cargo-catalog.toml` reads like a cargo subcommand binary,
- and `Cargo.catalog.toml` looks like a manifest variant.
+it names the content in the repo's own term ("catalog");
+`cargo-catalog.toml` reads like a cargo subcommand binary,
+and `Cargo.catalog.toml` looks like a manifest variant.
 Renovate's cargo manager matches only files named `Cargo.toml`,
- so it will not misread this file.
+so it will not misread this file.
 
 ### Feature selection
 
 Kept:
- named catalogs;
- adopt on sync (`pnpm add --save-catalog`);
- prune unused entries (`catalogPrune`);
- the recursive no-save update plus tightening (see "Recursive no-save update");
- the CI drift check;
- named diagnostics;
- the affected-crate list.
+named catalogs;
+adopt on sync (`pnpm add --save-catalog`);
+prune unused entries (`catalogPrune`);
+the recursive no-save update plus tightening (see "Recursive no-save update");
+the CI drift check;
+named diagnostics;
+the affected-crate list.
 Retracted after selection:
- internal crates referenced by name (see "Internal dependencies").
+internal crates referenced by name (see "Internal dependencies").
 Follow-on:
- changesets on update.
+changesets on update.
 Omitted:
- path entries (`file:`,
+path entries (`file:`,
 `link:`),
- because internal crates by name cover every path dependency today;
- the `catalogs.default` synonym;
- the `catalogMode` setting,
- because strict is decided;
- overrides through the catalog (Cargo has none in manifests;
+because internal crates by name cover every path dependency today;
+the `catalogs.default` synonym;
+the `catalogMode` setting,
+because strict is decided;
+overrides through the catalog (Cargo has none in manifests;
 lockfile concerns go to #1801);
- delegated catalog files;
- cross-repository catalogs;
- query and run commands.
+delegated catalog files;
+cross-repository catalogs;
+query and run commands.
 
 ### Tightening, after `catalog:tighten`
 
 Owner direction:
- also look at the repo's `catalog:tighten` task
- (`package/dependency-catalog/cli-tighten/`).
+also look at the repo's `catalog:tighten` task
+(`package/dependency-catalog/cli-tighten/`).
 It raises `>=x.y.z` floors in the JS catalog to the installed version,
- reports every entry as `TIGHT`,
+reports every entry as `TIGHT`,
 `OK`,
 `SKIP`,
 `UNDCL`,
 or `MISS`,
- and rewrites only the version token.
+and rewrites only the version token.
 Its portability plan (`doc/handover/catalog-tighten-portability.md`) covers JS package managers only.
 For Cargo,
- the build always uses `Cargo.lock`,
- so the lockfile is the resolved-version source
- (the JS tool avoids lockfiles because `node_modules` can be deleted while the lockfile stays).
+the build always uses `Cargo.lock`,
+so the lockfile is the resolved-version source
+(the JS tool avoids lockfiles because `node_modules` can be deleted while the lockfile stays).
 Owner:
- extend `catalog-tighten` with a Cargo source,
- because it already owns floor tightening;
- `rust-catalog.toml` then has two writers (the `file-enforcer` sync and tighten),
- as `pnpm-workspace.yaml` already has pnpm plus tighten.
+extend `catalog-tighten` with a Cargo source,
+because it already owns floor tightening;
+`rust-catalog.toml` then has two writers (the `file-enforcer` sync and tighten),
+as `pnpm-workspace.yaml` already has pnpm plus tighten.
 
 Floor rule:
- the highest version resolved across the consuming crates' lockfiles.
+the highest version resolved across the consuming crates' lockfiles.
 Why
- (the owner pointed out the earlier question should not have existed):
- pnpm's catalogs page lists "Maintain unique versions" as the first advantage,
- and `catalog-tighten`'s resolver (`src/version-resolve.ts`,
-`readInstalledVersion`) states
- "a catalog pins one version across all importers,
+(the owner pointed out the earlier question should not have existed):
+pnpm's catalogs page lists "Maintain unique versions" as the first advantage,
+and `catalog-tighten`'s resolver (`src/version-resolve.ts`,
+`readInstalledVersion`) states "a catalog pins one version across all importers,
 so the first on-disk hit is the active version".
 Under that one-version premise a lowest-resolved floor would contradict the catalog's purpose.
 
 Probe (throwaway crate,
 repo cargo,
 offline):
- with `itoa` locked at 1.0.11 and the requirement raised from `1.0.4` to `1.0.15`,
- `cargo metadata --locked` failed ("cannot update the lock file ... because --locked was passed"),
- and a plain `cargo metadata` re-resolved only `itoa`,
- to 1.0.18 (the newest cached release,
+with `itoa` locked at 1.0.11 and the requirement raised from `1.0.4` to `1.0.15`,
+`cargo metadata --locked` failed ("cannot update the lock file ... because --locked was passed"),
+and a plain `cargo metadata` re-resolved only `itoa`,
+to 1.0.18 (the newest cached release,
 not the new floor),
- while `memchr` stayed at 2.6.4.
+while `memchr` stayed at 2.6.4.
 So a raised floor moves lower-locked crates to whatever is newest,
- not to the floor,
- unless tighten also updates their lockfiles.
+not to the floor,
+unless tighten also updates their lockfiles.
 
 Tighten writes no lockfiles:
- the owner rules lock writes impure for a tightener.
+the owner rules lock writes impure for a tightener.
 Lockfiles move only through the recursive update.
 
 ### Requirement operator
 
 `>=` floors,
- like the JS catalog,
- so `catalog-tighten`'s existing `>=`-only rule applies unchanged.
+like the JS catalog,
+so `catalog-tighten`'s existing `>=`-only rule applies unchanged.
 Owner rationale:
- the breakage risk of crossing a major is intentional;
- falling behind upstream is the failure to surface.
+the breakage risk of crossing a major is intentional;
+falling behind upstream is the failure to surface.
 
 Known consequence:
- `i-slint-backend-testing` must stay an exact pin equal to the resolved `slint`
- (its README requires `=` matching `slint`,
+`i-slint-backend-testing` must stay an exact pin equal to the resolved `slint`
+(its README requires `=` matching `slint`,
 noted in `package/ide/app/Cargo.toml`).
 A recursive update moves `slint` to its newest release while the exact pin stays,
- so `package/ide/app` and `package/music-player/desktop-app` stop compiling their tests until the pin is raised
- by hand.
+so `package/ide/app` and `package/music-player/desktop-app` stop compiling their tests until the pin is raised by hand.
 The nine `ra_ap_*` exact pins share one version and move together,
- so they do not split.
+so they do not split.
 
 Git dependencies (the Helix crates,
- `portable-pty`) are catalog entries with `git` and `rev`;
- tighten skips them like every non-`>=` entry.
+`portable-pty`) are catalog entries with `git` and `rev`;
+tighten skips them like every non-`>=` entry.
 
 ### Recursive no-save update
 
 Support the counterpart of `pnpm -r --no-save update`
- ("Don't update the ranges in `package.json`",
+("Don't update the ranges in `package.json`",
 `docs/cli/update.md`):
- a task that runs `cargo update` in every crate root.
+a task that runs `cargo update` in every crate root.
 `cargo update` never edits manifests,
- so it is no-save by construction.
+so it is no-save by construction.
 With `>=` floors it moves every lockfile to the newest releases,
- and a following `catalog-tighten` run raises the catalog floors to the highest locked versions.
+and a following `catalog-tighten` run raises the catalog floors to the highest locked versions.
 This replaces the earlier "update task writes catalog entries" item:
- a saving update is the recursive update followed by tighten.
+a saving update is the recursive update followed by tighten.
 
 ### Internal dependencies
 
 Internal crates stay out of the catalog.
 Owner direction:
- depend on them the way JS packages use `workspace:*`.
+depend on them the way JS packages use `workspace:*`.
 This retracts the kept "internal crates by name" item,
- which mapped pnpm's `workspace:` catalog entries (v12.2.0) rather than the repo's `workspace:*` use.
+which mapped pnpm's `workspace:` catalog entries (v12.2.0) rather than the repo's `workspace:*` use.
 
 ### Affected crates and changesets
 
 The check lists the crates whose generated tables a catalog edit changes,
- for a CI that builds only affected crates.
+for a CI that builds only affected crates.
 Changesets on update wait for Rust releases to adopt change intents
- ([issue #1802](https://github.com/Aquaticat/Monochromatic/issues/1802));
- today Rust crates have no `package.json`,
- `.changeset/config.json` names only npm packages,
- and `.github/workflows/cargo-publish.yml` publishes when a crate's `Cargo.toml` `version` is bumped by hand.
+([issue #1802](https://github.com/Aquaticat/Monochromatic/issues/1802));
+today Rust crates have no `package.json`,
+`.changeset/config.json` names only npm packages,
+and `.github/workflows/cargo-publish.yml` publishes when a crate's `Cargo.toml` `version` is bumped by hand.
 
 ### Derived from precedent (veto open)
 
 Adopted without a separate question because pnpm's docs or the repo's JS setup decide them;
- each is offered to the owner for veto.
+each is offered to the owner for veto.
 
 - Internal path dependencies:
    the sync writes `version = "=<target package.version>"`.
@@ -576,77 +571,75 @@ Adopted without a separate question because pnpm's docs or the repo's JS setup d
 
 The repo sets `minimumReleaseAge: 1440` in `pnpm-workspace.yaml`.
 On the repo's cargo (`1.101.0-nightly`),
- `cargo -Zunstable-options generate-lockfile --help` lists
- `--publish-time <yyyy-mm-ddThh:mm:ssZ>`,
- "Latest publish time allowed for registry packages (unstable)"
- (tracking issue [rust-lang/cargo#16271][]);
- `cargo update --help` lists no such flag.
+`cargo -Zunstable-options generate-lockfile --help` lists `--publish-time <yyyy-mm-ddThh:mm:ssZ>`,
+"Latest publish time allowed for registry packages (unstable)" (tracking issue [rust-lang/cargo#16271][]);
+`cargo update --help` lists no such flag.
 So a release age can bound a full re-resolution but not a selective `cargo update <spec>`.
 The index `pubtime` field it relies on was stabilized in Rust 1.94.0.
 
 The crates.io sparse index also records `pubtime` per version
- (`https://index.crates.io/an/yh/anyhow`,
+(`https://index.crates.io/an/yh/anyhow`,
 last line:
- `{"name":"anyhow","vers":"1.0.104","pubtime":"2026-07-18T20:59:37Z"}`),
- so the update can check every newly locked version against the release age with stable `cargo update`,
- independent of the unstable flag.
+`{"name":"anyhow","vers":"1.0.104","pubtime":"2026-07-18T20:59:37Z"}`),
+so the update can check every newly locked version against the release age with stable `cargo update`,
+independent of the unstable flag.
 
 The repo's JS policy is strict:
- `minimumReleaseAge: 1440`,
- `minimumReleaseAgeExclude` (scope globs with rationale comments),
- `minimumReleaseAgeStrict: true`,
- `minimumReleaseAgeIgnoreMissingTime: false`.
+`minimumReleaseAge: 1440`,
+`minimumReleaseAgeExclude` (scope globs with rationale comments),
+`minimumReleaseAgeStrict: true`,
+`minimumReleaseAgeIgnoreMissingTime: false`.
 `package/deps-update/cli` (`mise run deps:update`) describes itself as running
- `pnpm update --recursive --no-save` and reporting strict refusals
- (`doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`).
+`pnpm update --recursive --no-save` and reporting strict refusals
+(`doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`).
 Owner direction (2026-10-29):
- the owner did not know this package existed;
- treat it as unusable and build nothing on it.
+the owner did not know this package existed;
+treat it as unusable and build nothing on it.
 Its report format may still inform the Rust update's diagnostics as a description,
- not as code to extend.
+not as code to extend.
 The owner of the Rust recursive update is therefore open.
 
 Correction (2026-10-29,
- after the owner accepted "strict release age from `pubtime`,
+after the owner accepted "strict release age from `pubtime`,
 refusing and reporting"):
- that item misread pnpm.
+that item misread pnpm.
 pnpm's `minimumReleaseAge` "defines the minimum number of minutes that must pass after a version is published before
- pnpm will install it",
- so resolution picks the newest version old enough;
- `minimumReleaseAgeStrict` "controls how pnpm behaves when no version of a dependency satisfies the
- `minimumReleaseAge` constraint within the requested range":
- `true` fails,
- `false` falls back to a younger version
- (`docs/settings/dependency-resolution.md`).
+pnpm will install it",
+so resolution picks the newest version old enough;
+`minimumReleaseAgeStrict` "controls how pnpm behaves when no version of a dependency satisfies the
+`minimumReleaseAge` constraint within the requested range":
+`true` fails,
+`false` falls back to a younger version
+(`docs/settings/dependency-resolution.md`).
 Adopted under rule `EPR`:
- the update runs `cargo -Zunstable-options generate-lockfile --publish-time <now minus minimumReleaseAge>` in each
- crate root,
- a resolver-level constraint with pnpm's semantics,
- and a full re-resolution matches the update now that selective updates are omitted.
+the update runs `cargo -Zunstable-options generate-lockfile --publish-time <now minus minimumReleaseAge>` in each
+crate root,
+a resolver-level constraint with pnpm's semantics,
+and a full re-resolution matches the update now that selective updates are omitted.
 Packages in `minimumReleaseAgeExclude` are then moved to their newest release with `cargo update <name>`,
- and every newly locked version is checked against `pubtime`;
- a young version that is not excluded fails the run.
+and every newly locked version is checked against `pubtime`;
+a young version that is not excluded fails the run.
 With strict off,
- a failed constrained resolution falls back to an unconstrained one.
+a failed constrained resolution falls back to an unconstrained one.
 The sparse index carries `pubtime` back to old releases
- (`anyhow` 0.0.0 shows `2019-10-05T19:52:26Z`),
- so `minimumReleaseAgeIgnoreMissingTime` rarely applies.
+(`anyhow` 0.0.0 shows `2019-10-05T19:52:26Z`),
+so `minimumReleaseAgeIgnoreMissingTime` rarely applies.
 `minimumReleaseAgeExcludePrune` (pnpm default `false`) joins the kept settings as the sibling of
- `trustPolicyExcludePrune`.
+`trustPolicyExcludePrune`.
 
 ### Trust policy
 
 Owner correction:
- crates.io does carry trust evidence,
- so a pnpm-style `trustPolicy` can work through heuristics.
+crates.io does carry trust evidence,
+so a pnpm-style `trustPolicy` can work through heuristics.
 pnpm's `trustPolicy: no-downgrade` (set in this repo's `pnpm-workspace.yaml`) fails "if a package's trust level has
- decreased compared to previous releases",
- judged by publish date,
- ignoring prereleases for a stable install;
- `trustPolicyExclude`,
- `trustPolicyIgnoreAfter`,
- `trustPolicyExcludePrune`,
- and `trustLockfile` refine it (`docs/settings/dependency-resolution.md`).
+decreased compared to previous releases",
+judged by publish date,
+ignoring prereleases for a stable install;
+`trustPolicyExclude`,
+`trustPolicyIgnoreAfter`,
+`trustPolicyExcludePrune`,
+and `trustLockfile` refine it (`docs/settings/dependency-resolution.md`).
 
 Per-version evidence from `https://crates.io/api/v1/crates/<name>/versions`:
 
@@ -668,10 +661,10 @@ Per-version evidence from `https://crates.io/api/v1/crates/<name>/versions`:
    the crate's declared repository URL for that version.
 
 The lockfiles hold 1388 distinct registry `name@version` pairs across 1024 crate names
- (measured 2026-10-29),
- so whole-lockfile verification needs cached API results:
- the crates.io data-access page allows "a maximum of 1 request per second" with an identifying user-agent,
- while "No rate limits are required to use data from the sparse crate index".
+(measured 2026-10-29),
+so whole-lockfile verification needs cached API results:
+the crates.io data-access page allows "a maximum of 1 request per second" with an identifying user-agent,
+while "No rate limits are required to use data from the sparse crate index".
 
 Decided (owner,
 2026-10-29):
@@ -693,33 +686,33 @@ Decided (owner,
 
 A mise task written in TypeScript (owner decision).
 The repo's task rule allows two forms:
- inline logic through `shell = "node --input-type=module-typescript -e"`,
- or a package bin the task runs;
- which form is open.
+inline logic through `shell = "node --input-type=module-typescript -e"`,
+or a package bin the task runs;
+which form is open.
 
 ### Update selection features
 
 Omitted (owner decision):
- patterns and negation,
- crate filter,
- direct-only,
- dependency-kind filters,
- interactive picker.
+patterns and negation,
+crate filter,
+direct-only,
+dependency-kind filters,
+interactive picker.
 Kept:
- release age and dry run.
+release age and dry run.
 
 [rust-lang/cargo#16271]: https://github.com/rust-lang/cargo/issues/16271
 
 ### Named catalog selection
 
 A crate selects a named catalog in its own manifest,
- under `[package.metadata.rust-catalog.catalogs]`
- (for example `windows = "windows-legacy"`).
+under `[package.metadata.rust-catalog.catalogs]`
+(for example `windows = "windows-legacy"`).
 Why:
- pnpm selects at the consumer (`catalog:<name>`),
- and the selection moves with the crate.
+pnpm selects at the consumer (`catalog:<name>`),
+and the selection moves with the crate.
 Cargo's manifest reference says the `package.metadata` table "is completely ignored by Cargo and will not be warned
- about".
+about".
 
 ## pnpm feature map
 
@@ -734,9 +727,9 @@ Read from the pnpm docs source (`pnpm/pnpm.io` `docs/catalogs.md`,
 `docs/settings/dependency-resolution.md`,
 `docs/filtering.md`,
 `docs/errors.md`),
- cloned 2026-10-29.
+cloned 2026-10-29.
 Each item gives the pnpm feature,
- then its Rust mapping.
+then its Rust mapping.
 
 ### Reference forms
 
@@ -795,8 +788,7 @@ Each item gives the pnpm feature,
 - Frozen install fails when the lockfile's recorded catalogs differ
    (`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`):
    the CI drift check.
-- `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC` and
-   `ERR_PNPM_CATALOG_ENTRY_INVALID_RECURSIVE_DEFINITION`:
+- `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC` and `ERR_PNPM_CATALOG_ENTRY_INVALID_RECURSIVE_DEFINITION`:
    named diagnostics in the check.
 - Filtering counts a project as changed when a catalog version it takes changes:
    the check can list crates affected by a catalog edit.
@@ -816,74 +808,73 @@ Each item gives the pnpm feature,
 ### Version families
 
 pnpm has no grouping construct:
- a family repeats its version on every entry,
- as this repo's JS catalog does for the `@deepseek-ai/dsh-*` packages.
+a family repeats its version on every entry,
+as this repo's JS catalog does for the `@deepseek-ai/dsh-*` packages.
 Following pnpm,
- the Rust catalog adds none.
+the Rust catalog adds none.
 
 ### Out-of-scope formatting left in the worktree (2026-10-29)
 
 While linting the catalog code,
- a package-wide `mise run //package/file-enforcer/core:format:oxlint` reformatted files outside this work.
+a package-wide `mise run //package/file-enforcer/core:format:oxlint` reformatted files outside this work.
 Owner decisions:
 
 - The 25 files under `package/file-enforcer/core/src/toolchain/` and `src/package/` that were unmodified
    before this session stay modified (formatting only);
    their diff is saved at `${HOME}/temp/agent/rust-catalog/autofix-outside-scope.patch`.
-- `src/toolchain/plan.artifacts.ts` and `src/toolchain/plan.tools.ts` already held another session's uncommitted
-   work;
+- `src/toolchain/plan.artifacts.ts` and `src/toolchain/plan.tools.ts` already held another session's uncommitted work;
    they now also carry this autofix's formatting and are left as they are.
 Later autofix runs snapshot `src/` first and copy every file outside the catalog work back byte for byte.
 
 The autofix also changed meaning in one of the 25 files:
- `src/toolchain/update.ts` had a typed arrow `const fetcher: ... = async (url, init) => ...`,
- rewritten as `async function fetcher(url, init)`,
- so `mise run //package/file-enforcer/core:lint:types` fails with TS7006 at `update.ts:632` and `:633`.
+`src/toolchain/update.ts` had a typed arrow `const fetcher: ... = async (url, init) => ...`,
+rewritten as `async function fetcher(url, init)`,
+so `mise run //package/file-enforcer/core:lint:types` fails with TS7006 at `update.ts:632` and `:633`.
 Told this,
- the owner still chose to leave all 25 files as they are.
+the owner still chose to leave all 25 files as they are.
 Type-checking the catalog code therefore reads that task's output for errors in `src/cargo/catalog/`,
 `src/check-mode.ts`,
 `src/cli.ts`,
 and `src/index.ts`,
- which report none.
+which report none.
 
 ### Cargo 1.98 regression from the migration (2026-10-29)
 
 The migration commit `fd0bd03540` broke cargo 1.98.0 (the `localhost/monochromatic/ide` image),
- blocking the IDE 0.1.3 release:
- Edition 2024 member sites with `default-features = false` over a generated entry that kept default features
- fail with "`default-features = false` cannot override workspace's `default-features`".
+blocking the IDE 0.1.3 release:
+Edition 2024 member sites with `default-features = false` over a generated entry that kept default features
+fail with "`default-features = false` cannot override workspace's `default-features`".
 Host nightly 1.101 accepts them because rust-lang/cargo#17126 (cargo 1.99) allows the override,
- so the earlier `memchr` probe in "Open questions" passed on the wrong toolchain to catch it.
+so the earlier `memchr` probe in "Open questions" passed on the wrong toolchain to catch it.
 Full trace:
 `doc/troubleshooting/cargo-1-98-inherited-default-features.md`.
 
 Fix,
 commit `d1477a13ba`:
- a crate's generated entry carries `default-features = false` when every catalog site of that dependency in the crate
- writes it,
- and sites that disagree fail the sync with a named issue
- (`package/file-enforcer/core/src/cargo/catalog/default-features.ts`).
+a crate's generated entry carries `default-features = false` when every catalog site of that dependency in the crate
+writes it,
+and sites that disagree fail the sync with a named issue
+(`package/file-enforcer/core/src/cargo/catalog/default-features.ts`).
 Verified with `cargo metadata --locked` for all seven affected crates on host nightly and on cargo 1.98.0,
- with the pre-fix ide manifest still failing on 1.98.0 as the control.
+with the pre-fix ide manifest still failing on 1.98.0 as the control.
 
 Owner correction (2026-10-29):
- "we should always use nightly rust for everything!"
+"we should always use nightly rust for everything!"
 The 1.98 cargo came from `package/terminal/app/Containerfile` installing floating `--default-toolchain stable`
- (the IDE image is built `FROM localhost/monochromatic/terminal`);
- `nested-wayland-session` and the music-player Linux image did the same.
+(the IDE image is built `FROM localhost/monochromatic/terminal`);
+`nested-wayland-session` and the music-player Linux image did the same.
 Commit `8652ba7d7f` makes each of them install `ARG RUST_TOOLCHAIN`,
- defaulting to the `toolchain.lock.json` pin (`nightly-2026-10-29`),
- the pattern `package/music-player/desktop-app/Containerfile.windows-gnu` already used
- (its default had drifted to `nightly-2026-10-21` and was bumped).
+defaulting to the `toolchain.lock.json` pin (`nightly-2026-10-29`),
+the pattern `package/music-player/desktop-app/Containerfile.windows-gnu` already used
+(its default had drifted to `nightly-2026-10-21` and was bumped).
 So the catalog targets the pinned nightly only;
- the `default-features = false` rendering stays,
- since it is also what pre-2024 editions need on every cargo.
+the `default-features = false` rendering stays,
+since it is also what pre-2024 editions need on every cargo.
 The `ARG` defaults are synced by hand,
- which is how the windows-gnu default drifted.
+which is how the windows-gnu default drifted.
 `package/forbidden-strings/core/mutants.Containerfile` still uses `FROM docker.io/library/rust:1`;
- it sits in another session's uncommitted rename batch,
- which was asked to switch it when the batch lands.
+it sits in another session's uncommitted rename batch,
+which was asked to switch it when the batch lands.
 
 ## Rejected
 
@@ -937,8 +928,7 @@ The `ARG` defaults are synced by hand,
   Rejected:
    a committed evidence file (about 4 to 5 MB estimated,
   regenerated on every update,
-   and CI would check the committed copy instead of crates.io)
-   and no cache (17 minutes on every run).
+   and CI would check the committed copy instead of crates.io) and no cache (17 minutes on every run).
 - Re-probed 2026-10-29 on `cargo 1.101.0-nightly (3960fa69b 2026-10-12)`:
    `cargo generate-lockfile --help` lists `--publish-time` and `cargo update --help` does not,
    with or without `-Zunstable-options`,
@@ -947,11 +937,11 @@ The `ARG` defaults are synced by hand,
 ## Status and next actions (2026-10-29)
 
 Landed:
- `module-rust-catalog` (catalog parser and the shared `Cargo.lock` reader),
- the `file-enforcer` sync and `--check` mode with the per-crate `default-features` rendering,
- the migration of all 24 manifests,
- the Cargo source of `catalog-tighten`,
- `package/dependency-catalog/cli-rust-update` (moved on 2026-11-03 into the cargo shadow,
+`module-rust-catalog` (catalog parser and the shared `Cargo.lock` reader),
+the `file-enforcer` sync and `--check` mode with the per-crate `default-features` rendering,
+the migration of all 24 manifests,
+the Cargo source of `catalog-tighten`,
+`package/dependency-catalog/cli-rust-update` (moved on 2026-11-03 into the cargo shadow,
 `package/cargo-shadow/cli`;
 update,
 dry run,
@@ -959,45 +949,43 @@ CI `--verify`,
 exclude pruning,
 tests,
 README),
- the pinned-nightly build images (`8652ba7d7f`),
- and the contributor runbook `doc/runbook/rust-dependencies.md`.
+the pinned-nightly build images (`8652ba7d7f`),
+and the contributor runbook `doc/runbook/rust-dependencies.md`.
 
 The first real dry runs (systemd units,
-throwaway worktree) failed in their first crate
- with "the `-Z` flag is only accepted on the nightly channel":
- the host's systemd user manager exports `RUSTUP_TOOLCHAIN=1.98.1`
- (`systemctl --user show-environment`;
+throwaway worktree) failed in their first crate with "the `-Z` flag is only accepted on the nightly channel":
+the host's systemd user manager exports `RUSTUP_TOOLCHAIN=1.98.1`
+(`systemctl --user show-environment`;
 rustup's own default is nightly,
- and neither `~/.config/environment.d`,
+and neither `~/.config/environment.d`,
 the shell profiles,
 nor the global mise config set it,
- so its origin is still unknown).
+so its origin is still unknown).
 Commit `8620661b05` first let an inherited `RUSTUP_TOOLCHAIN` win,
 which kept the stale stable pin;
- the follow-up makes the `toolchain.lock.json` nightly pin win and logs a differing inherited value.
+the follow-up makes the `toolchain.lock.json` nightly pin win and logs a differing inherited value.
 Both failures restored every lockfile,
 as designed.
 
 The third run resolved all 24 crates on the pinned nightly and refused 6 first-publisher releases
- ([issue #1806](https://github.com/Aquaticats/Monochromatic/issues/1806));
- the owner approved all six (`trustPolicyExclude`,
-commit `f722a78ea5`)
- and amended the trust policy (commit `81fbb6ae68`):
- a listed individual crate owner counts as a known publisher,
- and only a change between two declared repositories fails.
+([issue #1806](https://github.com/Aquaticats/Monochromatic/issues/1806));
+the owner approved all six (`trustPolicyExclude`,
+commit `f722a78ea5`) and amended the trust policy (commit `81fbb6ae68`):
+a listed individual crate owner counts as a known publisher,
+and only a change between two declared repositories fails.
 Re-checked against crates.io,
 only `wayland-server@0.31.14` (published through a team owner) would still be refused.
 The fourth run passed:
- 161 newly locked versions of 161 crates,
- every check clean,
- every lockfile restored (dry run).
+161 newly locked versions of 161 crates,
+every check clean,
+every lockfile restored (dry run).
 The host's `RUSTUP_TOOLCHAIN=1.98.1` stays on purpose as a canary for tools that do not pin the toolchain
- (owner decision,
+(owner decision,
 [issue #1805](https://github.com/Aquaticats/Monochromatic/issues/1805)).
 The warm crates.io history cache (161 crates) is in the main checkout's gitignored `.cache/rust-catalog-update/`.
 
 Landed after the package moves (the update package is now `package/dependency-catalog/cli-rust-update`,
- file-enforcer is `package/file-enforcer/core`):
+file-enforcer is `package/file-enforcer/core`):
 
 - `rust:update` and `rust:verify` tasks in `mise.no-env.toml` and in root `task.ts`
    (`task-run` reads `task.ts`,
@@ -1015,15 +1003,15 @@ Landed after the package moves (the update package is now `package/dependency-ca
    `rust:verify` runs between `actions/cache/restore` and `actions/cache/save` of `.cache/rust-catalog-update/`.
 
 The first full `rust:verify` (1388 versions of 1024 crates) got HTTP 429 from crates.io after 657 API requests
- spaced exactly 1000 ms apart.
+spaced exactly 1000 ms apart.
 crates.io's data-access policy lists the API last,
 after the sparse index,
 static.crates.io,
- and the database dump (`https://static.crates.io/db-dump.tar.gz`,
+and the database dump (`https://static.crates.io/db-dump.tar.gz`,
 2,103,407,089 bytes on 2026-10-29,
 rebuilt daily,
- no rate limit),
- and allows the API "a maximum of 1 request per second".
+no rate limit),
+and allows the API "a maximum of 1 request per second".
 Owner decision (2026-10-29):
 fill the trust cache from the dump (commit `d6954e5a7f`).
 Measured for the design:
@@ -1033,8 +1021,7 @@ Measured for the design:
    tar order `crates.csv`,
   `crate_owners.csv`,
   `versions.csv`,
-  then `dependencies.csv` (1.8 GB)
-   and `version_downloads.csv` (0.96 GB).
+  then `dependencies.csv` (1.8 GB) and `version_downloads.csv` (0.96 GB).
    Public:
   `versions.{crate_id,num,created_at,published_by,repository}`,
   `crate_owners`,
@@ -1066,15 +1053,15 @@ Measured for the design:
 Cold full verify (2026-10-29,
 systemd unit `rust-verify-cold`,
 empty cache):
- 914 seconds and 187 crates.io API requests for 1388 locked versions of 1024 crates,
- inside the 25-minute CI step budget.
+914 seconds and 187 crates.io API requests for 1388 locked versions of 1024 crates,
+inside the 25-minute CI step budget.
 It exited 1 with 41 trust findings on versions already in committed lockfiles
- (the earlier dry runs checked only newly locked versions,
+(the earlier dry runs checked only newly locked versions,
 and the earlier warm full run stopped at HTTP 429):
- 22 trust downgrades (mostly a first-time publisher after a known one)
- and 19 repository changes (organization moves such as `RazrFalcon` to `linebender`,
- backports published after a newer line such as `heapless@0.7.17` after `0.8.0`,
- and `http` to `https` for `transpose`).
+22 trust downgrades (mostly a first-time publisher after a known one)
+and 19 repository changes (organization moves such as `RazrFalcon` to `linebender`,
+backports published after a newer line such as `heapless@0.7.17` after `0.8.0`,
+and `http` to `https` for `transpose`).
 By publish age:
 38 older than 30 days,
 29 older than 180 days,
@@ -1084,25 +1071,25 @@ The list with dates is in `${HOME}/temp/agent/rust-catalog/cold-verify.log`.
 The API-rich cache was restored over the dump-filled one afterwards.
 
 pnpm precedent read for this (pnpm `pnpm11/resolving/npm-resolver/src/trustChecks.ts`
- and `pnpm11/docs/settings/dependency-resolution.md`,
+and `pnpm11/docs/settings/dependency-resolution.md`,
 2026-10-29):
- the trust check runs inside version picking (`pickWithoutTrustDowngrade`),
- and,
+the trust check runs inside version picking (`pickWithoutTrustDowngrade`),
+and,
 separately,
 `trustLockfile` (added in v11.3.0,
 default `false`) makes `pnpm install`
- "re-apply `minimumReleaseAge` and `trustPolicy` to every entry in the loaded lockfile";
- its docs reserve `trustLockfile: true` for "closed-source projects where every commit comes from a trusted author".
- (Correction:
+"re-apply `minimumReleaseAge` and `trustPolicy` to every entry in the loaded lockfile";
+its docs reserve `trustLockfile: true` for "closed-source projects where every commit comes from a trusted author".
+(Correction:
 the first question to the owner said pnpm never re-checks locked versions.
- That was wrong,
+That was wrong,
 and the owner re-decided with the corrected fact.)
- History is ordered by publish date,
+History is ordered by publish date,
 not semver ("Trust checks are based solely on publish date,
 not semver");
- `trustPolicyIgnoreAfter` skips versions published more than that many minutes ago;
- and a picked version that fails is set aside and the picker retries the next candidate (up to 1000 times)
- instead of failing the install.
+`trustPolicyIgnoreAfter` skips versions published more than that many minutes ago;
+and a picked version that fails is set aside and the picker retries the next candidate (up to 1000 times)
+instead of failing the install.
 `rust-catalog-update` does not yet set aside and repick;
 it restores every lockfile instead.
 
@@ -1141,25 +1128,24 @@ question tool):
    The renderer emits one property per line and fixes the generated file's other findings.
 
 Adopted from pnpm without asking (its documented behavior settles it):
- when a newly resolved version fails the trust check,
-the update sets it aside and re-resolves that crate
- with the version excluded,
+when a newly resolved version fails the trust check,
+the update sets it aside and re-resolves that crate with the version excluded,
 up to a bound,
 before failing.
- Queued after the verify scope change.
+Queued after the verify scope change.
 
 Done since the cold run:
- the cold verify (log `${HOME}/temp/agent/rust-catalog/cold-verify.log`) and the restore of the API-rich cache;
- the verify scope and ignore-after (`161cb34c54`);
- the `**/*.data.ts` lint override in `package/config/oxlint`;
- in `package/file-enforcer/core`,
+the cold verify (log `${HOME}/temp/agent/rust-catalog/cold-verify.log`) and the restore of the API-rich cache;
+the verify scope and ignore-after (`161cb34c54`);
+the `**/*.data.ts` lint override in `package/config/oxlint`;
+in `package/file-enforcer/core`,
 the `fetcher` type fix (`a6b16edc2a`),
- the zero-width-space and readonly-tuple fixes,
- and every non-toolchain test importing the built entry (`53525c50c6`),
- which took the package from 452 to 360 lint errors.
+the zero-width-space and readonly-tuple fixes,
+and every non-toolchain test importing the built entry (`53525c50c6`),
+which took the package from 452 to 360 lint errors.
 #1800's acceptance criteria are met,
 so it closes with this status update;
- the items under `Remaining` are tracked here and in the session task list.
+the items under `Remaining` are tracked here and in the session task list.
 
 Remaining:
 
@@ -1206,8 +1192,7 @@ Remaining:
      In progress (2026-10-29):
     three helper agents each own one disjoint cluster,
     edit only it,
-    never change a signature
-     used outside it,
+    never change a signature used outside it,
     and leave changes uncommitted for review:
      the update cluster (`update.resolvers.ts`,
     `update.render.ts`,
@@ -1266,23 +1251,19 @@ Remaining:
      `monochromatic-71` finished in `4dc59d9057`;
     the lock and mpm manifests were regenerated once in `920e76c1db`
       (search-shadow 0.2.0 `run` step plus omitted absent keys),
-    and `file-enforcer --check` reported no drift
-      in the generated root `mise.toml`.
+    and `file-enforcer --check` reported no drift in the generated root `mise.toml`.
      Landed since (2026-10-29):
       `d258e48a5b` (async artifact writes and bin config seeding,
     `ReleaseTagUrlError`,
     `NO_GITHUB_TOKEN`,
       linear `findBinUnder` walk),
-    `37ea4d8fec` (container tests heal the workspace packages they reach instead of
-      the removed `package/module`;
+    `37ea4d8fec` (container tests heal the workspace packages they reach instead of the removed `package/module`;
     both toolchain matrix cells pass,
     including the postinstall command suite),
       `18ac101cea` (`runPostinstallCommands` export),
-    `7a31de940c` and `b172391f8f` (plan guards clean and split into
-      `plan.load.guards.options.ts`),
+    `7a31de940c` and `b172391f8f` (plan guards clean and split into `plan.load.guards.options.ts`),
     `b64e268e8a` (the `bin-paths.ts` scoped disable,
-    justified in
-      `package/file-enforcer/core/src/toolchain/bin-paths.lint-exemption.md`),
+    justified in `package/file-enforcer/core/src/toolchain/bin-paths.lint-exemption.md`),
     `2b3290a61f` and `a2ff589e21`
       (single-line style findings).
     71 errors and 13 warnings remained after `a2ff589e21`.
@@ -1307,8 +1288,7 @@ Remaining:
     `PathEnv` is `Readonly<NodeJS.ProcessEnv>`);
       `monochromatic-71`'s replacement warning (`75dcb0dd7b`);
     the test-import migration (`4f8573c5bb`,
-    toolchain names
-      re-exported `@internal` from `src/index.ts`);
+    toolchain names re-exported `@internal` from `src/index.ts`);
     the `sync.order.ts` split (`703a69cd12`);
     the container-test
       resolver walking up to the root link (`dedupeDirectDeps`) instead of a wrong "run pnpm install" warning.
@@ -1322,8 +1302,7 @@ Remaining:
     29 findings,
     all in other sessions' active work
       (`prune.ts` and `prune.unit.test.ts` from the prune commits `2565250e26`/`71a5a49845`,
-    and one in the
-      CachyOS cells being added to `src/package/mise.container-test.ts`).
+    and one in the CachyOS cells being added to `src/package/mise.container-test.ts`).
      Queued (2026-10-29):
       done:
     the owner ran `pnpm prune && pnpm i` at the root for the 181 extraneous `node_modules/@monochromatic-dev/*`
@@ -1340,8 +1319,7 @@ Remaining:
     guard test proven);
       the three existing orphans go on the next real locked write.
     Owner decision:
-    no such sweep in
-      `writeFileAtomically` ("Leave it":
+    no such sweep in `writeFileAtomically` ("Leave it":
     0 orphans of its `<file>.<pid>.<uuid>.tmp` format in the worktree).
       Owner-approved cleanup:
     99 ignored `.<doc>.markdown-lint-<pid>-<uuid>.tmp` files from a retired markdown linter
@@ -1351,16 +1329,14 @@ Remaining:
      Open,
     not this session's files:
       `src/staleness-concurrency-regression.unit.test.ts` is load-sensitive:
-    its eight child writers share a fixed
-      10 s budget,
+    its eight child writers share a fixed 10 s budget,
     and single runs on 2026-10-29 took 481 ms (load 28),
     6.9 s (load 59) and over 10 s (load 31,
       failed).
     A helper agent also saw it fail with `TMPDIR` under the symlinked `/var/home/user/temp`
       (unreproduced here);
     `e655dcad15` (another session) moved its fixtures to `scratchRoot()`,
-    whose
-      `~/.cache` default is not a symlink here;
+    whose `~/.cache` default is not a symlink here;
       the `plan.unit.test.ts` and `generate.unit.test.ts` count failures after `cargo:monochromatic-mpm-shadow` landed
       were fixed by their owner `monochromatic-04` (`3659c961a1`,
     then invariants in `ee9a4848c9`);
@@ -1373,12 +1349,10 @@ Remaining:
     `generate.ts --global` rewrote the machine-global lock and mpm manifests in
       `~/.config/monochromatic-dev/toolchain/`;
     the global lock went from 119 `null` keys to 0,
-    and its stale
-      `package/dev-script/...` provenance lines now name `package/file-enforcer/core/...`;
+    and its stale `package/dev-script/...` provenance lines now name `package/file-enforcer/core/...`;
       owner-approved AGENTS.md rule `FDL` (list `find` matches,
     then delete them separately,
-    because `-delete`
-      implies `-depth` and disables `-prune`),
+    because `-delete` implies `-depth` and disables `-prune`),
     added after this session's own `-prune -delete` walked into
       `node_modules` (it deleted nothing outside the 99 intended files).
       done:
@@ -1394,8 +1368,7 @@ Remaining:
       (30 `manager`,
     30 `packageId`,
     59 `os`,
-    1 `requiresTool`)
-      and is read outside file-enforcer (`package/test-harness/core-matrix`,
+    1 `requiresTool`) and is read outside file-enforcer (`package/test-harness/core-matrix`,
     `package/ide/app/bin/inspect-language-toolchain.ts`,
       `package/translation-repair/typography`);
       `no-nullish-union` either becomes optional fields with omitted lock keys (a format change for those readers)

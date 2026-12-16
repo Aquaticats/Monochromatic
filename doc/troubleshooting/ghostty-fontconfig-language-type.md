@@ -38,8 +38,7 @@ and the `fontconfig_freetype` backend.
 Its RPM is `ghostty-1.3.1-3.fc45.x86_64`.
 The loaded library is `fontconfig-2.18.3-2.fc45.x86_64`.
 
-The checked-out Ghostty `v1.3.1` source is commit
-`332b2aefc6e72d363aa93ab6ecfc86eeeeb5ed28`.
+The checked-out Ghostty `v1.3.1` source is commit `332b2aefc6e72d363aa93ab6ecfc86eeeeb5ed28`.
 In `src/font/discovery.zig:323`,
 font discovery extracts the language-set union member without checking its tag:
 
@@ -169,10 +168,8 @@ or deployment was changed.
 
 Ghostty PR `14853`,
 `fontconfig: handle when lang is string and not langset`,
-merged on `2026-10-26T12:16:37Z` as
-`8112f7676007b7823798f8a1259ab274058e8bf6`.
-The fix is present in the `v1.4.0` source at
-`83fb95624b0439ee660c2679b43b38c8b63769cd`,
+merged on `2026-10-26T12:16:37Z` as `8112f7676007b7823798f8a1259ab274058e8bf6`.
+The fix is present in the `v1.4.0` source at `83fb95624b0439ee660c2679b43b38c8b63769cd`,
 `src/font/DeferredFace.zig:342`:
 
 ```zig
@@ -187,13 +184,11 @@ Ghostty 1.4.0 was not installed or run,
 so this investigation does not claim a verified upgrade or a passing full Claude session.
 The user's follow-up identified a missing practical constraint:
 an upstream fix is not an available package upgrade.
-The refreshed Fedora 45 queries in
-[the Terra package investigation](ghostty-terra-package-version-lag.md)
+The refreshed Fedora 45 queries in [the Terra package investigation](ghostty-terra-package-version-lag.md)
 confirm that Terra still publishes `1.3.1-3.fc45`,
 with its `1.4.0` build blocked on Zig availability.
 The default update route therefore cannot currently deliver the fix.
-The [local backport proposal](../planning/ghostty-fontconfig-backport.md)
-records the alternative to validate.
+The [local backport proposal](../planning/ghostty-fontconfig-backport.md) records the alternative to validate.
 
 ## What does not work
 

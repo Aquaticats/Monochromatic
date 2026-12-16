@@ -28,8 +28,7 @@ LevelDB,
 and ICU file helpers.
 A separate native-library-loading pass found `191` matching lines in `87` files.
 After checking for shared locations,
-the combined artifact contains
-`17,943` distinct matching lines across `2,634` files.
+the combined artifact contains `17,943` distinct matching lines across `2,634` files.
 
 - V8:
   `19,826` regular files,
@@ -78,8 +77,7 @@ not a validated production call graph.
 The complete matches,
 patterns,
 inventories,
-and summaries are retained in
-[the committed dependency evidence](dependencies/summary.json).
+and summaries are retained in [the committed dependency evidence](dependencies/summary.json).
 The loader pass is in that directory's `loaders/` child.
 The scanner is `${HOME}/temp/agent/chromium-dependency-disk-scan.ts`.
 The combined artifact is `dependencies-candidates.jsonl.gz`,
@@ -88,6 +86,8 @@ measuring `298,922` bytes;
 `known-source-controls.json` confirms that the scanner retained the inspected Skia/PDFium mappings,
 WebRTC file writer,
 and ANGLE/Dawn loader calls.
+`dependencies-candidates.jsonl.gz` left the tree on 2026-11-13.
+`doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Browser UI fonts use synchronous Skia file access under a shared manager lock
 
@@ -151,8 +151,7 @@ font_loader->MatchFontWithFallback(
 if (!GetFontTable(platform_file, table_tag, buffer, &size)) {
 ```
 
-[`GetFontTable` at `pdf/pdfium/pdfium_font_linux.cc:51-106`][pdf-font-read]
-does `fstat` and `pread` directly:
+[`GetFontTable` at `pdf/pdfium/pdfium_font_linux.cc:51-106`][pdf-font-read] does `fstat` and `pread` directly:
 
 ```cpp
 // pdf/pdfium/pdfium_font_linux.cc
@@ -231,8 +230,7 @@ Snapshot compression changes the subsequent representation but still reads the i
 This is a new-context/startup exposure,
 not a claim that ordinary execution continuously reads the snapshot file.
 
-ICU's [`source/common/udata.cpp:878-898`][icu-common]
-passes the supplied common-data pointer to `UDataMemory_setData`.
+ICU's [`source/common/udata.cpp:878-898`][icu-common] passes the supplied common-data pointer to `UDataMemory_setData`.
 [`source/common/udatamem.cpp:86-88`][icu-pointer] retains it as `pHeader`:
 
 ```cpp

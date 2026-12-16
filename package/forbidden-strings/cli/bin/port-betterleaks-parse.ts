@@ -7,6 +7,11 @@
  */
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import {
+  assignmentHoldsTrue,
+  numberAfterAssignment,
+  tripleQuotedBodyAfterAssignment,
+} from './port-betterleaks-field-line.ts';
 
 /**
  One rule extracted from the upstream TOML, before conversion.
@@ -275,49 +280,43 @@ export function parseRules({ toml, }: { readonly toml: string; },): readonly Raw
         continue;
       }
       /**
-       Match for `regex = '''` opening the triple-quoted body.
+       Body the `regex = '''` line opens, with its marker removed.
        */
-      // oxlint-disable-next-line no-restricted-syntax/no-regex -- one TOML field line, anchored at `^`, matching a literal key, `\s*`, `=` and three quotes; the scan is linear and cannot backtrack.
-      const regexOpen = /^regex\s*=\s*'''/u.exec(rl,);
-      if (regexOpen !== null) {
-        /**
-         Remainder of the opening line after `regex = '''`, passed to the body reader.
-         */
-        const initial = rl.slice(nonNullishOrThrow(regexOpen[0],)
-          .length,);
-        fields.regex = readTripleQuoted({ initial, },);
+      const regexBody = tripleQuotedBodyAfterAssignment({
+        line: rl,
+        key: 'regex',
+      },);
+      if ((typeof regexBody) === 'string') {
+        fields.regex = readTripleQuoted({ initial: regexBody, },);
         continue;
       }
       /**
-       Match for `path = '''` opening a triple-quoted path scope.
+       Body the `path = '''` line opens, with its marker removed.
        */
-      // oxlint-disable-next-line no-restricted-syntax/no-regex -- one TOML field line, anchored at `^`, matching a literal key, `\s*`, `=` and three quotes; the scan is linear and cannot backtrack.
-      const pathOpen = /^path\s*=\s*'''/u.exec(rl,);
-      if (pathOpen !== null) {
-        /**
-         Remainder of the opening line after `path = '''`, passed to the body reader.
-         */
-        const initial = rl.slice(nonNullishOrThrow(pathOpen[0],)
-          .length,);
-        fields.pathScope = readTripleQuoted({ initial, },);
+      const pathBody = tripleQuotedBodyAfterAssignment({
+        line: rl,
+        key: 'path',
+      },);
+      if ((typeof pathBody) === 'string') {
+        fields.pathScope = readTripleQuoted({ initial: pathBody, },);
         continue;
       }
       /**
-       Match for the optional `secretGroup = N` capture-group selector.
+       Number the optional `secretGroup = N` line carries.
        */
-      // oxlint-disable-next-line no-restricted-syntax/no-regex -- one TOML field line, anchored at `^`, matching a literal key and one digit run; the scan is linear and cannot backtrack.
-      const secretGroupMatch = /^secretGroup\s*=\s*(?<value>\d+)/u.exec(rl,);
-      if (secretGroupMatch !== null) {
-        /**
-         The captured `secretGroup` value of this rule.
-         */
-        const secretGroupValue = nonNullishOrThrow(secretGroupMatch.groups,);
-        fields.secretGroup = Number(nonNullishOrThrow(secretGroupValue?.value,),);
+      const secretGroup = numberAfterAssignment({
+        line: rl,
+        key: 'secretGroup',
+      },);
+      if ((typeof secretGroup) === 'number') {
+        fields.secretGroup = secretGroup;
         cursor.at += 1;
         continue;
       }
-      // oxlint-disable-next-line no-restricted-syntax/no-regex -- one TOML field line, anchored at `^`, matching a literal key and the literal `true`; the scan is linear and cannot backtrack.
-      if (/^skipReport\s*=\s*true/u.test(rl,)) {
+      if (assignmentHoldsTrue({
+        line: rl,
+        key: 'skipReport',
+      },)) {
         skipReport = true;
         cursor.at += 1;
         continue;

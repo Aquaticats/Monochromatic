@@ -24,7 +24,6 @@ import {
   WINDOWS_DISK_SIZE,
   WINDOWS_TEMPLATE_AGENT_TIMEOUT_MS,
 } from './config.ts';
-import { domainXml, } from './domain-xml.ts';
 import {
   DEFAULT_GUEST_EXEC_LIMITS,
   runGuestCommand,
@@ -37,6 +36,7 @@ import {
 } from './image.ts';
 import type { WindowsImageSpec, } from './registry.ts';
 import { qemuImg, } from './qemu-img.ts';
+import { windowsInstallTemplateDefinition, } from './template-definition.ts';
 import {
   TEMPLATE_VM_NAME,
   templateVmGuard,
@@ -164,17 +164,11 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   /**
    Libvirt domain XML for the install VM; boots from CDROM with SATA disk during Windows install.
    */
-  const xml = domainXml({
-    bootDev: 'cdrom',
-    cdroms: [
-      { path: windowsIsoPath, },
-      { path: autounattendIsoPath, },
-      { path: virtioWinPath, },
-    ],
-    diskBus: 'sata',
+  const xml = windowsInstallTemplateDefinition({
+    autounattendIsoPath,
     diskPath,
-    name: TEMPLATE_VM_NAME,
-    osFamily: 'windows',
+    virtioWinIsoPath: virtioWinPath,
+    windowsIsoPath,
   },);
 
   await defineVm({

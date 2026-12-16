@@ -67,8 +67,7 @@ this changed an existing repository root into a different path identity.
 `package/git-policy/cli/src/trust/config-discovery.ts:142` then accepted that transformed root.
 `package/git-policy/cli/src/trust/config-discovery.ts:149` joined `cli-git.config.mjs` to it.
 At `ac70fa47c^` the two files this paragraph and the excerpt above name are
-`packages/module/fs-path/src/root-discovery.ts` and
-`packages/git-policies/cli/src/trust/config-discovery.ts`;
+`packages/module/fs-path/src/root-discovery.ts` and `packages/git-policies/cli/src/trust/config-discovery.ts`;
 the line numbers match in both.
 `packages/module/fs-path/src/root-discovery.ts` became
 `package/module/fs-path/src/root-discovery.ts` on 2026-07-15 in `ece5b7553f`
@@ -81,8 +80,7 @@ which made trust return `trust-failed`.
 delete the TypeScript Git policy wrapper,
 its tasks,
 bins and trust workflow);
-no
-file in the working tree carries it now.
+no file in the working tree carries it now.
 `package/fs-path/core/src/find-monorepo-root.unit.test.ts` is not in the working tree and no commit
 in this repository carries it.
 

@@ -1,0 +1,2 @@
+[snapshot] copied in 970 ms
+[snapshot] taken; no guest named, so nothing was pushed

@@ -10,16 +10,18 @@
 #   smoke    The runtime set plus what a headless test session needs (a PipeWire daemon, an ALSA stub, socat), and
 #            `music-player-smoke`, which starts the app inside the repo's nested compositor and checks it.
 #
-# The base is pinned by digest (the multi-arch index digest of alpine:3.24.2, the stable release on 2026-10-14),
-# so x86_64 and aarch64 builds start from the same Alpine content. Refresh the tag and the digest together:
-#   podman pull docker.io/library/alpine:3.24 && podman inspect docker.io/library/alpine:3.24 --format '{{.Digest}}'
-ARG ALPINE=docker.io/library/alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+# The base is pinned by digest (the multi-arch index digest of alpine:3.25.0, the newest stable release on 2026-12-04),
+# so x86_64 and aarch64 builds start from the same Alpine content. It follows the newest Alpine stable release, as the
+# owner chose on 2026-12-05 (../../../doc/decision/music-player-alpine.md): when Alpine has cut a newer one, the Alpine base
+# step of "Cut a release" in ../../../doc/runbook/release-the-music-player.md moves the tag and the digest together.
+# The release archives promise the Alpine release this line names, read from the runtime stage's /etc/alpine-release.
+ARG ALPINE=docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 FROM ${ALPINE} AS build
 
 # Build packages:
 #   rust, cargo, rust-clippy  Alpine's own musl-hosted toolchain. The repo pins no toolchain, Slint 1.18 needs a
-#                          recent stable, and Alpine 3.24 ships 1.96. Its default is a DYNAMIC musl link, which
+#                          recent stable, and Alpine 3.25 ships 1.100. Its default is a DYNAMIC musl link, which
 #                          is the only link that can open a window (see the decision doc).
 #   build-base             gcc, g++, make and musl-dev: cc for the C dependencies.
 #   cmake, samurai         opusic-sys compiles its bundled libopus 1.6.1 through CMake; samurai is Alpine's ninja.
@@ -124,17 +126,17 @@ RUN printf '%s\n' \
       '  echo "$1" | socat - "UNIX-CONNECT:$socket"' \
       '}' \
       '' \
-      '# wait_for PATTERN FILE SECONDS: poll FILE for PATTERN once a second.' \
+      '# wait_for PATTERN FILE SECONDS: poll FILE for PATTERN (an extended regular expression) once a second.' \
       'wait_for() {' \
       '  seconds=0' \
-      '  while ! grep -q -e "$1" "$2" 2>/dev/null; do' \
+      '  while ! grep -q -E -e "$1" "$2" 2>/dev/null; do' \
       '    seconds=$((seconds + 1))' \
       '    [ "$seconds" -le "$3" ] || return 1' \
       '    sleep 1' \
       '  done' \
       '}' \
       '' \
-      '# scenario NAME EXPECTED_LOG_LINE [APP_ARG...]' \
+      '# scenario NAME EXPECTED_LOG_PATTERN [APP_ARG...]' \
       'scenario() {' \
       '  name="$1"' \
       '  expected="$2"' \
@@ -182,7 +184,11 @@ RUN printf '%s\n' \
       'sleep 3' \
       'pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=nullsink media.class=Audio/Sink object.linger=true audio.position=[FL,FR] }" > /dev/null' \
       'sleep 2' \
-      'scenario pipewire "audio output buffer sizes" --start-playing' \
+      '# The engine logs the output buffer sizes once, at its first meter report (src/audio_meter.rs, MeterReporter::record).' \
+      '# When that report holds an underrun, the sizes come in the underrun warning instead,' \
+      '# and the line "audio output buffer sizes" never follows (src/controller_audio_playback.rs, report_audio_meters).' \
+      '# One short callback at the start of playback did that in release run 47446746918, so either line passes.' \
+      'scenario pipewire "audio output (buffer sizes|underran in the last second)" --start-playing' \
       'sleep 2' \
       'pw-link --links > "$out/pw-links.txt"' \
       'grep -q "music-player" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app has no PipeWire stream"; }' \

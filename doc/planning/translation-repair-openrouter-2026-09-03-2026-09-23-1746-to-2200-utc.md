@@ -73,8 +73,7 @@ No class.
 `mikaela11` (frozen `0f685f551`,
 pid 2920908,
 overlap 8,
-entry id `mikaela_khara`)
-launched 21:56 UTC on Bedrock and OpenRouter
+entry id `mikaela_khara`) launched 21:56 UTC on Bedrock and OpenRouter
 (meters 50.95 USD Bedrock,
 97.95 OpenRouter at launch),
 waiter boq6zxv1i.
@@ -193,8 +192,7 @@ a Latin-bearing title the judges own.
 
 `hulicaijia16` (frozen `0f685f551`,
 pid 2917545,
-overlap 8)
-launched 21:29 UTC on Bedrock and OpenRouter
+overlap 8) launched 21:29 UTC on Bedrock and OpenRouter
 (meters 52.98 USD Bedrock,
 99.75 OpenRouter at launch),
 waiter bz8xt9q42,
@@ -353,8 +351,7 @@ slice 117 "Zero-Degree Prayer" to "Zero-Layer Prayer";
 
 `XingZ631` (frozen `5e21134ee`,
 pid 2893880,
-overlap 8)
-launched 20:39 UTC on Bedrock and OpenRouter
+overlap 8) launched 20:39 UTC on Bedrock and OpenRouter
 (meters 57.75 USD Bedrock,
 103.65 OpenRouter at launch),
 waiter b9ywlheib.
@@ -519,8 +516,7 @@ Replayed off the built dist over the real slices:
 
 `XingZ630` (frozen `2c3a80370`,
 pid 2844294,
-overlap 8)
-launched 18:59 UTC on Bedrock and OpenRouter
+overlap 8) launched 18:59 UTC on Bedrock and OpenRouter
 (meters 62.51 USD Bedrock,
 107.96 OpenRouter at launch),
 waiter boqkmvcsw.
@@ -601,8 +597,7 @@ No class.
 
 `XingZ629` (frozen `e78515f56`,
 pid 2793259,
-overlap 8)
-launched 17:49 UTC on Bedrock and OpenRouter
+overlap 8) launched 17:49 UTC on Bedrock and OpenRouter
 (meters 67.38 USD Bedrock,
 111.86 OpenRouter at launch),
 waiter bx0plxmpk.
@@ -677,8 +672,7 @@ No class.
 
 `yingying6` (frozen `e78515f56`,
 pid 2791373,
-overlap 8)
-launched 17:45 UTC on Bedrock and OpenRouter
+overlap 8) launched 17:45 UTC on Bedrock and OpenRouter
 (meters 67.47 USD Bedrock,
 111.94 OpenRouter at launch),
 waiter (see the task list).

@@ -31,7 +31,9 @@ import {
 import { createDefaultSinks, } from '@monochromatic-dev/logger-core/ts/default-sinks.neutral.ts';
 import {
   _findNodeModulesUp as findNodeModulesUp,
+  _userLogDirectory as userLogDirectory,
   createFileSink,
+  NO_LOG_RETENTION_SWEEP,
 } from '@monochromatic-dev/logger-core/ts/node.ts';
 
 import { BOUNDARY_TOKENS, } from './boundary-corpus.ts';
@@ -39,9 +41,46 @@ import { BOUNDARY_TOKENS, } from './boundary-corpus.ts';
 //region Fixtures
 
 /**
+ Absolute override a layout probe feeds the state-root variable.
+ */
+const ABSOLUTE_STATE_HOME = '/srv/monochromatic-state';
+
+/**
+ Relative override a layout probe proves refused, since only an absolute root
+ may replace the default.
+ */
+const RELATIVE_STATE_HOME = 'relative/state';
+
+/**
+ Absolute local-application-data override a Windows layout probe feeds.
+ */
+const ABSOLUTE_LOCAL_APP_DATA = String.raw`C:\Users\coverage\AppData\Local`;
+
+/**
+ Relative local-application-data override a Windows layout probe proves
+ refused, since only an absolute root may replace the default.
+ */
+const RELATIVE_LOCAL_APP_DATA = String.raw`AppData\Local`;
+
+/**
+ Serializer method a record answers with, so `JSON.stringify` reports no JSON
+ value at all: a symbol has none.
+
+ @returns Symbol, which the serializer drops.
+ */
+function noJsonValue(): symbol {
+  return Symbol('JSON.stringify yields no value for a symbol',);
+}
+
+/**
  Directory the file sink creates under the nearest `node_modules`.
  */
 const LOG_DIR_NAME = '.monochromatic';
+
+/**
+ Destination directory name a scenario selects explicitly.
+ */
+const EXPLICIT_LOG_DIRECTORY_NAME = 'explicit-logs';
 
 /**
  Shape of the throwaway package the file sink runs in: no `node_modules`
@@ -151,6 +190,16 @@ async function enterThrowawayPackage({ layout, }: { readonly layout: PackageLayo
    */
   const original = process.cwd();
   /**
+   Process environment, read once so a fallback root can be set and put back.
+   */
+  const environment = process.env;
+  /**
+   Fallback state root before this package was entered, restored on dispose.
+   Pointing it into the package keeps a falling-back scenario off the
+   account's real state root, so the gate does not depend on its contents.
+   */
+  const previousStateHome = environment.XDG_STATE_HOME;
+  /**
    Fresh temporary root.
    */
   const dir = await mkdtemp(join(
@@ -172,10 +221,18 @@ async function enterThrowawayPackage({ layout, }: { readonly layout: PackageLayo
       'a file where the log directory must go',
     );
   process.chdir(dir,);
+  environment.XDG_STATE_HOME = join(
+    dir,
+    'state',
+  );
   return {
     dir,
     async [Symbol.asyncDispose](): Promise<void> {
       process.chdir(original,);
+      if (previousStateHome === undefined)
+        delete environment.XDG_STATE_HOME;
+      else
+        environment.XDG_STATE_HOME = previousStateHome;
       await rm(
         dir,
         {
@@ -219,15 +276,135 @@ async function exerciseFileSinkUnavailable(): Promise<void> {
 }
 
 /**
- File sink whose log directory cannot be created because a file holds its
- name: verify fails and reports.
+ File sink whose project log directory cannot be created because a file holds
+ its name: default selection reports one fallback and writes to verified user
+ state instead.
  */
-async function exerciseFileSinkVerifyFailure(): Promise<void> {
+async function exerciseFileSinkBlockedProjectDirectory(): Promise<void> {
   /**
    Blocked package entered for the scope.
    */
   await using _blocked = await enterThrowawayPackage({ layout: 'blocked-log-dir', },);
   await walkSink({ sink: createFileSink(), },);
+}
+
+/**
+ File sink with a caller-selected destination: verify probes that directory and
+ returns it unchanged, so an explicit path never needs the ancestor search.
+ */
+async function exerciseFileSinkExplicitDirectory(): Promise<void> {
+  /**
+   Bare package entered for the scope, so only the explicit path can verify.
+   */
+  await using pkg = await enterThrowawayPackage({ layout: 'bare', },);
+  /**
+   Sink owning a caller-selected directory inside the package.
+   */
+  const sink = createFileSink({
+    directory: join(
+      pkg.dir,
+      EXPLICIT_LOG_DIRECTORY_NAME,
+    ),
+  },);
+  await walkSink({ sink, },);
+  await Promise.all(BOUNDARY_TOKENS.map(function writeToken(message,): Promise<void> {
+    return sink.write(record({ message, },),);
+  },),);
+}
+
+/**
+ File sink whose caller-selected destination cannot be probed: verify reports
+ one internal error and declines, rather than silently writing elsewhere.
+ */
+async function exerciseFileSinkExplicitDirectoryFailure(): Promise<void> {
+  /**
+   Bare package entered for the scope.
+   */
+  await using pkg = await enterThrowawayPackage({ layout: 'bare', },);
+  /**
+   Regular file holding the name the destination directory must take.
+   */
+  const blockedPath = join(
+    pkg.dir,
+    'not-a-directory',
+  );
+  await writeFile(
+    blockedPath,
+    'a file where the destination must go',
+  );
+  /**
+   Sink whose destination sits below that file, so creating it fails.
+   */
+  const sink = createFileSink({
+    directory: join(
+      blockedPath,
+      EXPLICIT_LOG_DIRECTORY_NAME,
+    ),
+  },);
+  await walkSink({ sink, },);
+}
+
+/**
+ File sink switched off through its environment: verify declines before any
+ filesystem access, writes stay no-ops, and flush has no sweep to settle.
+ */
+async function exerciseFileSinkDisabled(): Promise<void> {
+  await walkSink({
+    sink: createFileSink({ environment: { MONOCHROMATIC_LOG_FILE: 'off', }, },),
+  },);
+}
+
+/**
+ File sink keeping a caller-owned destination unswept: verify starts no
+ retention sweep, so flush has nothing to settle.
+ */
+async function exerciseFileSinkWithoutRetentionSweep(): Promise<void> {
+  /**
+   Bare package entered for the scope.
+   */
+  await using pkg = await enterThrowawayPackage({ layout: 'bare', },);
+  await walkSink({
+    sink: createFileSink({
+      directory: join(
+        pkg.dir,
+        EXPLICIT_LOG_DIRECTORY_NAME,
+      ),
+      retention: NO_LOG_RETENTION_SWEEP,
+    },),
+  },);
+}
+
+/**
+ File sink handed a record its serializer cannot express: the serialization
+ error is reported and the write settles, so one record never wedges the queue.
+ */
+async function exerciseFileSinkSerializationFailure(): Promise<void> {
+  /**
+   Bare package entered for the scope.
+   */
+  await using pkg = await enterThrowawayPackage({ layout: 'bare', },);
+  /**
+   Sink whose explicit destination verified, so a record reaches its serializer.
+   */
+  const sink = createFileSink({
+    directory: join(
+      pkg.dir,
+      EXPLICIT_LOG_DIRECTORY_NAME,
+    ),
+  },);
+  await sink.verify();
+  /**
+   Record `JSON.stringify` reduces to no JSON value at all, because a symbol
+   has none: a boundary input of the serializer, not a stand-in for any
+   program's output.
+   */
+  const recordWithoutJsonValue: LogRecord & { toJSON: () => symbol; } = {
+    level: 'info',
+    message: 'a record no serializer can express',
+    timestamp: 0,
+    toJSON: noJsonValue,
+  };
+  await sink.write(recordWithoutJsonValue,);
 }
 
 /**
@@ -288,6 +465,38 @@ async function exerciseAncestorSearch(): Promise<void> {
 }
 
 /**
+ Fallback log layout on every supported platform, including both override
+ rules: an absolute root replaces the default and a relative one is refused.
+ Path arithmetic only, so no directory is created or probed.
+ */
+function exerciseFallbackLogLayouts(): void {
+  userLogDirectory({
+    environment: {},
+    platform: 'linux',
+  },);
+  userLogDirectory({
+    environment: { XDG_STATE_HOME: ABSOLUTE_STATE_HOME, },
+    platform: 'linux',
+  },);
+  userLogDirectory({
+    environment: { XDG_STATE_HOME: RELATIVE_STATE_HOME, },
+    platform: 'linux',
+  },);
+  userLogDirectory({
+    environment: {},
+    platform: 'darwin',
+  },);
+  userLogDirectory({
+    environment: { LOCALAPPDATA: ABSOLUTE_LOCAL_APP_DATA, },
+    platform: 'win32',
+  },);
+  userLogDirectory({
+    environment: { LOCALAPPDATA: RELATIVE_LOCAL_APP_DATA, },
+    platform: 'win32',
+  },);
+}
+
+/**
  Browser-only factories under Node decline at verify and drop writes; the
  noop sink accepts everything; the neutral default list builds.
  */
@@ -311,8 +520,14 @@ async function exerciseOtherFactories(): Promise<void> {
 export async function exerciseNodeSinks(): Promise<void> {
   await exerciseFileSinkAvailable();
   await exerciseFileSinkUnavailable();
-  await exerciseFileSinkVerifyFailure();
+  await exerciseFileSinkBlockedProjectDirectory();
   await exerciseFileSinkAppendFailure();
+  await exerciseFileSinkExplicitDirectory();
+  await exerciseFileSinkExplicitDirectoryFailure();
+  await exerciseFileSinkDisabled();
+  await exerciseFileSinkWithoutRetentionSweep();
+  await exerciseFileSinkSerializationFailure();
   await exerciseAncestorSearch();
+  exerciseFallbackLogLayouts();
   await exerciseOtherFactories();
 }

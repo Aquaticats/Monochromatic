@@ -353,8 +353,7 @@ Both required providers remained wet.
 
 This censored run proves overlap cannot meet objective while settlement can generate open-ended quality work.
 It does not measure completion time or median.
-Active work moves to
-`doc/planning/translation-repair-pipeline-redesign.md`.
+Active work moves to `doc/planning/translation-repair-pipeline-redesign.md`.
 No final quality Gate,
 shorter grace,
 looser quorum,

@@ -1,0 +1,39 @@
+A1: 1 paths
+B1: 2 paths
+B2: 3 paths
+B3: 2 paths
+B5: 5 paths
+B6: 2 paths
+C1: 8 paths
+B4: 6 paths
+C3: 9 paths
+C2: 8 paths
+C7: 11 paths
+C4: 6 paths
+C5: 3 paths
+E3: 5 paths
+C6: 4 paths
+C9: 1 paths
+D1: 4 paths
+D2: 2 paths
+E1: 3 paths
+E2: 2 paths
+no path is named by two rounds of one wave
+--- shared across waves ---
+the_act_the_removal_asks_for_tests.rs: B1 (wave 1), B4 (wave 2)
+the_acts_shapes_and_endings_tests.rs: B2 (wave 1), B4 (wave 2), E2 (wave 9)
+the_weighing_the_act_makes_tests.rs: B2 (wave 1), B4 (wave 2)
+the_tasks_the_act_weighs_tests.rs: B2 (wave 1), E1 (wave 9)
+package/git-policy/cli/e2e/README.md: B3 (wave 1), D1 (wave 7)
+e2e/forced-act-guest.ts: B3 (wave 1), D1 (wave 7)
+the_refusal_sentences.rs: B4 (wave 2), E1 (wave 9)
+the_refusal_sentences_tests.rs: B4 (wave 2), C6 (wave 6)
+src/native/foundation/the_holders_a_forced_removal_hands_over.rs: B5 (wave 1), C3 (wave 2), C4 (wave 4)
+src/native/worktree_clone_removal_proof_and_plan/removal_completion.rs: B5 (wave 1), E3 (wave 5)
+src/native/worktree_clone_forced_removal/the_childs_act.rs: B5 (wave 1), C4 (wave 4), E3 (wave 5)
+the_childs_act_tests.rs: B5 (wave 1), C4 (wave 4), E3 (wave 5)
+removal_completion_forced_arm_tests.rs: B5 (wave 1), E3 (wave 5)
+src/native/worktree_clone_forced_removal/mod.rs: C1 (wave 1), C2 (wave 3), C4 (wave 4)
+src/native/source_guard/items_nameable_from_outside_release.txt: C1 (wave 1), C2 (wave 3)
+the_acts_shapes_and_endings.rs: C2 (wave 3), E2 (wave 9)
+removal_resume.rs: C5 (wave 5), C6 (wave 6)

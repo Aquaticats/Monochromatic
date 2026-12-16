@@ -4,6 +4,18 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
+Note added 2026-12-15T19:19:26-05:00:
+this plan's implementation completed on 2026-07-09,
+and two task names its Phase 7 and Phase 8 prescribe have since been removed:
+`verify:skill-mirrors` was removed on 2026-07-12 in `f30e3e63ec`,
+with its mirror check now in the `mirror` rule of `package/file-enforcer/core-rust/src/kind_mirror.rs`
+configured by `file-enforcer.config.jsonc` and run by `file-enforcer write` through `prepare:pnpm:others:files`;
+`lint:markdown` was removed on 2026-10-06 in `0b49ae109e`,
+and Markdown lint now runs through `lint:monochromatic-lint` in the root `lint` aggregate.
+`file-enforcer.config.ts` itself,
+named in Phase 7,
+was deleted on 2026-10-31 in `e7b5130459`.
+
 Status:
 plan complete and grilled.
 All 13 decisions are resolved;
@@ -133,8 +145,7 @@ CI,
 fuzzing,
 and integration checks found evidence that registry metadata would not expose.
 Examples include Pitchfork's proxy trust behavior in `doc/audit/pitchfork-jdx.md` and
-image-library build and runtime failures in
-`doc/handover/image-processing-library-vet.md`.
+image-library build and runtime failures in `doc/handover/image-processing-library-vet.md`.
 
 ### Maintenance checks require interpretation
 
@@ -157,8 +168,7 @@ This criterion should remain orthogonal to feature fit.
 
 ### Blocker: the recommendation lifecycle contradicts itself
 
-The skill says SaaS candidates cannot be named before vetting at
-`.agents/skills/choosing-technology/SKILL.md:103-106`.
+The skill says SaaS candidates cannot be named before vetting at `.agents/skills/choosing-technology/SKILL.md:103-106`.
 The `Maintain a decision document` section says the document is written after the user picks,
 but `Quality check before naming a candidate` requires that document before any candidate is named.
 The `Worked example` section also names candidates before the described vetting is complete.
@@ -432,8 +442,7 @@ No new rule code is needed because the documentation allowance refines existing 
 The rewrite must preserve these current requirements explicitly:
 
 - open-source options precede proprietary options unless the user requests proprietary technology or
-  every open-source option
-  fails a hard constraint;
+  every open-source option fails a hard constraint;
 - hard constraint fit precedes stack familiarity;
 - existing tools precede a custom implementation;
 - discovery names at least two concrete alternatives with evidence-backed exit or ranking reasons;
@@ -1769,8 +1778,7 @@ The user has Linux x64,
 macOS arm64,
 and Windows x64 machines.
 The validation design should use those targets when relevant rather than inventing an unavailable-hardware
-exception for
-common desktop platforms.
+exception for common desktop platforms.
 
 Pros:
 
@@ -2316,8 +2324,7 @@ but lets irrelevant soft facts lower a candidate's rank.
 
 Ranking:
 universal inspection plus relevance-gated scoring beats activated-only inspection because discovery should not
-depend on
-already knowing the risk.
+depend on already knowing the risk.
 Activated-only inspection beats scoring every domain because relevance still matters more than rubric uniformity.
 
 ### Decision 13: vet-report timing and reuse

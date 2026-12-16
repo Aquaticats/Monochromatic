@@ -1,19 +1,19 @@
 # module-logger first npm release
 
 Status:
- done (2026-09-06);
- 0.1.0 is published,
- the trusted publisher exists,
- and the release is tagged.
+done (2026-09-06);
+0.1.0 is published,
+the trusted publisher exists,
+and the release is tagged.
 Owner decisions are recorded here as they land;
- this file is canonical for the release,
- not `package/logger/core/bulletproofing.plan.md`.
+this file is canonical for the release,
+not `package/logger/core/bulletproofing.plan.md`.
 
 ## Legacy reference
 
 `package/logger/core/bulletproofing.plan.md` (written 2026-06-15,
- amended by a GPT Pro review) is a verification program,
- not a release plan.
+amended by a GPT Pro review) is a verification program,
+not a release plan.
 The owner classified it as a historical reference written by an unreliable narrator.
 Measured against current code on 2026-09-06:
 
@@ -32,8 +32,8 @@ Measured against current code on 2026-09-06:
    OSC title-set and CSI clear-screen bytes reach stdout unchanged.
 
 Its post-release value (toml-edit verification bar,
- model oracle,
- scheduler interleavings) is to be rewritten as a separate post-release track.
+model oracle,
+scheduler interleavings) is to be rewritten as a separate post-release track.
 
 ## Settled decisions
 
@@ -207,10 +207,10 @@ Its post-release value (toml-edit verification bar,
 ## Execution plan
 
 Order matters:
- docs that gate code first,
- code gates next,
- tooling,
- then verification and the manual bootstrap.
+docs that gate code first,
+code gates next,
+tooling,
+then verification and the manual bootstrap.
 
 1.   Vet report `doc/audit/tech-npm-release-versioning-and-publishing-vet-2026-09-06.md`
      for changesets against release-please,
@@ -314,11 +314,11 @@ Order matters:
 None for this release.
 The next changeset merged to `main` exercises the CI publish path with provenance for the first time.
 Agent work done:
- the post-release track is issue #479;
- issue comments (#159,
- #306,
- #307,
- #338) and the legacy plan rewrite.
+the post-release track is issue #479;
+issue comments (#159,
+#306,
+#307,
+#338) and the legacy plan rewrite.
 
 ## Serialized file writes release, 2026-10-16
 

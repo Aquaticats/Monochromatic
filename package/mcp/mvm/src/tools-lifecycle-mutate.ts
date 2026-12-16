@@ -8,6 +8,12 @@ import {
   type ToolEntry,
 } from '@monochromatic-dev/mcp-stdio/ts';
 
+import {
+  NETWORK_MODES,
+  isNetworkMode,
+  networkNoneOnACloneMessage,
+  type NetworkMode,
+} from '@monochromatic-dev/mvm-cli/ts';
 import * as v from 'valibot';
 
 import {
@@ -15,6 +21,8 @@ import {
   backendFromArgs,
 } from './backend.ts';
 import {
+  optionalChoice,
+  optionalPositiveInteger,
   optionalString,
   requiredString,
 } from './tool-arguments.ts';
@@ -35,7 +43,7 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug. Windows libvirt VMs take 15-30 minutes on first creation. When `from` is provided, clones from that existing VM instead. `server_type` and `location` apply to the hetzner backend only.',
+      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine always has an interface the provider starts it with.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
@@ -45,19 +53,28 @@ export const createTool: ToolEntry = defineTool({
         'Image to use (backend-specific): e.g. ubuntu (default), fedora, alpine, windows, or a custom/literal image name',
       ),
       server_type: optionalString(
-        'Hetzner server type (e.g. cx23); defaults to the cheapest non-deprecated type; ignored by the libvirt backend',
+        'Size named outright: a Hetzner server type (e.g. cx23) or an OVHcloud flavor name or id (e.g. b3-8), made exactly as typed. Cannot be combined with vcpus or memory, and refused beside from, because a clone keeps the source size; a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. Ignored by the libvirt backend',
       ),
       location: optionalString(
-        'Hetzner location or comma-separated fallback series (e.g. fsn1,nbg1); ignored by the libvirt backend',
+        'Hetzner location or comma-separated fallback series (e.g. fsn1,nbg1), or OVHcloud regions (e.g. bhs5); ignored by the libvirt backend',
       ),
+      vcpus: optionalPositiveInteger(
+        'Fewest virtual CPUs the machine may have. libvirt gives exactly this many; Hetzner takes the smallest server type with at least this many; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and memory to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the memory floor unset',
+      ),
+      memory: optionalPositiveInteger(
+        'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; writing this alone leaves the vCPU floor unset',
+      ),
+      network: optionalChoice({
+        description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner and ovh, whose machines are instances the provider starts with a network interface',
+        words: NETWORK_MODES,
+      }),
       backend: BACKEND_ARGUMENT,
     },),
     handler: async function handleCreateVm(args,) {
       /**
        New VM name validated as string so the backend receives a stable type regardless of MCP client encoding.
        */
-      const name = requiredStringArgument(args.name,);
-      /**
+      const name = requiredStringArgument(args.name,);      /**
        Optional source VM to clone from; `undefined` selects the create-fresh path below.
        */
       const from = ((typeof args.from) === 'string') ? args.from : undefined;
@@ -73,28 +90,106 @@ export const createTool: ToolEntry = defineTool({
        Optional Hetzner location series; ignored by the libvirt backend.
        */
       const location = ((typeof args.location) === 'string') ? args.location : undefined;
+      /**
+       Optional floor on virtual CPUs, or `undefined` when none was asked.
+       */
+      const vcpus = ((typeof args.vcpus) === 'number') ? args.vcpus : undefined;
+      /**
+       Optional floor on memory, in gibibytes.
+       */
+      const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
+      /**
+       The network mode this call names, as the one property the backend reads, or
+       an empty record when it named none: absence travels as absence, so every
+       backend gives the guest the device it gave one before this argument existed.
+       */
+      const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
+        ? { network: args.network, }
+        : {};
+      /**
+       Floor clauses as a person reads them, one per number asked.
+       */
+      const asked: string[] = [];
+      if (vcpus !== undefined) {
+        asked.push(`at least ${String(vcpus,)} vCPUs`,);
+      }
+      if (memoryGiB !== undefined) {
+        asked.push(`at least ${String(memoryGiB,)} GiB of memory`,);
+      }
+      // A clone boots its source's own size, so a floor cannot be honoured by one.
+      // Dropping it would hand back a machine smaller than the caller asked for, which
+      // is what `mvm create --from` refuses; this tool refuses it too, before any
+      // backend is resolved.
+      if ((from !== undefined) && (asked.length > 0)) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text:
+            `\`from\` clones the existing VM "${from}" and a clone keeps the source size, so `
+              + `\`vcpus\` and \`memory\` cannot be honoured with it: ${asked.join(' and ',)} was asked. `
+              + 'Drop `from` to create a sized machine, or drop the floors and clone as the source is.',
+        },);
+      }
+      // A clone's definition is built from its source's disk and image with the
+      // user-mode interface every guest got before this argument existed, so `none`
+      // cannot be honoured beside `from`. Dropped, it would hand back a machine that
+      // reaches the network while the caller asked for one that cannot.
+      if ((from !== undefined) && (network.network === 'none')) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text: `\`from\` clones the existing VM "${from}", and ${networkNoneOnACloneMessage({ source: from, },)}`,
+        },);
+      }
+      // A clone boots its source's own disk and keeps its size, so a size named for
+      // it cannot be honoured. Refused before a backend is resolved, naming the two
+      // variables a clone's size can be named by, because this tool's own caller may
+      // select either cloud backend.
+      if ((from !== undefined) && (serverType !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text:
+            `\`from\` clones the existing VM "${from}" and a clone keeps the source size, so `
+              + `\`server_type\` cannot be honoured with it: "${serverType}" was named. `
+              + 'A clone\'s size is named by MVM_OVH_FLAVOR on OVHcloud or MVM_HCLOUD_SERVER_TYPE on Hetzner, '
+              + 'so name it there, or drop `server_type` and clone as the source is.',
+        },);
+      }
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
-        await (from !== undefined
-          ? backend.clone({
-            destination: name,
-            source: from,
-          },)
-          : backend.create({
+        /**
+         The line naming the size the machine was made with, which is the line the
+         CLI prints for the same create. A clone keeps its source's size and made no
+         size choice of its own, so it names none.
+         */
+        const { sizeLine, } = (from === undefined)
+          ? await backend.create({
             name,
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
             ...(location !== undefined ? { location, } : {}),
-          },));
+            ...network,
+            ...(vcpus !== undefined ? { vcpus, } : {}),
+            ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
+            overrideFlag: '`server_type`',
+          },)
+          : { sizeLine: '', };
+        if (from !== undefined) {
+          await backend.clone({
+            destination: name,
+            source: from,
+          },);
+        }
         /**
          Trailing fragment appended to the success message to disclose clone provenance when applicable.
          */
         const suffix = from !== undefined ? ` (cloned from ${from})` : '';
         return textResponse(
-          `VM ${name} created${suffix} and started. Use exec_in_vm to run commands inside it.`,
+          `VM ${name} created${suffix} and started.${
+            (sizeLine === '') ? ' ' : `\n${sizeLine}\n`
+          }Use exec_in_vm to run commands inside it.`,
         );
       }
       catch (err: unknown) {
@@ -110,12 +205,16 @@ export const createTool: ToolEntry = defineTool({
 /**
  MCP tool: destroy VMs by name or all at once, on the backend resolved via
  {@link backendFromArgs}.
+
+ A name is the backend's own reading of it: on OVHcloud it ends every machine the
+ project's listing holds under that name, because OVHcloud lets two machines carry
+ one, and on libvirt and Hetzner it ends the one machine of that name.
  */
 export const destroyTool: ToolEntry = defineTool({
   name: 'destroy_vm',
   entry: {
     description:
-      'Force-stops and deletes a VM by name, or all managed VMs when `all` is true. Provide exactly one of `name` or `all`. Operates on the selected backend only.',
+      'Force-stops and deletes a VM by name, or all managed VMs when `all` is true. Provide exactly one of `name` or `all`. What one name ends is the selected backend\'s own reading of it: on OVHcloud every instance the project lists under that name ends, so a name two machines hold ends both, and on libvirt and Hetzner the one machine of that name ends. Operates on the selected backend only.',
     // Exactly-one-target is expressed here rather than left to the handler, so a client can
     // reject an ambiguous call before it reaches this server. Each branch is strict, which is
     // what makes the union exclusive: `{ name, all: true }` carries a property neither branch
@@ -169,7 +268,8 @@ export const destroyTool: ToolEntry = defineTool({
 
       try {
         /**
-         Backend resolved from the optional `backend` arg, env, or default.
+         Backend this call names in its required `backend` argument; there is no default
+         to fall back on.
          */
         const backend = await backendFromArgs(args,);
         if (all === true) {
@@ -178,7 +278,7 @@ export const destroyTool: ToolEntry = defineTool({
         }
         if (name === undefined)
           throw new Error('destroy_vm reached backend dispatch without a target',);
-        await backend.destroy({ name, },);
+        await backend.destroy({ word: name, },);
         return textResponse(`VM ${name} destroyed.`,);
       }
       catch (err: unknown) {

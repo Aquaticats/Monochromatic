@@ -15,20 +15,20 @@ Both versions are userland mirrors of `node:stream` that originally targeted old
 On Node 22+ (the workspace baseline) they ship 3,005 LOC of duplicate stream machinery whose only reason for existing
 was back-compat with retired Node versions.
 The package is large,
- occasionally flagged by audit tooling for transitive churn (the recent `abort-controller` purge passed through
- `readable-stream@4`'s fallback guards),
- and ships a parallel class hierarchy that breaks `instanceof` identity against `node:stream` for any consumer that
- happens to mix the two.
+occasionally flagged by audit tooling for transitive churn (the recent `abort-controller` purge passed through
+`readable-stream@4`'s fallback guards),
+and ships a parallel class hierarchy that breaks `instanceof` identity against `node:stream` for any consumer that
+happens to mix the two.
 
 The workspace already has a precedent for replacing userland mirrors of platform APIs with a `link:package/pnpm-override/shim-<name>`
 override (see `package/pnpm-override/shim-node-domexception/`).
 The same mechanism applies cleanly here:
- a single workspace package that re-exports `node:stream`,
- wired in via `pnpm-workspace.yaml > overrides`,
- lets all three consumer chains (winston,
- winston-transport,
- isomorphic-git) keep their `require` / `import` statements unchanged while the actual `readable-stream` source
- disappears from `node_modules`.
+a single workspace package that re-exports `node:stream`,
+wired in via `pnpm-workspace.yaml > overrides`,
+lets all three consumer chains (winston,
+winston-transport,
+isomorphic-git) keep their `require` / `import` statements unchanged while the actual `readable-stream` source
+disappears from `node_modules`.
 
 The outcome:
 
@@ -45,7 +45,7 @@ The outcome:
 ## Shim package layout
 
 Package root:
- `package/pnpm-override/shim-readable-stream/`.
+`package/pnpm-override/shim-readable-stream/`.
 Five top-level files plus a `lib/` directory of five 3-line re-exports.
 
 ### `package/pnpm-override/shim-readable-stream/package.json`
@@ -121,21 +121,21 @@ module.exports.Stream = Stream;
 
 This mirrors the intent of the upstream `readable-stream@3.6.2/readable.js` entry's READABLE_STREAM=disable branch
 (export `Readable` as the default,
- copy every property of `node:stream` onto it,
- and expose the `Stream` module itself via the `.Stream` property),
- with one mechanical adjustment.
+copy every property of `node:stream` onto it,
+and expose the `Stream` module itself via the `.Stream` property),
+with one mechanical adjustment.
 
 The upstream pattern uses `Object.assign(module.exports, Stream)`,
- which fails in Node 22+ because `Stream` exposes a getter-only `promises` accessor on the legacy `Stream`
- constructor's prototype.
+which fails in Node 22+ because `Stream` exposes a getter-only `promises` accessor on the legacy `Stream`
+constructor's prototype.
 `Stream.Readable` inherits that accessor via its function-prototype chain
 (`Object.getPrototypeOf(Stream.Readable) === Stream`);
- a plain `Stream.Readable.promises = Stream.promises` assignment under strict mode (or `Object.assign` internally)
- throws `TypeError: Attempted to assign to readonly property`,
- because the inherited descriptor has `set: undefined`.
+a plain `Stream.Readable.promises = Stream.promises` assignment under strict mode (or `Object.assign` internally)
+throws `TypeError: Attempted to assign to readonly property`,
+because the inherited descriptor has `set: undefined`.
 Using `Object.defineProperty` with a fresh data descriptor on the target creates a new own property that shadows the
 inherited accessor,
- sidestepping the failure entirely.
+sidestepping the failure entirely.
 The end-state property shape is identical to what the upstream `Object.assign` form was meant to produce.
 
 Every consumer pattern in the workspace is covered:
@@ -154,17 +154,17 @@ Every consumer pattern in the workspace is covered:
   set explicitly on the final line.
 
 For the v4 surface (`compose`,
- `addAbortSignal`,
- `destroy`,
- `isDisturbed`,
- `isErrored`,
- `isReadable`,
- `getDefaultHighWaterMark`,
- `setDefaultHighWaterMark`,
- `promises`):
+`addAbortSignal`,
+`destroy`,
+`isDisturbed`,
+`isErrored`,
+`isReadable`,
+`getDefaultHighWaterMark`,
+`setDefaultHighWaterMark`,
+`promises`):
 all are properties of `node:stream` on Node 22+,
- so all are defined as own properties on the default export by the `Object.keys(Stream)` enumeration without having to
- spell them out.
+so all are defined as own properties on the default export by the `Object.keys(Stream)` enumeration without having to
+spell them out.
 
 ### `package/pnpm-override/shim-readable-stream/index.d.cts`
 
@@ -174,14 +174,14 @@ export = Stream;
 ```
 
 The shim's runtime export is the `Readable` class with stream properties merged in;
- the type surface is functionally the `node:stream` module namespace,
- which is what every documented consumer reads from.
+the type surface is functionally the `node:stream` module namespace,
+which is what every documented consumer reads from.
 A more precise declaration mirroring the runtime shape (a `Readable`-typed callable with merged statics) is possible
 but adds complexity for no caller value:
- TypeScript users of `readable-stream` reach for `Readable`,
- `Writable`,
- etc. by name,
- which the namespace export provides.
+TypeScript users of `readable-stream` reach for `Readable`,
+`Writable`,
+etc. by name,
+which the namespace export provides.
 
 ### `package/pnpm-override/shim-readable-stream/lib/_stream_writable.js`
 
@@ -224,14 +224,14 @@ module.exports = require('node:stream',).PassThrough;
 ```
 
 Each file mirrors the corresponding upstream `lib/_stream_*.js` shape:
- upstream sets `module.exports = <Class>;` after defining the ported class.
+upstream sets `module.exports = <Class>;` after defining the ported class.
 The shim does the same with the platform class.
 
 Only `lib/_stream_writable.js` is currently imported by reachable code (`winston-transport@4.9.0/modern.js:4`).
 The other four are provided defensively to match the full set of `_stream_*.js` files shipped by
 `readable-stream@3.6.2`;
- this costs five 3-line files and keeps the shim useful if a future winston-transport or third-party patch reaches for
- another subpath.
+this costs five 3-line files and keeps the shim useful if a future winston-transport or third-party patch reaches for
+another subpath.
 
 ### `package/pnpm-override/shim-readable-stream/mise.toml`
 
@@ -269,9 +269,9 @@ Read from the installed packages on disk.
 ```
 
 No `exports` field;
- resolution is classic `main` + filesystem subpaths.
+resolution is classic `main` + filesystem subpaths.
 The `browser` field maps node-only modules to `false` (a webpack convention);
- it has no effect under the workspace's Bun/Node runtime.
+it has no effect under the workspace's Bun/Node runtime.
 
 `/home/user/Monochromatic/node_modules/.pnpm/readable-stream@4.7.0/node_modules/readable-stream/package.json`:
 
@@ -299,7 +299,7 @@ The shim's `exports` covers both upstream surfaces:
 Authoritative enumeration (every `require` or `import` of `readable-stream` reachable from the workspace):
 
 `winston@3.15.0`,
- top-level only:
+top-level only:
 
 - `lib/winston/logger.js:10`:
    `const { Stream, Transform } = require('readable-stream');`
@@ -326,13 +326,13 @@ Authoritative enumeration (every `require` or `import` of `readable-stream` reac
    `const { PassThrough } = require('readable-stream');`
 
 Subpaths covered by the shim:
- `.` (the top-level entry) and `./lib/_stream_writable.js`.
+`.` (the top-level entry) and `./lib/_stream_writable.js`.
 The remaining four `lib/_stream_*.js` entries in the shim are not reached by current code;
- they are present as a forward-compatibility hedge against future winston-transport or patched-fork reaches.
+they are present as a forward-compatibility hedge against future winston-transport or patched-fork reaches.
 
 v4-specific subpaths (`lib/stream/promises.js`,
- anything under `lib/internal/streams/`,
- `lib/ours/...`):
+anything under `lib/internal/streams/`,
+`lib/ours/...`):
 none are imported by our reachable consumers.
 Not included in the shim.
 
@@ -346,22 +346,22 @@ Add one line to the `overrides` block:
 
 A single override entry suffices for both v3.6.2 and v4.7.0.
 The `link:` protocol is a path resolver,
- not a semver resolver:
- pnpm substitutes the symlinked path regardless of which version a transitive dependent declared,
- identical to how the existing `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'` line handles every upstream
- `node-domexception` request.
+not a semver resolver:
+pnpm substitutes the symlinked path regardless of which version a transitive dependent declared,
+identical to how the existing `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'` line handles every upstream
+`node-domexception` request.
 No version-qualified entry (`readable-stream@3`,
- `readable-stream@4`) is needed.
+`readable-stream@4`) is needed.
 
 Place the new line adjacent to the existing `'node-domexception': 'link:package/pnpm-override/shim-node-domexception'` entry inside
 `overrides`,
- in alphabetical position (after `'node-domexception'`).
+in alphabetical position (after `'node-domexception'`).
 
 ## Verification plan
 
 After wiring (`pnpm-workspace.yaml` override added,
- shim package created,
- `pnpm install` run outside sandbox per project convention):
+shim package created,
+`pnpm install` run outside sandbox per project convention):
 
 1. Confirm the override took effect.
    - `find /var/home/user/Monochromatic/node_modules/.pnpm -maxdepth 3 -name 'readable-stream' -type l` should list
@@ -425,8 +425,7 @@ After wiring (`pnpm-workspace.yaml` override added,
    - Inside any one of the live processes above,
       evaluate `require('readable-stream').Readable === require('node:stream').Readable` in a one-shot Bun invocation:
      `bun -e "const r = require('readable-stream'); const s = require('node:stream'); console.log(r.Readable === s.Reada
-     ble, r.Writable === s.Writable, r.Stream === s)"`
-     All three should print `true`.
+     ble, r.Writable === s.Writable, r.Stream === s)"` All three should print `true`.
      The third confirms the `module.exports.Stream = Stream` assignment took effect.
 7. Final build-and-test pass across the affected packages.
    - `mise run //package/mcp/nvim:test` (if a test task exists;
@@ -436,10 +435,10 @@ After wiring (`pnpm-workspace.yaml` override added,
    - `mise run //package/webapp-forge/stress:test:unit`
 
 The verification crosses the integration boundary in steps 3 to 5 (running the consumer,
- observing real I/O).
+observing real I/O).
 Steps 1,
- 2,
- and 6 are sanity checks that complement but do not replace the runtime exercises.
+2,
+and 6 are sanity checks that complement but do not replace the runtime exercises.
 
 ## Risk callouts
 
@@ -448,8 +447,7 @@ our consumer paths.
 Listed in declining order of likelihood:
 
 1. **Default `autoDestroy` and `emitClose` semantics.
-   **
-   `readable-stream@3.6.2` defaulted `autoDestroy: false` for several years;
+   ** `readable-stream@3.6.2` defaulted `autoDestroy: false` for several years;
    `readable-stream@4.x` and `node:stream@16+` default it to `true`.
    Winston's transports rely on `'finish'` and `'close'` ordering to flush log buffers.
    The post-shim path uses `node:stream`'s defaults uniformly,
@@ -459,21 +457,18 @@ Listed in declining order of likelihood:
    Symptom to watch for:
     missing trailing log lines on process exit.
 2. **`construct()` / `_construct()` lifecycle hook.
-   **
-   Added to `node:stream` in Node 15;
+   ** Added to `node:stream` in Node 15;
     `readable-stream@3.6.2` does not ship it.
    Any winston or winston-transport subclass that defines `_construct` was previously a no-op under v3 and now runs.
    Quick grep of the consumer source rules this out for the current code paths,
     but a future winston update could expose it.
 3. **`Readable.from` iterable handling for sync iterators.
-   **
-   `node:stream`'s `Readable.from` is slightly stricter about `Symbol.iterator` vs `Symbol.asyncIterator` than v3's
+   ** `node:stream`'s `Readable.from` is slightly stricter about `Symbol.iterator` vs `Symbol.asyncIterator` than v3's
    port.
    Not used by the reachable consumers (winston builds streams via class construction;
     iso-git builds `PassThrough` directly).
 4. **`pipeline` argument shape.
-   **
-   `node:stream.pipeline` supports `AbortSignal` in the options object (added Node 15+).
+   ** `node:stream.pipeline` supports `AbortSignal` in the options object (added Node 15+).
    v3's port supports the same surface in 3.6.
    x.
    Behavior parity is high;
@@ -485,8 +480,7 @@ Listed in declining order of likelihood:
     and `operators.js` become unreachable once the shim replaces v4 entirely,
     which closes a separate concern.
 5. **iso-git pack streaming `highWaterMark`.
-   **
-   isomorphic-git's `http/node/index.js` constructs `new PassThrough()` with default options.
+   ** isomorphic-git's `http/node/index.js` constructs `new PassThrough()` with default options.
    `node:stream.PassThrough` defaults `highWaterMark` to 16 KiB;
     v4's port also defaults to 16 KiB.
    No change expected.
@@ -496,8 +490,7 @@ Listed in declining order of likelihood:
     and iso-git does not call it on its imported `PassThrough`,
     so this is informational only.
 6. **`instanceof` identity flip.
-   **
-   Pre-shim,
+   ** Pre-shim,
     winston creates streams via its imported `readable-stream` classes;
     if some downstream code did `obj instanceof require('stream').Readable` against a winston-produced stream,
     it returned `false`.
@@ -520,8 +513,8 @@ Listed in declining order of likelihood:
     any TS2305 (has no exported member) diagnostic against the shim's namespace.
 
 The browser concern is out of scope:
- both consumer chains (`webapp-forge/server` and `webapp-forge/stress`) are Bun/Node processes,
- not browser bundles.
+both consumer chains (`webapp-forge/server` and `webapp-forge/stress`) are Bun/Node processes,
+not browser bundles.
 If a future browser consumer reaches for `readable-stream`,
- the shim will fail to load (`node:stream` is not available in browsers);
- the remediation at that point is a separate browser-side shim or pruning the import.
+the shim will fail to load (`node:stream` is not available in browsers);
+the remediation at that point is a separate browser-side shim or pruning the import.

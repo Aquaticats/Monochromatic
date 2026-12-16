@@ -1,0 +1,880 @@
+// What: one pass of the read the design page names, measured in arms that alternate inside one process.
+// Why: round A1 of doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md
+//      asks what one pass of that read costs over this account at rest, what its parts cost, how many
+//      processes and descriptors it reads, and gives every number as a ratio to a control arm run beside it.
+//      This program is a stand-in for the read and is not the read: nothing of the crate imports it, it
+//      names no path of the package, and the shipped read's own cost is measured later, by that round's
+//      own controls.
+// Why the arms are drawn as they are:
+//      - a pass and a pass with its mappings step taken out run beside each other in every round, which is
+//        the plan's positive control (the cheaper arm must be measurably cheaper) and the way the parts are
+//        told apart rather than summed;
+//      - a third pass carries a clock around each part inside one loop, so its parts add up to that pass and
+//        the residual is the clock;
+//      - the fixture's arms read the same code over a known small population and a known large one in the
+//        same round, so the per-process cost has a control beside it and no arm waits on another phase.
+// Never read here, on purpose: `/proc/<pid>/environ`, `/proc/<pid>/fdinfo`, `/proc/<pid>/map_files`.
+// What it prints: counts and durations only. No path, no command word and no program name of any process.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const run = await measureTheRead();
+// console.log(JSON.stringify(run, undefined, 2));
+// ```
+import { spawn, type ChildProcess } from "node:child_process";
+import { closeSync, openSync, readSync, readdirSync, readlinkSync, statSync } from "node:fs";
+import { availableParallelism, loadavg } from "node:os";
+import { join } from "node:path";
+
+// region: what is read, and where the boundaries are
+
+const PROC_ROOT: string = "/proc";
+
+// The bound the crate puts on one task's mappings (`MAPPINGS_LIMIT`, the_tasks_a_holder_namespace_has.rs).
+// A table past it is refused rather than read, so this program reads at most one byte past it and counts the
+// refusal, which keeps the pass inside the crate's own bound.
+const MAPPINGS_LIMIT: number = 1024 * 1024;
+
+// The suffix the kernel appends to a path whose file was removed (`DELETED_SUFFIX`, same file).
+const DELETED_SUFFIX: string = " (deleted)";
+
+// The mount points of a slot no process of this account stands in, so every process is read to its last
+// entry and no arm stops at its first hold: the removal that nothing holds is the case the answered order
+// makes every two-force removal pay, which is the cost this round is asked about.
+// These two are invented here and are no path of this account: no reading of a process produced them, and
+// the program prints no path at all.
+const THE_MOUNT_POINTS_OF_A_SLOT_NOTHING_STANDS_IN: readonly string[] = [
+  "/an-invented-checkout/whose-folder-this-account-has-not",
+  "/an-invented-checkout/whose-folder-this-account-has-not/.claude/worktrees/one",
+];
+
+// One buffer for every mappings table, allocated once when this program loads, so no arm pays a megabyte
+// of allocation per process and the arms are timed on the read rather than on the allocator.
+const THE_MAPPINGS_BUFFER: Buffer = Buffer.allocUnsafe(MAPPINGS_LIMIT + 1);
+
+const THE_PARTS: readonly string[] = ["cwd", "root", "descriptors", "exe", "mappings", "threadCwds"];
+
+// The readings of the spread phase come first, in one unchanged order, with no fixture on the machine. The
+// rounds after them alternate the arms' order and carry the fixture, so no arm and no population keeps the
+// place that pays for a first read of a page the kernel has not served yet.
+const SPREAD_READINGS: number = 7;
+const ROUNDS: number = 5;
+const WARMUP_PASSES: number = 2;
+const THE_FIXTURE_PROCESSES: number = 128;
+const THE_SMALL_FIXTURE_PROCESSES: number = 32;
+
+// The load this machine carried when the program started, kept beside the durations so a reader can see what
+// the host was doing and weigh the wall clock against the CPU clock.
+const THE_LOAD_WHEN_THE_PROGRAM_STARTED: readonly number[] = loadavg();
+
+// endregion: what is read, and where the boundaries are
+
+// region: the counts one arm leaves behind
+
+// Why a class and not a value: every part of the pass fills the same counters, and a caller reads them once
+// per arm, so a value would be threaded through six signatures for no answer a person reads.
+class Totals {
+  processesInTable: number = 0;
+  processesOfThisAccount: number = 0;
+  processesInTheCommandsNamespace: number = 0;
+  threadsInTheCommandsNamespace: number = 0;
+  namespaceLinksRead: number = 0;
+  linksRead: number = 0;
+  foldersListed: number = 0;
+  descriptorsRead: number = 0;
+  mappingPathsRead: number = 0;
+  mappingsPastTheLimit: number = 0;
+  mostDescriptorsOfOneProcess: number = 0;
+  mostMappingPathsOfOneProcess: number = 0;
+  pathsUnderAMountPoint: number = 0;
+  refusals: number = 0;
+  refusalsByCode: Record<string, number> = {};
+
+  /**
+   * What: one refused read counted under the answer the kernel gave it.
+   * Why: a process that ended between two reads is churn and a process this account may not look into is a
+   * blind spot, and a record that summed them would read a busy machine as an unreadable one.
+   *
+   * In TS you'd write (pseudocode):
+   * ```ts
+   * totals.refusalsByCode[code] = (totals.refusalsByCode[code] ?? 0) + 1;
+   * ```
+   */
+  refuse(code: string): void {
+    this.refusals += 1;
+    this.refusalsByCode[code] = (this.refusalsByCode[code] ?? 0) + 1;
+  }
+
+  /**
+   * What: the counters as one plain object, for the report this program prints.
+   * Why: a reader of the kept JSON should not have to know that the fields are a class's.
+   */
+  asAPlainObject(): Record<string, unknown> {
+    return {
+      processesInTable: this.processesInTable,
+      processesOfThisAccount: this.processesOfThisAccount,
+      processesInTheCommandsNamespace: this.processesInTheCommandsNamespace,
+      threadsInTheCommandsNamespace: this.threadsInTheCommandsNamespace,
+      namespaceLinksRead: this.namespaceLinksRead,
+      linksRead: this.linksRead,
+      foldersListed: this.foldersListed,
+      descriptorsRead: this.descriptorsRead,
+      mappingPathsRead: this.mappingPathsRead,
+      mappingsPastTheLimit: this.mappingsPastTheLimit,
+      mostDescriptorsOfOneProcess: this.mostDescriptorsOfOneProcess,
+      mostMappingPathsOfOneProcess: this.mostMappingPathsOfOneProcess,
+      pathsUnderAMountPoint: this.pathsUnderAMountPoint,
+      refusals: this.refusals,
+      refusalsByCode: this.refusalsByCode,
+    };
+  }
+}
+
+/**
+ * What: the code the kernel answered a refused read with, or the word this program uses when it named none.
+ * Why: a record has to tell a process that ended from a process this account may not read.
+ */
+function theCodeOf(error: unknown): string {
+  const code: unknown = (error as { code?: unknown } | undefined)?.code;
+  return typeof code === "string" ? code : "unknown";
+}
+
+/**
+ * What: one arm's answer, with both clocks beside it.
+ * Why: wall time is what a removal pays and carries the host's other sessions in it, while the process's own
+ * CPU time is the same work with the scheduler's delays taken out, so a ratio that moves in one clock and
+ * holds in the other is the other sessions' load and not this read's cost.
+ */
+interface AnArm {
+  readonly arm: string;
+  readonly wallMicroseconds: number;
+  readonly cpuMicroseconds: number;
+  readonly totals: Record<string, unknown>;
+  readonly partMicroseconds?: Record<string, number>;
+}
+
+// endregion: the counts one arm leaves behind
+
+// region: the reads one pass makes
+
+/**
+ * What: the numeric entries of one folder, in the kernel's own order.
+ * Why: `/proc` also lists named files and a process folder is a number; a folder that went between the
+ * listing and this read is churn and not a refusal.
+ */
+function theNumericNamesOf(where: string): string[] {
+  try {
+    return readdirSync(where).filter((name: string): boolean => {
+      return /^[0-9]+$/.test(name);
+    });
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * What: the account number that owns one process folder, or nothing when the folder has gone.
+ * Why: the read is this account's processes, so a folder of another account is outside what the read
+ * answers, and it is left out rather than counted as a blind spot.
+ */
+function theOwnerOf(folder: string): number | undefined {
+  try {
+    return statSync(folder).uid;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * What: whether one path stands under one of the mount points.
+ * Why: a name that merely starts with the same letters is not inside the clone, so the comparison is
+ * component-wise, as the crate's `is_under` makes it.
+ */
+function isUnderAMountPoint(path: string): boolean {
+  for (const mountPoint of THE_MOUNT_POINTS_OF_A_SLOT_NOTHING_STANDS_IN) {
+    if (path === mountPoint || path.startsWith(`${mountPoint}/`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * What: the path one link names, with the kernel's removal suffix taken off, compared with the mount points.
+ * Why: a working folder, a root, a descriptor or a program whose file was removed still holds the clone, and
+ * a read this account may not make is a blind spot rather than a process that holds nothing.
+ */
+function theLinkAt(target: string, totals: Totals): string | undefined {
+  totals.linksRead += 1;
+  try {
+    const named: string = readlinkSync(target);
+    const clean: string =
+      named.endsWith(DELETED_SUFFIX) ? named.slice(0, named.length - DELETED_SUFFIX.length) : named;
+    if (isUnderAMountPoint(clean)) {
+      totals.pathsUnderAMountPoint += 1;
+    }
+    return clean;
+  } catch (error) {
+    totals.refuse(theCodeOf(error));
+    return undefined;
+  }
+}
+
+interface AProcessOfTheAccount {
+  readonly folder: string;
+  readonly threads: readonly string[];
+}
+
+/**
+ * What: this account's processes that hold a thread in the command's own mount namespace, with the counts.
+ * Why: that is the population the design page's read names ("of this account's processes in this command's
+ * own namespace"), and the walk that selects it is the enumeration the plan lists as a part.
+ */
+function enumerateTheAccountsProcesses(
+  ownAccountNumber: number,
+  ownMountNamespace: string,
+  totals: Totals,
+): AProcessOfTheAccount[] {
+  const names: string[] = theNumericNamesOf(PROC_ROOT);
+  totals.processesInTable += names.length;
+  const processes: AProcessOfTheAccount[] = [];
+  for (const name of names) {
+    const folder: string = join(PROC_ROOT, name);
+    if (theOwnerOf(folder) !== ownAccountNumber) {
+      continue;
+    }
+    totals.processesOfThisAccount += 1;
+    const threads: string[] = theNumericNamesOf(join(folder, "task")).map((one: string): string => {
+      return join(folder, "task", one);
+    });
+    let inTheCommandsNamespace: boolean = false;
+    for (const thread of threads) {
+      totals.namespaceLinksRead += 1;
+      let namespace: string;
+      try {
+        namespace = readlinkSync(join(thread, "ns", "mnt"));
+      } catch (error) {
+        totals.refuse(theCodeOf(error));
+        continue;
+      }
+      if (namespace === ownMountNamespace) {
+        inTheCommandsNamespace = true;
+      }
+    }
+    if (!inTheCommandsNamespace) {
+      continue;
+    }
+    totals.processesInTheCommandsNamespace += 1;
+    totals.threadsInTheCommandsNamespace += threads.length;
+    processes.push({ folder, threads });
+  }
+  return processes;
+}
+
+/**
+ * What: one process's working folder, read.
+ * Why: the working folder is the shape the design page puts first and the one a shell standing in the clone
+ * holds it through.
+ */
+function theWorkingFolderOf(process: AProcessOfTheAccount, totals: Totals): void {
+  theLinkAt(join(process.folder, "cwd"), totals);
+}
+
+/**
+ * What: one process's root, read.
+ * Why: a process behind a root of its own can hold the clone where its working folder does not name it.
+ */
+function theRootOf(process: AProcessOfTheAccount, totals: Totals): void {
+  theLinkAt(join(process.folder, "root"), totals);
+}
+
+/**
+ * What: every descriptor of one process, listed and read.
+ * Why: an open file under the clone holds it, and the descriptor count is one of the two counts this round
+ * reports; `fdinfo` is not read, because nobody reads it for a process they did not start.
+ */
+function theDescriptorsOf(process: AProcessOfTheAccount, totals: Totals): void {
+  const folder: string = join(process.folder, "fd");
+  totals.foldersListed += 1;
+  let listed: string[];
+  try {
+    listed = readdirSync(folder);
+  } catch (error) {
+    totals.refuse(theCodeOf(error));
+    return;
+  }
+  for (const one of listed) {
+    const named: string | undefined = theLinkAt(join(folder, one), totals);
+    if (named !== undefined) {
+      totals.descriptorsRead += 1;
+    }
+  }
+  if (listed.length > totals.mostDescriptorsOfOneProcess) {
+    totals.mostDescriptorsOfOneProcess = listed.length;
+  }
+}
+
+/**
+ * What: one process's running program, read.
+ * Why: the design page names `exe` among the shapes and no release code reads it today, so a read that left
+ * it out would not be the read the page names.
+ */
+function theRunningProgramOf(process: AProcessOfTheAccount, totals: Totals): void {
+  theLinkAt(join(process.folder, "exe"), totals);
+}
+
+/**
+ * What: at most one byte past the crate's mappings bound, read from one file.
+ * Why: a file that answers more than the bound is refused by the read this stands in for, and allocating the
+ * whole of a large table would make the arm's own cost the cost of a copy rather than of a read.
+ */
+function theBoundedTextAt(at: string): string | undefined {
+  const descriptor: number = openSync(at, "r");
+  try {
+    const read: number = readSync(descriptor, THE_MAPPINGS_BUFFER, 0, MAPPINGS_LIMIT + 1, 0);
+    if (read > MAPPINGS_LIMIT) {
+      return undefined;
+    }
+    return THE_MAPPINGS_BUFFER.subarray(0, read).toString("utf8");
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+/**
+ * What: one process's mappings, read inside the crate's own bound, and the path field of each line.
+ * Why: a mapped file of the clone holds it, and this is the part a reader expects to carry the time, because
+ * a program's table prints every shared object it loaded.
+ */
+function theMappingsOf(process: AProcessOfTheAccount, totals: Totals): void {
+  let text: string | undefined;
+  try {
+    text = theBoundedTextAt(join(process.folder, "maps"));
+  } catch (error) {
+    totals.refuse(theCodeOf(error));
+    return;
+  }
+  if (text === undefined) {
+    totals.mappingsPastTheLimit += 1;
+    return;
+  }
+  let readHere: number = 0;
+  for (const line of text.split("\n")) {
+    // The five fields before the path are the addresses, the permissions, the offset, the device and the
+    // inode, and the kernel pads them with spaces, so the path is every field past the fifth, trimmed.
+    const fields: string[] = line.split(" ");
+    if (fields.length < 6) {
+      continue;
+    }
+    const path: string = fields.slice(5).join(" ").trim();
+    if (!path.startsWith("/")) {
+      continue;
+    }
+    totals.mappingPathsRead += 1;
+    readHere += 1;
+    const clean: string = path.endsWith(DELETED_SUFFIX)
+      ? path.slice(0, path.length - DELETED_SUFFIX.length)
+      : path;
+    if (isUnderAMountPoint(clean)) {
+      totals.pathsUnderAMountPoint += 1;
+    }
+  }
+  if (readHere > totals.mostMappingPathsOfOneProcess) {
+    totals.mostMappingPathsOfOneProcess = readHere;
+  }
+}
+
+/**
+ * What: one working folder for every thread of one process, read.
+ * Why: a thread that changed its own working folder stands where its process does not, and the plan names
+ * the thread directories as a part of their own.
+ */
+function theThreadWorkingFoldersOf(process: AProcessOfTheAccount, totals: Totals): void {
+  for (const thread of process.threads) {
+    theLinkAt(join(thread, "cwd"), totals);
+  }
+}
+
+// region: the clock around one part, and the pass that carries it
+
+/**
+ * What: the seam a pass asks before and after each part.
+ * Why: one pass body serves both the arm that is timed whole and the arm whose parts are timed, so the two
+ * arms are the same work and their difference is the clock alone.
+ */
+interface APartClock {
+  before(part: string): void;
+  after(part: string): void;
+}
+
+/**
+ * What: the clock an arm carries when nobody wants the parts.
+ * Why: the whole-pass arm must pay nothing for the part arm's clock, and two calls per part is what it would
+ * otherwise pay.
+ */
+const THE_CLOCK_NOBODY_READS: APartClock = {
+  before(): void {
+    return;
+  },
+  after(): void {
+    return;
+  },
+};
+
+/**
+ * What: the parts of one pass, each summed over the processes it read.
+ * Why: a part's cost has to add up with the other parts to the pass that carries them, so the sum is taken
+ * inside one pass and its residual is the clock and nothing else.
+ */
+class APartTotals implements APartClock {
+  readonly parts: Record<string, number> = {};
+  #openedAt: bigint = 0n;
+
+  before(_part: string): void {
+    this.#openedAt = process.hrtime.bigint();
+  }
+
+  after(part: string): void {
+    const spent: number = Number(process.hrtime.bigint() - this.#openedAt) / 1000;
+    this.parts[part] = (this.parts[part] ?? 0) + spent;
+  }
+}
+
+/**
+ * What: the entry reads of one pass, in the order the design page lists the shapes.
+ * Why: the parts share one enumeration, as the shipped read does, so the pass is timed as one pass and not as
+ * six walks of the process table.
+ */
+function theEntryReads(
+  processes: readonly AProcessOfTheAccount[],
+  totals: Totals,
+  { withoutMappings, clock }: { withoutMappings: boolean; clock: APartClock },
+): void {
+  for (const process of processes) {
+    clock.before("cwd");
+    theWorkingFolderOf(process, totals);
+    clock.after("cwd");
+    clock.before("root");
+    theRootOf(process, totals);
+    clock.after("root");
+    clock.before("descriptors");
+    theDescriptorsOf(process, totals);
+    clock.after("descriptors");
+    clock.before("exe");
+    theRunningProgramOf(process, totals);
+    clock.after("exe");
+    if (!withoutMappings) {
+      clock.before("mappings");
+      theMappingsOf(process, totals);
+      clock.after("mappings");
+    }
+    clock.before("threadCwds");
+    theThreadWorkingFoldersOf(process, totals);
+    clock.after("threadCwds");
+  }
+}
+
+// endregion: the clock around one part, and the pass that carries it
+
+// endregion: the reads one pass makes
+
+// region: the fixture of a known number of processes
+
+/**
+ * What: the sleeping children this program starts at one fixture size.
+ * Why: the fixture is the run's own children, started inside the run's own capped scope and stopped by this
+ * program, so the count the arms read is known before they read it.
+ */
+function startSleepingChildren(size: number): ChildProcess[] {
+  const children: ChildProcess[] = [];
+  for (let one: number = 0; one < size; one += 1) {
+    children.push(
+      spawn("sleep", ["600"], {
+        stdio: "ignore",
+      }),
+    );
+  }
+  return children;
+}
+
+/**
+ * What: every fixture process stopped, and every one waited for.
+ * Why: a fixture that outlives its measurement is a process left on the machine, and the run has to say that
+ * none is left.
+ */
+async function stopSleepingChildren(children: readonly ChildProcess[]): Promise<number> {
+  const ended: Promise<void>[] = children.map((child: ChildProcess): Promise<void> => {
+    return new Promise<void>((resolve): void => {
+      if (child.exitCode !== null || child.signalCode !== null) {
+        resolve();
+        return;
+      }
+      child.once("exit", (): void => {
+        resolve();
+      });
+      child.kill("SIGTERM");
+    });
+  });
+  await Promise.all(ended);
+  return children.length;
+}
+
+/**
+ * What: the walk the enumeration makes, over the fixture's own processes and no other.
+ * Why: the fixture's arms are the same walk the account's arm makes, over a population whose size is known
+ * before the round starts.
+ */
+function walkTheFixture(children: readonly ChildProcess[], totals: Totals): AProcessOfTheAccount[] {
+  const processes: AProcessOfTheAccount[] = [];
+  for (const child of children) {
+    if (child.pid === undefined) {
+      continue;
+    }
+    const folder: string = join(PROC_ROOT, String(child.pid));
+    const threads: string[] = theNumericNamesOf(join(folder, "task")).map((one: string): string => {
+      return join(folder, "task", one);
+    });
+    totals.namespaceLinksRead += threads.length;
+    totals.processesInTheCommandsNamespace += 1;
+    totals.threadsInTheCommandsNamespace += threads.length;
+    processes.push({ folder, threads });
+  }
+  return processes;
+}
+
+// endregion: the fixture of a known number of processes
+
+// region: the arms, the rounds and the report
+
+/**
+ * What: one arm, run once, with both clocks around it and the counts it left.
+ * Why: every arm is measured the same way, so one arm's number and another's are the same reading of the
+ * same two clocks.
+ */
+function timeTheArm(
+  arm: string,
+  work: (totals: Totals) => Record<string, number> | undefined,
+): AnArm {
+  const totals: Totals = new Totals();
+  const cpuBefore: NodeJS.CpuUsage = process.cpuUsage();
+  const wallBefore: bigint = process.hrtime.bigint();
+  const partMicroseconds: Record<string, number> | undefined = work(totals);
+  const wallAfter: bigint = process.hrtime.bigint();
+  const cpuAfter: NodeJS.CpuUsage = process.cpuUsage(cpuBefore);
+  return {
+    arm,
+    wallMicroseconds: Number(wallAfter - wallBefore) / 1000,
+    cpuMicroseconds: cpuAfter.user + cpuAfter.system,
+    totals: totals.asAPlainObject(),
+    partMicroseconds,
+  };
+}
+
+/**
+ * What: the account's arms of one round.
+ * Why: the entry reads need the list the walk answers, so the walk cannot alternate with them; the walk read
+ * again at the round's end is the round's own drift control; and the two whole passes swap places between
+ * rounds so neither keeps the place that pays for the first one.
+ */
+function theAccountArms(
+  { round, ownAccountNumber, ownMountNamespace, notThisAccount }: {
+    round: number;
+    ownAccountNumber: number;
+    ownMountNamespace: string;
+    notThisAccount: ReadonlySet<string>;
+  },
+): AnArm[] {
+  let listed: readonly AProcessOfTheAccount[] = [];
+  const arms: AnArm[] = [
+    timeTheArm("enumerate", (totals: Totals): undefined => {
+      const walked: readonly AProcessOfTheAccount[] = enumerateTheAccountsProcesses(
+        ownAccountNumber,
+        ownMountNamespace,
+        totals,
+      );
+      // What: in a round that carries a fixture, the fixture's own processes are taken out of the account's
+      //       population here, in the walk.
+      // Why: the account's arm has to be the population the spread phase measured, and the walk is where the
+      // list is built, so the exclusion costs the whole-pass arms nothing.
+      listed =
+        notThisAccount.size === 0
+          ? walked
+          : walked.filter((process: AProcessOfTheAccount): boolean => {
+              return !notThisAccount.has(process.folder);
+            });
+      return undefined;
+    }),
+  ];
+  const passes: readonly {
+    readonly arm: string;
+    readonly withoutMappings: boolean;
+    readonly withParts: boolean;
+  }[] =
+    round % 2 === 0
+      ? [
+          { arm: "read", withoutMappings: false, withParts: false },
+          { arm: "readWithParts", withoutMappings: false, withParts: true },
+          { arm: "readWithoutMappings", withoutMappings: true, withParts: false },
+        ]
+      : [
+          { arm: "readWithoutMappings", withoutMappings: true, withParts: false },
+          { arm: "readWithParts", withoutMappings: false, withParts: true },
+          { arm: "read", withoutMappings: false, withParts: false },
+        ];
+  for (const pass of passes) {
+    const clock: APartClock = pass.withParts ? new APartTotals() : THE_CLOCK_NOBODY_READS;
+    arms.push(
+      timeTheArm(pass.arm, (totals: Totals): Record<string, number> | undefined => {
+        theEntryReads(listed, totals, { withoutMappings: pass.withoutMappings, clock });
+        return pass.withParts ? (clock as APartTotals).parts : undefined;
+      }),
+    );
+  }
+  arms.push(
+    timeTheArm("enumerateAtTheEnd", (totals: Totals): undefined => {
+      enumerateTheAccountsProcesses(ownAccountNumber, ownMountNamespace, totals);
+      return undefined;
+    }),
+  );
+  return arms;
+}
+
+/**
+ * What: the fixture's arms of one round, at the small and the large population.
+ * Why: the same walk and the same pass run over both sizes in one round, so the per-process cost has a
+ * control arm beside it and no number waits on another phase.
+ */
+function theFixtureArms(small: readonly ChildProcess[], large: readonly ChildProcess[]): AnArm[] {
+  const arms: AnArm[] = [];
+  for (const { name, pids } of [
+    { name: "fixtureSmall", pids: small },
+    { name: "fixtureLarge", pids: large },
+  ]) {
+    let listed: readonly AProcessOfTheAccount[] = [];
+    arms.push(
+      timeTheArm(`${name}Walk`, (totals: Totals): undefined => {
+        listed = walkTheFixture(pids, totals);
+        return undefined;
+      }),
+    );
+    arms.push(
+      timeTheArm(`${name}Read`, (totals: Totals): undefined => {
+        theEntryReads(listed, totals, { withoutMappings: false, clock: THE_CLOCK_NOBODY_READS });
+        return undefined;
+      }),
+    );
+    const parts: APartTotals = new APartTotals();
+    arms.push(
+      timeTheArm(`${name}ReadWithParts`, (totals: Totals): Record<string, number> => {
+        theEntryReads(listed, totals, { withoutMappings: false, clock: parts });
+        return parts.parts;
+      }),
+    );
+  }
+  return arms;
+}
+
+/**
+ * What: the counts one census takes over this account's processes, outside the arms.
+ * Why: a refused namespace link has three causes (a process that ended, a process this account may not look
+ * into, and a process in a user namespace this account does not own), and a record that called all of them
+ * blind spots would read a busy machine as an unreadable one.
+ */
+interface ACensus {
+  readonly processesOfThisAccount: number;
+  readonly inTheCommandsMountNamespace: number;
+  readonly inAnotherMountNamespace: number;
+  readonly couldNotBePlaced: number;
+  readonly inAUserNamespaceThisAccountDoesNotOwn: number;
+  readonly threadsWhoseNamespaceLinkWasRefused: number;
+  readonly refusedByCode: Record<string, number>;
+}
+
+/**
+ * What: one walk of this account's processes, taken once outside every arm, which says why a namespace link was
+ * refused.
+ * Why: the arms count refusals and cannot say what caused them, and this round has to tell a process that ended
+ * from a process this account may not place in a namespace at all.
+ */
+function takeTheCensus(ownAccountNumber: number, ownMountNamespace: string): ACensus {
+  const ownUserNamespace: string = readlinkSync(join(PROC_ROOT, "self", "ns", "user"));
+  const refused: Record<string, number> = {};
+  let processesOfThisAccount: number = 0;
+  let inTheCommandsMountNamespace: number = 0;
+  let inAnotherMountNamespace: number = 0;
+  let couldNotBePlaced: number = 0;
+  let inAUserNamespaceThisAccountDoesNotOwn: number = 0;
+  let threadsWhoseNamespaceLinkWasRefused: number = 0;
+  for (const name of theNumericNamesOf(PROC_ROOT)) {
+    const folder: string = join(PROC_ROOT, name);
+    if (theOwnerOf(folder) !== ownAccountNumber) {
+      continue;
+    }
+    processesOfThisAccount += 1;
+    try {
+      if (readlinkSync(join(folder, "ns", "user")) !== ownUserNamespace) {
+        inAUserNamespaceThisAccountDoesNotOwn += 1;
+      }
+    } catch (error) {
+      inAUserNamespaceThisAccountDoesNotOwn += 1;
+      const code: string = `user ${theCodeOf(error)}`;
+      refused[code] = (refused[code] ?? 0) + 1;
+    }
+    let namespace: string | undefined;
+    for (const thread of theNumericNamesOf(join(folder, "task"))) {
+      try {
+        const named: string = readlinkSync(join(folder, "task", thread, "ns", "mnt"));
+        if (namespace === undefined) {
+          namespace = named;
+        }
+      } catch (error) {
+        threadsWhoseNamespaceLinkWasRefused += 1;
+        const code: string = theCodeOf(error);
+        refused[code] = (refused[code] ?? 0) + 1;
+      }
+    }
+    if (namespace === ownMountNamespace) {
+      inTheCommandsMountNamespace += 1;
+    } else if (namespace === undefined) {
+      couldNotBePlaced += 1;
+    } else {
+      inAnotherMountNamespace += 1;
+    }
+  }
+  return {
+    processesOfThisAccount,
+    inTheCommandsMountNamespace,
+    inAnotherMountNamespace,
+    couldNotBePlaced,
+    inAUserNamespaceThisAccountDoesNotOwn,
+    threadsWhoseNamespaceLinkWasRefused,
+    refusedByCode: refused,
+  };
+}
+
+/**
+ * What: the whole measurement, its phases in the order the plan's controls ask for.
+ * Why: two untimed passes settle the caches before anything is read; the spread on unchanged input comes
+ * next, with no fixture on the machine, so a difference between two arms can be weighed against what one arm
+ * does twice; then one fixture of a known number of processes is started and each round carries the
+ * account's arms and both fixture sizes, alternating so neither keeps one place; and the fixture is stopped
+ * before this program prints anything.
+ */
+async function measureTheRead(): Promise<Record<string, unknown>> {
+  const ownAccountNumber: number | undefined = process.getuid?.();
+  if (ownAccountNumber === undefined) {
+    throw new Error("this program measures a Unix account's process table and has no account number here");
+  }
+  const ownMountNamespace: string = readlinkSync(join(PROC_ROOT, "self", "ns", "mnt"));
+  const noFixture: ReadonlySet<string> = new Set<string>();
+
+  // region: the passes that settle the caches and are not kept
+  const warmup: AnArm[] = [];
+  for (let one: number = 0; one < WARMUP_PASSES; one += 1) {
+    let listed: readonly AProcessOfTheAccount[] = [];
+    warmup.push(
+      timeTheArm("warmupEnumerate", (totals: Totals): undefined => {
+        listed = enumerateTheAccountsProcesses(ownAccountNumber, ownMountNamespace, totals);
+        return undefined;
+      }),
+    );
+    warmup.push(
+      timeTheArm("warmupRead", (totals: Totals): undefined => {
+        theEntryReads(listed, totals, { withoutMappings: false, clock: THE_CLOCK_NOBODY_READS });
+        return undefined;
+      }),
+    );
+    warmup.push(
+      timeTheArm("warmupReadWithoutMappings", (totals: Totals): undefined => {
+        theEntryReads(listed, totals, { withoutMappings: true, clock: THE_CLOCK_NOBODY_READS });
+        return undefined;
+      }),
+    );
+  }
+  // endregion: the passes that settle the caches and are not kept
+
+  // region: the spread on unchanged input, before any arm is compared with another
+  const spread: Record<string, unknown>[] = [];
+  for (let reading: number = 0; reading < SPREAD_READINGS; reading += 1) {
+    spread.push({
+      reading: reading + 1,
+      takenAtTheClock: new Date().toISOString(),
+      arms: theAccountArms({
+        round: 0,
+        ownAccountNumber,
+        ownMountNamespace,
+        notThisAccount: noFixture,
+      }),
+    });
+  }
+  // endregion: the spread on unchanged input, before any arm is compared with another
+
+  // region: the rounds that carry the account and both fixture sizes, alternating
+  const fixture: ChildProcess[] = startSleepingChildren(THE_FIXTURE_PROCESSES);
+  const small: readonly ChildProcess[] = fixture.slice(0, THE_SMALL_FIXTURE_PROCESSES);
+  // What: the children given a moment to reach their own first instruction before the first round reads them.
+  // Why: a process that has been forked but has not run yet is in the table, and a round measuring a
+  // half-started set would measure the kernel's fork rather than the read.
+  await new Promise<void>((resolve): void => {
+    setTimeout(resolve, 500);
+  });
+  const notThisAccount: ReadonlySet<string> = new Set<string>(
+    fixture
+      .filter((child: ChildProcess): boolean => {
+        return child.pid !== undefined;
+      })
+      .map((child: ChildProcess): string => {
+        return join(PROC_ROOT, String(child.pid));
+      }),
+  );
+  const rounds: Record<string, unknown>[] = [];
+  for (let round: number = 0; round < ROUNDS; round += 1) {
+    const accountArms: AnArm[] = theAccountArms({
+      round,
+      ownAccountNumber,
+      ownMountNamespace,
+      notThisAccount,
+    });
+    const fixtureArms: AnArm[] = theFixtureArms(small, fixture);
+    rounds.push({
+      round: round + 1,
+      takenAtTheClock: new Date().toISOString(),
+      arms: round % 2 === 0 ? [...accountArms, ...fixtureArms] : [...fixtureArms, ...accountArms],
+    });
+  }
+  const stopped: number = await stopSleepingChildren(fixture);
+  // endregion: the rounds that carry the account and both fixture sizes, alternating
+
+  return {
+    what: "one pass of the design page's read of this account's holders, measured in arms",
+    program:
+      "the-holders-read-arms.ts, a stand-in for the read and not the read: nothing of the crate imports it",
+    takenAtTheClock: new Date().toISOString(),
+    processorsOnThisMachine: availableParallelism(),
+    theLoadAverageWhenTheProgramStarted: THE_LOAD_WHEN_THE_PROGRAM_STARTED,
+    warmupPasses: WARMUP_PASSES,
+    spreadReadings: SPREAD_READINGS,
+    rounds: ROUNDS,
+    fixtureProcesses: THE_FIXTURE_PROCESSES,
+    smallFixtureProcesses: THE_SMALL_FIXTURE_PROCESSES,
+    theParts: THE_PARTS,
+    theEntryReadsLeftOut: ["environ", "fdinfo", "map_files"],
+    theSlotNoOneStandsIn: "two invented mount points, printed nowhere",
+    theCensus: takeTheCensus(ownAccountNumber, ownMountNamespace),
+    warmup,
+    spread,
+    theRounds: rounds,
+    fixtureProcessesStarted: fixture.length,
+    fixtureProcessesStopped: stopped,
+  };
+}
+
+/**
+ * What: the report this program prints, once.
+ * Why: the run keeps this output as its measurement, and a person reading the record should be able to see
+ * which arm answered what without running the program again.
+ */
+const theReport: Record<string, unknown> = await measureTheRead();
+console.log(JSON.stringify(theReport, undefined, 2));
+
+// endregion: the arms, the rounds and the report

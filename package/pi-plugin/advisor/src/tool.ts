@@ -7,6 +7,7 @@ import type {
   Theme,
   ToolRenderResultOptions,
 } from '@earendil-works/pi-coding-agent';
+import type { Component, } from '@earendil-works/pi-tui';
 import type { ReadonlyDeep, } from 'type-fest';
 import type { ForeignHostCapability, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import {
@@ -208,7 +209,7 @@ export function createAdvisorTool(toolOptions: CreateAdvisorToolOptions,): Advis
         readonly question?: string
       },
       theme: ForeignHostCapability<Theme>,
-    ) {
+    ): Component {
       return renderAdvisorCall({
         args,
         theme,
@@ -221,7 +222,7 @@ export function createAdvisorTool(toolOptions: CreateAdvisorToolOptions,): Advis
       result: ReadonlyDeep<AgentToolResult<AdvisorDetails | AdvisorProgressDetails>>,
       renderOptions: ReadonlyDeep<ToolRenderResultOptions>,
       theme: ForeignHostCapability<Theme>,
-    ) {
+    ): Component {
       return renderAdvisorResult({
         result,
         expanded: renderOptions.expanded,

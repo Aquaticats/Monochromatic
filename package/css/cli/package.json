@@ -34,13 +34,15 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/css-core-edit": "workspace:*",
     "@monochromatic-dev/fs-path-core": "workspace:*",
+    "@monochromatic-dev/named-error-core": "workspace:*",
     "@optique/core": "catalog:",
     "@optique/run": "catalog:"
   },
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/css/cli"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/css/cli"
 }

@@ -19,8 +19,7 @@ no code was changed.
 
 - 1062 open issues carried `needs-triage` at 2026-10-20 15:18
   (`gh api 'search/issues?q=repo:Aquaticats/Monochromatic+is:issue+is:open+label:needs-triage'`,
-  total_count 1062
-  of 1367 open issues).
+  total_count 1062 of 1367 open issues).
 - 143 closed issues carried a stale `needs-triage`;
   the label was cleared from all of them
   (`doc/audit/issue-triage-2026-10-20.evidence.jsonl` does not cover these;
@@ -32,17 +31,14 @@ no code was changed.
   `needs-info` 1.
 - 39 issues closed as not planned (every `wontfix`);
   139 triage comments posted,
-  each starting
-  `Triage 2026-10-20: `.
+  each starting `Triage 2026-10-20: `.
 - Label hygiene beyond the verdict:
   a second `difficulty:*` dropped on #983 and #984;
-  a first
-  `difficulty:*` added on #1768,
+  a first `difficulty:*` added on #1768,
   #1770 and #1786.
 - End-state check (`verify-queue.mjs`):
   zero open issues with `needs-triage`,
-  zero decided issues missing
-  its verdict label,
+  zero decided issues missing its verdict label,
   one state note recorded under "Known wrinkles" (#1338).
 
 ## Decision rubric applied
@@ -50,42 +46,39 @@ no code was changed.
 Verdicts come from `doc/agent/triage-labels.md`;
 the procedure used for every issue was:
 
-1. Read the body and every comment thread;
-   never classify from the title alone.
-2. A comment recording a maintainer decision ("Triage decision:
-   ...") governs the verdict.
-3. An existing lifecycle label is kept unless the read contradicts it.
-4. Named location plus stated desired outcome with nothing left to choose means `ready-for-agent`.
-5. A choice between competing actions,
-   a policy or taste call,
-   human-only access (credentials,
-   external
-   accounts,
-   hardware,
-   upstream contact),
-   or open design points means `ready-for-human`.
-6. A missing fact only the reporter has means `needs-info`;
-   in-repo investigation work is `ready-for-agent`.
-7. Superseded,
-   already fixed,
-   or retired code means `wontfix`,
-   closed as not planned,
-   only after probing
-   the tree (grep,
-   read,
-   `git show`) for the claim;
-   unverifiable claims stay `ready-for-agent` and say so.
-8. The same defect as an issue that owns it means `duplicate`,
-   closed with the owner named.
-9. Torn between an approval and a reject verdict,
-   take `ready-for-agent`:
-   approval is reversible,
-   a wrong close is not.
+1.  Read the body and every comment thread;
+    never classify from the title alone.
+2.  A comment recording a maintainer decision ("Triage decision:
+    ...") governs the verdict.
+3.  An existing lifecycle label is kept unless the read contradicts it.
+4.  Named location plus stated desired outcome with nothing left to choose means `ready-for-agent`.
+5.  A choice between competing actions,
+    a policy or taste call,
+    human-only access (credentials,
+    external accounts,
+    hardware,
+    upstream contact),
+    or open design points means `ready-for-human`.
+6.  A missing fact only the reporter has means `needs-info`;
+    in-repo investigation work is `ready-for-agent`.
+7.  Superseded,
+    already fixed,
+    or retired code means `wontfix`,
+    closed as not planned,
+    only after probing the tree (grep,
+    read,
+    `git show`) for the claim;
+    unverifiable claims stay `ready-for-agent` and say so.
+8.  The same defect as an issue that owns it means `duplicate`,
+    closed with the owner named.
+9.  Torn between an approval and a reject verdict,
+    take `ready-for-agent`:
+    approval is reversible,
+    a wrong close is not.
 
 Hard rules:
 `needs-triage` is removed in every outcome;
-orthogonal labels (`bug`/`documentation`/
-`enhancement`,
+orthogonal labels (`bug`/`documentation`/ `enhancement`,
 `difficulty:*`,
 `app:*`,
 `deferred-new-packages`,
@@ -94,10 +87,8 @@ orthogonal labels (`bug`/`documentation`/
 exactly one `difficulty:*` per issue;
 `wontfix`,
 `duplicate`,
-`needs-info` and `ready-for-human` carry a
-comment with the specific reason or decision question;
-routine `ready-for-agent` records its reason in
-the ledger line only.
+`needs-info` and `ready-for-human` carry a comment with the specific reason or decision question;
+routine `ready-for-agent` records its reason in the ledger line only.
 Every reason cites something specific from the body:
 a path,
 a symbol,
@@ -109,8 +100,7 @@ a named rule.
 - `doc/audit/issue-triage-2026-10-20.evidence.jsonl`:
   one JSON object per issue,
   sorted by number,
-  with
-  `number`,
+  with `number`,
   `title`,
   `verdict`,
   `reason`,
@@ -119,14 +109,12 @@ a named rule.
   `labelsBefore`,
   `labelsAfter`.
 - Scratch inputs (not durable) under `${HOME}/temp/agent/issue-triage-2026-10-20`:
-  the fetched issue and
-  comment snapshots (`issues-rest.json`,
+  the fetched issue and comment snapshots (`issues-rest.json`,
   `comments.json`),
   the ten batch files with structural priors
   (`batch-b1.json` ... `batch-b10.json`),
   the per-batch decision ledgers (`decisions-b*.jsonl`),
-  and the
-  scripts (`fetch-rest.mjs`,
+  and the scripts (`fetch-rest.mjs`,
   `fetch-comments.mjs`,
   `prepare.mjs`,
   `apply-decisions.mjs`,
@@ -138,15 +126,11 @@ a named rule.
 ## Execution shape
 
 Ten disjoint batches by issue number (107 issues each except #1667-#1786 with 99),
-each decided by one
-agent from the fetched snapshot,
-appending decisions to its own ledger and applying them through one
-shared idempotent script.
-A structural pre-pass suggested a verdict per issue (decision-question phrases
-push `ready-for-human`,
+each decided by one agent from the fetched snapshot,
+appending decisions to its own ledger and applying them through one shared idempotent script.
+A structural pre-pass suggested a verdict per issue (decision-question phrases push `ready-for-human`,
 stated criteria push `ready-for-agent`);
-agents were told the suggestion is a
-prior and overrode it on the read,
+agents were told the suggestion is a prior and overrode it on the read,
 in both directions.
 
 ## Judgment calls to review
@@ -155,8 +139,7 @@ Each is recorded with its reason in the evidence ledger and is easy to flip:
 
 - #915 and #916:
   property-table lookup versus case-mapping semantics;
-  the acceptance criteria pin
-  behaviour preservation,
+  the acceptance criteria pin behaviour preservation,
   so the deterministic table path was approved.
   Flip both to `ready-for-human`
   if the classifier semantics should be settled first.
@@ -175,8 +158,7 @@ Each is recorded with its reason in the evidence ledger and is easy to flip:
 - #997:
   experimentally completed work tracked here,
   production adoption in #998;
-  closed as not planned
-  with `wontfix` per the rubric's superseded rule,
+  closed as not planned with `wontfix` per the rubric's superseded rule,
   which is semantically awkward for completed work.
   Reopen and close as completed if the maintainer prefers.
 - #1022:
@@ -184,8 +166,7 @@ Each is recorded with its reason in the evidence ledger and is easy to flip:
   `ready-for-human` rather than `wontfix` only because the upstream path is still live.
 - #1305:
   `errorOnExist: true` plus two README promises fix the intended behaviour,
-  so the
-  collision-rejection branch was approved over the overwrite-documentation branch.
+  so the collision-rejection branch was approved over the overwrite-documentation branch.
 - #1660 and #1662:
   rule-versus-practice pairs resolved on the behaviour-preserving branch the bodies
   themselves supply (amend the convention comment).
@@ -193,8 +174,7 @@ Each is recorded with its reason in the evidence ledger and is easy to flip:
 - #1751:
   title asks to relax the four-level heading rule,
   body asks to promote one heading;
-  the body
-  reading was routed to `ready-for-human` rather than decided.
+  the body reading was routed to `ready-for-human` rather than decided.
 
 ## Known wrinkles
 
@@ -203,12 +183,10 @@ Each is recorded with its reason in the evidence ledger and is easy to flip:
   The verdict label stays as the triage record;
   the issue is closed as completed.
 - #682 was first decided `ready-for-agent` before its retirement probe ran;
-  corrected to `wontfix` with
-  the same `7ac15b19b4` legacy-source evidence as #683-#697,
+  corrected to `wontfix` with the same `7ac15b19b4` legacy-source evidence as #683-#697,
   closed,
   and commented.
-- Two batch ledgers needed a one-row JSON-escaping repair (#701 and #1613) after tool-call encoding broke
-  the row;
+- Two batch ledgers needed a one-row JSON-escaping repair (#701 and #1613) after tool-call encoding broke the row;
   both repairs changed escaping only.
 
 ## Decision questions waiting on the maintainer
@@ -276,13 +254,11 @@ Highest-leverage groups:
 ## How to respond
 
 - Answer the decision questions on the ready-for-human issues,
-  or say which to batch into one
-  decision doc for a single deliberation.
+  or say which to batch into one decision doc for a single deliberation.
 - Name any judgment call above that should flip;
   each is a one-issue label and comment change.
 - The `ready-for-agent` set is approved work under `doc/handover/contributing-policy.md`;
-  "resolve issue N"
-  still means fix and commit per `doc/agent/issue-tracker.md`.
+  "resolve issue N" still means fix and commit per `doc/agent/issue-tracker.md`.
 
 ## Maintainer answers, 2026-10-20
 

@@ -1,5 +1,10 @@
 # Stop-reminder hook: wording checks and the Luna situation check
 
+On 2026-12-14T07:14:43-05:00 the shared hook switched to Jev.
+See the [current command](../../package/claude-code-plugin/stop-reminder/README.md)
+and the [comparison](../../package/claude-code-plugin/stop-reminder/doc/jev-comparison.md).
+The Luna measurements describe the previous model.
+
 ## Purpose
 
 State of the Claude Code `Stop` hook `ccsr` (package `claude-code-plugin/stop-reminder`) on 2026-10-29,
@@ -31,15 +36,13 @@ and the next actions.
   `uncertainty-strip.ts`,
   `uncertainty-citations.ts` and `parked-decision.ts`.
   Their once-per-trigger scan is `reminder-history.ts`,
-  and `reminder-lead.ts` holds the opening sentence of each
-  reminder that the scan looks for.
-  The Luna path is `luna-situation.ts`,
+  and `reminder-lead.ts` holds the opening sentence of each reminder that the scan looks for.
+  The Luna path is `luna-situation.ts` (now `situation-judge.ts` since 2026-12-14),
   `situation-action.ts`,
   `turn-history.ts` and `verdict-log.ts`.
   State releases are `continuation-depth.ts`,
   `continuation-progress.ts`,
-  `continuation-tasks.ts` and
-  `queued-notification.ts`.
+  `continuation-tasks.ts` and `queued-notification.ts`.
   Most files have a `.unit.test.ts` beside them.
 - Built bundle:
   `package/claude-code-plugin/stop-reminder/bundle/node/index.mjs`,
@@ -68,16 +71,14 @@ and the next actions.
   `labeljoin.ts` joins verdicts to the next human message,
   `fullmsg.ts` recovers full text,
   `exp5.ts` reruns Luna comparisons through the shipped code,
-  `chains.ts` and `chainflags.ts` cover stops after a
-  block,
+  `chains.ts` and `chainflags.ts` cover stops after a block,
   and `miss2.ts` and `miss3.ts` cover the 2026-10-29 stop.
 
 ## What the hook does now
 
 - First stop of a turn (`stop_hook_active` false):
   an uncertainty phrase (hedges and admitted gaps),
-  an uncited
-  categorical dismissal,
+  an uncited categorical dismissal,
   a trailing question,
   and a choice left with the user in prose each add a reminder.
   Any reminder blocks.
@@ -89,15 +90,12 @@ and the next actions.
   The first hit of each detector decides,
   so a new hedge after a raised one in the same message is not looked at.
 - With `MONOCHROMATIC_STOP_AUTO_CONTINUE` and Luna on:
-  Luna labels the final message with one of six situations and a
-  label at 0.60 or higher acts.
+  Luna labels the final message with one of six situations and a label at 0.60 or higher acts.
   A verdict under 0.60 still blocks when `announces_own_next_step`,
-  `leaves_open_work` and `waits_on_user` together
-  reach 0.9,
+  `leaves_open_work` and `waits_on_user` together reach 0.9,
   with the reason of the largest of the three.
   On a repeated stop with a background task running,
-  Luna also receives the assistant text of the turn's earlier
-  stops.
+  Luna also receives the assistant text of the turn's earlier stops.
 - Released without asking Luna:
   plan mode,
   a running subagent,
@@ -132,8 +130,7 @@ and the next actions.
   the parked-decision phrases are `say so if`,
   `say if you`,
   `tell me if you`,
-  `if you'd rather` and
-  `if you would rather`.
+  `if you'd rather` and `if you would rather`.
   `veto`,
   `your call`,
   `up to you` and a bare `if you want it` stay out.
@@ -142,8 +139,7 @@ and the next actions.
   Luna's block rule stays the top label at 0.60.
 - 2026-10-25:
   Luna receives the earlier stops on repeated stops only,
-  and every verdict record logs
-  `stopHookActive`.
+  and every verdict record logs `stopHookActive`.
 - 2026-10-29,
   three separate questions,
   the recommended option each time:
@@ -183,50 +179,49 @@ and the next actions.
 
 ## Misses and false blocks, in order
 
-1. 2026-10-21,
-   false block:
-   a task had just finished,
-   `background_tasks` lists only running tasks,
-   and the agent was
-   right to wait.
-   Fixed by the queued-notification release.
-2. 2026-10-22,
-   music-player report:
-   admitted gaps were not in the phrase list.
-   Fixed with phrases,
-   and with a fix to the quote stripper that hid text between two contractions.
-3. 2026-10-24 23:11,
-   Slint report (session `55e550ef`):
-   "I didn't try",
-   "I didn't measure",
-   "Test gap".
-   Luna released it at `work_closed` 0.48.
-   Fixed with phrases,
-   on first stops.
-4. 2026-10-25 10:31,
-   Slint stop (same session),
-   inside a chain:
-   "Say so if you want it".
-   Fixed by the parked-decision check running in a chain.
-5. 2026-10-25,
-   this repository:
-   a report ending "Veto this if you want turn history tried anyway".
-   The owner chose the narrow phrase set,
-   which has no `veto`,
-   so this exact wording is still not caught.
-6. 2026-10-29 03:10,
-   session `a45b87f9`:
-   "I haven't run a fixture ... Do you want me to?"
-   inside a chain.
-   Fixed by the three decisions of 2026-10-29,
-   in `d618de1464`;
-   the next section holds the detail.
+1.  2026-10-21,
+    false block:
+    a task had just finished,
+    `background_tasks` lists only running tasks,
+    and the agent was right to wait.
+    Fixed by the queued-notification release.
+2.  2026-10-22,
+    music-player report:
+    admitted gaps were not in the phrase list.
+    Fixed with phrases,
+    and with a fix to the quote stripper that hid text between two contractions.
+3.  2026-10-24 23:11,
+    Slint report (session `55e550ef`):
+    "I didn't try",
+    "I didn't measure",
+    "Test gap".
+    Luna released it at `work_closed` 0.48.
+    Fixed with phrases,
+    on first stops.
+4.  2026-10-25 10:31,
+    Slint stop (same session),
+    inside a chain:
+    "Say so if you want it".
+    Fixed by the parked-decision check running in a chain.
+5.  2026-10-25,
+    this repository:
+    a report ending "Veto this if you want turn history tried anyway".
+    The owner chose the narrow phrase set,
+    which has no `veto`,
+    so this exact wording is still not caught.
+6.  2026-10-29 03:10,
+    session `a45b87f9`:
+    "I haven't run a fixture ... Do you want me to?"
+    inside a chain.
+    Fixed by the three decisions of 2026-10-29,
+    in `d618de1464`;
+    "The 2026-10-29 miss,
+    closed" holds the detail.
 
 ## The 2026-10-29 miss, closed
 
 The stop was inside a chain:
-the stop before it had been blocked on "I haven't checked whether the rule guards against
-these",
+the stop before it had been blocked on "I haven't checked whether the rule guards against these",
 and the agent answered by checking.
 The wording and trailing-question checks were off because `stop_hook_active` was true.
 Luna with the earlier stops scored `waits_on_user` 0.54 and `leaves_open_work` 0.37 and was released at the 0.60
@@ -236,11 +231,9 @@ which would have blocked.
 The turn history the owner chose on 2026-10-25 produced that split.
 
 The three decisions,
-with measured numbers in the troubleshooting section
-"A chain stop that history turned into a miss,
+with measured numbers in the troubleshooting section "A chain stop that history turned into a miss,
 2026-10-29",
-are built and checked on the built bundle against the
-real stop with the real gateway:
+are built and checked on the built bundle against the real stop with the real gateway:
 
 - The wording checks run in a chain once per trigger.
   On the logged chain stops this flags 14 stops nothing else blocked,
@@ -276,17 +269,14 @@ the 2026-10-25 wording "Veto this if you want turn history tried anyway" (item 5
   This was verified for this checkout only.
 - The queued-notification release:
   11 of 13 flagged records with no nearby delivery were not read,
-  the `enqueue`
-  record's presence on disk when the hook starts is unverified,
-  and the queue record format is internal to
-  Claude Code 2.1.305.
+  the `enqueue` record's presence on disk when the hook starts is unverified,
+  and the queue record format is internal to Claude Code 2.1.305.
 - The block on "Oxlint is still running" has no verdict-log or transcript record;
   its cause is unconfirmed.
 - The standing-instruction and direct-question variants of the nudge study were not rerun on full messages.
 - The 14 unblocked chain stops:
   11 are unclassified,
-  so the precision of the chain rule is unmeasured beyond
-  the two known misses and one false hit.
+  so the precision of the chain rule is unmeasured beyond the two known misses and one false hit.
 - The history-with-a-task rule is fitted to ten stops.
 - Live behavior of the three new rules:
   nothing has run yet beyond fixtures and one real stop.
@@ -294,22 +284,18 @@ the 2026-10-25 wording "Veto this if you want turn history tried anyway" (item 5
 
 ## Next actions
 
-1. Watch the next few days of stops for the new rules:
-   blocks inside a chain that the owner finds wrong,
-   and misses
-   that remain.
-   Each new miss or false block goes in "Misses and false blocks" with the stop's session,
-   line and time,
-   and the
-   verdict row,
-   as the 03:10 one did.
-2. Measure the live precision of the chain rule from the verdict log once enough chain stops carry
-   `stopHookActive`,
-   and classify the 11 unclassified chain stops.
-3. Open follow-ups:
-   #1772 (calibrate the 0.60 cutoff,
-   the running-task release and the `permissionMode` and
-   `sessionCrons` skips from the verdict log),
-   #1773 (replace the mise credential fallback),
-   and #1786 (the installed
-   `pi` command lacks `cross-spawn`).
+1.  Watch the next few days of stops for the new rules:
+    blocks inside a chain that the owner finds wrong,
+    and misses
+    that remain.
+    Each new miss or false block goes in "Misses and false blocks" with the stop's session,
+    line and time,
+    and the verdict row,
+    as the 03:10 one did.
+2.  Measure the live precision of the chain rule from the verdict log once enough chain stops carry `stopHookActive`,
+    and classify the 11 unclassified chain stops.
+3.  Open follow-ups:
+    #1772 (calibrate the 0.60 cutoff,
+    the running-task release and the `permissionMode` and `sessionCrons` skips from the verdict log),
+    #1773 (replace the mise credential fallback),
+    and #1786 (the installed `pi` command lacks `cross-spawn`).

@@ -98,8 +98,7 @@ and it is given in logical units and multiplied by the layout's scale
 ## Verification
 
 Versions under test:
-`parley` 0.11.1 (checksum `22d2ff88bd3f7d68d1d9b09c7e6209f9a8e8c05088295140a2bcf2e9b17038c5`)
-with `harfrust` 0.12.0,
+`parley` 0.11.1 (checksum `22d2ff88bd3f7d68d1d9b09c7e6209f9a8e8c05088295140a2bcf2e9b17038c5`) with `harfrust` 0.12.0,
 from `package/ide/app/Cargo.lock`.
 
 ### Standalone probe
@@ -116,8 +115,7 @@ Output:
 
 `package/ide/app/bin/inspect-source-guards.mjs`
 (now `package/ide/app/bin/inspect-source-guards.ts`,
-renamed 2026-10-22)
-removes one tab guard at a time in a disposable copy
+renamed 2026-10-22) removes one tab guard at a time in a disposable copy
 and requires the named test to fail.
 The run recorded here used the files of commit `8dab09180`;
 logs are in `~/temp/agent/ide-source-guard-bX6gco/`.
@@ -211,8 +209,7 @@ Tradeoffs:
   and linebender/parley#731 (merged 2026-08-06) stops optional ligatures from forming where letter spacing applies.
   The tab guards in `bin/inspect-source-guards.mjs`
   (now `bin/inspect-source-guards.ts`,
-  renamed 2026-10-22)
-  should be rerun after the upgrade.
+  renamed 2026-10-22) should be rerun after the upgrade.
 
 ## What does not work
 
@@ -242,8 +239,7 @@ Tradeoffs:
 `.out-of-scope/` was inspected and has no Parley entry.
 
 Existing report:
-[linebender/parley#302](https://github.com/linebender/parley/issues/302)
-("Display tab character",
+[linebender/parley#302](https://github.com/linebender/parley/issues/302) ("Display tab character",
 open since 2025-03-19).
 Its thread covers the missing width,
 asks for a tab width relative to a space,
@@ -271,8 +267,7 @@ Nothing is posted:
     no,
     for this artifact.
     Linebender's LLM policy (`content/wiki/llm_policy.md` in `linebender/linebender.github.io`,
-    last changed in `362ba9d86`) asks contributors to
-    "avoid posting AI-generated analyses,
+    last changed in `362ba9d86`) asks contributors to "avoid posting AI-generated analyses,
     even if you vetted them" in GitHub comments.
 5.  Likely to be fixed:
     no contrary signal;

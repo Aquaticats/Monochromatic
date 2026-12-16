@@ -53,6 +53,150 @@ type MutableCell = {
 
 //endregion Types
 
+//region Whitespace
+
+/**
+ Every character JavaScript's `\s` class matches: the five ASCII whitespace controls, the space,
+ the line terminators, and the space separators and byte-order mark beyond ASCII.
+ 
+ Written as one string rather than as code ranges because the class is not contiguous.
+ */
+const WHITESPACE_CHARACTERS = '\t\n\v\f\r \u00A0\u1680'
+  + '\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A'
+  + '\u2028\u2029\u202F\u205F\u3000\uFEFF';
+
+/**
+ Reports one index as absent, which is what {@link String.prototype.indexOf} answers.
+ 
+ The name exists because the linter reads a bare `-1` inside a comparison as a nested binary
+ expression, and because every site here is asking the same question: where did this literal
+ first appear, or is it not in the text at all.
+ */
+const NOT_FOUND = -1;
+
+/**
+ Checks whether one character is whitespace, counting the empty string as not.
+ 
+ The empty string is what {@link String.charAt} reports where an index falls outside the text, and
+ treating it as non-whitespace is what ends a run at either edge without a bounds check.
+ 
+ @param character - one character, or the empty string where an index falls outside the text
+ 
+ @returns whether the character is one JavaScript's `\s` class matches
+ 
+ @example
+ ```ts
+ isWhitespaceCharacter('\n'); // true
+ isWhitespaceCharacter(''); // false
+ ```
+ */
+function isWhitespaceCharacter(character: string,): boolean {
+  return (character !== '')
+    && WHITESPACE_CHARACTERS.includes(character,);
+}
+
+/**
+ Finds where the whitespace run starting at one index ends.
+ 
+ @param text - text to scan
+ 
+ @param start - index the run begins at, whose character the caller already found to be whitespace
+ 
+ @returns index one past the last whitespace character of the run
+ 
+ @example
+ ```ts
+ whitespaceRunEnd({ text: '<rect  width', start: 5 }); // 7
+ ```
+ */
+function whitespaceRunEnd({
+  text,
+  start,
+}: {
+  readonly text: string;
+  readonly start: number;
+},): number {
+  /**
+   Index the scan has reached.
+   */
+  let cursor = start;
+  while (isWhitespaceCharacter(text.charAt(cursor,),))
+    cursor += 1;
+  return cursor;
+}
+
+//endregion Whitespace
+
+//region Numbers
+
+/**
+ Checks whether one character is an ASCII decimal digit, the only digit class the strip uses.
+ 
+ @param character - one character, or the empty string where an index falls outside the text
+ 
+ @returns whether the character sits in `0` through `9`
+ 
+ @example
+ ```ts
+ isAsciiDigit('7'); // true
+ ```
+ */
+function isAsciiDigit(character: string,): boolean {
+  return (character >= '0')
+    && (character <= '9');
+}
+
+/**
+ Finds where the decimal run starting at one index ends.
+ 
+ The shape is `\d+(?:\.\d+)?`: an integer run, then a fraction only when a point is followed by
+ at least one digit. A point with no digit before or after it is left for the caller, which is
+ what keeps `translate(.5)` and `translate(1.)` from reading as canonical transforms.
+ 
+ @param text - text to scan
+ 
+ @param start - index the integer run begins at
+ 
+ @returns index one past the last digit of the run
+ 
+ @example
+ ```ts
+ decimalRunEnd({ text: '645.5)', start: 0 }); // 5
+ decimalRunEnd({ text: '645.)', start: 0 }); // 3
+ decimalRunEnd({ text: '.5)', start: 0 }); // 0
+ ```
+ */
+function decimalRunEnd({
+  text,
+  start,
+}: {
+  readonly text: string;
+  readonly start: number;
+},): number {
+  /**
+   Index the scan has reached.
+   */
+  let cursor = start;
+  while (isAsciiDigit(text.charAt(cursor,),))
+    cursor += 1;
+  // `\d+` needs one integer digit before any point belongs to the number.
+  if (cursor === start)
+    return start;
+  if (text.charAt(cursor,) !== '.')
+    return cursor;
+  /**
+   Index one past the last fraction digit, or one past the point when the fraction is empty.
+   */
+  let fractionEnd = cursor + 1;
+  while (isAsciiDigit(text.charAt(fractionEnd,),))
+    fractionEnd += 1;
+  if (fractionEnd === (cursor + 1))
+    return cursor;
+  return fractionEnd;
+}
+
+//endregion Numbers
+
 /**
  Sentinel returned by {@link attr} when the named attribute is genuinely
  absent. A `unique symbol` because an empty string is a valid attribute
@@ -106,6 +250,224 @@ function attr({
   return ATTRIBUTE_ABSENT;
 }
 
+//region Element scanning
+
+/**
+ One self-closing element the master strip draws.
+ */
+type SelfClosingElement = {
+  /**
+   Element name, one of the two names the master strip uses.
+   */
+  readonly tag: 'rect' | 'path';
+  /**
+   Raw attribute text between the element name and the closing `/>`.
+   */
+  readonly attrs: string;
+};
+
+/**
+ Element names the master strip draws, in the order the pattern this scan replaces listed them.
+ */
+const RECT_ELEMENT_NAME = 'rect';
+
+/**
+ Name of the other element the master strip draws; both names are the same length.
+ */
+const PATH_ELEMENT_NAME = 'path';
+
+/**
+ Reports the element name one opening holds, or the empty string when it holds neither name.
+ 
+ The empty string stands in for absence here because no element name is empty, so the two cases
+ cannot be confused; that is the one thing an attribute value could not promise at
+ {@link ATTRIBUTE_ABSENT}.
+ 
+ @param svgContent - full SVG file content
+ 
+ @param start - index one past the opening `<`, where the name belongs
+ 
+ @returns element name at that index, or the empty string when no name starts there
+ 
+ @example
+ ```ts
+ elementNameAt({ svgContent: '<rect width="1" />', start: 1 }); // 'rect'
+ ```
+ */
+function elementNameAt({
+  svgContent,
+  start,
+}: {
+  readonly svgContent: string;
+  readonly start: number;
+},): string {
+  if (svgContent.startsWith(
+    RECT_ELEMENT_NAME,
+    start,
+  ))
+    return RECT_ELEMENT_NAME;
+  if (svgContent.startsWith(
+    PATH_ELEMENT_NAME,
+    start,
+  ))
+    return PATH_ELEMENT_NAME;
+  return '';
+}
+
+/**
+ Reads every self-closing `<rect .../>` and `<path .../>` element in strip order.
+ 
+ One cursor replaces the global pattern this scan used to run through `matchAll`. An element needs
+ an opening `<`, a name, one whitespace character, and a `/>` terminator with no `>` between the
+ name and it, so the scan resumes at the next `<` unless all of those hold. The first `>` at or
+ after the name decides each attempt and that search only moves forward, so an export whose last
+ opener never terminates costs one pass of the document rather than a rescan per opener.
+ 
+ @param svgContent - full SVG file content
+ 
+ @returns self-closing elements in the order they appear
+ 
+ @example
+ ```ts
+ selfClosingElements('<rect width="1" /><path d="M0 0" />').length; // 2
+ ```
+ */
+function selfClosingElements(svgContent: string,): SelfClosingElement[] {
+  /**
+   Elements found so far, in the order they appear.
+   */
+  const elements: SelfClosingElement[] = [];
+  /**
+   Index of the next `<` the scan has not ruled out.
+   */
+  let cursor = 0;
+  /**
+   Index of the first `>` at or after the element name under examination, or `NOT_FOUND` when the
+   document holds no further `>`.
+   */
+  let closingAngle = svgContent.indexOf('>',);
+  while (cursor < svgContent.length) {
+    /**
+     Index of the opening `<` this attempt reads from.
+     */
+    const opening = svgContent.indexOf(
+      '<',
+      cursor,
+    );
+    if (opening === NOT_FOUND)
+      break;
+    /**
+     Index one past the opening `<`, where the element name belongs.
+     */
+    const nameStart = opening + 1;
+    /**
+     Element name at the opening, or the empty string when the `<` starts something else.
+     */
+    const tag = elementNameAt({
+      svgContent,
+      start: nameStart,
+    },);
+    if (tag === '') {
+      cursor = nameStart;
+      continue;
+    }
+    /**
+     Index one past the name, where the separator whitespace belongs.
+     */
+    const attrsStart = nameStart + tag.length;
+    if (!isWhitespaceCharacter(svgContent.charAt(attrsStart,),)) {
+      cursor = nameStart;
+      continue;
+    }
+    if (closingAngle < attrsStart) {
+      closingAngle = svgContent.indexOf(
+        '>',
+        attrsStart,
+      );
+    }
+    // Without a `>` ahead no later opener can terminate either, so the scan is finished.
+    if (closingAngle === NOT_FOUND)
+      break;
+    if (svgContent.charAt(closingAngle - 1,) !== '/') {
+      cursor = nameStart;
+      continue;
+    }
+    elements.push({
+      tag: tag === RECT_ELEMENT_NAME ? 'rect' : 'path',
+      attrs: svgContent.slice(
+        whitespaceRunEnd({
+          text: svgContent,
+          start: attrsStart,
+        },),
+        closingAngle - 1,
+      ),
+    },);
+    cursor = closingAngle + 1;
+  }
+  return elements;
+}
+
+//endregion Element scanning
+
+//region Transforms
+
+/**
+ Literal that opens a canonical `translate(N)` transform.
+ */
+const TRANSLATE_OPENING = 'translate(';
+
+/**
+ Reads the X offset of the first canonical `translate(N)` transform in one attribute value.
+ 
+ The value is searched rather than tested from its start because a transform sequence such as
+ `rotate(45) translate(645)` still names the cell offset. A candidate that opens `translate(`
+ without a decimal argument and a closing parenthesis is skipped, so a malformed transform
+ earlier in the value does not hide a canonical one later.
+ 
+ @param transform - raw `transform` attribute value
+ 
+ @returns numeric X offset, or 0 when no canonical transform is present
+ 
+ @example
+ ```ts
+ translateOffset('translate(645)'); // 645
+ translateOffset('rotate(45) translate(12.5)'); // 12.5
+ ```
+ */
+function translateOffset(transform: string,): number {
+  for (let cursor = 0; cursor < transform.length;) {
+    /**
+     Index of the next candidate opener.
+     */
+    const opening = transform.indexOf(
+      TRANSLATE_OPENING,
+      cursor,
+    );
+    if (opening === NOT_FOUND)
+      return 0;
+    /**
+     Index the decimal argument begins at.
+     */
+    const argumentStart = opening + TRANSLATE_OPENING.length;
+    /**
+     Index one past the decimal argument.
+     */
+    const argumentEnd = decimalRunEnd({
+      text: transform,
+      start: argumentStart,
+    },);
+    if ((argumentEnd > argumentStart) && (transform.charAt(argumentEnd,) === ')'))
+      return Number(transform.slice(
+        argumentStart,
+        argumentEnd,
+      ),);
+    cursor = opening + 1;
+  }
+  return 0;
+}
+
+//endregion Transforms
+
 /**
  Parse the master glyph strip SVG and return one {@link Cell} per glyph position.
  Cells are delimited by `<rect>` elements; all `<path>` elements between two
@@ -128,28 +490,16 @@ export function parseSvg(svgContent: string,): Cell[] {
    Accumulator of parsed cells, filled in strip order as `<rect>` tags are encountered.
    */
   const cells: MutableCell[] = [];
-  /* oxlint-disable no-restricted-syntax/no-regex -- SVG element tokenizer scoped to two literal tag names; lazy `([^>]*?)` is bounded by the next `/>` and the input is a Figma-exported master strip (bounded size). Linear: every char is visited at most twice across the alternation. */
-  /**
-   Matches a self-closing `<rect ... />` or `<path ... />` tag and captures its tag name and attributes.
-   */
-  const elementRegex = /<(?<tag>rect|path)\s+(?<attrs>[^>]*?)\/>/gu;
-  /* oxlint-enable no-restricted-syntax/no-regex */
 
-  for (const match of svgContent.matchAll(elementRegex,)) {
+  for (const element of selfClosingElements(svgContent,)) {
     /**
-     Named capture groups from the current match: `tag` is the element name and `attrs` the raw attribute string.
+     Element name (`rect` or `path`) of the element under examination.
      */
-    const { groups, } = match;
+    const { tag, } = element;
     /**
-     Element name (`rect` or `path`) captured from the matched tag.
+     Raw attribute substring between the element name and the self-closing `/>`.
      */
-    const tag = groups?.tag;
-    /**
-     Raw attribute substring captured between the tag name and the self-closing `/>`.
-     */
-    const attrs = groups?.attrs;
-    if (attrs === undefined)
-      continue;
+    const { attrs, } = element;
 
     if (tag === 'rect') {
       /**
@@ -159,29 +509,12 @@ export function parseSvg(svgContent: string,): Cell[] {
         attrs,
         name: 'transform',
       },);
-      /* oxlint-disable no-restricted-syntax/no-regex -- canonical SVG `translate(N)` shape parser; the input is one attribute value bounded by the SVG element tokenizer above. No nested quantifiers; `\d+(?:\.\d+)?` is linear in the number's digit count. */
-      /**
-       Matches the `translate(N)` transform shape; the `x` group captures the numeric X offset.
-       */
-      const translateRegex = /translate\((?<x>\d+(?:\.\d+)?)\)/u;
-      /* oxlint-enable no-restricted-syntax/no-regex */
-      /**
-       Captured numeric argument of the `translate(...)` transform; null when the attribute is absent or does not match.
-       */
-      const translateMatch = transform === ATTRIBUTE_ABSENT
-        ? null
-        : translateRegex.exec(transform,);
-      /**
-       Named capture groups of the translate match; `x` holds the numeric offset, undefined when there was no match.
-       */
-      const translateGroups = translateMatch?.groups;
       /**
        Parsed X offset of this cell rect; falls back to 0 when no translate is present.
        */
-      const xOffset = translateGroups === undefined
+      const xOffset = transform === ATTRIBUTE_ABSENT
         ? 0
-        : Number(translateGroups.x
-          ?? '0',);
+        : translateOffset(transform,);
       cells.push({
         xOffset,
         paths: [],
@@ -273,6 +606,109 @@ export type SVGPathCommand =
     | { readonly type: 'Z'; };
 
 /**
+ Letters that open one SVG path command, as one string rather than a set because each test is a
+ single membership check on a five-letter alphabet.
+ */
+const PATH_COMMAND_LETTERS = 'MLHVZ';
+
+/**
+ Checks whether one character opens a path command.
+ 
+ @param character - one character, or the empty string where an index falls outside the text
+ 
+ @returns whether the character is one of `M`, `L`, `H`, `V`, `Z`
+ 
+ @example
+ ```ts
+ isPathCommandLetter('L'); // true
+ isPathCommandLetter('l'); // false
+ ```
+ */
+function isPathCommandLetter(character: string,): boolean {
+  return PATH_COMMAND_LETTERS.includes(character,);
+}
+
+/**
+ One token of a path `d` attribute: a command letter or a signed decimal.
+ */
+type PathToken =
+  | {
+    readonly kind: 'command';
+    readonly letter: string;
+  }
+    | {
+      readonly kind: 'number';
+      readonly text: string;
+    };
+
+/**
+ Reads every token of one path `d` attribute, in the order they appear.
+ 
+ A command letter is one character of the five-letter alphabet; a number is a sign that a digit
+ follows, then the same decimal run the transform reader uses. Separators and any other character
+ are skipped one at a time, which is what makes `M0,0` and `M0 0` tokenize alike.
+ 
+ @param d - SVG path data string
+ 
+ @returns tokens in path order
+ 
+ @example
+ ```ts
+ pathTokens('M0 0 L10 10 Z').length; // 6
+ ```
+ */
+function pathTokens(d: string,): PathToken[] {
+  /**
+   Tokens found so far, in the order they appear.
+   */
+  const tokens: PathToken[] = [];
+  /**
+   Index the scan has reached.
+   */
+  let cursor = 0;
+  while (cursor < d.length) {
+    /**
+     Character the scan is examining.
+     */
+    const character = d.charAt(cursor,);
+    if (isPathCommandLetter(character,)) {
+      tokens.push({
+        kind: 'command',
+        letter: character,
+      },);
+      cursor += 1;
+      continue;
+    }
+    /**
+     Index the number's digits begin at, just past any sign.
+     */
+    const digitsStart = character === '-'
+      ? cursor + 1
+      : cursor;
+    /**
+     Index one past the number, or `digitsStart` when no digit follows.
+     */
+    const numberEnd = decimalRunEnd({
+      text: d,
+      start: digitsStart,
+    },);
+    if (numberEnd > digitsStart) {
+      tokens.push({
+        kind: 'number',
+        text: d.slice(
+          cursor,
+          numberEnd,
+        ),
+      },);
+      cursor = numberEnd;
+      continue;
+    }
+    cursor += 1;
+  }
+  return tokens;
+}
+
+/**
  Tokenize an SVG path `d` attribute into absolute commands.
  Only handles M, L, H, V, Z (the commands used in the Aquaticat glyph SVG).
  
@@ -291,12 +727,14 @@ export function parseSvgPathD(d: string,): SVGPathCommand[] {
    Accumulator of parsed commands, returned to the caller in path order.
    */
   const commands: SVGPathCommand[] = [];
-  /* oxlint-disable no-restricted-syntax/no-regex -- SVG path tokenizer; the alternation either matches one command letter or one signed decimal in linear time, and the input is a bounded `d=` attribute value (Aquaticat master strip). No backtracking risk on either branch. */
   /**
-   Matches either a command letter (M/L/H/V/Z) or a signed decimal number.
+   Tokens of the attribute, read once so a paired Y coordinate can consume the next of them.
    */
-  const tokenRegex = /(?<command>[MLHVZ])|(?<number>-?\d+(?:\.\d+)?)/gu;
-  /* oxlint-enable no-restricted-syntax/no-regex */
+  const tokens = pathTokens(d,);
+  /**
+   Index of the next token the loop has not consumed.
+   */
+  let tokenIndex = 0;
 
   /**
    Last command letter seen, which determines how subsequent number tokens are consumed.
@@ -306,52 +744,40 @@ export function parseSvgPathD(d: string,): SVGPathCommand[] {
    was set most recently.
    */
   let currentCmd = '';
-  /**
-   One ordered token stream over the path data. A paired Y coordinate consumes
-   the next token from this same iterator, so iteration state lives here and
-   never in the regex's `lastIndex`.
-   */
-  const tokens = d.matchAll(tokenRegex,);
 
-  for (const tok of tokens) {
+  while (tokenIndex < tokens.length) {
     /**
-     Named capture groups from the current token: `command` for a letter, `number` for a value.
+     Token under examination, taken from its own list so the index stays the only cursor.
      */
-    const { groups, } = tok;
-    /**
-     Captured command letter (`command` group) from the current token, undefined when the token is a number.
-     */
-    const commandLetter = groups?.command;
-    if (commandLetter !== undefined) {
-      currentCmd = commandLetter;
+    const token = tokens[tokenIndex];
+    tokenIndex += 1;
+    if (token === undefined)
+      throw new Error(`path data token ${tokenIndex} is missing from its own list: ${d}`,);
+
+    if (token.kind === 'command') {
+      currentCmd = token.letter;
       if (currentCmd === 'Z')
         commands.push({ type: 'Z', },);
       continue;
     }
 
     /**
-     Numeric value of the current number token (`number` group of `tokenRegex`).
+     Numeric value of the current number token.
      */
-    const num = Number(groups?.number,);
+    const num = Number(token.text,);
 
     if ((currentCmd === 'M') || (currentCmd === 'L')) {
       /**
        Y coordinate token paired with the just-consumed X for M/L commands.
        */
-      const yTok = tokens.next();
-      if (yTok.done === true)
+      const yToken = tokens[tokenIndex];
+      tokenIndex += 1;
+      if (yToken === undefined) {
         throw new Error(
           `path data ends where a Y coordinate belongs, after ${num}: ${d}`,
         );
-      /**
-       Named capture groups of the paired Y token; `number` holds the coordinate value.
-       */
-      const { groups: yGroups, } = yTok.value;
-      /**
-       Numeric text of the paired Y coordinate, absent when the token is a command letter.
-       */
-      const yNumber = yGroups?.number;
-      if (yNumber === undefined) {
+      }
+      if (yToken.kind === 'command') {
         throw new Error(
           `expected a Y coordinate after ${num} in path data: ${d}`,
         );
@@ -359,7 +785,7 @@ export function parseSvgPathD(d: string,): SVGPathCommand[] {
       commands.push({
         type: currentCmd,
         x: num,
-        y: Number(yNumber,),
+        y: Number(yToken.text,),
       },);
     }
     else if (currentCmd === 'H') {

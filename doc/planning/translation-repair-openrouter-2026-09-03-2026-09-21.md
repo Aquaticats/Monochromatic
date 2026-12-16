@@ -26,14 +26,12 @@ which lists every file of this record.
 pid 1687485,
 overlap 8,
 launched 22:28 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 23:08 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 23:08 UTC on one attempt,
 41 minutes.
 
 Class seventy-six is live.
 The seven lines of the life the archive holds in the present
-(archive lines 11 to 23)
-ship in the past:
+(archive lines 11 to 23) ship in the past:
 "She loved sunflowers",
 "She was devoted to her art",
 "She liked drinking Monster Energy",
@@ -50,8 +48,7 @@ Two of the three translate ballots cite the rule
 whereas 'repair' maintains the present tense of the archive"),
 and no ballot names a rule holding narrative in the present,
 which is what `CuspariaKLSY4`'s ballot had read out of the old tail.
-The other ground the ballots give against repair is
-"can't afford to eat" for 吃不上饭,
+The other ground the ballots give against repair is "can't afford to eat" for 吃不上饭,
 which they call an unsupported financial reading;
 the translate text's "could not afford a meal" carries the same reading in milder words,
 and one ballot says so
@@ -66,22 +63,18 @@ both gate proposals declined on the same 吃不上饭 ground),
 so the translate text ships as the contest chose it.
 
 The rest of the page.
-Slice 1 (the eleven lines from her view of her own life to the hormones intro)
-settled neither in the contest
+Slice 1 (the eleven lines from her view of her own life to the hormones intro) settled neither in the contest
 (2 repair,
-2 translate)
-and consolidated;
+2 translate) and consolidated;
 the consolidated text ships,
 with the gate choosing it.
 Two lines there are worth a note.
-"She did not value her own life very much"
-renders 她不怎么看重自己的生命 where the archive had
+"She did not value her own life very much" renders 她不怎么看重自己的生命 where the archive had
 "She didn't consider her life more valuable than others'",
 a correction.
 "Her circle name,
 “Ling Shui Yu Yu Zi,”
-was given to her while she was feeding fish"
-renders 她圈名「泠水鱼鱼子」是在喂鱼的时候起的,
+was given to her while she was feeding fish" renders 她圈名「泠水鱼鱼子」是在喂鱼的时候起的,
 whose 起 names no giver;
 `CuspariaKLSY4` had "She came up with her circle name",
 the reading the archive ("She coined her nickname") and the idiom favour.
@@ -92,10 +85,8 @@ and it left the page on this run as it had on `CuspariaKLSY4`.
 Both are bench choices inside the rules,
 recorded as observations,
 not classes.
-Slices 2 and 3 (the numbered reasons and the death paragraph)
-were lane-won (repair 3 of 5,
-translate 3 of 4)
-and gate-kept.
+Slices 2 and 3 (the numbered reasons and the death paragraph) were lane-won (repair 3 of 5,
+translate 3 of 4) and gate-kept.
 The death paragraph ships without the archive's "swallowed lots of her meds",
 which the original does not state,
 and with "news was subsequently received confirming her brain death",
@@ -141,8 +132,7 @@ the spend lines say 0.23 USD on OpenRouter.
 pid 1668324,
 overlap 8,
 launched 21:46 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 22:24 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 22:24 UTC on one attempt,
 38 minutes.
 
 Class seventy-five is live:
@@ -188,8 +178,7 @@ That reading comes from the judge policy itself,
 class seventy-six.
 `JUDGE_POLICY_TAIL` in `house-policy.ts` (shared by the select,
 contest,
-slate and gate sheets through `JUDGE_POLICY_BLOCK` and `CONTEST_POLICY`)
-said:
+slate and gate sheets through `JUDGE_POLICY_BLOCK` and `CONTEST_POLICY`) said:
 "WHERE THE FORCED CHOICE IS TENSE,
 the ORIGINAL supports neither reading and the English is the authority instead:
 the tense the rest of the passage holds,
@@ -250,8 +239,7 @@ Jev 10 of 10.
 
 `CuspariaKLSY5` (frozen `d70087757`,
 pid 1687485,
-overlap 8)
-launched at 22:28 UTC to read class seventy-six live:
+overlap 8) launched at 22:28 UTC to read class seventy-six live:
 the seven lines in the past on the page,
 the slice 0 contest ballots and their reasons,
 then the seven steps and three checks.
@@ -262,8 +250,7 @@ then the seven steps and three checks.
 pid 1637234,
 overlap 8,
 launched 20:56 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 21:32 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 21:32 UTC on one attempt,
 36 minutes.
 
 The tense line is live.
@@ -280,8 +267,7 @@ She told me she had a deep connection with sunflowers.",
 "Her first language was Russian."),
 and the two lines `Cusparia1` had already moved
 ("She often tells me",
-"She thinks she doesn't have many friends")
-stay in the past.
+"She thinks she doesn't have many friends") stay in the past.
 The judges cite the rule in their own words:
 35 select reasons name the past tense,
 among them "maintaining the past tense required by the house rules for a life that has ended"
@@ -335,14 +321,12 @@ lint and types clean.
 The full suite was RED at `c9e267d3a` (exit 1,
 two FAIL lines,
 both the publish test):
-`refusePageThatDisagrees` weighs the page as the archive plus every slice's shipped text
-against its incumbent,
+`refusePageThatDisagrees` weighs the page as the archive plus every slice's shipped text against its incumbent,
 and with the splice now dropping a lane's trailing newline the page came in
 "1 characters off the 168 the archive plus every slice change comes to".
 That would have refused `CuspariaKLSY3` at publish.
 Fixed in `c5470163d`:
-`sliceDelta` in `published-page-check.ts` counts each slice's text through `matchSpanEdges`
-against its incumbent,
+`sliceDelta` in `published-page-check.ts` counts each slice's text through `matchSpanEdges` against its incumbent,
 the same edges the splice writes,
 so the accounting and the page agree;
 guard red first at `01b54f2a9`;
@@ -351,8 +335,7 @@ the full suite green at `c5470163d` (exit 0,
 no FAIL line).
 `CuspariaKLSY3` (frozen `c9e267d3a`,
 pid 1651207,
-launched 21:39 UTC)
-was killed at 21:45 UTC six minutes in under always-kill-and-relaunch,
+launched 21:39 UTC) was killed at 21:45 UTC six minutes in under always-kill-and-relaunch,
 127 spend lines,
 0.05 USD by the meters.
 
@@ -373,8 +356,7 @@ Jev 13 of 13.
 
 `CuspariaKLSY4` (frozen `c5470163d`,
 pid 1668324,
-overlap 8)
-launched at 21:46 UTC to read the class seventy-five fix live:
+overlap 8) launched at 21:46 UTC to read the class seventy-five fix live:
 one blank line between the list intro and the list,
 the tense held,
 then the seven steps and three checks.
@@ -395,8 +377,7 @@ where `hulicaijia7` and `hulicaijia8` both shipped `## Left and Right`.
 The artifact shows how:
 `hulicaijia8`'s artifact carries 34 mentions of "Left and Right" across its candidates and ballots,
 `hulicaijia9`'s carries none,
-so no writer proposed the literal heading once the identity block listed
-`左右 (heading): "Conflict"`.
+so no writer proposed the literal heading once the identity block listed `左右 (heading): "Conflict"`.
 One critic (`google.gemma-4-e2b`) still filed the heading as a major mistranslation
 ("conveys the section-title sense while dropping the literal left/right hinge");
 the panel voted it down 1 to 3
@@ -458,8 +439,7 @@ Jev 130 of 130.
 
 `CuspariaKLSY2` (frozen `574fce2d1`,
 pid 1637234,
-overlap 8)
-launched at 20:56 UTC to read the tense line against `Cusparia1`.
+overlap 8) launched at 20:56 UTC to read the tense line against `Cusparia1`.
 
 ## The owner answers the three observations, 2026-09-21, 19:35 UTC: the judges keep the headings with the archive's wording as evidence, the em-dashes stay, the life is told in the past tense; hulicaijia9 launched
 
@@ -536,13 +516,11 @@ it was what let Cusparia's archive present stand against a lane's past.
 `hulicaijia9` (frozen `574fce2d1` at `node_modules/.frozen-dist-574fce2d1`,
 pid 1612708,
 launched 2026-09-21 19:31 UTC,
-overlap 8)
-runs to read the heading evidence live:
+overlap 8) runs to read the heading evidence live:
 whether 左右 ships as Conflict,
 and the judge reasons citing the heading line.
 Synthetic read dry again at launch
-(five-hour window 2750 of 2750)
-and Hyper dry,
+(five-hour window 2750 of 2750) and Hyper dry,
 so the pass runs on Bedrock and OpenRouter.
 After it,
 `CuspariaKLSY` on the same build to read the tense line.

@@ -1,6 +1,6 @@
 # cli-git logger sink verify timeout
 
-Issue [#573](https://github.com/Aquaticat/Monochromatic/issues/573) was closed at the owner's request
+Issue [#573](https://github.com/Aquaticats/Monochromatic/issues/573) was closed at the owner's request
 with the comment "can't reproduce".
 The investigation identified the Node default sink and validated a timeout detector,
 but did not reproduce the reported delay without fault injection.
@@ -11,7 +11,7 @@ The investigation is concluded.
 On 2026-11-08 the consequence of that deadline was fixed:
 a verify that runs past the limit no longer retires its sink,
 so the quoted line now reports a wait,
- not a loss.
+not a loss.
 See "A deadline no longer costs a sink its records" below.
 Sections written before that date describe the behavior as it was.
 
@@ -32,26 +32,25 @@ logger internal error: sink verification failed for entry 3: Timed out after 500
 ```
 
 Git itself still completes,
- and commits land normally.
+and commits land normally.
 Long tool calls that budget tightly around `git`
- can still time out because the hook path waits out the verify window first.
+can still time out because the hook path waits out the verify window first.
 
 ## Emitter
 
 `@monochromatic-dev/logger-core`,
- from `package/logger/core/src/sink-probe-watch.ts`:
- `watchOneProbe` runs each sink's `verify()` under `withHostTimeout`
- with `verifyTimeoutMs` (5000 ms).
+from `package/logger/core/src/sink-probe-watch.ts`:
+`watchOneProbe` runs each sink's `verify()` under `withHostTimeout` with `verifyTimeoutMs` (5000 ms).
 Until 2026-11-08 a timed-out verify reported the quoted diagnostic
- and then dropped that sink,
- so the records it would carry were lost for that process.
+and then dropped that sink,
+so the records it would carry were lost for that process.
 The quoted text is now the deadline report,
- which leaves the probe running and says that the sink's records are held:
+which leaves the probe running and says that the sink's records are held:
 a positive answer received later still attaches the sink and replays them.
 A verifier that rejects,
- throws,
- or reports its backend unavailable still drops its sink,
- as it should.
+throws,
+or reports its backend unavailable still drops its sink,
+as it should.
 
 ## Working diagnosis
 
@@ -65,18 +64,16 @@ The original investigation did not identify the sink or emitting process.
 The 2026-10-04 source trace identifies the Node default entry as the file sink,
 but does not establish which verification operation exceeded its deadline.
 A timeout also does not prove an operation is permanently hung.
-This is a separate incident from
- [module-logger-quickjs-console](module-logger-quickjs-console.md),
- whose sink failures came from a QuickJS host without timers.
+This is a separate incident from [module-logger-quickjs-console](module-logger-quickjs-console.md),
+whose sink failures came from a QuickJS host without timers.
 
 ## Also seen under host load in `mise` / `node` runs
 
 The same emitter fires outside the cli-git hook surface:
- plain `mise run //package/...:test:unit` and `node <file>.unit.test.ts`
- runs printed the identical line during a session where the host was
- swapping under concurrent mutation-test containers
- (`free -m` showed 39 GiB used and 30 GiB swap used),
- and the line vanished once the host load dropped.
+plain `mise run //package/...:test:unit` and `node <file>.unit.test.ts`
+runs printed the identical line during a session where the host was swapping under concurrent mutation-test containers
+(`free -m` showed 39 GiB used and 30 GiB swap used),
+and the line vanished once the host load dropped.
 
 On 2026-10-06 one `git commit` printed the line once,
 in a session where other work had held the host's load average at about 35 to 60 an hour before
@@ -106,11 +103,10 @@ The same line appears in pre-change baselines of those runs,
 so the matrix edits neither introduced nor removed it.
 The runs were host-exhausting at the time
 (the first grew to 42 GB RSS,
-recorded in `doc/planning/mpm-toolchain-migration.md`),
+recorded in `doc/planning/previous-tool-manager-toolchain-migration.md`),
 and the bounded rerun
 (`podman run --memory=2g --cpus=2`,
-`package/test-harness/core-matrix/src/container.ts`)
-was green.
+`package/test-harness/core-matrix/src/container.ts`) was green.
 The emitter is again load-correlated and still not root-caused here.
 
 ## Fake-timer cross-domain clear deadlock on 2026-10-18
@@ -120,17 +116,14 @@ bounded by a whole-file deadlock instead of a timeout diagnostic line.
 During the issue #1762 investigation
 (`doc/handover/wall-clock-bound-unit-tests.md`),
 a probe against the built harness dist installed sinon fake timers
-(`toFake: ['setTimeout', 'clearTimeout']`)
-at the start of a test attempt and deterministically deadlocked:
+(`toFake: ['setTimeout', 'clearTimeout']`) at the start of a test attempt and deterministically deadlocked:
 the entire test file hung,
 no `[FAIL]` diagnostic was emitted,
-and node exited 13 with
-`Warning: Detected unsettled top-level await`.
+and node exited 13 with `Warning: Detected unsettled top-level await`.
 The preceding stderr carried sinon's
 `FakeTimers: clearTimeout was invoked to clear a native timer instead of one created by this library. To automatically clean-up native timers, use shouldClearNativeTimers.`
 emitted by `clearTimer` in `@sinonjs/fake-timers`,
-surfaced through the bundled harness path
-`withTimeout` dispose,
+surfaced through the bundled harness path `withTimeout` dispose,
 `withHostTimeout`,
 `verifyAndApply`,
 logger `initialize`:
@@ -160,8 +153,7 @@ both probe files then ran green to completion (exit 0).
 Root-fix direction,
 not implemented at this writing:
 `withTimeout`
-(`package/async-time/core/src/with-timeout.ts`)
-should capture schedule and clear from one clock domain
+(`package/async-time/core/src/with-timeout.ts`) should capture schedule and clear from one clock domain
 so a global replacement mid-race cannot cross domains.
 The owner paused fix implementation while the issue #1762 remedy design settles.
 
@@ -173,16 +165,16 @@ the timer still won the race and the sink was retired,
 and because `verifyAndApply` discarded the late answer,
 nothing distinguished a loaded host from a wedged backend.
 `AGENTS.md` rules `NHR` and `SLW` say load is normal here,
- and slowness under it is our defect.
+and slowness under it is our defect.
 
 Reproduction on 2026-11-08,
- without synthetic load and without touching real log state
- (the scripts are local diagnostics under `${HOME}/temp/agent/logger-sink/repro/`):
+without synthetic load and without touching real log state
+(the scripts are local diagnostics under `${HOME}/temp/agent/logger-sink/repro/`):
 a throwaway destination was given to the shipped default sinks,
 the process logged one record,
 then blocked its own loop for six seconds with `Atomics.wait`
 (a kernel sleep,
- no CPU) so the 5000 ms timer expired,
+no CPU) so the 5000 ms timer expired,
 then logged and flushed.
 
 Before the fix the run printed the quoted line and wrote no log file at all,
@@ -209,22 +201,22 @@ it never was a statement about how fast a probe must be,
 only how long startup waits before logging proceeds.
 
 What a reader can now tell from the line,
- per `AGENTS.md` rule `DGT`:
+per `AGENTS.md` rule `DGT`:
 which sink missed the wait (`file sink (entry 3)`),
 that its records are kept rather than dropped,
 that the rest of logging continues,
 and the one option that changes the wait.
 A verifier that rejects or throws keeps its own report,
- which now also names the sink and counts the records it takes with it.
+which now also names the sink and counts the records it takes with it.
 
 Guards:
 `package/logger/core/src/create-logger.unit.test.ts` covers a late positive answer receiving the held records,
- a blocked loop writing the file sink's record,
- a late negative answer dropping its records without a failure report,
- a log call not throwing while a verdict is outstanding,
- and the report text.
+a blocked loop writing the file sink's record,
+a late negative answer dropping its records without a failure report,
+a log call not throwing while a verdict is outstanding,
+and the report text.
 `package/logger/core.fuzz` folds the same rules into its reference model,
- so its campaign and the real logger agree again.
+so its campaign and the real logger agree again.
 
 What this does not establish:
 which operation exceeded the deadline in the original 2026-09-25 and 2026-09-26 reports,
@@ -269,8 +261,7 @@ This fixture did not load the repository policies,
 so it is a negative control rather than a reproduction of the reported commit.
 Current working-repository `status` and `log` commands also did not emit the warning.
 
-A streaming directory enumeration counted 882885 entries in the working repository's
-`node_modules/.monochromatic`.
+A streaming directory enumeration counted 882885 entries in the working repository's `node_modules/.monochromatic`.
 That count alone does not establish latency or causation;
 the failing process's actual sink directory must be identified first.
 No existing log files were removed or changed by the enumeration.
@@ -308,15 +299,23 @@ Candidate endpoints:
   Its only change from its parent is the decision document,
   so its executable source matches its parent's.
 
-`git diff d322d083e HEAD -- package/logger/core package/async-time/core` is empty.
+`git diff d322d083e ed69a5ed50 -- package/logger/core package/async-time/core` is empty.
+The investigation ran it as `git diff d322d083e HEAD`,
+with `HEAD` then at the commit that wrote the claim,
+`ed69a5ed50`,
+and named the two packages by their paths of that date,
+`package/module/logger` and `package/module/async-time`;
+both spellings give an empty diff there.
+Run on 2026-11-10 against the current `HEAD`,
+the same comparison reports 109 changed files,
+so the pin to `ed69a5ed50` is what keeps the result reproducible.
 The logger and timeout source did not change between that reported revision and this investigation.
 Commit `ee58222bc` introduced the verification deadline on 2026-09-06,
 before the issue's reported onset window.
 The September 23 timerless-host changes are not an established cause;
 the endpoint and positive-control results constrain that hypothesis.
 
-An isolated sparse worktree at `d322d083e` rebuilt the wrapper with
-`mise run //package/git-policy/cli:build:js:node`.
+An isolated sparse worktree at `d322d083e` rebuilt the wrapper with `mise run //package/git-policy/cli:build:js:node`.
 That address no longer resolves:
 commit `642b6d72cb` (2026-10-13) deleted the TypeScript wrapper,
 its tasks,
@@ -425,14 +424,14 @@ not an applied change to agent instructions.
 
 Rechecked on 2026-11-08 with
 `mise run //:lint:monochromatic-lint -- doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`,
- which passed,
+which passed,
 and with a `pandoc --from=gfm` render whose headings,
- fenced blocks,
- and diagnostic text were inspected.
+fenced blocks,
+and diagnostic text were inspected.
 
 The original check used the task name of its day,
 `mise run lint:markdown -- doc/troubleshooting/cli-git-logger-sink-verify-timeout.md`,
- which passed.
+which passed.
 Sätteri 0.10.5 rendered the document to HTML;
 headings,
 code spans,

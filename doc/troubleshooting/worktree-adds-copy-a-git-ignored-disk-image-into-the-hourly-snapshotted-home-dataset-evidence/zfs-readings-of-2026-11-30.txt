@@ -1,0 +1,82 @@
+# Readings of this machine's pool, taken while the second revision of 2026-11-30 was written,
+# each with the clock time it was taken. Read-only verbs only: zfs list, zfs get, zpool get.
+# The mount point column of the caches is left out here: this folder is public and those are
+# folders of the home folder that are not this project's. Only home's own mount point is given.
+
+## zfs list -t snapshot -Hp -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home | tail -6
+2026-11-30T06:47:11-05:00
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_06:00:02_hourly	1796018402	9161089024	1680080896
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_07:00:00_hourly	1796022000	16595156992	1547653120
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_08:00:04_hourly	1796025604	42797367296	31857762304
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_09:00:06_hourly	1796029206	12432449536	3997360128
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_10:00:00_hourly	1796032800	18849976320	11860029440
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_11:00:05_hourly	1796036406	59786776576	29130076160
+
+## the four evening snapshots of 2026-11-29, by their UTC names
+2026-11-30T06:47:11-05:00
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_01:00:30_hourly	1796000430	302747934720	81676685312
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_02:00:01_hourly	1796004001	162338607104	31143305216
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_03:00:00_hourly	1796007601	82255605760	32980295680
+zpcachyos/ROOT/cos/home@autosnap_2026-11-30_04:00:03_hourly	1796011203	146396258304	115905409024
+
+## the same four, added up
+written: 302747934720 + 162338607104 + 82255605760 + 146396258304
+sum written 693738405888 = 646.09 GiB
+sum used 261705695232 = 243.73 GiB
+each written ['281.96', '151.19', '76.61', '136.34']
+each used ['76.07', '29.00', '30.72', '107.95']
+
+## zfs get -Hp -o value usedbysnapshots,used,available zpcachyos/ROOT/cos/home
+2026-11-30T06:47:11-05:00
+1074087153664
+1583967313920
+1228089630720
+
+## zpool get -Hp -o value allocated,free,bcloneused,bclonesaved,bcloneratio,capacity zpcachyos
+2026-11-30T06:47:11-05:00
+2473347383296
+1357763444736
+23923961856
+3732146909184
+157.00
+64
+
+## zfs list -r -o name,used,mounted zpcachyos (no mount point column, see the note above)
+2026-11-30T06:47:11-05:00
+NAME                              USED  MOUNTED
+zpcachyos                        5.65T  no
+zpcachyos/ROOT                   1.51T  no
+zpcachyos/ROOT/cos               1.51T  no
+zpcachyos/ROOT/cos/home          1.44T  yes
+zpcachyos/ROOT/cos/root          40.3G  yes
+zpcachyos/ROOT/cos/varcache      20.1G  yes
+zpcachyos/ROOT/cos/varlog         874M  yes
+zpcachyos/nosnap                 4.14T  no
+zpcachyos/nosnap/cargo-build     4.11T  yes
+zpcachyos/nosnap/cargo-registry  1.69G  yes
+zpcachyos/nosnap/libvirt-images   192K  yes
+zpcachyos/nosnap/npm              236M  yes
+zpcachyos/nosnap/user-cache      24.9G  yes
+
+## zfs get -Hpo value mountpoint zpcachyos/ROOT/cos/home
+2026-11-30T06:47:11-05:00
+/home
+
+## dataset, keyguid, encryption, recordsize, compression, sync
+2026-11-30T06:47:11-05:00
+zpcachyos/ROOT/cos/home	10106188370578227706	aes-256-gcm	32768	zstd-3	standard
+zpcachyos/nosnap/user-cache	16824159053655465352	aes-256-gcm	131072	on	disabled
+zpcachyos/nosnap/cargo-build	6214031945240693122	aes-256-gcm	131072	on	disabled
+
+## snapshot count per dataset (zfs list -t snapshot -H -o name -r <dataset> | wc --lines)
+2026-11-30T06:47:11-05:00
+25	zpcachyos/ROOT/cos/home
+3	zpcachyos/ROOT/cos/root
+0	zpcachyos/ROOT/cos/varcache
+3	zpcachyos/ROOT/cos/varlog
+0	zpcachyos/nosnap
+0	zpcachyos/nosnap/cargo-build
+0	zpcachyos/nosnap/cargo-registry
+0	zpcachyos/nosnap/libvirt-images
+0	zpcachyos/nosnap/npm
+0	zpcachyos/nosnap/user-cache

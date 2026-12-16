@@ -68,8 +68,7 @@ because on its own sampling grid the text genuinely never repeats.
 The recurrence detector misses it for a related reason of its own.
 Its comment guarantees a sliding search only for periods up to 2048,
 the room left in the buffer,
-and its decision record accepts
-"any period shorter than the buffer", 4096.
+and its decision record accepts "any period shorter than the buffer", 4096.
 The [1024,
 3072] interval in the same comment bounds something else:
 the LENGTH of a back-to-back duplicated block that can produce hits.
@@ -90,8 +89,7 @@ Only then did the null on the real text become evidence.
 A second null was caught the same way.
 `countPhrases` was called with `phraseWords` where the parameter is `length`,
 and returned an empty map for every input,
-including the document
-already known to carry 871 repeated phrases.
+including the document already known to carry 871 repeated phrases.
 Zero everywhere is a harness result,
 not a measurement.
 
@@ -121,8 +119,7 @@ and the measurement says one bound clears every role by more than twice."
 That rationale answers a different question than the one #184 asks.
 It is about whether a ROLE that legitimately emits more should raise its own bound.
 It is not about a bound relative to the SOURCE,
-which is the only kind that can tell a long legitimate passage
-from a 56-character line that produced 10381.
+which is the only kind that can tell a long legitimate passage from a 56-character line that produced 10381.
 
 ### What that settles of the four questions the task said to answer first
 
@@ -131,8 +128,7 @@ mid-stream,
 and the mechanism is already there.
 The watch already counts produced characters per channel
 and already accepts a per-call bound,
-so a producer that knows its source length
-can pass `sourceChars * limit` and nothing on the retry path changes.
+so a producer that knows its source length can pass `sourceChars * limit` and nothing on the retry path changes.
 That matters because #120 found six defects in the retry layer,
 and this shape does not touch it.
 
@@ -147,8 +143,7 @@ which is exactly the comparison a producer-side bound needs.
 
 STILL OPEN:
 what happens after refusal,
-and whether the multiplier
-used for a live bound should equal the endpoint used for a settled judgment.
+and whether the multiplier used for a live bound should equal the endpoint used for a settled judgment.
 A live bound cuts a call that might still have recovered,
 while the settled predicate judges finished text,
 so they need not be the same number.
@@ -271,13 +266,11 @@ the client,
 the transport,
 the drain.
 Optional at every hop,
-so a caller that knows nothing about its input size
-is policed at the module default exactly as before.
+so a caller that knows nothing about its input size is policed at the module default exactly as before.
 Nothing on the retry path changed,
 which matters because #120 found six defects there.
 
-The `stream-drain.ts` comment that explained why nothing passed a bound
-is rewritten in the same commit,
+The `stream-drain.ts` comment that explained why nothing passed a bound is rewritten in the same commit,
 so the code no longer contradicts its own record.
 
 ### What the tests prove, and how they could fail

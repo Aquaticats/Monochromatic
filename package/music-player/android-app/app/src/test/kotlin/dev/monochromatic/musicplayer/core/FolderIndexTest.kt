@@ -163,12 +163,13 @@ class FolderIndexTest {
         assertEquals(3, entry.trackCount)
     }
 
-    // What:     `@Test fun rootLevelTracksGoToUnfiledLast()` checks the Unfiled entry.
-    // Why:      Tracks with no folder form the Unfiled entry, which the picker lists after every real folder.
+    // What:     `@Test fun rootLevelTracksGoToTheirLetterEntriesLast()` checks the letter entries.
+    // Why:      Tracks with no folder form one virtual letter entry per initial, which the picker
+    //           lists after every real folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("root-level tracks go to Unfiled last", () => { /* ... */ });
+    // test("root-level tracks go to their letter entries last", () => { /* ... */ });
     // ```
     /** Verifies root-level tracks form one virtual letter entry per initial, listed after the named folders. */
     @Test
@@ -207,12 +208,12 @@ class FolderIndexTest {
         assertEquals(listOf(trackItem(tracks, 3), trackItem(tracks, 4)), entries[1].items)
     }
 
-    // What:     `@Test fun noUnfiledEntryWhenNoTrackSitsAtRoot()` checks the absent case.
-    // Why:      The Unfiled entry exists only when a root-level track does, so an all-folder library gets none.
+    // What:     `@Test fun noLetterEntryWhenNoTrackSitsAtRoot()` checks the absent case.
+    // Why:      A letter entry exists only when a root-level track needs it, so an all-folder library gets none.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("no Unfiled entry when no track sits at the root", () => { /* ... */ });
+    // test("no letter entry when no track sits at the root", () => { /* ... */ });
     // ```
     /** Verifies no letter entry appears when every track sits inside a folder. */
     @Test

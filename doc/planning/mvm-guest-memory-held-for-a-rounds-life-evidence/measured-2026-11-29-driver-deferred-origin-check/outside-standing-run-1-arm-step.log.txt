@@ -1,0 +1,17 @@
+a compiler on this PATH: none
+the binary: /opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+a5d08a6f277e…  /opt/deferred-origin-check/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/938feaf02e6c2fc2/out/git_policy_cli-938feaf02e6c2fc2
+arm-started 1796012600
+arm-ended 1796012600
+
+running 1 test
+test worktree_removal_deferred_origin_check::origin_verdict::live_tests::the_deferred_origin_guest_arms ... DEFERRED guest=mvm-yb-doc-o3 pool=zfsstep15
+DEFERRED planned=proceed mark=0
+DEFERRED marked counts clones=1 holds=Counted(0)
+DEFERRED marked=refused step=origin-mark
+DEFERRED reaped=gone origin=zfsstep15/checkout@git-worktree-clone-origin-0011223344556677
+DEFERRED promoted=refused cause=clone-has-no-origin step=clone-origin
+DEFERRED done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11636 filtered out; finished in 0.31s

@@ -37,10 +37,18 @@ The original private two-call bound was not a valid reading of the existing stag
 The first simulation exposed identical-prompt retries.
 A later source read found another boundary that the four-call correction had missed:
 `package/module/translation-repair/src/stage-quorum.ts` (moved on 2026-10-18 to
-`package/translation-repair/stage/src/stage-quorum.ts`)
-runs its initial call and `STAGE_RETRY_ROUNDS = 3` retries,
+`package/translation-repair/stage/src/stage-quorum.ts`) runs its initial call and `STAGE_RETRY_ROUNDS = 3` retries,
 then one separate recovery round when unreadable answers remain.
 That final round appends the exported `RECOVERY_NUDGE`.
+
+Note 2026-12-15T18:17:11-05:00:
+`RECOVERY_NUDGE` was renamed to `RECOVERY_NUDGES`,
+a per-cause record,
+in `package/translation-repair/stage/src/recovery-nudge.ts`
+(split out on 2026-09-28 in `ce0ef7b519`,
+moved to the `stage` package on 2026-10-18);
+the recovery round is in `package/translation-repair/stage/src/stage-recovery-round.ts`
+(split out on 2026-10-01 in `dc2c85a338`).
 
 The maximum is therefore five stage calls per single-model cell,
 with a 700-call stage ceiling for this fixed matrix.
@@ -57,6 +65,11 @@ not applied:
 TC2: Test names aren't coverage. Walk full control flow, including post-loop recovery and delegated retry layers.
 Verify each distinct path and derive total bounds from the whole call graph.
 ```
+
+Note 2026-12-15T18:17:11-05:00:
+`TC2` was removed from `AGENTS.md` on 2026-09-29 in `d03ec673ee`;
+its coverage content lives in rule `TCV` (`AGENTS.md`).
+The quoted clarification was not applied.
 
 The expected action is underway:
 the complete stage and delegated router/client paths were read,
@@ -139,8 +152,7 @@ including the nudge,
 but its expected schema re-ask assertion was wrong.
 That invocation is not the completed transport verification.
 
-The corrected simulation and negative controls pass against
-`~/temp/agent/v41-reviewed-plan-20260911-9eo8in/plan.json`.
+The corrected simulation and negative controls pass against `~/temp/agent/v41-reviewed-plan-20260911-9eo8in/plan.json`.
 Its plan digest is `2df23dc9469dc2a65a21654ac782fe26e2af3f547359723f4f6fcc886b12cf1e`;
 its driver digest is `c8498a4d4ca35374cce8121aee0e70e69d5c9b63938c6fd6f920efe71b818daa`.
 The compiled-client simulation returned 140 cells,
@@ -170,6 +182,23 @@ the provider-absence control returns an empty ballot without falsely becoming an
 Every record is simulated and no score is attached.
 These results were read before closing task 34.
 No real model call occurred in either verification.
+
+Note 2026-12-15T18:17:11-05:00:
+the controls listed above enumerate ten cases,
+not eleven:
+wrong route,
+wrong body,
+zero global allowance,
+zero per-cell allowance,
+the bound-of-one positive control,
+per-cell overflow,
+global overflow,
+preexisting request-record refusal,
+an uncaught post-call error and genuine provider absence.
+The 2026-09-11 handover also says eleven,
+but no retained record names an eleventh case,
+and the cited JSON file is no longer in `~/temp/agent`;
+both figures stand as recorded and disagree.
 
 ## Paid launch
 

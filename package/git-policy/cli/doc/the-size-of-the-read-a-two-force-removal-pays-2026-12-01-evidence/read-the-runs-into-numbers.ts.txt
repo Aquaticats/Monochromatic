@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+// What:
+//  The reader of round C9's runs: it takes the driver's JSONL and answers the
+//  numbers the record states, each printed with the lines it was taken from.
+// Why:
+//  Every figure of the record must be one a reader can make again from the
+//  evidence folder, so the arithmetic lives here and not in a hand.
+//  Nothing here measures anything: it reads what the two arms printed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const phases = read(jsonl); print(spread(phases), ratios(phases), parts(phases), counts(phases));
+// ```
+
+import {readFileSync} from 'node:fs';
+
+/** One run's own line, as the arm printed it. */
+function runs(phases) {
+  const listed = [];
+  for (const phase of phases) {
+    for (const call of phase.calls) {
+      for (const run of call.runs) {
+        if (run.warm) {
+          continue;
+        }
+        listed.push({
+          phase: phase.label,
+          head: phase.label.replace(/-\d+$/, ''),
+          arm: call.arm,
+          scan: Number(run.scan_ns),
+          pass: Number(run.pass_ns),
+          holders: Number(run.pass_holders),
+          blind: Number(run.pass_blind),
+          records: Number(call.header.process_records),
+          account: Number(call.header.our_account),
+          namespaces: Number(call.header.namespace),
+          sleepers: Number(call.header.sleepers),
+          otherNamespace: Number(call.header.other_namespace),
+        });
+      }
+    }
+  }
+  return listed;
+}
+
+/** The whole read one run paid: the scan and the passes it made, in nanoseconds. */
+function whole(run) {
+  return run.scan + run.pass;
+}
+
+/** The middle of a list, which is its mean of the two middles when it has an even count. */
+function median(values) {
+  if (values.length === 0) {
+    return Number.NaN;
+  }
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
+    return sorted[middle];
+  }
+  return (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/** A count of nanoseconds as milliseconds, to three places. */
+function milliseconds(nanoseconds) {
+  return Math.round(nanoseconds / 1000) / 1000;
+}
+
+/** The smallest and the largest of a list. */
+function span(values) {
+  return [Math.min(...values), Math.max(...values)];
+}
+
+/** Every run of one arm over every phase whose label starts with `head`. */
+function of(runsList, head, arm, field) {
+  return runsList
+    .filter((run) => run.head === head && run.arm === arm)
+    .map(field);
+}
+
+/** One arm's spread over unchanged input: median and the smallest-to-largest range. */
+function spread(runsList, arm) {
+  const scans = of(runsList, 'spread', arm, (run) => run.scan);
+  const passes = of(runsList, 'spread', arm, (run) => run.pass);
+  const totals = of(runsList, 'spread', arm, whole);
+  return {
+    scan: median(scans),
+    pass: median(passes),
+    total: median(totals),
+    totalSmall: Math.min(...totals),
+    totalLarge: Math.max(...totals),
+    scanSmall: Math.min(...scans),
+    scanLarge: Math.max(...scans),
+    passSmall: Math.min(...passes),
+    passLarge: Math.max(...passes),
+    count: totals.length,
+    largestOverSmallest: Math.max(...totals) / Math.min(...totals),
+  };
+}
+
+/** The two arms' whole read in one round, and the ratio of the base arm to the old one. */
+function ratios(runsList, head, first) {
+  const labels = [...new Set(runsList.filter((run) => run.head === head).map((run) => run.phase))];
+  const listed = [];
+  for (const label of labels) {
+    const base = runsList
+      .filter((run) => run.phase === label && run.arm === 'base')
+      .map(whole);
+    const old = runsList
+      .filter((run) => run.phase === label && run.arm === 'old')
+      .map(whole);
+    if (base.length === 0 || old.length === 0) {
+      continue;
+    }
+    listed.push({
+      label,
+      first,
+      base: median(base),
+      old: median(old),
+      ratio: median(base) / median(old),
+    });
+  }
+  return listed;
+}
+
+const [path] = process.argv.slice(2);
+if (path === undefined) {
+  throw new Error('name the file the driver wrote');
+}
+const phases = readFileSync(path, 'utf8')
+  .split('\n')
+  .filter((line) => line.trim() !== '')
+  .map((line) => JSON.parse(line));
+const runsList = runs(phases);
+
+const base = spread(runsList, 'base');
+const old = spread(runsList, 'old');
+
+process.stdout.write(`## the spread on unchanged input, ${base.count} readings of each arm\n`);
+process.stdout.write(`base whole read: ${milliseconds(base.total)} ms, from ${milliseconds(base.totalSmall)} to ${milliseconds(base.totalLarge)}, the largest over the smallest ${base.largestOverSmallest.toFixed(3)}\n`);
+process.stdout.write(`old whole read: ${milliseconds(old.total)} ms, from ${milliseconds(old.totalSmall)} to ${milliseconds(old.totalLarge)}, the largest over the smallest ${old.largestOverSmallest.toFixed(3)}\n`);
+process.stdout.write(`base scan: ${milliseconds(base.scan)} ms (${milliseconds(base.scanSmall)} to ${milliseconds(base.scanLarge)}), pass: ${milliseconds(base.pass)} ms (${milliseconds(base.passSmall)} to ${milliseconds(base.passLarge)})\n`);
+process.stdout.write(`old scan: ${milliseconds(old.scan)} ms (${milliseconds(old.scanSmall)} to ${milliseconds(old.scanLarge)})\n`);
+
+const spreadRatios = ratios(runsList, 'spread', 'alternating');
+const values = spreadRatios.map((one) => one.ratio);
+process.stdout.write(`\n## the ratio of the two arms, round by round, on unchanged input\n`);
+for (const one of spreadRatios) {
+  process.stdout.write(`${one.label}: base ${milliseconds(one.base)} ms over old ${milliseconds(one.old)} ms = ${one.ratio.toFixed(3)}\n`);
+}
+process.stdout.write(`median ${median(values).toFixed(3)}, from ${Math.min(...values).toFixed(3)} to ${Math.max(...values).toFixed(3)} over ${values.length} rounds\n`);
+
+const counts = [
+  [0, 'spread'],
+  [32, 'sleepers-32'],
+  [128, 'sleepers-128'],
+  [512, 'sleepers-512'],
+];
+process.stdout.write(`\n## how the number moves with the account's process count\n`);
+for (const [sleepers, head] of counts) {
+  const baseAt = median(of(runsList, head, 'base', whole));
+  const oldAt = median(of(runsList, head, 'old', whole));
+  const basePass = median(of(runsList, head, 'base', (run) => run.pass));
+  const records = median(of(runsList, head, 'base', (run) => run.records));
+  const account = median(of(runsList, head, 'base', (run) => run.account));
+  process.stdout.write(`${sleepers} sleeping fixture processes: base ${milliseconds(baseAt)} ms (pass ${milliseconds(basePass)} ms), old ${milliseconds(oldAt)} ms, ratio ${(baseAt / oldAt).toFixed(3)}; the machine held ${records} process records, ${account} of this account\n`);
+}
+const passZero = median(of(runsList, 'spread', 'base', (run) => run.pass));
+const passLarge = median(of(runsList, 'sleepers-128', 'base', (run) => run.pass));
+process.stdout.write(`base pass at 128 over the same at 0: ${(passLarge / passZero).toFixed(3)}\n`);
+
+// The two terms of the pass: the records of the machine, and this account's processes
+// standing in the command's own mount namespace.
+process.stdout.write(`\n## the two terms of the pass\n`);
+for (const [head, why] of [['sleepers-32', 'this account, in this namespace'], ['sleepers-128', 'this account, in this namespace'], ['other-namespace-64', 'this account, in another namespace']]) {
+  const records = median(of(runsList, head, 'base', (run) => run.records));
+  const ours = median(of(runsList, head, 'base', (run) => run.account));
+  const took = median(of(runsList, head, 'base', (run) => run.pass));
+  process.stdout.write(`${head} (${why}): ${records} records, ${ours} of this account, pass ${milliseconds(took)} ms, ${milliseconds(took - passZero)} ms over the pass at the machine's own count\n`);
+}
+
+process.stdout.write(`\n## the parts, on the same input\n`);
+const scanAlone = median(of(runsList, 'parts-scan', 'base', (run) => run.scan));
+const passAlone = median(of(runsList, 'parts-pass', 'base', (run) => run.pass));
+process.stdout.write(`the scan alone: ${milliseconds(scanAlone)} ms; one pass alone: ${milliseconds(passAlone)} ms\n`);
+process.stdout.write(`the scan and two passes added by the reader: ${milliseconds(scanAlone + 2 * passAlone)} ms\n`);
+process.stdout.write(`measured base whole read on the same input: ${milliseconds(base.total)} ms, so the residual is ${milliseconds(base.total - (scanAlone + 2 * passAlone))} ms\n`);
+
+process.stdout.write(`\n## the positive control: one holder of the fixture's own\n`);
+for (const arm of ['base', 'old']) {
+  const found = of(runsList, 'holder', arm, (run) => run.holders);
+  const quiet = of(runsList, 'spread', arm, (run) => run.holders);
+  process.stdout.write(`${arm}: with the holder standing, holders ${found.join(',')}; with nothing holding the slot, holders ${[...new Set(quiet)].join(',')}\n`);
+}
+const holderBase = median(of(runsList, 'holder', 'base', whole));
+const holderOld = median(of(runsList, 'holder', 'old', whole));
+process.stdout.write(`with one holder: base ${milliseconds(holderBase)} ms, old ${milliseconds(holderOld)} ms, ratio ${(holderBase / holderOld).toFixed(3)}\n`);
+const holderPass = median(of(runsList, 'holder', 'base', (run) => run.pass));
+process.stdout.write(`the one holder's own share of the base pass: ${milliseconds(holderPass - passZero)} ms over the pass with nothing holding it\n`);
+
+process.stdout.write(`\n## the blind reads, which no run of this round made\n`);
+for (const arm of ['base', 'old']) {
+  const blind = of(runsList, 'spread', arm, (run) => run.blind);
+  process.stdout.write(`${arm}: blind ${[...new Set(blind)].join(',')}\n`);
+}

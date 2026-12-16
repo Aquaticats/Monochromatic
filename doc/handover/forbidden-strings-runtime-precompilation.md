@@ -45,8 +45,7 @@ Implementation and verification are complete.
 Commit `37fd7136a` ships the hybrid runtime cache and bumps the scanner to `0.4.0`.
 Its shell-constructed final commit paragraph contained literal `\\n` text,
 so GitHub did not recognize the closing keyword there.
-Follow-up commit `3b2ff2594` carries the proper closing line and GitHub closed issue #456 at
-2026-08-25 17:59:54 UTC.
+Follow-up commit `3b2ff2594` carries the proper closing line and GitHub closed issue #456 at 2026-08-25 17:59:54 UTC.
 
 Clean-tree `cargo package` passed after 560 seconds.
 The independent forbidden-strings workflow and Scorecard workflow passed on the release commit.
@@ -77,42 +76,37 @@ Resolve issue #456 completely:
 
 ## Refresher
 
-`forbidden-strings` is a Rust deny-list scanner under
-`package/cli/forbidden-strings`.
+`forbidden-strings` is a Rust deny-list scanner under `package/cli/forbidden-strings`.
 It reads literal and restricted-regular-expression rules,
 compiles them into a `forbidden_regex::RegexSet`,
 and scans candidate files line by line.
 Findings identify only path,
- line,
- and an opaque rule token.
+line,
+and an opaque rule token.
 Rule text,
- matching content,
- and surrounding source text stay out of findings.
+matching content,
+and surrounding source text stay out of findings.
 
 Two rule sources participate in this repository:
 
-- The built-in baseline lives in
-  `package/cli/forbidden-strings/data/builtin-rules.txt`.
+- The built-in baseline lives in `package/cli/forbidden-strings/data/builtin-rules.txt`.
   `package/cli/forbidden-strings/build.rs` compiles and serializes it during the Rust build.
   Runtime loading uses `load_precompiled` and does not recompile it.
-- Runtime appendices live in `forbidden-strings.append.txt` and
-  `forbidden-strings.append.local.txt`.
+- Runtime appendices live in `forbidden-strings.append.txt` and `forbidden-strings.append.local.txt`.
   `generateForbiddenStringsRules` in `file-enforcer.config.ts` concatenates them into
   `.cache/forbidden-strings.rules.txt`.
   `FORBIDDEN_STRINGS_RULES` in generated `mise.toml` points the scanner at that text.
   `package/cli/forbidden-strings/src/frx_load.rs` compiles it on every invocation.
 
 The local cli-git policy in `cli-git.config.ts` spawns the release scanner.
-The canonical adapter is
-`package/git-policy/forbidden-strings/src/scan-candidates.ts`,
+The canonical adapter is `package/git-policy/forbidden-strings/src/scan-candidates.ts`,
 which is now `package/git-policy/cli/src/native/candidate/scanner_adapter.rs`
 (deleted 2026-10-13 by `a2b56c548c` with the four git-policy authoring packages).
 It inherits scanner environment variables and parses scanner stderr strictly through
 `package/git-policy/forbidden-strings/src/scanner-output.ts`,
 which has no successor:
 it was deleted 2026-10-13 by `a2b56c548c`,
-when the findings began
-arriving typed from the linked scanner.
+when the findings began arriving typed from the linked scanner.
 Every nonempty unrecognized stderr line currently fails the policy as malformed output.
 
 ## Issue evidence
@@ -153,13 +147,10 @@ measure an unchanged-build run-to-run band and use a positive control.
    and Windows binaries.
 - `.cache/` and `forbidden-strings.append.local.txt` are gitignored.
 - At the time of inspection,
-  `forbidden-strings.append.local.txt` and `.cache/forbidden-strings.rules.txt`
-  both had Unix mode `0644`.
-- The XDG Base Directory Specification 0.8 assigns nonessential user cache data to
-  `$XDG_CACHE_HOME`,
+  `forbidden-strings.append.local.txt` and `.cache/forbidden-strings.rules.txt` both had Unix mode `0644`.
+- The XDG Base Directory Specification 0.8 assigns nonessential user cache data to `$XDG_CACHE_HOME`,
    requires absolute XDG paths,
-   and defaults Unix cache storage to
-  `$HOME/.cache` when the variable is absent or empty.
+   and defaults Unix cache storage to `$HOME/.cache` when the variable is absent or empty.
 
 ## Settled decisions
 
@@ -223,8 +214,7 @@ The user selected all recommended options in grill round 1.
 - **Q11,
    permissions**:
   enforce owner-only permissions for sensitive local representations where the platform supports them.
-  The intended Unix modes are `0600` for
-  `forbidden-strings.append.local.txt`,
+  The intended Unix modes are `0600` for `forbidden-strings.append.local.txt`,
   `.cache/forbidden-strings.rules.txt`,
   and the compiled artifact.
   The committed shared appendix remains `0644`.
@@ -453,8 +443,7 @@ Change one only when code or measured evidence proves it cannot satisfy the sett
 Implementation started after the user ended grilling.
 Current commits:
 
-- `38f01052f` `feat(forbidden-strings): cache compiled runtime rules`
-  adds content hashing,
+- `38f01052f` `feat(forbidden-strings): cache compiled runtime rules` adds content hashing,
   cross-platform cache-root resolution,
   scanner-owned envelope encoding,
   private atomic publication,
@@ -469,8 +458,7 @@ Current commits:
   reasons,
   recoveries,
   and schema versions.
-- `4bee062e2` `feat(file-enforcer): precompile forbidden-string rules`
-  makes file-enforcer apply owner-only modes,
+- `4bee062e2` `feat(file-enforcer): precompile forbidden-string rules` makes file-enforcer apply owner-only modes,
   invoke the release scanner eagerly,
   and tolerate only an absent executable.
 - Follow-up fixes through `e242ca0c7` satisfy warning-protocol TypeScript lint,
@@ -507,8 +495,7 @@ The implementation is pivoting to one hybrid runtime matcher:
   regex-id mappings,
   and optional regex-only engine bytes.
 
-The cache implementation uses focused modules under
-`package/cli/forbidden-strings/src/runtime_cache/`:
+The cache implementation uses focused modules under `package/cli/forbidden-strings/src/runtime_cache/`:
 
 - `path.rs` owns exact-source SHA-256 and platform cache locations.
 - `envelope.rs` owns fixed-width framing and validation.
@@ -631,13 +618,10 @@ Monorepo integration changes:
 
 - `file-enforcer.config.ts`
 - Generated `mise.toml`
-- `package/git-policy/forbidden-strings/src/scanner-output.ts`
-  has no successor:
+- `package/git-policy/forbidden-strings/src/scanner-output.ts` has no successor:
   it was deleted 2026-10-13 by `a2b56c548c`,
-  when the findings began arriving
-  typed from the linked scanner.
-- Its generated mirror under
-  `package/git-policy/cli/src/optional/forbidden-strings/scanner-output.ts`
+  when the findings began arriving typed from the linked scanner.
+- Its generated mirror under `package/git-policy/cli/src/optional/forbidden-strings/scanner-output.ts`
   has no successor either:
   it was deleted 2026-10-13 by `642b6d72cb` with the TypeScript wrapper.
 - Canonical and integration tests for warning parsing.

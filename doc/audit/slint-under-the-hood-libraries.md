@@ -1,23 +1,21 @@
 # Slint under-the-hood libraries
 
-This audit lists notable libraries Slint uses internally beyond `taffy` for layout and `winit` for
-window creation.
+This audit lists notable libraries Slint uses internally beyond `taffy` for layout and `winit` for window creation.
 It reflects the `slint-ui/slint` repository snapshot cloned on 2026-06-29,
- whose workspace version was
-`1.17.1`.
+whose workspace version was `1.17.1`.
 Most entries are conditional on Cargo features,
- target platform,
- or selected backend.
+target platform,
+or selected backend.
 
 All Slint source paths below are relative to the upstream `slint-ui/slint` repository.
 
 ## Default Rust crate shape
 
 The Rust `slint` crate default features include `backend-default`,
- `renderer-femtovg`,
+`renderer-femtovg`,
 `renderer-software`,
- `accessibility`,
- and `system-tray`.
+`accessibility`,
+and `system-tray`.
 The crate documentation says the default backend is Winit with FemtoVG.
 
 Evidence:
@@ -176,7 +174,7 @@ Evidence:
 ### Qt backend
 
 The optional Qt backend renders and integrates through Qt,
- with Rust/C++ bridge helpers:
+with Rust/C++ bridge helpers:
 
 - `cpp`,
    `cpp_build`:
@@ -263,6 +261,11 @@ Evidence:
 - `internal/backends/winit/Cargo.toml:108`
 - `internal/backends/winit/Cargo.toml:109`
 
+Note added 2026-12-15T18:15:00-05:00:
+checked against upstream `slint-ui/slint` `v1.17.1`,
+`api/rs/slint/Cargo.toml` line 78 reads `unsafe-single-threaded = ["i-slint-core/unsafe-single-threaded"]`,
+and the accessibility feature and its comment sit at lines 80 to 84.
+
 ## Clipboard, menus, and system tray
 
 - `copypasta`:
@@ -288,8 +291,8 @@ Evidence:
 ## Linux KMS backend
 
 The Linux KMS backend,
- used without a windowing system,
- includes:
+used without a windowing system,
+includes:
 
 - `input`:
    libinput bindings.
@@ -321,6 +324,12 @@ Evidence:
 - `internal/backends/linuxkms/Cargo.toml:50`
 - `internal/backends/linuxkms/Cargo.toml:46`
 - `internal/backends/linuxkms/Cargo.toml:53`
+
+Note added 2026-12-15T18:15:00-05:00:
+checked against upstream `slint-ui/slint` `v1.17.1`,
+`api/rs/slint/Cargo.toml` line 212 is blank;
+the backend features are at line 211 (`backend-linuxkms`) and line 215 (`backend-linuxkms-noseat`),
+and the libinput comments are at lines 209 to 210 and 213 to 214.
 
 ## Android backend
 

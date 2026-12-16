@@ -57,8 +57,7 @@ The matching local log is `node_modules/.monochromatic/2026-10-08T02-36-56.899Z.
 
 The removal occurs exactly 30 seconds after launch dispatch.
 The matching Pi session's `ask_user_question` tool result at `2026-10-08T08:17:03.579Z`
-reports `The answer helper did not connect within 30 seconds.`
-Its timestamp is also `1791447423579`,
+reports `The answer helper did not connect within 30 seconds.` Its timestamp is also `1791447423579`,
 confirming deadline expiry rather than an inferred user cancellation.
 The screenshot establishes that Node subsequently attempted the deleted path.
 This is evidence for the lifetime gap explicitly left open by the previous fix.
@@ -182,8 +181,7 @@ Commit `269d21002` additionally opens the cancellation registry scope before ter
 A regression demonstrated that shutdown during that first asynchronous operation could otherwise be forgotten,
 allowing an already-cancelled request to open a terminal.
 
-`package/terminal-exec/cli/src/build-command.ts:122`
-now retains the parsed desktop-entry arguments directly:
+`package/terminal-exec/cli/src/build-command.ts:122` now retains the parsed desktop-entry arguments directly:
 
 ```ts
 // package/terminal-exec/cli/src/build-command.ts
@@ -323,8 +321,7 @@ executes the real copied helper and scripted editor,
 and checks the returned multiline answer.
 A missing source bundle fails in Pi before the terminal opens.
 
-`package/pi-plugin/ask-user-question/src/request-external-answer.ts:211`
-prepares that snapshot,
+`package/pi-plugin/ask-user-question/src/request-external-answer.ts:211` prepares that snapshot,
 and the launch uses `runtimePath` and the request-owned `helperPath`:
 
 ```ts
@@ -500,8 +497,7 @@ Ghostty's diagnostic correctly reports an execution failure in the reproduced ca
 
 On 2026-10-04,
 all package verification commands in the Verification section passed.
-Oxlint reported `Found 0 warnings and 0 errors.`
-The regression output included every startup scenario,
+Oxlint reported `Found 0 warnings and 0 errors.` The regression output included every startup scenario,
 including `detached-start`,
 and both deadline and caller-abort cases.
 The real Ghostty task returned:
@@ -590,4 +586,4 @@ provider configuration,
 or existing user session was changed.
 Unrelated concurrent working-tree changes were left untouched.
 
-[issue]: https://github.com/Aquaticat/Monochromatic/issues/581
+[issue]: https://github.com/Aquaticats/Monochromatic/issues/581

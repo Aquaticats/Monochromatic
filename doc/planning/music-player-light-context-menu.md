@@ -2,16 +2,14 @@
 
 ## Purpose and settled input
 
-Continue the authorized design queue after the completed D83 overlay
-publication.
+Continue the authorized design queue after the completed D83 overlay publication.
 The next independent light surface is D7's track context menu.
 This does not reopen Search,
 notifications,
 supporting-text configurability or the rejected minimal-menu proposal.
 Settings templates and the scan bar remain separate work.
 
-D7 and `package/music-player/design/candidates/ctx-b.dc.html` specify a
-track-name heading and grouped actions:
+D7 and `package/music-player/design/candidates/ctx-b.dc.html` specify a track-name heading and grouped actions:
 
 - Play.
 - Start shuffle from here.
@@ -25,8 +23,7 @@ D7's prose and the historical candidate caption say eight items,
 but both explicit action lists contain seven action rows plus the heading.
 Use the enumerated actions;
 do not invent an additional action to satisfy the caption.
-The dark candidate's old row cues and fixed page dimensions are historical
-context,
+The dark candidate's old row cues and fixed page dimensions are historical context,
 not authority to undo the accepted player or Fold geometry.
 
 ## Initial executable-source audit
@@ -34,15 +31,12 @@ not authority to undo the accepted player or Fold geometry.
 The Android row in
 `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt:3578`
 uses `Text` with `Modifier.clickable`.
-The inspected handler toggles the current track or calls `playIndex` for
-another row.
+The inspected handler toggles the current track or calls `playIndex` for another row.
 It does not contain a long-press context-menu owner.
-The `DropdownMenuItem` occurrences in that file belong to transport-button
-overflow,
+The `DropdownMenuItem` occurrences in that file belong to transport-button overflow,
 not D7's track actions.
 
-The inspected selected-page desktop row in
-`package/music-player/desktop-app/ui/app.slint:1961`
+The inspected selected-page desktop row in `package/music-player/desktop-app/ui/app.slint:1961`
 uses `TouchArea.clicked` to toggle or select a track.
 That row is not a verified D7 context-menu implementation.
 Searches across the current Android production source,
@@ -53,31 +47,31 @@ or context-menu/long-press handler markers.
 The broader menu search located the Android transport-overflow incumbent.
 These are scoped source findings,
 not a universal platform-capability claim.
+Note 2026-12-15T21:24:06-05:00:
+`MainActivity.kt` holds 1981 lines and has no line 3578;
+`app.slint` is a 20-line re-export shim and has no line 1961.
+The Android track row is in `TrackListPane.kt` and the desktop selected-page row is in `tracks.slint` (`TrackListRow`),
+not in those files.
 
-The repository has a separate file-manager row-menu study in
-`doc/planning/file-manager.md`,
+The repository has a separate file-manager row-menu study in `doc/planning/file-manager.md`,
 under its row context-menu spike result.
 That record is a relevant input-ownership precedent,
 not music-player menu verification or authority for new keyboard defaults.
-Any deciding Slint behavior must be rechecked against its cited source and
-installed version before reuse.
+Any deciding Slint behavior must be rechecked against its cited source and installed version before reuse.
 The immediate visual study remains native Compose on the Fold target.
 
 ## Native API and fixture preparation
 
 Installed Material3 is `1.5.0-alpha27`.
-Its source archive was acquired from the URL in the installed Gradle module
-metadata and matched SHA-256
+Its source archive was acquired from the URL in the installed Gradle module metadata and matched SHA-256
 `d6621ebb05d76d72ae7fd4cbd38a7766461bf658b45056fc2e55d2fcff55be8b`.
 The installed AAR also matched its metadata digest.
-The inspected `Menu.kt` declaration provides the existing classic
-`DropdownMenu`/`DropdownMenuItem` path,
+The inspected `Menu.kt` declaration provides the existing classic `DropdownMenu`/`DropdownMenuItem` path,
 with a focusable popup,
 native outside/Back dismissal and a vertically scrollable content column.
 This is API/source preparation,
 not native fit or input-delivery verification.
-The grouped Expressive alternative is not substituted for the accepted
-classic menu.
+The grouped Expressive alternative is not substituted for the accepted classic menu.
 
 The owned prototype now shares its unchanged default track records between
 panels and exposes an optional row interaction modifier.
@@ -100,10 +94,8 @@ The two icon tests cover every accepted vector mapping and unknown input;
 a fresh fallback-icon mutant fails the intended rejection test,
 followed by restoration and the complete unit task.
 The native APK build passed.
-The first wrapping-heading APK SHA-256 is
-`f58c8967e2796076f413728e45e9b08c1e541f4b7460c369762f063b2d059689`.
-Its merged manifest disables production activity/services and removes
-WorkManager auto-initialization.
+The first wrapping-heading APK SHA-256 is `f58c8967e2796076f413728e45e9b08c1e541f4b7460c369762f063b2d059689`.
+Its merged manifest disables production activity/services and removes WorkManager auto-initialization.
 The next owned visit pins the exact native-library container image and
 starts its ADB server inside the 6 GiB/2 CPU cgroup.
 An explicit numeric-loopback client refuses to spawn a missing server;
@@ -128,8 +120,7 @@ Those initial rejections are not native menu activation failures.
 The corrected inner/light/100% probe passed:
 actual long press opened the intended row's native menu,
 no underlying row tap fired,
-and Android Back dismissed it while retaining the original root/viewport
-geometry.
+and Android Back dismissed it while retaining the original root/viewport geometry.
 Its measured-inset private crop was visually inspected;
 the complete menu and its inline peak value are visible in that context.
 Large-text long-heading probes then passed on both panels.
@@ -137,8 +128,7 @@ The cover initially exposed every full-size action;
 the inner needed one observed scroll to expose Move to trash.
 Those captures also exposed an implementation deviation:
 the accepted `ctx-b.dc.html:19` heading explicitly uses one-line ellipsis,
-but the native prototype omitted the line cap and rendered eight heading
-lines in the inner stress pose.
+but the native prototype omitted the line cap and rendered eight heading lines in the inner stress pose.
 The source property had been overlooked,
 not left as a new user preference.
 Prototype `5af5e3b10` restores `maxLines = 1` and explicit ellipsis while
@@ -146,15 +136,13 @@ retaining full authored identity in the model and diagnostics.
 The wrapping-heading APK and captures are preserved as superseded probes;
 they will not be relabelled as the corrected artifact.
 The corrected build and full unit task passed,
-and the installed APK matched SHA-256
-`a23f02c51a02b10ee1eb2b8ed21d8ab345fed4d9deb4fdc1a8d38c7e0e54d574`.
+and the installed APK matched SHA-256 `a23f02c51a02b10ee1eb2b8ed21d8ab345fed4d9deb4fdc1a8d38c7e0e54d574`.
 New large-text records confirm one heading line with intentional overflow;
 the retained eight-line record fails the current heading assertion.
 This is an actual prior-artifact negative,
 not a new source-mutation claim.
 The corrected study uses a separate private evidence directory.
-That artifact completed all 24 native menu poses with every action
-initially visible,
+That artifact completed all 24 native menu poses with every action initially visible,
 including lower-row and long-title contexts.
 The native action matrix also passed:
 each accepted intent at every panel/theme/font context,
@@ -165,24 +153,19 @@ The guest was exactly restored and stopped;
 all sanitized pairs were visually inspected.
 
 Full Android lint then reported five inherited errors:
-`MissingSuperCall` in the three old debug IMEs and `NewApi` in the prior
-Search inset experiment.
-It also identified `ModifierParameter` warnings introduced by the new
-nullable row modifier.
+`MissingSuperCall` in the three old debug IMEs and `NewApi` in the prior Search inset experiment.
+It also identified `ModifierParameter` warnings introduced by the new nullable row modifier.
 Those conventions require an outermost `modifier`,
 first among optional parameters and defaulting to `Modifier`.
 Prototype `d1d19dfed` moves the sole input owner to that standard boundary;
 unrelated IME/Search code and lint rules are not changed.
 The updated source passed the complete unit task and APK build;
-its APK SHA-256 is
-`1e2092fe9e11e0aaf6b56b125db77ba19798f5d7c0706ceccbe6c0323551870a`.
-A repeated Android lint run reports the same five inherited errors and
-65 warnings rather than 68;
+its APK SHA-256 is `1e2092fe9e11e0aaf6b56b125db77ba19798f5d7c0706ceccbe6c0323551870a`.
+A repeated Android lint run reports the same five inherited errors and 65 warnings rather than 68;
 the new row's three `ModifierParameter` findings are gone.
 This is not a full-package lint pass.
 A separate owned visit and evidence directory verified the new artifact:
-all 24 poses and all seven action intents in every panel/theme/scale context
-passed,
+all 24 poses and all seven action intents in every panel/theme/scale context passed,
 along with tap/long-press separation,
 outside dismissal,
 unchanged player geometry/app pixels and duplicate-name targeting.
@@ -219,8 +202,7 @@ changed restoration and missing action context before any public write.
 
 ## Independently verifiable queue
 
-- [x] Identify D7's explicit actions and distinguish historical design from
-  executable row/menu ownership.
+- [x] Identify D7's explicit actions and distinguish historical design from executable row/menu ownership.
 - [x] Inspect current native menu declarations and accepted player hooks,
   then build an isolated debug study without production callbacks.
 - [x] Verify target identity,

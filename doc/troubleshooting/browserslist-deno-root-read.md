@@ -4,6 +4,11 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
+> Version note:
+> `browserslist@4.28.4` was the package under test on 2026-06-26.
+> The lock now pins `browserslist@4.29.6`,
+> and the Historical root cause keeps the 4.28.4 source lines it was read from.
+
 ## Symptom
 
 Running the root file-enforcer config directly with Deno can eventually prompt for read access to `/`:
@@ -23,8 +28,7 @@ Fixed in `file-enforcer.config.ts`.
 That file was deleted on 2026-10-31 in `e7b5130459`,
 so the line citations below count from it,
 not from the tree:
-the rule is now the `browserslist` kind declared in
-`file-enforcer.config.jsonc:200-207`
+the rule is now the `browserslist` kind declared in `file-enforcer.config.jsonc:200-207`
 and implemented in `package/file-enforcer/cli/src/kind_browserslist.rs`.
 The config now reads the checked-in `.browserslistrc` path directly:
 `file-enforcer.config.ts:29-37`.
@@ -34,9 +38,8 @@ const BROWSERSLIST_CONFIG_PATH = './.browserslistrc';
 ```
 
 It parses that content without Browserslist config discovery,
- selects a deterministic section,
- and passes direct
-queries into Browserslist.
+selects a deterministic section,
+and passes direct queries into Browserslist.
 `file-enforcer.config.ts:200-219`:
 
 ```ts
@@ -65,8 +68,7 @@ const targets = resolveBrowserslist(
 ```
 
 `EMPTY_BROWSERSLIST_STATS` is an explicit empty stats object,
- so Browserslist has no reason to search ancestor
-folders for `browserslist-stats.json`.
+so Browserslist has no reason to search ancestor folders for `browserslist-stats.json`.
 `file-enforcer.config.ts:51-60`:
 
 ```ts
@@ -75,9 +77,23 @@ const EMPTY_BROWSERSLIST_STATS: browserslist.Stats = {};
 
 ## Historical root cause
 
+Note 2026-12-15T17:47:38-05:00:
+the lock now pins `browserslist@4.29.6`
+(`pnpm-lock.yaml:11807-11808`:
+integrity `sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==`,
+tarball `https://registry.npmjs.org/browserslist/-/browserslist-4.29.6.tgz`).
+The package is at `node_modules/browserslist`
+(a symlink into the shared pnpm virtual store);
+the `.pnpm/browserslist@4.28.4` paths and line numbers in this section count from the 2026-06-26 version under test.
+In 4.29.6 the quoted code is at `node_modules/browserslist/index.js:381-389` (`prepareOpts`),
+`:424-445` (`browserslist`),
+`node_modules/browserslist/node.js:316-330` (`getStat`),
+`:99-118` (`eachParent`),
+`:48-76` (`getPathType`),
+and `:128-135` (`pathInRoot`).
+
 Before the repo-side fix,
- `file-enforcer.config.ts` called Browserslist with no explicit query and with `path` set
-to the repo root:
+`file-enforcer.config.ts` called Browserslist with no explicit query and with `path` set to the repo root:
 
 ```ts
 const targets = resolveBrowserslist(
@@ -86,8 +102,8 @@ const targets = resolveBrowserslist(
 );
 ```
 
-The installed package under test is `browserslist@4.28.4`.
-`pnpm-lock.yaml:4370-4371` pins the tarball and integrity:
+The package under test on 2026-06-26 was `browserslist@4.28.4`.
+`pnpm-lock.yaml:4370-4371` then pinned the tarball and integrity:
 
 - Integrity:
   `sha512-MTc8i/x9jBQd1iMw2CFGS+rwMa07eYjLR0CCTLDACl9xhxy+nIs3KeML/biicXtk9JrZ6dnnTatmc7ErPXIxqw==`.
@@ -110,7 +126,7 @@ function prepareOpts(opts) {
 ```
 
 It then loads config for missing queries,
- but after that it still checks custom usage stats.
+but after that it still checks custom usage stats.
 `node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist/index.js:406-428`:
 
 ```js
@@ -139,8 +155,7 @@ function browserslist(queries, opts) {
 ```
 
 With no `opts.stats` and no `BROWSERSLIST_STATS`,
- `getStat` searches every ancestor for
-`browserslist-stats.json`.
+`getStat` searches every ancestor for `browserslist-stats.json`.
 `node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist/node.js:290-304`:
 
 ```js
@@ -244,7 +259,7 @@ Deno's permission layer sees that as `node:fs.existsSync('/')` and asks for read
 
 Version and source checks:
 
-- `deno --version`:
+- `deno --version` on 2026-06-26:
    `deno 2.8.3`,
    `typescript 6.0.3`.
 - Package version command:
@@ -252,39 +267,55 @@ Version and source checks:
   ```sh
   node <<'JS'
   const p = require(
-    './node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist/package.json',
+    './node_modules/browserslist/package.json',
   );
   console.log(p.version);
   JS
   ```
 
   Output:
-   `4.28.4`.
+   `4.29.6` (the 2026-06-26 run read `4.28.4`).
 - `test -e browserslist-stats.json && echo has-stats || echo no-stats`:
    `no-stats`.
 - Upstream source clone for comparison:
-  `https://github.com/browserslist/browserslist.git` at
-  `7cc569488762ed453b68f874402687ae2bae6422` under
+  `https://github.com/browserslist/browserslist.git` at `7cc569488762ed453b68f874402687ae2bae6422` under
   `/tmp/agent/browserslist-deno-root-read-20260626`.
+
+The commands below ran on 2026-06-26.
+`$REPO` stands for the absolute path of the checkout:
+write the path itself,
+because the quoted here-document expands nothing.
+
+Note 2026-12-15T18:05:51-05:00:
+the package is now at `$REPO/node_modules/browserslist`,
+a link into pnpm's shared store,
+so a run today also needs read access to that store.
+Nobody has run these commands on 4.29.6:
+the round of 2026-12-15 that looked at this page reports that it could not run them under the host's AppArmor profile for Deno.
 
 Failing catalog:
 
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic,/var/home/user,/var/home,/var \
+  --allow-read=$REPO,$HOME,/var/home,/var \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/var/home/user/Monochromatic' });
+browserslist(undefined, { path: '$REPO' });
 TS
 ```
 
-Observed failure,
- with `/var/home/user/Monochromatic` abbreviated to `$REPO` in stack paths:
+Observed failure on 2026-06-26 on `4.28.4`,
+with the checkout abbreviated to `$REPO` in stack paths
+(in `4.29.6` the same calls are at `node.js:51`,
+`:75`,
+`:110`,
+`:327`,
+and `index.js:445`):
 
 ```text
 error: Uncaught (in promise) NotCapable: Requires read access to "/", run again with the --allow-read flag
@@ -299,24 +330,26 @@ error: Uncaught (in promise) NotCapable: Requires read access to "/", run again 
 ```
 
 This also fails when the config file is explicit,
- because `prepareOpts` still supplies a default `path`,
+because `prepareOpts` still supplies a default `path`,
 and `getStat` still searches ancestors:
 
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic,/var/home/user,/var/home,/var \
+  --allow-read=$REPO,$HOME,/var/home,/var \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { config: '/var/home/user/Monochromatic/.browserslistrc' });
+browserslist(undefined, { config: '$REPO/.browserslistrc' });
 TS
 ```
 
-Working catalog for the current repo config:
+Working catalog recorded on 2026-06-26 for the repo config then
+(the `file-enforcer.config.ts` it runs was deleted on 2026-10-31;
+see "Current repo status"):
 
 ```sh
 cd /tmp/agent/monochromatic-file-enforcer-browserslist-20260626
@@ -325,7 +358,7 @@ XDG_CONFIG_HOME=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626/xdg
   --no-prompt \
   --allow-env \
   --allow-sys=homedir \
-  --allow-read=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626,/var/home/user/Monochromatic/node_modules \
+  --allow-read=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626,$REPO/node_modules \
   --allow-write=/tmp/agent/monochromatic-file-enforcer-browserslist-20260626 \
   file-enforcer.config.ts
 ```
@@ -340,17 +373,17 @@ c41308d4c1442e25524d0d1732ea3472cf0ac8ddc82e72b3dbf9e6d76c4e79cc  .browserslistr
 Working catalog for the upstream-provided environment boundary:
 
 ```sh
-BROWSERSLIST_ROOT_PATH=/var/home/user/Monochromatic \
+BROWSERSLIST_ROOT_PATH=$REPO \
   DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic \
+  --allow-read=$REPO \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/var/home/user/Monochromatic' });
+browserslist(undefined, { path: '$REPO' });
 TS
 ```
 
@@ -361,14 +394,14 @@ Passing empty stats also bypasses stats-file discovery:
 ```sh
 DENO_TRACE_PERMISSIONS=1 deno run \
   --allow-env \
-  --allow-read=/var/home/user/Monochromatic \
+  --allow-read=$REPO \
   - <<'TS'
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const browserslist = require(
-  '/var/home/user/Monochromatic/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
+  '$REPO/node_modules/.pnpm/browserslist@4.28.4/node_modules/browserslist',
 );
-browserslist(undefined, { path: '/var/home/user/Monochromatic', stats: {} });
+browserslist(undefined, { path: '$REPO', stats: {} });
 TS
 ```
 
@@ -376,24 +409,21 @@ That command also exits successfully.
 
 ## Verified workarounds
 
-This repo now uses the consumer-side code fix from "Current repo status" rather than requiring a shell
-workaround.
+This repo now uses the consumer-side code fix from "Current repo status" rather than requiring a shell workaround.
 
 For callers that still use Browserslist discovery,
- set `BROWSERSLIST_ROOT_PATH`:
+set `BROWSERSLIST_ROOT_PATH`:
 
 ```sh
 BROWSERSLIST_ROOT_PATH=. deno file-enforcer.config.ts
 ```
 
 Tradeoff:
- this preserves Browserslist's config and stats discovery inside the repo,
- but it intentionally prevents
-Browserslist from finding `.browserslistrc`,
- `package.json` `browserslist`,
- `browserslist`,
- or
-`browserslist-stats.json` files above the repo root.
+this preserves Browserslist's config and stats discovery inside the repo,
+but it intentionally prevents Browserslist from finding `.browserslistrc`,
+`package.json` `browserslist`,
+`browserslist`,
+or `browserslist-stats.json` files above the repo root.
 That is the desired boundary for this monorepo.
 
 Consumer code can also pass `stats: {}` to Browserslist:
@@ -409,46 +439,47 @@ const targets = resolveBrowserslist(
 ```
 
 Tradeoff:
- this disables automatic `browserslist-stats.json` discovery for that call.
+this disables automatic `browserslist-stats.json` discovery for that call.
 It is safe only while this repo's `.browserslistrc` avoids `my stats` queries.
 
 ## What does not work
 
-Passing only `config: '/var/home/user/Monochromatic/.browserslistrc'` does not stop the prompt.
+Passing only `config: '$REPO/.browserslistrc'` does not stop the prompt.
 Browserslist still calls `prepareOpts`,
- still defaults `opts.path`,
- and still calls `getStat`.
+still defaults `opts.path`,
+and still calls `getStat`.
 The verification command above reproduces the same `NotCapable: Requires read access to "/"` stack.
 
 Granting `--allow-read=/` also stops the prompt,
- but it broadens the Deno sandbox to full filesystem read access.
+but it broadens the Deno sandbox to full filesystem read access.
 That avoids the symptom by granting the exact permission Deno asked for,
- not by narrowing Browserslist's search.
+not by narrowing Browserslist's search.
 
 ## Upstream filing artifact
 
 ### Upstream filing decision
 
 `.out-of-scope/` was checked with `grep` for `browserslist`,
- `deno`,
- and `permission`.
+`deno`,
+and `permission`.
 No exemption matched.
 
 A duplicate upstream issue already exists:
 [browserslist/browserslist#813](https://github.com/browserslist/browserslist/issues/813),
 "Browserslist assumes it has read access to all directories in path".
 The issue explicitly names Deno restrictive permissions,
- ancestor config search,
- ancestor stats search,
+ancestor config search,
+ancestor stats search,
 and the proposed `BROWSERSLIST_ROOT_PATH` stop condition.
 
-The fix already landed in
-[browserslist/browserslist#819](https://github.com/browserslist/browserslist/pull/819),
+The fix already landed in [browserslist/browserslist#819](https://github.com/browserslist/browserslist/pull/819),
 "feat:
- add BROWSERSLIST_ROOT_PATH".
+add BROWSERSLIST_ROOT_PATH".
 The maintainer comment says it was released in `4.23`,
- and this repo's installed `4.28.4` contains
-`pathInRoot` and `BROWSERSLIST_ROOT_PATH` support.
+the version under test,
+`4.28.4`,
+contains `pathInRoot` and `BROWSERSLIST_ROOT_PATH` support,
+and the currently pinned `4.29.6` does too (`node_modules/browserslist/node.js:128-135`).
 
 The filing constraints:
 
@@ -471,12 +502,12 @@ The filing constraints:
    because the exact fix is already released and verified locally.
 
 Decision:
- do not file a new issue and do not comment on #813.
+do not file a new issue and do not comment on #813.
 There is nothing additive:
- the upstream issue and PR already contain the Deno failure mode,
- stats search,
+the upstream issue and PR already contain the Deno failure mode,
+stats search,
 configuration search,
- and the implemented workaround.
+and the implemented workaround.
 
 ~~~md
 No upstream comment to post.

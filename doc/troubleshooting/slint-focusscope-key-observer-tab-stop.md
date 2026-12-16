@@ -312,8 +312,7 @@ and the same terms with `gh search prs`.
 No report of an observer scope becoming a stop was found.
 Adjacent open issues,
 not duplicates:
-[slint-ui/slint#13761](https://github.com/slint-ui/slint/issues/13761)
-("TextInput:
+[slint-ui/slint#13761](https://github.com/slint-ui/slint/issues/13761) ("TextInput:
 a way to keep a read-only TextInput out of Tab navigation")
 and [slint-ui/slint#12044](https://github.com/slint-ui/slint/issues/12044)
 ("FocusScope consumes the pointer press that gives it focus").

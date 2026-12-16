@@ -72,45 +72,36 @@
 > `package/webapp-content/messages-demo` is now `package-paused/webapp-content/messages-demo`;
 > `package/webapp-forge/server` is now `package-paused/webapp-forge/server`.
 
-State of the lint-failure refactor triggered by the oxlint rule
-`no-restricted-syntax/no-regex`.
- Resume from here after compaction.
+State of the lint-failure refactor triggered by the oxlint rule `no-restricted-syntax/no-regex`.
+Resume from here after compaction.
 
 ## Status: sweep complete; 3 packages paused
 
-Full-workspace `mise run //:lint` cross-check is now green for every
-non-paused package.
- Final pass landed these fixes in this resume turn:
+Full-workspace `mise run //:lint` cross-check is now green for every non-paused package.
+Final pass landed these fixes in this resume turn:
 doodle-widget,
- webapp-productivity/rss,
- typeface/aquaticat,
+webapp-productivity/rss,
+typeface/aquaticat,
 ssg/aquati.
-cat (with helper extraction to
-`postprocess-excludes.ts` to stay under the max-lines limit).
+cat (with helper extraction to `postprocess-excludes.ts` to stay under the max-lines limit).
 
 Three packages are paused at the user's direction;
- each has a
-"Status:
- development paused" section in its README pointing back here:
+each has a "Status:
+development paused" section in its README pointing back here:
 
 - `package/webapp-edu/paper2vn` -- 5 sites
 - `package/webapp-content/messages-demo` -- 13 sites
 - `package/webapp-forge/server` -- 13 sites
 
 To resume any of those,
- apply the patterns in the
-"Patterns established this session for common refactors" section
-(it
-covers every refactor shape used in this sweep) and remove the
-paused-status block from the README.
+apply the patterns in the "Patterns established this session for common refactors" section
+(it covers every refactor shape used in this sweep) and remove the paused-status block from the README.
 
 ## Original task: done
 
 All 114 errors from `/tmp/pi-bash-25cddcf1ce4714e4.log` plus the
-follow-on packages surfaced by repeated `mise //:lint` runs are
-addressed (modulo the three paused packages).
- Tests pass for every
-package that has a `test:unit` task and was directly touched.
+follow-on packages surfaced by repeated `mise //:lint` runs are addressed (modulo the three paused packages).
+Tests pass for every package that has a `test:unit` task and was directly touched.
 
 ## All commits landed (in order)
 
@@ -153,7 +144,7 @@ db8a7293 refactor(plugins,terminal-title): clear final require-regex sites
 ## Per-package lint state (verified individually this session)
 
 All pass with 0 warnings,
- 0 errors:
+0 errors:
 
 - `//package/dev-script/task-util`
 - `//package/dev-script/watch-restart`
@@ -172,137 +163,99 @@ All pass with 0 warnings,
 - `//package/pi-plugin/terminal-title`
 - `//package/rolldown-plugin/import-attributes`
 
-Plus everything previously cleared (listed in earlier handover sections
-above;
- see git log for chronology).
+Plus everything previously cleared (listed in earlier handover sections above;
+see git log for chronology).
 
 ## Critical conventions captured during this session
 
 (Carries forward from earlier handovers;
- new entries are at the bottom.
+new entries are at the bottom.
 )
 
 - **Block-disable syntax**:
-  `/* oxlint-disable rule -- justification */ ... /* oxlint-enable rule */`
-  with `--` justification.
+  `/* oxlint-disable rule -- justification */ ... /* oxlint-enable rule */` with `--` justification.
 - **`oxlint-disable-next-line` strict semantics**:
-   applies to the literal
-  NEXT line of source,
+   applies to the literal NEXT line of source,
    not the next NON-COMMENT line.
-   Stacking two
-  `oxlint-disable-next-line` comments back-to-back results in the first
+   Stacking two `oxlint-disable-next-line` comments back-to-back results in the first
   suppressing the second comment line (wasted),
-   with only the second
-  suppressing the actual code.
+   with only the second suppressing the actual code.
    When stacking is needed,
-   combine all rule
-  names in one comment (`// oxlint-disable-next-line ruleA ruleB -- ...`)
+   combine all rule names in one comment (`// oxlint-disable-next-line ruleA ruleB -- ...`)
   or use the block-disable form.
 - **`oxlint-disable-next-line` with multi-line expressions**:
-   the
-  directive targets only the line literally after it.
+   the directive targets only the line literally after it.
    For:
   ```ts
   const x = /regex/;
   ```
   the disable must sit on the line containing `/regex/`,
-   NOT on the line
-  with `const x =`.
+   NOT on the line with `const x =`.
 - **`no-non-null-assertion` is enforced workspace-wide**:
    avoid `s[idx]!`;
   use `s.charAt(idx)` (returns `''` for out-of-bounds) or `s.at(-1) ?? ''`.
-- **`prefer-at` rule fires for `s.charAt(s.length - 1)`** but NOT for
-  `s.charAt(idx)` with a non-end index.
-- **`typescript-eslint(no-misused-spread)`** fires on `[...str]` even for
-  ASCII scans.
-   Use a `for...of` loop over the string (the loop var is
-  `const`,
-   so the function-root-let rule does not fire) or a recursive
-  walker.
+- **`prefer-at` rule fires for `s.charAt(s.length - 1)`** but NOT for `s.charAt(idx)` with a non-end index.
+- **`typescript-eslint(no-misused-spread)`** fires on `[...str]` even for ASCII scans.
+   Use a `for...of` loop over the string (the loop var is `const`,
+   so the function-root-let rule does not fire) or a recursive walker.
 - **`stylistic(no-mixed-operators)`** wants `(a !== b) || (!fn(x))`-style
   parens around BOTH operands when `||` mixes with comparison and `!`.
 - **TSDoc destructure docs**:
    do not use `@param parent.field` form;
-   the
-  rule reads it as `@param ""`.
-   Use individual `@param fieldName` lines
-  instead (see `text-scan.ts:splitWhitespace`).
+   the rule reads it as `@param ""`.
+   Use individual `@param fieldName` lines instead (see `text-scan.ts:splitWhitespace`).
 - **TSDoc backtick-in-backticks** (`` Mirrors `text.replaceAll(/`...`/g, '')` ``)
   trips `tsdoc-code-span-missing-delimiter`.
    Reword the doc instead.
 - **TSDoc `*/` in code-example regex** literally ends the doc comment,
   breaking the file.
    Escape as `*\/` inside TSDoc blocks.
-   This fires
-  whenever a regex literal containing `*/` (e.g. `[gimsuy]*/`) appears in
-  a backtick-wrapped doc example.
+   This fires whenever a regex literal containing `*/` (e.g. `[gimsuy]*/`) appears in a backtick-wrapped doc example.
 - **TSDoc single-line with `@` symbol in backticks**:
-   the parser still
-  reads the `@` as a tag,
+   the parser still reads the `@` as a tag,
    even when wrapped in backticks.
-   Triggers
-  `tsdoc(multiline-blocks)`.
-   Either rephrase to drop the `@` (e.g. "at-
-  sign" or "leading at sign") or split to multiline form.
+   Triggers `tsdoc(multiline-blocks)`.
+   Either rephrase to drop the `@` (e.g. "at- sign" or "leading at sign") or split to multiline form.
 - **TSDoc `@` inside fenced code blocks**:
-   `tsdoc(check-tag-names)` still
-  parses `@<word>` inside ``ts ``` blocks as a tag and rejects
-  unknown tags.
+   `tsdoc(check-tag-names)` still parses `@<word>` inside ``ts ``` blocks as a tag and rejects unknown tags.
    Escape as `\@` (e.g. `extractAtDigits('DONE A \@100')`).
 - **TSDoc helper-stacking trap**:
-   when inserting a new helper function
-  above an existing one,
-   ensure the existing function's TSDoc comment
-  stays directly before its declaration.
-   Don't insert new TSDoc-bearing
-  helpers between an existing TSDoc and the function it documents — the
-  TSDoc will bind to your new helper and the original function will be
-  reported as missing TSDoc.
-   (Hit again this session in
-  `rolldown-plugin/import-attributes/transform-helpers.ts`.
+   when inserting a new helper function above an existing one,
+   ensure the existing function's TSDoc comment stays directly before its declaration.
+   Don't insert new TSDoc-bearing helpers between an existing TSDoc and the function it documents — the
+  TSDoc will bind to your new helper and the original function will be reported as missing TSDoc.
+   (Hit again this session in `rolldown-plugin/import-attributes/transform-helpers.ts`.
   )
 - **stylelint accepts regex-shaped strings** (`'/^max-/'`,
    etc.).
-   Use
-  `` String.raw`/.../` `` to preserve regex escapes through the JS string
-  layer.
+   Use `` String.raw`/.../` `` to preserve regex escapes through the JS string layer.
 - **tsdown accepts strings in `alwaysBundle`**:
-   non-`/`-fenced strings go
-  through `picomatch` (`'@scope/**'`) or exact-match (`'jspdf'`).
+   non-`/`-fenced strings go through `picomatch` (`'@scope/**'`) or exact-match (`'jspdf'`).
   Verified in `node_modules/tsdown/dist/general-D3muxt2f.mjs:14-30`.
-- **dprint workspace format** is what enforces destructure-per-line and
-  type-property-per-line.
+- **dprint workspace format** is what enforces destructure-per-line and type-property-per-line.
    Run `mise run //:format`.
    Note:
-   `//:format`
-  runs across the whole workspace.
-- **Cannot run `dprint`/`pnpm exec dprint` directly** — auto-mode
-  classifier denies it.
+   `//:format` runs across the whole workspace.
+- **Cannot run `dprint`/`pnpm exec dprint` directly** — auto-mode classifier denies it.
    Use `mise run //:format`.
 - **`cli-git` pre-commit hook requires explicit pathspecs**:
   `git commit -m '...' <files>`,
    not bare `git commit -m '...'`.
 - **`cli-git` rejects `git add -A` and `git add .`**:
-   pass explicit
-  paths instead.
+   pass explicit paths instead.
 - **`mise run //:lint` runs the full workspace**:
-   surfacing unrelated
-  failures (other packages still using regex) was the trigger for the
+   surfacing unrelated failures (other packages still using regex) was the trigger for the
   scope expansion in this session.
-- **User-typed `/regex/` search** is the canonical legitimate case for
-  a `no-regex` disable.
+- **User-typed `/regex/` search** is the canonical legitimate case for a `no-regex` disable.
    The justification should
   (a) name why regex is the right tool,
    (b) name the input bounds
   (e.g. length cap),
    (c) name the backtracking-safety story.
-   Example
-  in `package/dev-script/deps-cube/src/scripts/filter.ts`
-  (moved 2026-10-29 to `package/dependency-catalog/cli-cube/src/script/filter.ts`)
-  and
+   Example in `package/dev-script/deps-cube/src/scripts/filter.ts`
+  (moved 2026-10-29 to `package/dependency-catalog/cli-cube/src/script/filter.ts`) and
   `package/dev-script/watch-restart/src/cli-helpers.ts`.
-- **`array-element-per-line`** fires on multi-element arrays even when
-  using `[...acc, token]`.
+- **`array-element-per-line`** fires on multi-element arrays even when using `[...acc, token]`.
    Restructure to per-line:
   ```ts
   return walk({
@@ -314,60 +267,40 @@ above;
   },);
   ```
 - **`prefer-spread` vs `array-element-per-line` conflict**:
-   avoid
-  `acc.slice()` and `acc.concat(token)` (prefer-spread fires);
-   use the
-  per-line spread form above instead.
+   avoid `acc.slice()` and `acc.concat(token)` (prefer-spread fires);
+   use the per-line spread form above instead.
 - **Write tool & Unicode-escape source**:
-   literal `''` in tool-call
-  content normalises to a 1-byte ESC byte when written through the
-  Write tool,
-   because the JSON pipeline interprets `` as a
-  Unicode escape.
-   Use `'\x1B'` (preserves as 4-char source because
-  JSON does not interpret `\x`),
+   literal `''` in tool-call content normalises to a 1-byte ESC byte when written through the Write tool,
+   because the JSON pipeline interprets `` as a Unicode escape.
+   Use `'\x1B'` (preserves as 4-char source because JSON does not interpret `\x`),
    or `String.fromCodePoint(0x1B,)`
   (avoids the literal escape entirely).
-   `'\x1B'` then trips
-  `eslint-plugin-unicorn(no-hex-escape)` so the `String.fromCodePoint`
+   `'\x1B'` then trips `eslint-plugin-unicorn(no-hex-escape)` so the `String.fromCodePoint`
   form with a named code-point constant is the cleanest.
-- **`` String.raw`...` ``** template literals **cannot end with a single
-  backslash**:
+- **`` String.raw`...` ``** template literals **cannot end with a single backslash**:
    the closing backtick is consumed as an escape target,
   producing "Invalid Unicode escape sequence" at parse time.
-   For path
-  separators like `\\i18n\\`,
-   the plain `'\\i18n\\'` form is the only
-  option;
-   add a scoped `eslint-plugin-unicorn/prefer-string-raw`
-  disable with the reason.
+   For path separators like `\\i18n\\`,
+   the plain `'\\i18n\\'` form is the only option;
+   add a scoped `eslint-plugin-unicorn/prefer-string-raw` disable with the reason.
 - **`chai`'s `.to.throw(string)` does substring matching** (verified in
   `package/module/test/src/expect.unit.test.ts:99-105`).
   The file moved on 2026-10-04 to `package/module/test-expect/src/expect.unit.test.ts`,
   which is now `package/test-harness/core-expect/src/expect.unit.test.ts`.
-   So
-  `.toThrow(/foo/,)` swaps cleanly to `.toThrow('foo',)`.
-   Similarly
-  `.toMatch(/foo/,)` swaps to `.toContain('foo',)` when the regex was
-  a pure substring check.
+   So `.toThrow(/foo/,)` swaps cleanly to `.toThrow('foo',)`.
+   Similarly `.toMatch(/foo/,)` swaps to `.toContain('foo',)` when the regex was a pure substring check.
    For anchor checks (`/^foo/`),
-   use
-  `expect(s.startsWith('foo')).toBe(true)`.
+   use `expect(s.startsWith('foo')).toBe(true)`.
 - **The `toMatch` matcher constructor itself trips the rule**:
-   when
-  callers pass a string,
+   when callers pass a string,
    chai's `a.to.match` requires a RegExp,
-   so the
-  matcher's body wraps `expected` in `new RegExp(expected)`.
-   This
-  needs a scoped disable in `expect-matchers.ts` (already added).
+   so the matcher's body wraps `expected` in `new RegExp(expected)`.
+   This needs a scoped disable in `expect-matchers.ts` (already added).
 
 ## Working-tree state at handover
 
-Out-of-scope modifications already in the working tree (NOT touched by
-this task;
- carry-over from prior sessions and from running
-`mise run //:format`):
+Out-of-scope modifications already in the working tree (NOT touched by this task;
+carry-over from prior sessions and from running `mise run //:format`):
 
 - `.pnpmfile.mjs`
 - `AGENTS.md`
@@ -375,8 +308,7 @@ this task;
   (build output of that package;
   no tree holds it)
 - `package/cli/forbidden-strings/README.md`
-- `package/cli/forbidden-strings/fuzz/Cargo.toml`
-  is now `package/forbidden-strings/cli.fuzz/Cargo.toml`
+- `package/cli/forbidden-strings/fuzz/Cargo.toml` is now `package/forbidden-strings/cli.fuzz/Cargo.toml`
   (the harness left the scanner package on 2026-06-02)
 - `package/cli/forbidden-strings/fuzz/dictionaries/forbidden-strings.dict`
   is now `package/forbidden-strings/cli.fuzz/dictionary/forbidden-strings.dict`
@@ -386,29 +318,27 @@ this task;
 - `pnpm-lock.yaml`
 
 Every file I changed for this task is committed;
- leave the above alone
+leave the above alone
 unless the user asks otherwise.
 
 ## If you need to resume / extend
 
 ### Immediate next steps (in order)
 
-1. **Full workspace lint sanity check**:
-    `mise run //:lint > /tmp/full-lint-final.log 2>&1; tail -5 /tmp/full-lint-final.log; grep -E 'ERROR task failed' /tmp/full-lint-final.log`.
-   If clean,
-    the no-regex sweep is done.
-    If new packages surface,
-   they'll need the same treatment (refactor where feasible,
-    scoped
-   disable with the four-part justification — why regex,
-    input bounds,
-   backtracking safety,
-    why no string-API alternative — otherwise).
+1.  **Full workspace lint sanity check**:
+     `mise run //:lint > /tmp/full-lint-final.log 2>&1; tail -5 /tmp/full-lint-final.log; grep -E 'ERROR task failed' /tmp/full-lint-final.log`.
+    If clean,
+     the no-regex sweep is done.
+     If new packages surface,
+    they'll need the same treatment (refactor where feasible,
+     scoped disable with the four-part justification — why regex,
+     input bounds,
+    backtracking safety,
+     why no string-API alternative — otherwise).
 
-2. **Closing out**:
-    when `mise run //:lint` is fully clean,
-    delete this
-   `HANDOVER.*` file (the user reviews and decides whether to keep it).
+2.  **Closing out**:
+     when `mise run //:lint` is fully clean,
+     delete this `HANDOVER.*` file (the user reviews and decides whether to keep it).
 
 ### Justification template for new disables
 
@@ -419,49 +349,40 @@ unless the user asks otherwise.
 ### Patterns established this session for common refactors
 
 - Whitespace-and-newline grammar:
-   dedicated `isWhitespaceChar`/
-  `lastNonWhitespaceIndex` walker (see `module/dom/test-setup.ts`,
+   dedicated `isWhitespaceChar`/ `lastNonWhitespaceIndex` walker (see `module/dom/test-setup.ts`,
   `module/toml-edit/comments.ts`).
 - Data URI / "literal prefix + body" parsing:
-   `startsWith` +
-  `indexOf` + `slice` (see `module/image-diff/encoding.ts`).
+   `startsWith` + `indexOf` + `slice` (see `module/image-diff/encoding.ts`).
 - Bare-key / identifier validation:
    per-char predicate walker
   (`isBareKey` in `module/toml-edit/keys.ts`).
 - camelCase → kebab-case:
-   recursive walker emitting `-<lower>` on
-  uppercase letters (see `module/hyperscript/html/index.ts`).
+   recursive walker emitting `-<lower>` on uppercase letters (see `module/hyperscript/html/index.ts`).
 - Test `.toThrow(/.../,)` substring matchers:
    swap to `.toThrow('...',)`
   (chai substring match).
    For anchors:
    `startsWith` + `.toBe(true)`.
 - Test fixtures that MUST be regex literals (testing regex APIs):
-  block-level disable wrapping the whole file (see
-  `module/es/.../regexp/t global/.unit.test.ts`,
+  block-level disable wrapping the whole file (see `module/es/.../regexp/t global/.unit.test.ts`,
   `module/or-throw/regexp-or-throw.unit.test.ts`).
 
 ### Patterns added since the sweep
 
 `claude-code-plugin/statusline` carried two justified disables that the sweep left standing.
- They were replaced on 2026-10-12 in commit
-`c436b4c48e`.
- The anchored-grammar shape below recurs in the paused packages as anchored capture grammars over
- literal separators,
- without the optional groups:
+They were replaced on 2026-10-12 in commit `c436b4c48e`.
+The anchored-grammar shape below recurs in the paused packages as anchored capture grammars over literal separators,
+without the optional groups:
 `package-paused/webapp-forge/server/src/worker/render.ts`,
 `package-paused/webapp-forge/server/src/worker/render-phase2.ts`,
- and
-`package-paused/webapp-forge/server/src/server/routes/me.ts`.
- No paused site uses a `\b` boundary,
- though several bound a run between literal delimiters instead,
- which is a different shape from the scanner below:
+and `package-paused/webapp-forge/server/src/server/routes/me.ts`.
+No paused site uses a `\b` boundary,
+though several bound a run between literal delimiters instead,
+which is a different shape from the scanner below:
 `package-paused/webapp-forge/server/src/storage/adapter-s3.ts`
- and
-`package-paused/webapp-content/messages-demo/src/client/composer/helpers.ts`.
+and `package-paused/webapp-content/messages-demo/src/client/composer/helpers.ts`.
 
-- Word-boundary scanner for
-  `\b[a-z]+-?[a-z]*ing\b`:
+- Word-boundary scanner for `\b[a-z]+-?[a-z]*ing\b`:
   attempt a match only where a word starts with a member of the pattern's first character class,
   and advance one character everywhere else.
   Two properties of this pattern make the attempt deterministic,
@@ -472,21 +393,18 @@ unless the user asks otherwise.
   as in `\b-`,
   the same assertion demands the opposite.
   Greediness also does not imply a longest overall match in general;
-  it does here because each optional piece either extends the run past a literal hyphen or fails
-  outright,
+  it does here because each optional piece either extends the run past a literal hyphen or fails outright,
   which leaves one reachable end position per start.
   `charAt` returns `''` out of bounds,
   which is what both text edges want,
   so neither needs a bounds check.
-  See
-  `package/claude-code-plugin/statusline/src/gerund.ts`.
+  See `package/claude-code-plugin/statusline/src/gerund.ts`.
 - Anchored grammar with optional groups such as
   `^(?<family>[A-Za-z]+)(?: (?<version>\d+\.\d+))?(?: \((?<context>\S+) context\))?$`:
   the optional groups need no backtracking because they begin with disjoint characters after their
   shared literal separator,
   a digit for the version and an opening parenthesis for the context,
-  so one character decides which group applies and a single left-to-right pass over character runs
-  replaces the engine.
+  so one character decides which group applies and a single left-to-right pass over character runs replaces the engine.
   Disjoint first characters are the condition to verify;
   separators that no piece can contain are not sufficient on their own.
   `\S+` becomes a run up to the first whitespace character,
@@ -494,8 +412,7 @@ unless the user asks otherwise.
   and a character-list constant is one way to express it.
   `$` without `m` requires the actual end of input,
   so a trailing line terminator fails the whole name instead of being tolerated.
-  See
-  `package/claude-code-plugin/statusline/src/model.ts`.
+  See `package/claude-code-plugin/statusline/src/model.ts`.
 - Equivalence evidence for any such replacement:
   record golden outputs from the regex implementation over a generated adversarial corpus,
   replay the same corpus against the replacement,
@@ -530,30 +447,25 @@ unless the user asks otherwise.
   or a no-break space inside a brace list is swallowed into the token;
   that exemption was the single divergence the first cut of the replacement produced.
   Where the pattern was quadratic on adversarial repetition,
-  the re-export shape `export\s*\{[^}]*\bNAME\b[^}]*\}` rescanning the brace-free remainder per
-  unterminated opener,
+  the re-export shape `export\s*\{[^}]*\bNAME\b[^}]*\}` rescanning the brace-free remainder per unterminated opener,
   the cursor scan resumes past each closing brace it has ruled out,
   since every opener before that brace shares the same first closing brace,
   the same from-clause verdict,
   and a segment containing the current one,
   and it stops entirely once no closing brace exists ahead.
   Measured,
-  that turns the audit's four-times-per-doubling series (1010 ms at 240 KB of openers) into
-  0.6 ms,
+  that turns the audit's four-times-per-doubling series (1010 ms at 240 KB of openers) into 0.6 ms,
   and one megabyte costs 2.7 ms.
-  See
-  `package/oxlint-plugin/no-restricted-syntax/src/rule/prefer-describe-function-ref-name.export-scan.ts`.
+  See `package/oxlint-plugin/no-restricted-syntax/src/rule/prefer-describe-function-ref-name.export-scan.ts`.
 - Differential evidence when the replacement intentionally fixes pattern defects,
   so byte-identical outputs are the wrong bar:
   read the patterns from the pre-refactor commit (`git show` against the replacement commit's
   parent) and assert the fragments are present,
   compare classification verdicts pair by pair over a template corpus and a seeded fuzz corpus,
-  pass each divergence through a predicate naming the defect class it belongs to and fail on any
-  unclassified one,
+  pass each divergence through a predicate naming the defect class it belongs to and fail on any unclassified one,
   and pin both directions with controls:
   pairs that must diverge exactly as documented and pairs that must agree.
-  Finish with a mutation suite in which every single-point mutation of the replacement must be
-  detected by the corpus,
+  Finish with a mutation suite in which every single-point mutation of the replacement must be detected by the corpus,
   since an undetected mutation names a corpus gap rather than a safe replacement;
   the first probe here missed the digit-zero token edge until a mutation exposed it.
   The `prefer-describe-function-ref-name` probe compared 40,859 pairs with zero unclassified
@@ -562,26 +474,21 @@ unless the user asks otherwise.
 ### Files where source-of-truth IS regex (kept with disables)
 
 - `package/dev-script/deps-cube/src/scripts/filter.ts`
-  (moved 2026-10-29 to `package/dependency-catalog/cli-cube/src/script/filter.ts`)
-  (user-typed
-  regex search;
+  (moved 2026-10-29 to `package/dependency-catalog/cli-cube/src/script/filter.ts`) (user-typed regex search;
    bounded to 256 chars).
 - `package/dev-script/watch-restart/src/cli-helpers.ts:compileRegex`
   (user-typed CLI regex source).
-- `package/module/es/src/types/t object/t regexp/...` (entire
-  regex-tooling subtree).
+- `package/module/es/src/types/t object/t regexp/...` (entire regex-tooling subtree).
 - `package/pi-plugin/auto-mode/src/constants.ts` (secret-detection patterns;
   block disable around the content-signal region).
   Deleted 2026-10-19 by `7ac15b19b4`,
   which removed the legacy source for a ground-up rebuild;
   the package's only source is `package/pi-plugin/auto-mode/src/index.ts`.
-- `package/pi-plugin/auto-mode/src/budget-model-version.ts` (model-id
-  tokeniser;
+- `package/pi-plugin/auto-mode/src/budget-model-version.ts` (model-id tokeniser;
    block disable).
   Deleted 2026-05-26 by `c49d211f9b`,
   when the package took the shared model selection.
-- `package/pi-plugin/auto-mode/src/config.ts:compilePatterns` (user-supplied
-  config patterns).
+- `package/pi-plugin/auto-mode/src/config.ts:compilePatterns` (user-supplied config patterns).
   Deleted 2026-07-25 by `13bd40ad67`,
   which removed runtime configuration from the package.
 - `package/pi-plugin/terminal-title/src/formatter-utils.ts:COMMAND_NOISE_RE`
@@ -591,42 +498,32 @@ unless the user asks otherwise.
   `package/pi-plugin/terminal-title/src/title-builder.ts` and `tool-titles.ts`.
 - `package/dev-script/inference-canary-viewer` (the `\p{Upper}`/
   `\p{Lower}` Unicode property classes have no string-API equivalent).
-- `package/module/test/src/expect-matchers.ts:toMatch` (the matcher's
-  contract is RegExp).
+- `package/module/test/src/expect-matchers.ts:toMatch` (the matcher's contract is RegExp).
   The file moved on 2026-10-04 to `package/module/test-expect/src/expect-matchers.ts`,
   which is now `package/test-harness/core-expect/src/expect-matchers.ts`.
 
 ### If a downstream test fails
 
-- `UncertaintyMatch.pattern` field was dropped earlier in this overall
-  task.
-   Only consumer outside `uncertainty*.ts` is
-  `stop-reminders/index.ts`,
+- `UncertaintyMatch.pattern` field was dropped earlier in this overall task.
+   Only consumer outside `uncertainty*.ts` is `stop-reminders/index.ts`,
    which reads `.phrase`.
    No other readers.
-- `linter-artifacts-timestamp.ts` exports changed from
-  `ARTIFACT_DIR_PATTERN` / `FAILURE_DIR_PATTERN` (RegExp) to
-  `parseArtifactDir` / `parseFailureDir` (functions returning parsed
-  parts).
+- `linter-artifacts-timestamp.ts` exports changed from `ARTIFACT_DIR_PATTERN` / `FAILURE_DIR_PATTERN` (RegExp) to
+  `parseArtifactDir` / `parseFailureDir` (functions returning parsed parts).
    Only consumer is `linter-artifacts-recent.ts`,
-   updated in the
-  same commit.
+   updated in the same commit.
 - `watch-filesystem-filter.ts` (editord) export changed from
   `EDITORD_TEMP_PATTERN` (RegExp) to `isEditordTempFile` (predicate).
   Only consumer was `watch-filesystem.ts`,
    updated in the same commit.
 - `module/dom/test-setup.ts`:
-   `parseTrailingExportClause` replaces the
-  inline regex;
+   `parseTrailingExportClause` replaces the inline regex;
    same throw on missing trailing `export { ... }`.
 - `module/image-diff/encoding.ts:parseDataUri`:
-   same throw on missing
-  scheme/separator/payload;
+   same throw on missing scheme/separator/payload;
    behaviour preserved.
 - `module/toml-edit/keys.ts:encodeKey`:
-   same behaviour for bare-key and
-  quoted-key paths.
+   same behaviour for bare-key and quoted-key paths.
 - `module/toml-edit/comments.ts`:
-   `isAttachedGap` replaces
-  `ATTACHED_GAP_PATTERN.test`;
+   `isAttachedGap` replaces `ATTACHED_GAP_PATTERN.test`;
    same single-newline semantics.

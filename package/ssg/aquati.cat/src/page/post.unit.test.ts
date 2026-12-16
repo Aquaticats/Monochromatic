@@ -48,6 +48,64 @@ const FIXTURE_POST: Post = {
 await describe({
   name: postPage.name,
   children: [
+    //region Missing-translation fallback
+
+    it({
+      name: 'offers the languages the post exists in as a whole sentence and one title each',
+      fn: async function offersTheLanguagesThePostExistsIn(): Promise<void> {
+        /**
+         Fallback page the build writes for a post with no Chinese translation.
+         */
+        const html = postPage({
+          lang: 'zh',
+          name: 'about',
+          canonicalUrl: 'https://aquati.cat/zh/about',
+          availableInLangs: ['en', 'ca',],
+          translations: [
+            { lang: 'en', title: 'About Aquaticat', },
+            { lang: 'ca', title: 'Sobre Aquaticat', },
+          ],
+        },);
+
+        expect(html,).toContain('这篇文章有以下语言的版本，请选择一种阅读：',);
+        expect(html,).toContain('<a href="/en/about" lang="en">About Aquaticat</a>',);
+        expect(html,).toContain('<a href="/ca/about" lang="ca">Sobre Aquaticat</a>',);
+      },
+    },),
+    it({
+      name: 'links no raw slug as a language title',
+      fn: async function linksNoRawSlug(): Promise<void> {
+        /**
+         Fallback page for the same post.
+         */
+        const html = postPage({
+          lang: 'zh',
+          name: 'about',
+          canonicalUrl: 'https://aquati.cat/zh/about',
+          availableInLangs: ['en', 'ca',],
+          translations: [{ lang: 'en', title: 'About Aquaticat', },],
+        },);
+
+        expect(html,).not.toContain('>about</a>',);
+      },
+    },),
+    it({
+      name: 'keeps the missing-translation heading',
+      fn: async function keepsTheHeading(): Promise<void> {
+        expect(
+          postPage({
+            lang: 'zh',
+            name: 'about',
+            canonicalUrl: 'https://aquati.cat/zh/about',
+            availableInLangs: ['en',],
+            translations: [{ lang: 'en', title: 'About Aquaticat', },],
+          },),
+        ).toContain('<h1>无该语言的页面</h1>',);
+      },
+    },),
+
+    //endregion Missing-translation fallback
+
     it({
       name: 'renders git-derived dates on full post pages',
       fn: async function rendersGitDerivedDates(): Promise<void> {

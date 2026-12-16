@@ -11,8 +11,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -31,15 +30,13 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Purpose and how to respond
 
 This branch makes the native wrapper run `markdown/autofix` for `git add`,
-`git cli-git check` and `git cli-git fix`
-through the native linter executable `monochromatic-lint`,
+`git cli-git check` and `git cli-git fix` through the native linter executable `monochromatic-lint`,
 and adds the `pathBytes` event field the owner adopted for file names that are not UTF-8.
 `markdown/autofix` no longer refuses;
 `mono/dependent-version-bump` still does.
@@ -48,8 +45,7 @@ Paths starting with `src/` or `bin/` are relative to `package/git-policy/cli/`;
 every other path is repository-relative.
 
 Inspect the sections "Differences",
-"Choices open to veto"
-and "Not verified".
+"Choices open to veto" and "Not verified".
 Respond by merging the branch into `main`
 and by vetoing any item under "Choices open to veto".
 
@@ -164,8 +160,7 @@ Files need no reader or writer threads,
 a child that never reads its input cannot block,
 and a grandchild holding an output open cannot delay the wrapper.
 The executable's bounds (`LINTER_LIMITS`) are 60 seconds,
-64 MiB of standard output (the fixed source)
-and 4 MiB of standard error (the findings).
+64 MiB of standard output (the fixed source) and 4 MiB of standard error (the findings).
 Measured on this host,
 one linter run took 11 milliseconds warm and 227 milliseconds cold.
 
@@ -291,8 +286,7 @@ The tests that used `markdown/autofix` as the example of an unported policy now 
 `bin/native-linter-snapshot.mjs` copies the linter crate and `monochromatic-jsonc-edit`,
 vendors the linter's own lockfile from the host's Cargo cache
 (`vendorLockedDependencies` in `bin/native-scanner-snapshot.mjs` now takes a manifest),
-and adds a first image stage that builds the linter
-with the development profile and no debug information,
+and adds a first image stage that builds the linter with the development profile and no debug information,
 on the same base as the test image.
 The test image copies only the executable to `/opt/monochromatic-lint/monochromatic-lint`
 and names it in `GIT_POLICY_NATIVE_TEST_LINTER`,
@@ -343,8 +337,7 @@ The driver is `${HOME}/temp/agent/markdown-autofix-20261006/tools/differential.t
 its last full record is `differential-final.txt` beside it.
 The incumbent is `package/git-policy/cli/dist/final/node/index.mjs`
 (build output of the TypeScript wrapper,
-gone since 2026-10-13)
-of the main checkout,
+gone since 2026-10-13) of the main checkout,
 run as `node <file>` with `PATH=/usr/bin:/bin`,
 its configuration trusted with `git cli-git trust --yes`,
 and its Markdown command set to the main checkout's `node package/cli/markdown-lint/src/cli.ts` by absolute path;
@@ -357,8 +350,7 @@ none,
 or a stand-in that exits 3.
 Both sides use `rules: ["lfs-image-url"]` and `exclude: ["package/ssg/"]` at `warn`
 unless a case says otherwise,
-and each command runs on its own pair of fresh repositories
-with `.lfsconfig`,
+and each command runs on its own pair of fresh repositories with `.lfsconfig`,
 `.gitattributes` and one tracked image,
 committed before the case's setup.
 Compared per command:
@@ -456,8 +448,7 @@ none was fixed.
   (2 commands):
   the incumbent selects the name (`isMarkdownPath` lowercases,
   `rewrite-candidates.ts`,
-  lines 82 to 88)
-  and its linter then refuses it
+  lines 82 to 88) and its linter then refuses it
   ("Standard input path must end in .md or .mdx"),
   so every add and check of such a file exits 2;
   the native wrapper uses the linter's own extension rule and leaves the file alone.
@@ -973,8 +964,7 @@ with no decision behind it unless one is named.
   (writing or rewinding the input file,
   duplicating a file handle,
   `try_wait` failing,
-  reading an output back)
-  and a metadata failure while watching an output have no control;
+  reading an output back) and a metadata failure while watching an output have no control;
   nor do the two arms that only a defect in cli-git can reach
   (`ProcessLinter::configuration_path` and `MarkdownState::excludes` before preparation),
   or `ExcludeMatcher`'s whole-set build failure after every line compiled.

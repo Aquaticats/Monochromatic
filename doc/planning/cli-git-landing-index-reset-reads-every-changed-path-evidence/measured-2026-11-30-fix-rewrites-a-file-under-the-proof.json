@@ -1,0 +1,21 @@
+{
+  "beforeLanding": "many/f0.txt\n  ctime: 1796064796:900489935\n  mtime: 1796064796:900489935\n  dev: 59\tino: 21092103\n  uid: 1000\tgid: 1000\n  size: 8192\tflags: 0\n"
+}
+{
+  "sizeBefore": 8192,
+  "sizeAfter": 8193,
+  "headBlobSize": "8193",
+  "commitStatus": 0,
+  "commitStderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"fix-summary\",\"trigger\":\"pre-forward\",\"passes\":1,\"changedPaths\":[\"many/f0.txt\"]}\n",
+  "indexEntry": "many/f0.txt\n  ctime: 0:0\n  mtime: 0:0\n  dev: 0\tino: 0\n  uid: 0\tgid: 0\n  size: 0\tflags: 0\n",
+  "traceLines": [
+    "2642230 read(17<~/temp/agent/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit-scratch/probe/one/repo/.git/cli-git-private-54650420-b833-4cb9-ab5f-7914dff41eff/index>, \"\\240\\375\\251\\204W\\313\\230\\365bO\\326F\\273\\266\\32#\\0\\vmany/f0.txt\\0\\0\\0\"..., 128) = 118",
+    "2642230 read(18<~/temp/agent/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit-scratch/probe/one/cache/monochromatic-git-policy-cli/git-system-attributes-342255626b8c0745>, \"/gitattributes\", 128) = 14",
+    "2642230 openat(AT_FDCWD<~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit>, \"/etc/gitattributes\", O_RDONLY|O_NONBLOCK|O_CLOEXEC) = -1 ENOENT (No such file or directory)",
+    "2642230 read(20<~/temp/agent/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit-scratch/probe/one/repo/many/f0.txt>, \"file 0 pass 1\\nxxxxxxxxxxxxxxxxxx\"..., 65536) = 8192",
+    "2642230 read(20<~/temp/agent/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit-scratch/probe/one/repo/many/f0.txt>, \"\", 65536) = 0",
+    "2642230 read(17<~/temp/agent/git-policy-cli-the-landing-page-is-revised-against-its-second-gate-read-with-the-count-of-files-git-status-opens-after-a-wrapped-commit-scratch/probe/one/repo/.git/cli-git-private-54650420-b833-4cb9-ab5f-7914dff41eff/index>, \"\\270\\10\\25#d{\\24e\\230\\273Zh\\320Of\\254\\0\\vmany/f0.txt\\0\\0\\0\"..., 128) = 80"
+  ],
+  "traceCount": 6,
+  "serviceEnded": null
+}

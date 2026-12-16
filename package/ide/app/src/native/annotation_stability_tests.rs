@@ -5,51 +5,75 @@
 //!
 //! Hints and diagnostic messages take rows above their code line,
 //!  so they move text.
-//!  These tests pin the
-//! limits on real window frames:
+//!  These tests pin the limits on real window frames:
 //!  rows arriving above the view move nothing visible;
-//!  rows arriving in view move
-//! only what lies beneath them,
+//!  rows arriving in view move only what lies beneath them,
 //!  by exactly their height;
-//!  an external reload keeps the rows' space until
-//! annotations of the new text return;
+//!  an external reload keeps the rows' space until annotations of the new text return;
 //!  and scrolling across an annotated line is rigid,
 //!  pixel by pixel.
 
 /// The window whose scroll the tests drive.
 use super::AppWindow;
 /// The production setter and the stamp of the displayed text.
-use super::annotate::{displayed, set_annotations};
+use super::annotate::{
+    displayed,
+    set_annotations,
+};
 /// The frame reader.
 use super::annotation_paint_tests::frame;
 /// Snapshot builders and the text origin shared with the behavior tests.
-use super::annotation_tests::{TEXT_LEFT, TEXT_TOP, hint, problem};
+use super::annotation_tests::{
+    TEXT_LEFT,
+    TEXT_TOP,
+    hint,
+    problem,
+};
 /// The complete reader fixture,
 ///  its opener,
 ///  and its bounded wait.
-use super::find_tests::{Reader, reader};
+use super::find_tests::{
+    Reader,
+    reader,
+};
 /// The clock the scrolling rule reads,
 /// which a test holds and moves.
 use super::rows::hold_clock;
 /// Two renders of one scene differ by one level in a few texels on the GPU.
-use super::tile_reads::{same_pixels, same_texel};
+use super::tile_reads::{
+    same_pixels,
+    same_texel,
+};
 /// Bounded waiting that advances native timers until a state the test checks holds.
-use crate::native::waiting_tests::{Facts, Waiting};
+use crate::native::waiting_tests::{
+    Facts,
+    Waiting,
+};
 /// Snapshot records exactly as the Language module builds them.
 use ide_app::language::{
-    diagnostics::{Diagnostic, DiagnosticsSnapshot, Severity, SourceGroup},
-    hints::{HintsSnapshot, InlayHint},
+    diagnostics::{
+        Diagnostic,
+        DiagnosticsSnapshot,
+        Severity,
+        SourceGroup,
+    },
+    hints::{
+        HintsSnapshot,
+        InlayHint,
+    },
 };
 /// The vertical mapping and the heights virtual rows are built from.
 use ide_app::{
     minimap::width_for,
     row_map::RowMap,
-    virtual_row::{BLOCK_GAP, ROW_HEIGHT},
+    virtual_row::{
+        BLOCK_GAP,
+        ROW_HEIGHT,
+    },
 };
 /// What:
 ///  Frames and pixels read back from the rendered window;
-///  `update_timers_and_animations` runs the
-///       toolkit's pending change handlers and timers.
+///  `update_timers_and_animations` runs the toolkit's pending change handlers and timers.
 /// Why:
 ///  Every assertion here is about rendered pixels.
 ///
@@ -57,9 +81,17 @@ use ide_app::{
 /// ```ts
 /// import { type Rgba8Pixel, type SharedPixelBuffer } from 'slint';
 /// ```
-use slint::{Rgba8Pixel, SharedPixelBuffer, platform::update_timers_and_animations};
+use slint::{
+    Rgba8Pixel,
+    SharedPixelBuffer,
+    platform::update_timers_and_animations,
+};
 /// Disposable fixtures and shared snapshot pointers.
-use std::{fs, sync::Arc, time::Duration};
+use std::{
+    fs,
+    sync::Arc,
+    time::Duration,
+};
 
 /// More than the 200 ms of stillness after which rows may move the view;
 /// a test moves its held clock by this.
@@ -92,8 +124,7 @@ const ABOVE_UNDERLINE: usize = 17;
 ///  reader).
 /// Why:
 ///  A plain-text file gets no syntax colors,
-///  so a highlighting answer arriving between two frames cannot
-///      change a pixel;
+///  so a highlighting answer arriving between two frames cannot change a pixel;
 ///  every difference these tests see comes from virtual rows.
 ///
 /// In TS you'd write (pseudocode):
@@ -137,13 +168,20 @@ fn numbered(count: usize) -> String {
 }
 
 /// Character offset of column `column` on line `line` of the numbered fixture.
-fn at(line: usize, column: usize) -> usize {
+fn at(
+    line: usize,
+    column: usize,
+) -> usize {
     return line * LINE + column;
 }
 
 /// Install `hints` and `problems` for the text the reader displays now;
 ///  the hints answer for every line.
-fn inject(reader: &Reader, hints: Vec<InlayHint>, problems: Vec<Diagnostic>) {
+fn inject(
+    reader: &Reader,
+    hints: Vec<InlayHint>,
+    problems: Vec<Diagnostic>,
+) {
     let stamp = displayed(&reader.source.borrow());
     let lines = reader.source.borrow().document.text().len_lines();
     let hint_snapshot = Arc::new(HintsSnapshot {
@@ -185,7 +223,10 @@ fn map(reader: &Reader) -> RowMap {
 /// ```ts
 /// function band(shown: Frame, y: number): Pixel[];
 /// ```
-fn band(shown: &SharedPixelBuffer<Rgba8Pixel>, y: f32) -> &[Rgba8Pixel] {
+fn band(
+    shown: &SharedPixelBuffer<Rgba8Pixel>,
+    y: f32,
+) -> &[Rgba8Pixel] {
     let width = shown.width() as usize;
     let left = (TEXT_LEFT - GUTTER) as usize;
     // The minimap stands at the right edge of the view and moves its box with the scroll, so it is not text.
@@ -271,7 +312,10 @@ fn unshifted_rows(
 /// ```ts
 /// function withinOneLevel(left: Pixel[], right: Pixel[]): boolean;
 /// ```
-fn within_one_level(left: &[Rgba8Pixel], right: &[Rgba8Pixel]) -> bool {
+fn within_one_level(
+    left: &[Rgba8Pixel],
+    right: &[Rgba8Pixel],
+) -> bool {
     if left.len() != right.len() {
         return false;
     }
@@ -293,8 +337,7 @@ fn within_one_level(left: &[Rgba8Pixel], right: &[Rgba8Pixel]) -> bool {
 /// What:
 ///  Pixels of a band left of line `line`'s number,
 ///  where its severity letter stands,
-///  in files of fewer than
-///       1000 lines.
+///  in files of fewer than 1000 lines.
 /// Why:
 ///  The letter stands 4 px before the line's own number,
 ///  so its place depends on the number's digit count.
@@ -311,16 +354,14 @@ fn letter_room(line: usize) -> usize {
 
 /// What:
 ///  Check that line `line`'s code row has the same pixels in `after` as in `before`,
-///  each at the place
-///       its own mapping gives,
+///  each at the place its own mapping gives,
 ///  and answer how far the line moved.
 ///  `rows` limits the compared part of the row.
 /// Why:
 ///  A line's number and text may move as a whole,
 ///  never change;
 ///  the distance is what the tests pin.
-///  The
-///      gutter's severity letter is left out:
+///  The gutter's severity letter is left out:
 ///  a letter comes and goes with its line's diagnostics,
 ///  also
 ///      while a reload holds the space of rows that are not painted.
@@ -478,7 +519,10 @@ fn shot(reader: &Reader) -> (SharedPixelBuffer<Rgba8Pixel>, RowMap, String) {
 ///  and the first differing texel with both colors.
 /// Why:
 ///  The size of a difference tells render noise (one level) from a changed picture (many levels).
-fn level_difference(left: &[Rgba8Pixel], right: &[Rgba8Pixel]) -> String {
+fn level_difference(
+    left: &[Rgba8Pixel],
+    right: &[Rgba8Pixel],
+) -> String {
     let mut count = 0;
     let mut largest = 0;
     let mut first = None;
@@ -510,14 +554,12 @@ fn level_difference(left: &[Rgba8Pixel], right: &[Rgba8Pixel]) -> String {
 /// What:
 ///  The first pixel of the source view at which two frames differ,
 ///  with both colors,
-///  or nothing when the
-///       source view is the same in both;
+///  or nothing when the source view is the same in both;
 ///  `Option<String>` is that description or nothing.
 /// Why:
 ///  A failing stability assertion must say where the frame changed,
 ///  not only that it did.
-///  The project
-///      tree beside the source view selects the opened file on its own schedule and is not compared.
+///  The project tree beside the source view selects the opened file on its own schedule and is not compared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -547,11 +589,9 @@ fn difference(
 
 /// Hints arriving for visible lines move only what lies beneath them,
 ///  by exactly their block's height,
-///  and
-/// diagnostics arriving later do the same again;
+///  and diagnostics arriving later do the same again;
 ///  nothing above the first changed line moves,
-///  and the caret
-/// stays on its line.
+///  and the caret stays on its line.
 #[test]
 fn rows_arriving_in_view_move_only_lines_beneath_them() {
     let (_directory, reader) = fixture_reader(&numbered(14));
@@ -660,8 +700,7 @@ fn rows_arriving_in_view_move_only_lines_beneath_them() {
 
 /// Rows arriving,
 ///  changing,
-///  and vanishing above the first visible code row move no visible pixel and repaint
-/// nothing:
+///  and vanishing above the first visible code row move no visible pixel and repaint nothing:
 ///  the scroll offset follows them.
 ///  At the very top of the text the view stays at the top instead.
 #[test]
@@ -751,7 +790,10 @@ fn rows_arriving_above_the_view_move_no_visible_pixel() {
 /// Scroll one pixel away from `offset` and back,
 ///  as the reader's wheel would;
 ///  the scroll the rows must wait for has to be the latest thing that happened when they arrive.
-fn scroll(window: &AppWindow, offset: f32) {
+fn scroll(
+    window: &AppWindow,
+    offset: f32,
+) {
     window.set_scroll_y(-(offset + 1.0));
     update_timers_and_animations();
     window.set_scroll_y(-offset);
@@ -760,8 +802,7 @@ fn scroll(window: &AppWindow, offset: f32) {
 
 /// While the reader is scrolling,
 ///  rows arriving above the view wait:
-///  assigning the scroll offset would cut the
-/// toolkit's scroll animation short.
+///  assigning the scroll offset would cut the toolkit's scroll animation short.
 ///  They are shown,
 ///  with the view kept still,
 ///  once scrolling has stopped.
@@ -941,8 +982,7 @@ fn a_reader_that_stalls_past_the_quiet_time_still_has_rows_wait() {
 /// After an external change the old rows are not painted,
 ///  but their space stays,
 ///  so no line moves;
-///  when the
-/// same annotations return for the new text the frame is the one from before the change.
+///  when the same annotations return for the new text the frame is the one from before the change.
 ///  Nothing jumps twice.
 #[test]
 fn a_reload_holds_row_space_until_annotations_return() {
@@ -1074,8 +1114,7 @@ fn the_noise_tolerance_tells_a_shifted_row_from_a_re_render() {
 }
 
 /// Scrolling pixel by pixel across consecutive annotated lines moves the whole frame rigidly:
-///  each frame is
-/// the previous one shifted by one row,
+///  each frame is the previous one shifted by one row,
 ///  also where an annotated line and its block leave the top of the view
 /// and the materialized tile changes.
 #[test]

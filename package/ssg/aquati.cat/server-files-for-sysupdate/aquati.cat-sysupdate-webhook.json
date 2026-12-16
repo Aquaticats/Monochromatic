@@ -1,0 +1,47 @@
+[
+  {
+    "id": "aquati-cat-sysupdate",
+    "execute-command": "/bin/sh",
+    "pass-arguments-to-command": [
+      { "source": "string", "name": "-c" },
+      { "source": "string", "name": "exec /usr/bin/systemctl start --no-block --no-ask-password \"aquati.cat-sysupdate-release@$1.service\"" },
+      { "source": "string", "name": "aquati-cat-sysupdate-release" },
+      { "source": "payload", "name": "release.tag_name" }
+    ],
+    "http-methods": ["POST"],
+    "response-message": "fetch requested\n",
+    "trigger-rule-mismatch-http-response-code": 403,
+    "trigger-rule": {
+      "and": [
+        {
+          "match": {
+            "type": "payload-hmac-sha256",
+            "secret": "{{ getenv "AQUATI_CAT_WEBHOOK_SECRET" | js }}",
+            "parameter": { "source": "header", "name": "X-Hub-Signature-256" }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "release",
+            "parameter": { "source": "header", "name": "X-GitHub-Event" }
+          }
+        },
+        {
+          "match": {
+            "type": "value",
+            "value": "published",
+            "parameter": { "source": "payload", "name": "action" }
+          }
+        },
+        {
+          "match": {
+            "type": "regex",
+            "regex": "^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]{6}-[0-9a-f]{12}$",
+            "parameter": { "source": "payload", "name": "release.tag_name" }
+          }
+        }
+      ]
+    }
+  }
+]

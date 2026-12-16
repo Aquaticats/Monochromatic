@@ -49,6 +49,15 @@ type CommandWrapper = {
    */
   readonly defaultSearchPathFlags: ReadonlySet<string>;
   /**
+   Option letters that ask the wrapper to report how a name would be found
+   instead of running anything, as `command -v` and `command -V` do.
+
+   A word of this wrapper's own options that holds one of these letters makes
+   the rest of the line names to look up rather than a program to run,
+   so no program word follows such a word.
+   */
+  readonly nameLookupOptionLetters?: ReadonlySet<string>;
+  /**
    Options whose value names a variable the wrapper removes from the wrapped
    program's environment, as `env -u` does.
    */

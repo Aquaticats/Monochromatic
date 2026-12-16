@@ -1,0 +1,4 @@
+-- exit 0 is YES (polkit resolved a local active session), 1 is NO (local, not active), 2 is no session at all
+owner-user-manager uid=0 cgroup=/user.slice/user-1000.slice/session-76.scope pkcheck-exit=0
+second-account-inside-owners-tree uid=1001 cgroup=/user.slice/user-1000.slice/session-76.scope pkcheck-exit=0
+second-account-own-tree-no-session uid=1001 cgroup=/user.slice/user-1001.slice/user@1001.service/app.slice/za-3state-b.service pkcheck-exit=0

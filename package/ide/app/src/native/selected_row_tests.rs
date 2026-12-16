@@ -2,31 +2,47 @@
 //!  the search results,
 //!  and the location list in both color schemes:
 //! their text and marks use the ink chosen from the selection fill,
-//!  and the contrast is measured
-//! on rendered pixels and printed.
+//!  and the contrast is measured on rendered pixels and printed.
 
 /// Rendered frames and single pixels,
 ///  shared with the sidebar paint tests.
-use super::sidebar_paint_tests::{frame, pixel};
+use super::sidebar_paint_tests::{
+    frame,
+    pixel,
+};
 /// The shared window fixture with a visible tree,
 ///  and pointer movement.
-use super::sidebar_tests::{fixture, motion, settle};
+use super::sidebar_tests::{
+    fixture,
+    motion,
+    settle,
+};
 /// The scheme switch the desktop-settings watcher makes,
 ///  and color bytes.
-use super::theme_tests::{rgba, switch};
+use super::theme_tests::{
+    rgba,
+    switch,
+};
 /// Generated window and row types from the shipped markup.
 use super::{
     AppWindow,
-    ui::{ReferenceEntry, SearchEntry, TreeEntry},
+    ui::{
+        ReferenceEntry,
+        SearchEntry,
+        TreeEntry,
+    },
 };
 /// The rule under test and the WCAG 2 arithmetic it is built on.
-use ide_app::selection_ink::{contrast, legible_ink, luminance};
+use ide_app::selection_ink::{
+    contrast,
+    legible_ink,
+    luminance,
+};
 /// What:
 ///  `ColorScheme` is the toolkit's scheme enum (`Unknown`,
 ///  `Dark`,
 ///  `Light`),
-///  reached through its
-/// unstable re-export module.
+///  reached through its unstable re-export module.
 /// Why:
 ///  The palette's own selection ink differs between the schemes while the selection fill does not.
 /// Gotcha:
@@ -41,7 +57,13 @@ use slint::private_unstable_api::re_exports::ColorScheme;
 /// Window ownership,
 ///  toolkit models,
 ///  and pixel types.
-use slint::{ComponentHandle, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
+use slint::{
+    ComponentHandle,
+    ModelRc,
+    Rgba8Pixel,
+    SharedPixelBuffer,
+    VecModel,
+};
 /// What:
 ///  `Rc` is a shared pointer for one thread (sibling `Arc` works across threads).
 /// Why:
@@ -90,7 +112,10 @@ fn bytes(found: Rgba8Pixel) -> [u8; 4] {
 /// ```ts
 /// function extremes(frame: Frame, bounds: [number, number, number, number]): [Color, Color];
 /// ```
-fn extremes(frame: &SharedPixelBuffer<Rgba8Pixel>, bounds: [usize; 4]) -> ([u8; 4], [u8; 4]) {
+fn extremes(
+    frame: &SharedPixelBuffer<Rgba8Pixel>,
+    bounds: [usize; 4],
+) -> ([u8; 4], [u8; 4]) {
     let mut lightest = bytes(pixel(frame, bounds[0], bounds[2]));
     let mut darkest = lightest;
     for y in bounds[2]..bounds[3] {
@@ -110,8 +135,7 @@ fn extremes(frame: &SharedPixelBuffer<Rgba8Pixel>, bounds: [usize; 4]) -> ([u8; 
 /// What:
 ///  A record naming one drawn part of a selected row:
 ///  a label for messages,
-///  the bounds its glyphs
-/// are in,
+///  the bounds its glyphs are in,
 ///  and the pixel position where the row shows only its fill.
 /// Why:
 ///  Every part of every selected row gets the same measurement and the same assertion.
@@ -137,14 +161,12 @@ struct Part {
 /// What:
 ///  `window: &AppWindow` lends the window;
 ///  `scheme` and `part` name what is measured;
-///  the answer
-/// is an `f32` (a 32-bit float;
+///  the answer is an `f32` (a 32-bit float;
 ///  sibling `f64`),
 ///  the contrast ratio of the chosen ink on the drawn fill.
 /// Why:
 ///  The ink is the rule's choice for the declared selection fill.
-///  On the fill that is actually
-/// drawn,
+///  On the fill that is actually drawn,
 ///  which a focused or hovered tree row tints,
 ///  that ink must still reach the rule's 3:1,
 /// the glyphs must show it,
@@ -154,7 +176,11 @@ struct Part {
 /// ```ts
 /// function measure(window: AppWindow, scheme: string, part: Part): number;
 /// ```
-fn measure(window: &AppWindow, scheme: &str, part: &Part) -> f32 {
+fn measure(
+    window: &AppWindow,
+    scheme: &str,
+    part: &Part,
+) -> f32 {
     let shown = frame(window);
     let ink = legible_ink(
         rgba(window.get_selection_fill().color()),
@@ -202,15 +228,19 @@ fn measure(window: &AppWindow, scheme: &str, part: &Part) -> f32 {
 /// Why:
 ///  Hover and keyboard focus tint the row.
 ///  The tint must be visible,
-///  and it must move the fill away
-/// from the ink,
+///  and it must move the fill away from the ink,
 ///  so the text never loses contrast in those states.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function tinted(window: AppWindow, scheme: string, state: string, plain: number): void;
 /// ```
-fn tinted(window: &AppWindow, scheme: &str, state: &str, plain: f32) {
+fn tinted(
+    window: &AppWindow,
+    scheme: &str,
+    state: &str,
+    plain: f32,
+) {
     for part in &TREE {
         let shown = measure(window, &format!("{scheme}, tree row {state},"), part);
         assert!(
@@ -225,8 +255,7 @@ fn tinted(window: &AppWindow, scheme: &str, state: &str, plain: f32) {
 ///  `vec![...]` builds an array;
 ///  `..TreeEntry::default()` fills every field not named;
 /// `.into()` converts a string literal to Slint's string type;
-///  `ModelRc::from(Rc::new(VecModel::from(..)))`
-/// wraps the array as the shared model type the window accepts.
+///  `ModelRc::from(Rc::new(VecModel::from(..)))` wraps the array as the shared model type the window accepts.
 /// Why:
 ///  The second row is a selected file with a slot badge,
 ///  the first an expanded directory.
@@ -276,8 +305,7 @@ const TREE: [Part; 2] = [
 ];
 
 /// The first search result row spans rows 154 to 217 of the centered panel;
-///  its path line starts at
-/// row 160 and its detail line at row 186,
+///  its path line starts at row 160 and its detail line at row 186,
 ///  both from column 170.
 const SEARCH: [Part; 2] = [
     Part {
@@ -294,8 +322,7 @@ const SEARCH: [Part; 2] = [
 
 /// Every selected row draws its name,
 ///  its marks,
-///  and its secondary text in the ink chosen from the
-/// selection fill,
+///  and its secondary text in the ink chosen from the selection fill,
 ///  in both schemes,
 ///  whether or not its list has keyboard focus or the pointer.
 #[test]

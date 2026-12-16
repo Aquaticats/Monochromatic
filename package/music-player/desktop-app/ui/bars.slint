@@ -120,18 +120,38 @@ component IconTarget inherits Rectangle {
 
 // Tonal pill with the folder glyph and the Open folder label: 40 px tall visible inside a 48 px target.
 // Start padding 16 px, 18 px glyph, 8 px gap, 14 px label, and 24 px end padding, per the M3 tonal button with an icon.
+// With the glyph alone it is a 40 px circle inside the same 48 px target, so a narrow header keeps both the target and the
+// folder title (D139).
 component OpenPill inherits Rectangle {
     // Key hint badge text; empty draws none.
     in property <string> badge;
+    // True to draw the glyph alone: a 40 px circle in the 48 px target, with the tooltip and the spoken name unchanged (D139).
+    in property <bool> icon-only: false;
     // Invoked when the pill is tapped or pressed from the keyboard.
     callback clicked();
 
+    // Probe for the label's own width while the glyph-only pill hides the label: an element that is not drawn still lays
+    // out, so the pill's labelled width stays readable and the header's decision never feeds back on itself.
+    m-label := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: "Open folder";
+        font-size: Theme.label-large;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    // Width of the pill with its label: the start padding, the glyph, the gap, the label and the end padding.
+    out property <length> labeled-width: 42px + m-label.preferred-width + 24px;
+    // Width of the pill with the glyph alone: one 48 px target, which D139 keeps.
+    out property <length> icon-width: 48px;
+
     height: 48px;
-    width: 42px + open-label.preferred-width + 24px;
+    width: root.icon-only ? root.icon-width : root.labeled-width;
     pill := Rectangle {
+        x: root.icon-only ? 4px : 0px;
         y: 4px;
         height: 40px;
-        width: parent.width;
+        width: root.icon-only ? 40px : parent.width;
         border-radius: 20px;
         background: Theme.secondary-container;
         // Hover and pressed layer over the tonal pill, in the pill's own content color.
@@ -142,7 +162,7 @@ component OpenPill inherits Rectangle {
             pressed: open-touch.pressed;
         }
         FolderOpenGlyph {
-            x: 16px;
+            x: root.icon-only ? 11px : 16px;
             y: 11px;
         }
         open-label := Text {
@@ -154,6 +174,8 @@ component OpenPill inherits Rectangle {
             font-weight: 500;
             vertical-alignment: center;
             color: Theme.on-secondary-container;
+            // The glyph-only pill draws no label; the tooltip and the spoken name still say Open folder (D139).
+            visible: !root.icon-only;
         }
         // The ring hugs the pill and reaches 3 px, so it stays inside the 48 px target above and below.
         FocusRing {
@@ -203,6 +225,26 @@ export component CoverTopRow inherits Rectangle {
     callback open();
     // Left edge of the search button: 8 px left of the Open pill, whose width follows its label.
     out property <length> search-x: open-pill.x - 8px - 48px;
+    // Left edge of the Open pill when it shows its label.
+    property <length> pill-x-labeled: root.width - 8px - 48px - 8px - open-pill.labeled-width;
+    // Left edge of the Open pill when it shows its glyph alone (D139).
+    property <length> pill-x-icon: root.width - 8px - 48px - 8px - open-pill.icon-width;
+    // Room the folder trigger has, less the 24 px the caret takes, with the Open pill's label shown.
+    property <length> title-room-labeled: max(0px, (root.show-search ? root.pill-x-labeled - 56px : root.pill-x-labeled) - 8px - 16px - 24px);
+    // Room the folder trigger has, less the caret, with the Open pill's glyph alone.
+    property <length> title-room-icon: max(0px, (root.show-search ? root.pill-x-icon - 56px : root.pill-x-icon) - 8px - 16px - 24px);
+    // Probe for the folder title's own width, so the header can tell when the title is cut.
+    m-title := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.folder-title;
+        font-size: Theme.title-medium;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    // True when the title is cut with the label and would show whole with the glyph alone: only then does the label go
+    // (D139). A title that stays cut either way keeps it.
+    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-icon;
 
     height: 56px;
     // Trigger: title then caret, as one button-role target. Its title elides before the caret.
@@ -281,6 +323,7 @@ export component CoverTopRow inherits Rectangle {
     open-pill := OpenPill {
         x: root.width - 8px - 48px - 8px - self.width;
         y: 4px;
+        icon-only: root.icon-only;
         badge: Keys.badges.open-folder;
         clicked => {
             root.open();
@@ -342,9 +385,24 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     in property <string> title: "Folders";
     // Invoked when the Open pill is tapped.
     callback open();
+    // Probe for the folder title's own width, so the header can tell when the title is cut.
+    m-title := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.title;
+        font-size: TextSize.pane-title;
+        wrap: no-wrap;
+    }
+    // Room the title has with the Open pill's label shown.
+    property <length> title-room-labeled: max(0px, root.width - 16px - 8px - open-pill.labeled-width - 8px);
+    // Room the title has with the Open pill's glyph alone (D139).
+    property <length> title-room-icon: max(0px, root.width - 16px - 8px - open-pill.icon-width - 8px);
+    // True when the title is cut with the label and would show whole with the glyph alone: only then does the label go
+    // (D139). A title that stays cut either way keeps it.
+    property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && m-title.preferred-width <= root.title-room-icon;
 
     height: 56px;
-    Text {
+    title-text := Text {
         x: 16px;
         y: 0px;
         width: max(0px, root.width - 16px - 8px - open-pill.width - 8px);
@@ -362,6 +420,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     open-pill := OpenPill {
         x: root.width - 8px - self.width;
         y: 4px;
+        icon-only: root.icon-only;
         badge: Keys.badges.open-folder;
         clicked => {
             root.open();

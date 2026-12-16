@@ -3,7 +3,7 @@
  Sindre Sorhus (MIT): simple wildcard matching.
  
  Rewritten to this repository's TypeScript standards with the upstream
- `matcher` 6.1.0 matching semantics preserved: `*` matches zero or more
+ `matcher` 7.0.0 matching semantics preserved: `*` matches zero or more
  characters (including newlines), a backslash escapes the next character, a
  leading `!` negates the pattern, and matching folds case unless
  `caseSensitive` is set.
@@ -51,8 +51,10 @@ import {
  ```ts
  import { matcher, } from '\@monochromatic-dev/upstream-fork-matcher';
  
- matcher(['foo', 'bar', 'moo'], ['*oo', '!foo']);
- // => ['moo']
+ matcher({
+   inputs: ['foo', 'bar', 'moo'],
+   patterns: ['*oo', '!foo'],
+ }); // => ['moo']
  ```
  */
 export function matcher(
@@ -96,9 +98,9 @@ export function matcher(
  Reports whether any input matches the patterns.
  
  Accepts a string or a readonly string list for both `inputs` and `patterns`.
- Uses the same per-input verdict as `matcher`, except when `allPatterns`
- holds with more than one negated pattern and no normal pattern: then every
- input must match, matching upstream `matcher`'s `isMatch` handling.
+ Answers the same per-input verdict as `matcher` and reports whether any
+ input answers `true`, which is what upstream `matcher`'s `isMatch` does in
+ every option mode.
  
  @param inputs - Input string or readonly list of input strings.
  
@@ -107,7 +109,7 @@ export function matcher(
  
  @param options - Case-sensitivity and all-patterns flags.
  
- @returns Whether the inputs match under the rule above.
+ @returns Whether any input matches under the rule above.
  
  @throws InvalidInputsError when `inputs` is invalid.
  
@@ -117,8 +119,14 @@ export function matcher(
  ```ts
  import { isMatch, } from '\@monochromatic-dev/upstream-fork-matcher';
  
- isMatch('unicorn', 'uni*'); // => true
- isMatch('rainbow', '!unicorn'); // => true
+ isMatch({
+   inputs: 'unicorn',
+   patterns: 'uni*',
+ }); // => true
+ isMatch({
+   inputs: 'rainbow',
+   patterns: '!unicorn',
+ }); // => true
  ```
  */
 export function isMatch(
@@ -153,12 +161,6 @@ export function isMatch(
     patterns: sanitizedPatterns,
     options: resolved,
   },);
-
-  if (compiled.requiresAllInputs)
-    return (sanitizedInputs.length > 0)
-      && sanitizedInputs.every(function everyMatching(input: string,): boolean {
-        return compiled.matches(input,);
-      },);
 
   return sanitizedInputs.some(function someMatching(input: string,): boolean {
     return compiled.matches(input,);

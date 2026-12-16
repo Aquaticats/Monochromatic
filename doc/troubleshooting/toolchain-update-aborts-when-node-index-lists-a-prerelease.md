@@ -2,12 +2,14 @@
 
 Note 2026-11-09T16:38:44-05:00:
 these citations in this record name paths that no longer exist.
-`package/file-enforcer/core/src/toolchain/update.resolvers.node.ts` left the tree on 2026-10-31 in
-`e7b5130459`.
+`package/file-enforcer/core/src/toolchain/update.resolvers.node.ts` left the tree on 2026-10-31 in `e7b5130459`.
 `package/file-enforcer/core/src/toolchain/update.unit.test.ts` left the tree on 2026-10-31 in `e7b5130459`.
 `package/file-enforcer/core/src/toolchain/` is not in the tree;
 its files were deleted over several commits,
 most of them on 2026-10-31 in `e7b5130459`.
+
+Note 2026-12-15T18:56:48-05:00:
+the task this record names as `toolchain:update` is now `chromapm:update` (renamed on 2026-12-14 in `f6f0e0ef8b`).
 
 ## Symptom
 
@@ -44,11 +46,9 @@ and a stable-first index.
 
 The paths this record names under `package/file-enforcer/core/src/toolchain/` were removed on
 2026-10-31 in `e7b5130459` (feat(*):
-delete the TypeScript file-enforcer and
-file-enforcer.config.ts;
+delete the TypeScript file-enforcer and file-enforcer.config.ts;
 pnpr names its own generator);
-no file in the working tree carries them
-now.
+no file in the working tree carries them now.
 
 ## Workaround before the fix
 

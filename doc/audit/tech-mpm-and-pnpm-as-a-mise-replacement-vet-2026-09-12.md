@@ -430,7 +430,7 @@ missing built-in adapters are not automatically permanent gaps.
 The design choice is whether each gap fits a local definition,
 justifies a full MPM class,
 or stays clearer as a provider-specific command at the repository boundary.
-[`mpm-manager-extensibility.md`](../troubleshooting/mpm-manager-extensibility.md) contains the source trace
+[`previous-tool-manager-manager-extensibility.md`](../troubleshooting/previous-tool-manager-manager-extensibility.md) contains the source trace
 and runtime fixture.
 
 ### Restore is machine-scoped and version support is uneven
@@ -602,8 +602,7 @@ and [pnpm Python documentation][pnpm-python].
 ### Current repository version
 
 The current checkout resolves pnpm 12.3.4,
-while the assessed feature release is 12.4.1 at commit
-`19eb39448649c926bc63b0e9fa16f0e340701460`.
+while the assessed feature release is 12.4.1 at commit `19eb39448649c926bc63b0e9fa16f0e340701460`.
 No pnpm 12.4 executable was run against this repository.
 The existing source audit records the relevant 12.4.1 implementation paths.
 
@@ -1013,8 +1012,7 @@ Cargo support installs dependencies but not the Rust toolchain;
 Python support requires an interpreter.
 
 Files and excerpts:
-recorded in
-[`pnpm-12-4-polyglot-workspace.md`](../troubleshooting/pnpm-12-4-polyglot-workspace.md).
+recorded in [`pnpm-12-4-polyglot-workspace.md`](../troubleshooting/pnpm-12-4-polyglot-workspace.md).
 
 Status:
 serious component,

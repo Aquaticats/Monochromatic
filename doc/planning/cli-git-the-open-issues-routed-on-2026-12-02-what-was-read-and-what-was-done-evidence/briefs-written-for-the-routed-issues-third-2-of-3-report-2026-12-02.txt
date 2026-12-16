@@ -1,0 +1,268 @@
+# Briefs for the routed issues whose verdict was a round or a part, third 2 of 3: what was read and what was written
+
+Status:
+unapproved and non-final.
+The owner declares completion.
+A survey round of the Git wrapper's open issues, read-only:
+it built nothing, ran no test, changed no file of the repository and started no round.
+Written 2026-12-02T23:51:47-05:00.
+`main` as this worktree holds it is `41b6f55922`, which was 25 commits ahead of the worktree's first base
+`27ebe57594`; every `path:line` below was read again after that fast-forward, and five line numbers the routing
+tables of 2026-12-02 gave had moved, each corrected where this round quotes it:
+`worktree_removal_second_look.rs`'s `why_the_worktree_stays` from `:122` to `:123` and its registration read from
+`:140` to `:131` to `:141`,
+`mise.toml`'s archive task from `:167` to `:171`,
+`mise.toml`'s btrfs host task from `:182` to `:177`, with its `run` line at `:186`,
+and `README.md`'s ignored-state sentence from `:8300` to `:8351`.
+The driver README's passage on the shell route ends at `:673` and not `:672`.
+
+## Each of the twenty, in the list's order
+
+1. **issue 6665**: no brief.
+   Covered already: the round `git-policy-cli-issue-6665-a-control-child-inherits-no-record-another-test-made` merged
+   as `3b8d80e0e7` (2026-12-02T19:18:52-05:00), and the issue is closed, at 2026-12-03T00:18:55Z.
+2. **issue 6296**: no brief.
+   Covered already: the round merged as `0cbbc41348` (2026-12-02T11:00:55-05:00) makes a release of a stage claim
+   remove nothing while the claim's folder still stands, which is the state the issue reported.
+   What survives, a copy's own stage whose records are gone and which the reaping takes for a copy's, is recorded by
+   the project as a known limit, not left open: `package/git-policy/cli/SPEC.md` lines 8470 to 8487 say "The removal
+   of a copy's stage is therefore left as it is, and that window is recorded here as a known limit", and name the
+   descriptor-based redesign and why it is not done.
+   The round's message puts one question to the coordinator, whether that arm gets the intended-record design of the
+   unmerged branch; the SPEC's own passage answers what `main` does and states the window, so no brief and no owner
+   question is written here, and the drafting round
+   `survey-the-questions-the-owner-is-owed-from-the-survey-of-issue-6381-the-merge-of-issue-6296-and-the-survey-of-issue-6428`
+   already reads that question and is where a question would be restated if the owner is owed one.
+3. **issue 2109**: no brief, one stated sentence.
+   Sized `one stated sentence`: the routing read measured that the wrapper itself is owned (`package/ide/app/bin/run-bounded.ts`,
+   `f9371ca2bf`), and what is left is a preamble copied into each task body, which no run has met and which loses no
+   work.
+   The sentence, for the head comment of `package/ide/app/bin/run-bounded.ts`, beside the words that already say a
+   mount, env or limit change is made once there: "The rest of each task's preamble is still copied into every body:
+   `package/ide/app/task.ts` opens 38 times with `const { containerBounds } = await import`, 38 times with the
+   image-build helper, 36 times with `const release = process.env.IDE_RELEASE` and 36 times with the root clippy
+   config's resolve, measured by `rg --count --fixed-strings` on 2026-12-02, and it stays there because no run has met
+   it and no work is lost by it."
+   The counts are this round's, by `rg --count --fixed-strings` in the worktree.
+4. **issue 6391**: no brief, one stated sentence.
+   Sized `one stated sentence`: the pools and the owner's order are on `main`
+   (`package/pi-shared/subagent-driver/src/pool-limits.ts`, `PROVIDER_POOLS`, `VIRTUAL_WRITER`, `VIRTUAL_REVIEWER`),
+   the defect the branch fixed is fixed another way, and what is left is that no control reads one pool's wall factor.
+   No run has met it and it loses nothing.
+   The sentence, for `package/pi-shared/subagent-driver/README.md` under "Runs on Pi's virtual writer" (line 1342):
+   "No control reads `OPENCODE_GO.wallFactor` (`src/pool-limits.ts:205`), so the 2 stands on the owner's word alone;
+   every other control derives its factor from a pool constant or reads `NEURALWATT_DEEPSEEK_FLEX.wallFactor`
+   (`src/pool-counts-and-the-pool-gate.unit.test.ts:953`), measured by `rg --line-number 'wallFactor'` over
+   `src/*.unit.test.ts` on 2026-12-02."
+5. **issue 6387**: no brief, one stated sentence.
+   Sized `one stated sentence`: the kept-worktree record and its retries are on `main`
+   (`src/native/worktree/worktree_kept_notices.rs`, `KEPT_NOTICE_DIRECTORY` at line 56, `record_kept_worktree` at
+   line 172), and what is missing is the measurement the owner's answer asked for.
+   No run has met a wrong retry and nothing is lost.
+   The sentence, for `package/git-policy/cli/README.md`, in the passage that lists what the service proves again
+   (line 1780, "the process table"): "The cost of reading the process table for old candidates, which the
+   owner's answer of 2026-11-16 said is measured by whoever builds it
+   (`doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:329`), has not been measured: nothing
+   beside `worktree_removal_second_look.rs:165` or in `SPEC.md` gives a figure, read on 2026-12-02."
+6. **issue 6385**: no brief.
+   Covered already, in part, by the round `git-policy-cli-issue-6385-the-gates-checkout-is-built-by-a-fixture-git-and-no-control-hands-its-service-the-machines-journal`,
+   merged as `f9b2614c77` (2026-12-02T19:16:35-05:00),
+   That round built the two states the branches held on `main`, each with its control, and its record page says what it
+   took and what it left (`package/git-policy/cli/doc/issue-6385-the-gates-checkout-and-the-journal-a-controls-service-reached.md`,
+   "What I took from the branches, and what I left").
+   What the issue's "What would count as done" still names, "the list above is corrected" and each of the three
+   branches "merged or closed with a reason", is an edit of the issue's own text and a disposition of three branches
+   the round already read; neither is a round, and the round's own message says so: "the list is the session's to
+   correct".
+   An independent review read this differently, as owing a round to review and dispose of the three branches; this
+   list keeps its reading because these briefs start rounds of two kinds only, a round that changes the wrapper's Rust
+   on a rented machine and a round on the driver's TypeScript, and a wrapper round that changes no code is neither,
+   while the reading such a round would make is already in the merged round's record page.
+7. **issue 6378**: brief
+   `pi-shared-subagent-driver-issue-6378-a-bash-call-that-writes-into-the-main-checkout-is-refused`,
+   sized `fix with a control` (a real run met it three times, and an untracked file in the main checkout blocks every
+   session's merge until a person removes it), waits for nothing.
+   The rest of the issue is done on `main`: the `edit` and `write` refusal and its controls.
+8. **issue 6370**: brief
+   `pi-shared-subagent-driver-issue-6370-each-launcher-function-is-a-tested-command-or-dropped-with-its-reason`,
+   sized `fix with a control` (a real run met the state on 2026-12-02 and lost eleven rounds of a night's queue;
+   the batch tools are the part `45152af77e` answered), and it waits for
+   `pi-shared-subagent-driver-issue-6378-a-bash-call-that-writes-into-the-main-checkout-is-refused`, because both
+   change `package/pi-shared/subagent-driver/README.md` and `package.json`.
+9. **issue 6420**: no brief, one stated sentence.
+   The round merged as `191242ba0e` (2026-12-02T18:11:47-05:00) answered all four losses, each with its own control,
+   and it names two windows it states in `README.md` and in its page and one gap it leaves.
+   The two windows are stated limits, so nothing is written for them.
+   The gap is this round's sentence, for
+   `package/git-policy/cli/doc/git-policy-cli-the-checkout-migration-and-the-bytes-a-deletion-proves.md`,
+   section "What this does not close, and why": "The conversion's own lock release is written and compiled
+   (`src/native/worktree/worktree_convert_phases.rs`), but no control reaches a conversion that fails after it takes
+   its lock, so that release is read and not run."
+10. **issue 6408**: brief
+    `git-policy-cli-issue-6408-the-executables-btrfs-controls-run-in-a-guest-without-cap-sys-admin`,
+    sized `fix with a control` (a real run met it: the seven controls ran as root in the guest of 2026-11-22, and the
+    guest of 2026-11-30 ran the library target only), waits for nothing.
+11. **issue 6380**: no brief.
+    Covered already: the round merged as `6c89154697` (2026-12-02T10:10:55-05:00) built the presence check the issue
+    asks for, with five controls red first.
+    What that merge left, a window after the check, is being briefed now by the running round
+    `survey-briefs-for-the-states-the-round-on-issue-6383-left-unbuilt-and-the-window-the-merge-of-issue-6380-left`,
+    whose worktree stands and whose `keep/` holds probe logs written from 2026-12-02T21:58.
+12. **issue 6339**: brief
+    `git-policy-cli-issue-6339-an-ignored-state-copy-finishes-and-keeps-the-bytes-a-writer-put-there`,
+    sized `fix with a control` (four real runs met it), and it waits for
+    `git-policy-cli-issue-6373-a-removal-keeps-a-stranded-commit-a-hidden-edit-and-a-nested-worktree-on-every-route`,
+    because both change `package/git-policy/cli/README.md` and `SPEC.md`.
+13. **issue 1770**: no brief, and not a question for this project's owner.
+    What is left is a fact outside this tree: the failing arm is a `.git/lfs` that exists and cannot be written in a
+    consumer container this repository does not hold, and no change here mends it.
+    What is on `main` already is the store the shadow makes and the acceptance control
+    (`shadow/shadow_links.rs:544`, `binary/binary_service_commit_tests.rs:1183`).
+    Could not judge, and what would settle it: `test -w .git/lfs` run in that container, and the answer to whether its
+    operator will leave `.git/lfs` writable or create `.git/lfs/tmp` before the child starts; the issue's own last
+    comment asks both of a person and carries `ready-for-human` for that reason.
+14. **issue 6358**: brief
+    `git-policy-cli-issue-6358-every-commit-shape-the-issue-names-is-measured-as-a-ratio-inside-the-rule`,
+    sized `fix with a control` (a real run met it: minutes lost per commit, and the issue's own check is the
+    measurement), waits for nothing.
+    The round that merged as `7cf834f9a5` made the judge hold the rule and took the correction pass from the unmerged
+    branch; it made no measurement, which its own message says.
+15. **issue 6355**: no brief.
+    Covered already: the round merged as `8133ffb5a2` (2026-12-02T18:21:50-05:00) writes the kept-worktree notice on the
+    failing arm, with its control red first, and the issue is closed, at 2026-12-02T23:21:53Z.
+16. **issue 6353**: no brief.
+    Covered already: the round merged as `d4ac995b68` (2026-12-02T11:20:08-05:00) took the issue's documentation way
+    out, with three controls pinning the sequence, and the issue is closed, at 2026-12-02T16:20:12Z.
+17. **issue 6316**: no brief.
+    A question for the owner.
+    The implementation is absent from `main` (a search of `package/mpm-shadow` for `pacman`, `os-release` and
+    `non-atomic` finds nothing), and the decision it would implement is the owner's and still open.
+    The question: on a non-atomic distribution whose own copy of a tool is a different version from the lock, does
+    `mpm-shadow` use the distribution's copy or install the lock's, and does it cover the manager-linked names as well
+    as the exposure folder?
+    The state is undecided in the record: `doc/decision/mpm-toolchain-adoption.md:512` to `:514`,
+    "Implementation is pending. The preference's interaction with locked versions and unavailable distro packages
+    remains open.", and the issue's comment of 2026-11-23T10:14:22Z puts a design talk with the owner after the ZFS
+    route's.
+18. **issue 6261**: no brief, one stated sentence.
+    Sized `one stated sentence`: every acceptance line but one holds by reading, no run met a defect (the issue
+    describes a layout, not a defect) and nothing is lost.
+    The sentence, for `package/git-policy/cli/README.md`, under "Source layout" (line 10681):
+    "No comparison of test discovery between the flat tree of `a2105f0ab1` and today's was ever recorded, so the line
+    that says no test disappeared in the move is unproven rather than unmet: the tree holds 2 files and 67 folders at
+    `src/native`'s first level on 2026-12-02, measured by `find -maxdepth 1`."
+19. **issue 6373**: brief
+    `git-policy-cli-issue-6373-a-removal-keeps-a-stranded-commit-a-hidden-edit-and-a-nested-worktree-on-every-route`,
+    sized `cheapest safe change and one control` (no real run here met any of the four states; each could destroy a
+    commit or an edit), waits for nothing.
+    The three branches stay unmerged; the brief takes from them by reading.
+20. **issue 6383**: no brief.
+    Covered already: the round merged as `66d4fb8765` (2026-12-02T19:18:03-05:00) built states R1, R3 and R4 of the
+    survey's table, and the running round
+    `survey-briefs-for-the-states-the-round-on-issue-6383-left-unbuilt-and-the-window-the-merge-of-issue-6380-left`
+    briefs the five it left (R2, R5, R6, R7, R12); R8 was decided by the owner on 2026-12-02 and R9 is being drafted
+    as a question, both outside this list's scope.
+
+## Counts
+
+- briefs: 6 (issues 6373, 6339, 6378, 6370, 6408, 6358)
+- covered already, by a merge or by a running round: 7 (issues 6665, 6296, 6385, 6380, 6355, 6353, 6383)
+- one stated sentence, no brief: 5 (issues 2109, 6391, 6387, 6420, 6261)
+- questions for the project's owner, no brief: 1 (issue 6316)
+- could not judge, with what would settle it: 1 (issue 1770)
+- of the six briefs: 4 `wrapper-rented`, 2 `driver-host`;
+  5 sized `fix with a control`, 1 `cheapest safe change and one control`;
+  two wait on another brief of the list, and four on nothing.
+
+## Every recorded decision quoted, with its path and lines
+
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+  section "How far the protection of a worktree being removed reaches", lines 70 to 100:
+  "Git work is never destroyed by a removal: a commit that no reference holds, and an edit to a tracked file,
+  however it is hidden (`assume-unchanged`, `skip-worktree`).", with "Same rule for both (Recommended)" for a typed
+  unforced removal and "a nested repository that goes is logged with its path and the tips of its branches".
+  Quoted in brief 6373.
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:322` to `:329`,
+  "A finished worktree the automatic removal kept: 'Record it, retry later (Recommended)' ... The cost of reading the
+  process table for old candidates is measured by whoever builds it." Quoted in the sentence for issue 6387.
+- `doc/decision/mpm-toolchain-adoption.md:509` to `:514`,
+  "The maintainer directed `mpm-shadow` to prefer distro package managers on non-atomic distributions.
+  Implementation is pending. The preference's interaction with locked versions and unavailable distro packages
+  remains open." Quoted in the question for issue 6316.
+- `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, around line
+  3275, "Demanding work goes to rented machines, the firewall is opened beforehand, and paused rounds resume by
+  search": the reason every `wrapper-rented` brief above is one.
+- `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md:216` to `:250`,
+  "the hold no longer binds work outside the ZFS route (veto open)", which is why the `blockedBy:zfs-route` label on
+  issues 6385, 6387, 6391 and 6339 is not treated as a block in this report.
+- `AGENTS.md`, the rules that begin "Size a remedy to its state:", "A state nobody has met that could lose work gets
+  the cheapest change that makes it safe (keep or refuse) and one control" and "Before a finding becomes an issue or a round,":
+  the sizing of every line above.
+
+## Where a record is older than the code it speaks of
+
+- `doc/decision/mpm-toolchain-adoption.md:512` says the distro preference's "Implementation is pending" while the
+  issue that tracks it (6316) has been open since, and no task or code for it exists: the record is not stale but the
+  work it names is still owed, and the brief list above writes none for it because two choices are the owner's.
+- `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md:329` asks for a measurement of the
+  process-table read, and the code that makes that read is on `main` (`worktree_removal_second_look.rs:165`) without
+  it: the record is older than the code it speaks of, which is the sentence for issue 6387.
+- `doc/planning/cli-git-source-layout-target-tree.md:4` to `:6` still says "proposal only, nothing moved, renamed or
+  edited in the wrapper's source", while the tree it describes has moved (`src/native` holds 67 folders and 2 files at
+  its first level, `lib.rs:13` to `:19` is the subsystem map): the record is older than the code, and the sentence for
+  issue 6261 goes beside the README's layout passage rather than into this page, so it is not carried further.
+- `package/git-policy/cli/SPEC.md:28919` to `:28921` states the commit bound as the rule, and the judge that holds it
+  was changed to the rule on 2026-12-02 (`7cf834f9a5`); the SPEC sentence that said the judge "is to be changed to
+  this rule" no longer stands, so no text here contradicts the newer code. Issue 6358's own body states the bound as
+  the whole time of a wrapped commit rather than the extra over real Git, which is the one reading a round of
+  measurement has to fix in the issue's own words.
+
+## What this round did not settle, and what would settle it
+
+- **Issue 6370's seven list items.** This round measured that no command in the package cleans an ended run's build
+  trees, takes a rescue snapshot, or sends one note to a running run (a search of `src/` and `mise.toml` for
+  `rescue`, `build tree`, `build-tree` and `local-only` answers nothing, and the only `note` task is
+  `resume-one-ended-round-with-a-note-from-the-session`), and that `remove-finished-worktrees` answers the
+  local-only-work item. It did not settle which of the remaining items another package now owns, so the brief makes
+  that reading its first step and lets each item be dropped with its reason rather than guessed here.
+- **Whether a shell guard can follow a `cd` into the main checkout.** The driver's README says the analyzer "reports
+  every redirect's target and every command's words", and the analyzer's own types carry redirects per work item
+  (`package/agent-harness-shared/shell-command-analyzer/src/internal-types.ts:49` and `:129` to `:141`). Whether the
+  inherited context reaches a write after a `cd` was not settled by reading, so brief 6378 requires the explicit-path
+  forms and leaves the `cd` form to the round's reading of the analyzer.
+- **Issue 6296's copy-stage arm.** The round's message cites `SPEC.md` lines 7800 to 7812, which have moved; the
+  passage it means stands at `SPEC.md:8408` to `:8487` on this base, and it records the removal of a copy's stage as a
+  known limit rather than deciding a new design. This round read that passage after an independent review asked for
+  it and changed its line for the issue from a question to the owner into a covered state; the open question the
+  round's message names is the drafting round's above, not this list's.
+- No test, build, probe or command that changes a repository was run, so nothing above rests on a measurement of
+  behaviour: every claim is a reading with a file and line, and the counts given (issue 2109's 38/38/36/36, issue
+  6261's 2 files and 67 folders, issue 6391's `rg` of `wallFactor`) are from `rg --count`, `rg` and `find` in this
+  worktree on 2026-12-02.
+
+## The independent review, and what it changed
+
+An independent review read both files before they were finished, at 2026-12-02T23:51:47-05:00, and raised three points.
+Two are folded in above: issue 6296's line changed from a question to the owner into a covered state, after the SPEC
+passage the round's message means was read (it records the window as a known limit); and issue 1770's line changed
+from a question for this project's owner into a state this tree cannot judge, with the check that would settle it.
+One is kept with its evidence: issue 6370 stays a round, and the brief now carries the met class, issue 6893's title
+of 2026-12-02 and the expiry `AGENTS.md` rule `SXD` imposes, rather than the one tool that was lost.
+Its fourth point, issue 6385's three branches, is recorded in that item above.
+
+## What was rendered and what was not linted
+
+Both files above were rendered once with `pandoc --from=gfm --to=html5` and read: `keep/report.md` and each of the six
+briefs' bodies, rendered from the JSON, all exit 0 with no stray emphasis delimiter.
+The repository's linter was not run on them: `monochromatic-lint` answers a Markdown path outside this worktree with
+"No monochromatic-lint.config.jsonc was found for any of the 1 input file(s)", and a copy placed at the worktree's root
+with "matched no supported source files", because this round changed no file of the repository for the linter to read.
+Where a line is longer than 120 characters it holds one unbreakable span, a long path, a long command or a round's
+name, which `AGENTS.md` rule `MD8` allows.
+
+## The machine
+
+No process, unit, container or guest was started by this round:
+no `systemd-run`, no `podman`, no `mvm`, no build, no test and no long-running command, and no editor.
+`git fetch`, `git merge --ff-only origin/main` and read-only searches were the whole of the work.
+Nothing of this round's is left running.

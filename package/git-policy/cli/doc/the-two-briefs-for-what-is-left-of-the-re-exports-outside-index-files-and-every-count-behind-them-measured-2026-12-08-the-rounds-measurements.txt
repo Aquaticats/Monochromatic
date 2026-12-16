@@ -1,0 +1,350 @@
+===== measurements-by-the-crate-the-placement-gives-each-file.txt (kept by the read-only round; copied by the coordinating session) =====
+library pub(crate) named       {'(no row)': 2, 'cli': 204, 'disposable-test-folders': 7, 'fix-packages-after-copying-a-folder': 4, 'linux-file-and-disk-calls': 2, 'parallel-work-within-a-budget': 3, 'safe-file-saving': 5, 'starting-and-watching-programs': 5, 'talking-to-the-systemd-user-manager': 1, 'text-time-and-log-line-formats': 4}  total 237
+library pub(super) named       {'cli': 11, 'fix-packages-after-copying-a-folder': 10, 'linux-file-and-disk-calls': 1, 'safe-file-saving': 1}  total 23
+library pub(crate) glob        {'cli': 3}  total 3
+library pub glob               {'cli': 1}  total 1
+inline module, excused         {'cli': 2}  total 2
+fixture text                   {'(no row)': 5}  total 5
+executable test target         {'(no row)': 6, 'cli': 42}  total 48
+ALL {'(no row)': 13, 'cli': 263, 'disposable-test-folders': 7, 'fix-packages-after-copying-a-folder': 14, 'linux-file-and-disk-calls': 3, 'parallel-work-within-a-budget': 3, 'safe-file-saving': 6, 'starting-and-watching-programs': 5, 'talking-to-the-systemd-user-manager': 1, 'text-time-and-log-line-formats': 4} sum 319
+files with no row: 3 ['binary/binary_tests.rs', 'source_guard/source_scan_tests.rs', 'source_guard/surface_shapes_a_split_writes_tests.rs']
+
+the library statements, by the crate the placement gives their file:
+  cli                                          219
+  fix-packages-after-copying-a-folder          14
+  disposable-test-folders                      7
+  safe-file-saving                             6
+  starting-and-watching-programs               5
+  text-time-and-log-line-formats               4
+  parallel-work-within-a-budget                3
+  linux-file-and-disk-calls                    3
+  (no row)                                     2
+  talking-to-the-systemd-user-manager          1
+  total 264
+
+testing/test_support.rs crate: cli
+
+disposable-test-folders: 7 statements in 1 files
+   testing/run_progress.rs:140 library pub(crate) named
+   testing/run_progress.rs:146 library pub(crate) named
+   testing/run_progress.rs:156 library pub(crate) named
+   testing/run_progress.rs:161 library pub(crate) named
+   testing/run_progress.rs:167 library pub(crate) named
+   testing/run_progress.rs:173 library pub(crate) named
+   testing/run_progress.rs:182 library pub(crate) named
+
+fix-packages-after-copying-a-folder: 14 statements in 6 files
+   repair/package_repair_cargo.rs:110 library pub(super) named
+   repair/package_repair_cargo_lock.rs:69 library pub(super) named
+   repair/package_repair_cargo_lock.rs:73 library pub(super) named
+   repair/package_repair_cargo_lock.rs:263 library pub(super) named
+   repair/package_repair_cargo_lock.rs:268 library pub(super) named
+   repair/package_repair_command.rs:448 library pub(super) named
+   repair/package_repair_command.rs:453 library pub(super) named
+   repair/package_repair_start.rs:39 library pub(crate) named
+   repair/package_repair_start.rs:40 library pub(crate) named
+   repair/package_repair_toolchain.rs:82 library pub(crate) named
+   repair/package_repair_toolchain.rs:91 library pub(crate) named
+   repair/package_repair_tree_clone.rs:47 library pub(super) named
+   repair/package_repair_tree_clone.rs:55 library pub(super) named
+   repair/package_repair_tree_clone.rs:61 library pub(super) named
+
+parallel-work-within-a-budget: 3 statements in 1 files
+   foundation/lazy_runtime.rs:40 library pub(crate) named
+   foundation/lazy_runtime.rs:44 library pub(crate) named
+   foundation/lazy_runtime.rs:53 library pub(crate) named
+
+starting-and-watching-programs: 5 statements in 5 files
+   process/signal_relay.rs:54 library pub(crate) named
+   push/child_watch.rs:71 library pub(crate) named
+   push/child_watch_clock_marks_and_stopping.rs:56 library pub(crate) named
+   push/child_watch_one_shot_run.rs:40 library pub(crate) named
+   push/push_progress.rs:136 library pub(crate) named
+
+===== measurements-files-and-statements-2026-12-08.txt (kept by the read-only round; copied by the coordinating session) =====
+A all library: statements 271, statement files 128, named-through files 1866, union 1921
+A without test_support: statements 257, statement files 127, named-through files 1297, union 1352
+test_support.rs statements: statements 14, statement files 1, named-through files 905, union 906
+B native_binary target: statements 48, statement files 10, named-through files 16, union 21
+A & B 1 ['binary/binary_support.rs']
+Ap & B 1 ['binary/binary_support.rs']
+ts & Ap 337
+ts & B 0 []
+A|B 1941
+Ap|B 1372
+
+top statements by files naming the door:
+    905 lib            testing/test_support.rs:39 crate::testing::test_support
+    905 lib            testing/test_support.rs:68 crate::testing::test_support
+    905 lib            testing/test_support.rs:72 crate::testing::test_support
+    905 lib            testing/test_support.rs:94 crate::testing::test_support
+    905 lib            testing/test_support.rs:114 crate::testing::test_support
+    905 lib            testing/test_support.rs:118 crate::testing::test_support
+    905 lib            testing/test_support.rs:161 crate::testing::test_support
+    905 lib            testing/test_support.rs:173 crate::testing::test_support
+    905 lib            testing/test_support.rs:187 crate::testing::test_support
+    905 lib            testing/test_support.rs:197 crate::testing::test_support
+    905 lib            testing/test_support.rs:207 crate::testing::test_support
+    905 lib            testing/test_support.rs:219 crate::testing::test_support
+files naming crate::testing::test_support:: : 907
+files naming super::test_support:: : 5
+files naming self::test_support:: : 0
+files naming testing::test_support at all: 908
+lines naming testing::test_support: 2053
+
+===== measurements-the-collision-with-each-unmerged-rust-branch.txt (kept by the read-only round; copied by the coordinating session) =====
+unmerged branches touching the crate's Rust: 83
+   409 of 809 changed files stand in this round's write set: fix/git-policy-cli-review-findings-worktree-trash-hand-over-round-231
+    94 of 120 changed files stand in this round's write set: test/review-git-policy-cli-lfs-push-programs-are-held-in-memory-and-never-written
+    64 of  94 changed files stand in this round's write set: fix/git-policy-cli-landing-never-waits-with-a-control-for-each-finding-a-green-guard-and-main-merged
+    31 of  44 changed files stand in this round's write set: fix/git-policy-cli-copy-owner-and-transaction-owner-spelled-another-way-are-never-taken-for-gone
+    28 of  39 changed files stand in this round's write set: fix/git-policy-cli-drawn-shadow-tree-handed-to-a-commit-is-never-removed-by-the-sweep-for-its-age
+    27 of  90 changed files stand in this round's write set: fix/git-policy-cli-discarding-guard-reads-a-command-line-and-a-path-as-git-does
+    27 of  49 changed files stand in this round's write set: fix/git-policy-cli-landing-of-a-commit-never-waits-behind-housekeeping-a-push-or-a-package-repair-in-its-service
+    25 of  37 changed files stand in this round's write set: fix/git-policy-cli-landed-removal-second-pass-a-test-for-every-fix-and-the-changeover-scripts
+    24 of  35 changed files stand in this round's write set: fix/git-policy-cli-commit-is-made-when-the-service-stops-reading-or-answering
+    23 of  47 changed files stand in this round's write set: refactor/git-policy-cli-tokio-landing-two-slices-brought-onto-main-and-the-batch-body-converted
+    22 of  66 changed files stand in this round's write set: fix/git-policy-cli-discarding-commands-are-refused-with-an-opt-out-where-they-would-destroy-a-file
+    19 of  42 changed files stand in this round's write set: fix/git-policy-cli-removal-refuses-a-worktree-a-process-works-in-and-logs-each-ignored-file-it-deletes
+    18 of  32 changed files stand in this round's write set: fix/git-policy-cli-commit-service-asked-to-retire-ends-within-a-bound-while-slow-work-holds-its-lane
+    17 of  37 changed files stand in this round's write set: fix/git-policy-cli-push-of-a-branch-that-is-not-checked-out-is-handled-as-that-branch
+    16 of  38 changed files stand in this round's write set: fix/git-policy-cli-commit-does-not-wait-behind-the-services-writes-to-another-drive
+    16 of  37 changed files stand in this round's write set: fix/git-policy-cli-commit-records-the-bytes-git-records-and-refuses-what-git-refuses
+    15 of  37 changed files stand in this round's write set: fix/git-policy-cli-checkout-migration-does-not-refuse-its-own-repository-for-a-record-a-wrapper-wrote-during-the-copy
+    15 of  34 changed files stand in this round's write set: fix/git-policy-cli-removal-while-linking-brought-onto-main-with-controls-that-can-fail
+    14 of  28 changed files stand in this round's write set: fix/git-policy-cli-service-a-test-starts-writes-no-line-into-the-user-journal-of-the-machine
+    14 of  20 changed files stand in this round's write set: perf/git-policy-cli-worktree-add-clean-check-index-install-and-pruning-made-cheaper
+    13 of  28 changed files stand in this round's write set: fix/git-policy-cli-watch-for-a-killed-gits-lock-costs-a-git-start-nothing-that-grows-with-the-folders-under-the-git-directory
+    13 of  28 changed files stand in this round's write set: fix/git-policy-cli-second-merge-while-one-is-part-way-and-a-merge-step-that-never-ends
+    13 of  28 changed files stand in this round's write set: fix/git-policy-cli-lock-a-killed-git-left-is-recorded-and-cleared-for-a-reference-lock-end-to-end
+    13 of  24 changed files stand in this round's write set: fix/git-policy-cli-journal-line-of-a-commit-carries-any-path-safely-and-no-temporary-file-outlives-a-kill
+    12 of  27 changed files stand in this round's write set: fix/git-policy-cli-issue-6884-just-above-the-smallest-memory-limit-a-commit-lands-under-the-wrapper-reports-where-it-aborted
+    11 of  28 changed files stand in this round's write set: fix/git-policy-cli-prewarm-of-a-new-worktree-acts-only-on-the-entry-it-checked
+    11 of  27 changed files stand in this round's write set: fix/git-policy-cli-review-findings-lfs-output-masks-every-secret
+    11 of  27 changed files stand in this round's write set: fix/git-policy-cli-add-never-skips-the-cargo-repair-because-of-a-marker-it-carried
+    11 of  18 changed files stand in this round's write set: fix/git-policy-cli-owed-push-control-removes-its-fixture-while-nothing-of-its-service-still-writes-there
+    11 of  14 changed files stand in this round's write set: fix/git-policy-cli-tracking-repair-second-pass-shown-through-the-wrapper-and-the-held-record-gaps
+    10 of  30 changed files stand in this round's write set: refactor/git-policy-cli-the-watcher-takes-its-step-records-and-abandoned-marker-from-its-caller-so-no-library-file-names-a-program-file
+    10 of  29 changed files stand in this round's write set: fix/git-policy-cli-clean-counts-no-force-as-git-does-and-saves-a-repository-made-while-it-saves
+    10 of  15 changed files stand in this round's write set: fix/git-policy-cli-add-says-when-its-copy-is-short-and-settles-below-a-read-only-directory
+     9 of  19 changed files stand in this round's write set: fix/git-policy-cli-renamed-subvolume-of-a-removal-says-true-words-about-its-attempts-and-its-scan-costs-nothing-per-entry
+     9 of  15 changed files stand in this round's write set: test/git-policy-cli-control-of-a-lock-held-commits-words-passes-whatever-the-fixture-path-is-named
+     9 of  14 changed files stand in this round's write set: fix/git-policy-cli-review-findings-tokio-next-step-round-231
+     8 of  18 changed files stand in this round's write set: fix/git-policy-cli-renamed-subvolume-of-a-removal-handed-over-is-never-left-with-no-owner
+     8 of  18 changed files stand in this round's write set: fix/git-policy-cli-lock-a-killed-git-left-is-cleared-on-a-volume-where-births-are-equal-by-a-record-the-wrapper-wrote
+     8 of  15 changed files stand in this round's write set: fix/git-policy-cli-binary-controls-remove-the-runtime-folders-they-make-in-the-scratch-root
+     8 of  14 changed files stand in this round's write set: fix/git-policy-cli-work-record-the-service-settles-is-moved-by-one-owner
+     8 of  14 changed files stand in this round's write set: fix/git-policy-cli-held-push-holder-spelled-another-way-is-never-taken-for-gone
+     6 of  11 changed files stand in this round's write set: perf/git-policy-cli-commit-of-many-changed-files-is-made-within-five-seconds-of-real-git
+     6 of  11 changed files stand in this round's write set: fix/git-policy-cli-held-commit-is-kept-again-before-a-landed-worktree-is-destroyed-in-process
+     5 of  28 changed files stand in this round's write set: fix/git-policy-cli-exempt-repository-saves-untracked-files-and-nested-repositories-before-it-discards
+     5 of  23 changed files stand in this round's write set: fix/git-policy-cli-review-findings-vendored-clone-exemption-keeps-the-save-first-guard
+     5 of  12 changed files stand in this round's write set: fix/git-policy-cli-fast-forward-merge-and-pull-carry-what-a-diverged-merge-carries
+     5 of   9 changed files stand in this round's write set: fix/git-policy-cli-review-findings-a-delivered-matching-push-is-not-called-failed
+     5 of   7 changed files stand in this round's write set: fix/git-policy-cli-settle-command-controls-pass-whatever-other-wrapper-programs-run-on-the-machine
+     4 of  16 changed files stand in this round's write set: fix/git-policy-cli-clean-inside-a-shell-alias-is-measured-where-git-runs-it
+     4 of   5 changed files stand in this round's write set: fix/git-policy-cli-review-findings-tracking-repair-moves-only-tracking-references
+     4 of   4 changed files stand in this round's write set: fix/git-policy-cli-package-repair-controls-wait-for-the-work-record-and-not-for-an-empty-queue
+     3 of  14 changed files stand in this round's write set: refactor/git-policy-cli-a-lifted-library-trims-parses-and-writes-json-with-the-standard-library-and-serde-json
+     3 of  10 changed files stand in this round's write set: fix/git-policy-cli-review-findings-clean-saves-every-nested-repository
+     3 of  10 changed files stand in this round's write set: fix/git-policy-cli-read-of-a-repositorys-location-that-every-guarded-command-asks-ends-within-a-ceiling
+     3 of  10 changed files stand in this round's write set: docs/git-policy-cli-spec-states-how-the-automatic-worktree-removal-reads-processes-and-the-gap-it-accepts
+     3 of   8 changed files stand in this round's write set: fix/git-policy-cli-settle-wait-of-the-binary-controls-is-one-function-from-the-two-branches-that-each-repaired-it
+     3 of   4 changed files stand in this round's write set: fix/git-policy-cli-wrapper-never-waits-on-its-own-standard-error-when-its-timing-lines-cannot-be-queued
+     2 of   6 changed files stand in this round's write set: fix/git-policy-cli-two-binary-controls-that-fail-inside-their-suite-and-pass-alone
+     2 of   5 changed files stand in this round's write set: fix/git-policy-cli-three-gate-controls-that-failed-for-the-first-time-on-a-held-down-machine
+     2 of   5 changed files stand in this round's write set: fix/git-policy-cli-landed-worktree-made-as-a-snapshot-is-not-kept-because-of-a-process-older-than-it
+     2 of   4 changed files stand in this round's write set: fix/git-policy-cli-snapshot-origin-control-that-fails-only-inside-the-suite
+     2 of   4 changed files stand in this round's write set: fix/git-policy-cli-service-logs-of-a-control-under-a-limit-are-read-after-their-copier-ended
+     2 of   2 changed files stand in this round's write set: fix/git-policy-cli-binary-test-of-the-second-commit-finding-its-marker-passes-in-its-suite-as-it-does-alone
+     1 of   8 changed files stand in this round's write set: fix/git-policy-cli-abandoned-lock-is-cleared-in-the-repository-a-commands-own-options-name
+     1 of   4 changed files stand in this round's write set: fix/git-policy-cli-push-reads-its-gate-records-off-the-runtime-worker-and-within-a-ceiling
+     1 of   3 changed files stand in this round's write set: fix/git-policy-cli-merge-that-lands-a-branch-keeps-the-held-commit-of-the-worktree-it-removes-in-the-gate-container
+     1 of   3 changed files stand in this round's write set: fix/git-policy-cli-a-kill-sweep-reads-an-unrecovered-repository-by-the-wrappers-own-leftovers-not-by-a-killed-gits-temporary-packs
+     1 of   2 changed files stand in this round's write set: fix/git-policy-cli-automatic-push-of-a-branch-never-pushed-sets-its-upstream
+     0 of  46 changed files stand in this round's write set: merge/scratch-round-3-into-main
+     0 of  46 changed files stand in this round's write set: feat/pi-shared-subagent-driver-launcher-gives-a-run-one-scratch-folder-and-deletes-it-at-run-end-except-keep
+     0 of  30 changed files stand in this round's write set: fix/mpm-shadow-cli-stale-launchers-each-removal-proves-the-entry-it-removes
+     0 of  30 changed files stand in this round's write set: feat/pi-shared-subagent-driver-start-gate-holds-a-machine-wide-cap-on-agents-and-a-floor-for-the-runs-folder-drive
+     0 of  21 changed files stand in this round's write set: merge-main-into-silence-branch
+     0 of  20 changed files stand in this round's write set: fix/pi-plugin-qwen-token-plan-individual-token-rate-limit-answer-is-retried-by-pi-itself
+     0 of  17 changed files stand in this round's write set: fix/pi-shared-subagent-driver-review-brief-writer-reads-every-kind-of-code-file-the-repository-holds
+     0 of  15 changed files stand in this round's write set: fix/electron-lint-and-listener-sites
+     0 of   8 changed files stand in this round's write set: fix/git-policy-cli-the-split-s-command-counts-a-use-of-the-program-however-the-path-is-written
+     0 of   3 changed files stand in this round's write set: refactor/git-policy-cli-the-wrapper-s-104-copied-byte-tests-become-calls-to-one-shared-file-and-the-split-s-round-8-reads-done
+     0 of   2 changed files stand in this round's write set: integrate/git-policy-cli-worktree-removal-held-commit-control-failed-in-two-gates
+     0 of   2 changed files stand in this round's write set: fix/key-helper-tests-import-the-artifact
+     0 of   2 changed files stand in this round's write set: fix/cargo-shadow-cli-two-tests-that-pass-or-fail-from-run-to-run
+     0 of   1 changed files stand in this round's write set: perf/mise-cargo-fetch-before-lint-takes-the-package-cache-lock-only-when-something-is-to-fetch
+     0 of   1 changed files stand in this round's write set: fix/pi-shared-subagent-driver-unit-test-of-the-silence-after-a-compaction-passes-in-its-suite-as-it-does-alone
+
+===== measurements-the-commands-line-under-the-two-rules.txt (kept by the read-only round; copied by the coordinating session) =====
+lines after the two rules: 312
+files after the two rules: 135
+  library 264 in 125 files
+  executable test target 48 in 10 files
+  of the library, testing/test_support.rs: 14
+  library without test_support: 250 in 124 files
+
+guard findings if it reads statements inside inline bodies (col-0 plus the 6 in binary_tests.rs inline mod):
+  library 266 column-0 statements minus the 2 the rule excludes = 264
+  executable test target 42 column-0 + 6 inside the inline mod = 48
+  total 312 in 137 files (one file counted twice is not)
+  library files 127 test-target files 10 union 137 overlap []
+
+===== measurements-the-gates-on-the-librarys-statements.txt (kept by the read-only round; copied by the coordinating session) =====
+gates on the 271 library statements: {'none': 185, 'test': 78, 'other cfg': 8}
+the ones under another cfg:
+   commit/native_commit_waiting_notice.rs 240 ['#[cfg(all(test, target_os = "linux"))]']
+   conflict/discarded_store.rs 44 ['#[cfg(not(unix))]']
+   foundation/lazy_runtime.rs 40 ['#[cfg(all(test, not(feature = "test-only-switches")))]']
+   testing/test_support.rs 94 ['#[cfg(unix)]']
+   testing/test_support.rs 187 ['#[cfg(unix)]']
+   testing/test_support.rs 197 ['#[cfg(unix)]']
+   worktree/worktree_clone.rs 67 ['#[cfg(any(test, feature = "measurement-routes"))]']
+   worktree/worktree_ladder.rs 116 ['#[cfg(not(target_os = "linux"))]']
+
+===== measurements-the-lifted-libraries-statements-and-their-users.txt (kept by the read-only round; copied by the coordinating session) =====
+the five lifted libraries: 29 statements in 13 files; 209 files name a door through them; union 215
+   parallel-work-within-a-budget      foundation/lazy_runtime.rs:40 users 157
+   parallel-work-within-a-budget      foundation/lazy_runtime.rs:44 users 157
+   parallel-work-within-a-budget      foundation/lazy_runtime.rs:53 users 157
+   starting-and-watching-programs     process/signal_relay.rs:54 users 6
+   starting-and-watching-programs     push/child_watch.rs:71 users 4
+   starting-and-watching-programs     push/child_watch_clock_marks_and_stopping.rs:56 users 35
+   starting-and-watching-programs     push/child_watch_one_shot_run.rs:40 users 9
+   starting-and-watching-programs     push/push_progress.rs:136 users 21
+   fix-packages-after-copying-a-folder repair/package_repair_cargo.rs:110 users 1
+   fix-packages-after-copying-a-folder repair/package_repair_cargo_lock.rs:69 users 2
+   fix-packages-after-copying-a-folder repair/package_repair_cargo_lock.rs:73 users 2
+   fix-packages-after-copying-a-folder repair/package_repair_cargo_lock.rs:263 users 2
+   fix-packages-after-copying-a-folder repair/package_repair_cargo_lock.rs:268 users 2
+   fix-packages-after-copying-a-folder repair/package_repair_command.rs:448 users 5
+   fix-packages-after-copying-a-folder repair/package_repair_command.rs:453 users 5
+   fix-packages-after-copying-a-folder repair/package_repair_start.rs:39 users 2
+   fix-packages-after-copying-a-folder repair/package_repair_start.rs:40 users 2
+   fix-packages-after-copying-a-folder repair/package_repair_toolchain.rs:82 users 5
+   fix-packages-after-copying-a-folder repair/package_repair_toolchain.rs:91 users 5
+   fix-packages-after-copying-a-folder repair/package_repair_tree_clone.rs:47 users 1
+   fix-packages-after-copying-a-folder repair/package_repair_tree_clone.rs:55 users 1
+   fix-packages-after-copying-a-folder repair/package_repair_tree_clone.rs:61 users 1
+   disposable-test-folders            testing/run_progress.rs:140 users 4
+   disposable-test-folders            testing/run_progress.rs:146 users 4
+   disposable-test-folders            testing/run_progress.rs:156 users 4
+   disposable-test-folders            testing/run_progress.rs:161 users 4
+   disposable-test-folders            testing/run_progress.rs:167 users 4
+   disposable-test-folders            testing/run_progress.rs:173 users 4
+   disposable-test-folders            testing/run_progress.rs:182 users 4
+the four folded into the program: 14 statements in 8 files; 373 files name a door through them; union 378
+   safe-file-saving                   foundation/a_record_made_durable_with_a_sync.rs:201 users 15
+   safe-file-saving                   foundation/a_record_made_durable_with_a_sync.rs:203 users 15
+   text-time-and-log-line-formats     foundation/diagnostic_log.rs:38 users 282
+   text-time-and-log-line-formats     foundation/lines_written_by_a_thread.rs:39 users 5
+   text-time-and-log-line-formats     foundation/lines_written_by_a_thread.rs:48 users 5
+   text-time-and-log-line-formats     foundation/lines_written_by_a_thread.rs:60 users 5
+   safe-file-saving                   foundation/private_storage.rs:36 users 71
+   safe-file-saving                   foundation/private_storage.rs:39 users 71
+   safe-file-saving                   foundation/private_storage.rs:44 users 71
+   safe-file-saving                   foundation/scratch_location.rs:42 users 24
+   talking-to-the-systemd-user-manager service/systemd_dbus.rs:97 users 5
+   linux-file-and-disk-calls          subvolume/fs_beneath.rs:49 users 4
+   linux-file-and-disk-calls          subvolume/fs_beneath.rs:52 users 4
+   linux-file-and-disk-calls          subvolume/subvolume_remove_walk.rs:35 users 8
+
+statements whose file the placement gives no row, or a folded library:
+   (no row) source_guard/source_scan_tests.rs:36 pub(crate) use declaration::module_name;
+   (no row) source_guard/source_scan_tests.rs:37 pub(crate) use tree::{ CrateRoot, SourceFile, classified_sources, mani
+   (no row) source_guard/surface_shapes_a_split_writes_tests.rs:175 pub use self::private::{\n\ \x20   One,\n\ \x20   Two as Renamed,\n\ }
+   (no row) source_guard/surface_shapes_a_split_writes_tests.rs:179 pub use self::private::Three;\n\ pub use crate::reached::Open;\n\ pub 
+   (no row) source_guard/surface_shapes_a_split_writes_tests.rs:180 pub use crate::reached::Open;\n\ pub use self::globbed::*;\n", ), ( "o
+   (no row) source_guard/surface_shapes_a_split_writes_tests.rs:181 pub use self::globbed::*;\n", ), ( "outer/private.rs", "pub struct One
+   (no row) source_guard/surface_shapes_a_split_writes_tests.rs:376 pub use crate::reached::Kept;\n", ), ("reached.rs", "pub struct Open;\
+
+total library statements 264 in the crates: ['cli', 'disposable-test-folders', 'fix-packages-after-copying-a-folder', 'linux-file-and-disk-calls', 'parallel-work-within-a-budget', 'safe-file-saving', 'starting-and-watching-programs', 'talking-to-the-systemd-user-manager', 'text-time-and-log-line-formats', None]
+
+===== measurements-the-linters-reading-of-the-three-pages-2026-12-08.txt (kept by the read-only round; copied by the coordinating session) =====
+# What the repository's linter reports on the three pages this round wrote, read 2026-12-08T02:18:25-05:00 from .claude/worktrees/pi-survey-briefs-for-remove-the-wrapper-s-re-exports-outside-index-files-split-round-6-s-rest-of-2026-12-08-after-midnight
+# command: monochromatic-lint --config monochromatic-lint.config.jsonc <path>
+== report.md
+  findings 229 {'markdown/semantic-line-breaks': 229}
+== brief-1-git-policy-cli-no-file-outside-an-index-reexports-a-name-in-either-target-and-every-use-names-the-defining-module.md
+  findings 209 {'markdown/semantic-line-breaks': 209}
+== brief-2-git-policy-cli-the-split-commands-round-six-line-counts-no-reexport-of-an-inline-module-and-no-line-in-a-text.md
+  findings 62 {'markdown/semantic-line-breaks': 62}
+== for comparison, on main's own pages
+== package/git-policy/cli/README.md
+  findings 509 {'markdown/semantic-line-breaks-at-no-boundary': 509}
+== doc/planning/cli-git-source-layout-target-tree.md
+  findings 153 {'markdown/semantic-line-breaks-at-no-boundary': 153}
+
+===== measurements-the-lists-2026-12-08.txt (kept by the read-only round; copied by the coordinating session) =====
+# numbers this reader measured on main at 9fcaf690cb, read 2026-12-08T01:56:37-05:00
+published-name entries (lines that are neither blank nor a comment): 12986
+folder-rule.txt: 960 finding lines, of which 2 are glob lines
+    glob src/native/service/service_server_land_group.rs crate::service::service_server_land_group_owed_pushes
+    glob src/native/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copying::worktree_copy_interrupted_add_settlement
+file-rule.txt: 14 finding lines, of which 0 are glob lines
+
+===== measurements-the-quotations-checked-against-their-files.txt (kept by the read-only round; copied by the coordinating session) =====
+the round's write set: 1938 files; 1941 files with the README and the two allow lists
+  git-policy-cli-no-file-outside-an-index-reex body: longest line 191 characters
+  git-policy-cli-no-file-outside-an-index-reex report: longest line 136 characters
+  git-policy-cli-the-split-commands-round-six- body: longest line 215 characters
+  git-policy-cli-the-split-commands-round-six- report: longest line 100 characters
+wrote 2 briefs
+  git-policy-cli-no-file-outside-an-index-reexports-a-name-in-either-target-and-every-use-names-the-defining-module 113 chars, 1941 files, 8 waits
+  git-policy-cli-the-split-commands-round-six-line-counts-no-reexport-of-an-inline-module-and-no-line-in-a-text 109 chars, 4 files, 0 waits
+OK   q_hidden_use -> doc/planning/cli-git-source-layout-target-tree.md | 126 non-index `pub use` lines re-export a name by name; each is replac
+OK   q_restricted_go -> doc/planning/cli-git-source-layout-target-tree.md | The re-exports written `pub(crate) use` and `pub(super) use` go the sa
+OK   q_globs_go -> doc/planning/cli-git-source-layout-target-tree.md | The re-exports of every name of a module, and those of the executable'
+OK   q_inline_rule -> doc/planning/cli-git-source-layout-target-tree.md | A re-export of the names of a module written inside the same file is n
+OK   q_text_rule -> doc/planning/cli-git-source-layout-target-tree.md | A line inside a text literal is not a statement, and the command stops
+OK   q_widens -> doc/planning/cli-git-source-layout-target-tree.md | The check widens with each kind, red first.
+OK   q_budget_rule -> doc/planning/cli-git-source-layout-target-tree.md | A tree-wide rewrite of paths (this removal, the move of every folder, 
+OK   q_tool_kept -> doc/planning/cli-git-source-layout-target-tree.md | The first round's rewriting tool was not committed, and its scratch fo
+OK   q_written_once -> doc/planning/cli-git-source-layout-target-tree.md | A file that is lifted leaves the crate for its package, so moving it i
+OK   q_lift_merges_alone -> doc/planning/cli-git-source-layout-target-tree.md | A lift rewrites paths in the files that use the library, so each merge
+OK   q_six_reds -> doc/planning/cli-git-source-layout-target-tree.md | Six controls of the executable's test target were red on the rented ma
+OK   q_fuzz_in_scope -> doc/planning/cli-git-source-layout-target-tree.md | `package/git-policy/cli.fuzz/src`, were in the diff. They are in scope
+OK   q_index_file -> package/git-policy/cli/src/native/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs | A file is an index file when it is the library root `lib.rs` or is nam
+OK   q_readme_stands -> package/git-policy/cli/README.md | (re-exports written `pub(crate) use` or `pub(super) use`, and those of
+OK   q_readme_rule -> package/git-policy/cli/README.md | no file of the library outside a folder's `mod.rs` and the root holds 
+OK   q_size_budget -> package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md | A change's report says how many lines of code it adds and removes outs
+OK   q_source_guard_module -> package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md | A round that changes Rust under `src/native/` also runs the whole `sou
+OK   q_guard_scope -> package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md | Write in the guard what a file would have to look like to be missed:
+OK   q_published_list -> package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md | A line is added only where a release publishes a name on purpose:
+OK   q_split_first -> doc/handover/cli-git-rust-implementation.md | Prioritize the split.
+OK   q_split_reason -> doc/handover/cli-git-rust-implementation.md | Because we're losing tons of money and time on this.
+quotations checked: 21 bad: 0
+
+===== measurements-the-rewrite-set-of-the-round-2026-12-08.txt (kept by the read-only round; copied by the coordinating session) =====
+library: 264 statements in 125 files; 1864 files name a door through them; union 1918
+executable test target: 48 statements in 10 files; 16 files name a door through them; union 21
+both targets: 312 statements in 135 files; 1879 files name a door; union 1938
+files on both sides: ['binary/binary_support.rs']
+testing/test_support.rs: 14 statements; 905 files name the door; union 906
+
+===== measurements-the-rounds-running-now-and-what-they-change.txt (kept by the read-only round; copied by the coordinating session) =====
+the rounds running now, and what each changes of the crate, read 2026-12-08T02:06:06-05:00
+  fix/git-policy-cli-a-kill-sweep-reads-an-unrecovered-repository-by-the-wrappers-own-leftovers-not-by-a-killed-gits-temporary-packs:
+      3 files changed, 2 Rust, 1 of them in this round's write set
+  refactor/git-policy-cli-a-lifted-library-trims-parses-and-writes-json-with-the-standard-library-and-serde-json:
+      14 files changed, 10 Rust, 3 of them in this round's write set
+  refactor/git-policy-cli-the-commit-index-file-for-named-worktree-entries-is-split-under-the-line-budget:
+      5 files changed, 5 Rust, 2 of them in this round's write set
+  feat/git-policy-cli-the-folder-mover-places-each-file-under-its-group-its-library-and-the-crate-root:
+      5116 files changed, 4566 Rust, 0 of them in this round's write set
+  refactor/git-policy-cli-the-repair-takes-its-start-directory-and-three-ceilings-from-the-program-on-its-request:
+      0 files changed, 0 Rust, 0 of them in this round's write set
+  fix/git-policy-cli-the-split-s-command-counts-a-use-of-the-program-however-the-path-is-written:
+      8 files changed, 0 Rust, 0 of them in this round's write set
+  refactor/git-policy-cli-the-version-bump-test-fixtures-move-to-the-program:
+      0 files changed, 0 Rust, 0 of them in this round's write set
+  refactor/git-policy-cli-the-wrapper-s-104-copied-byte-tests-become-calls-to-one-shared-file-and-the-split-s-round-8-reads-done:
+      90 files changed, 88 Rust, 39 of them in this round's write set
+  docs/shadow-tools-the-four-readmes-state-the-glibc-floor-and-mpm-shadow-s-documents-say-what-the-code-does-about-musl:
+      2 files changed, 2 Rust, 0 of them in this round's write set
+  docs/survey-briefs-for-lift-the-four-libraries-of-the-owner-s-pick-into-their-own-packages-split-round-of-2026-12-08-after-midnight:
+      0 files changed, 0 Rust, 0 of them in this round's write set
+  docs/survey-briefs-for-remove-the-wrapper-s-re-exports-outside-index-files-split-round-6-s-rest-of-2026-12-08-after-midnight:
+      0 files changed, 0 Rust, 0 of them in this round's write set

@@ -65,8 +65,7 @@ six runs per arm:
 
 Children of the commit path,
 typical and worst over the runs of the base arm (seconds;
-the 11 `rev-parse` starts and
-other repeated queries are listed once):
+the 11 `rev-parse` starts and other repeated queries are listed once):
 
 - `git commit` in the shadow repository (the real commit,
   hooks dir pointed at the wrapper's shims):
@@ -113,8 +112,7 @@ other repeated queries are listed once):
 The brief's hypothesis for `pack-objects` was an unbounded history walk.
 It is false.
 `landing_objects.rs` already sends `<new_oid>` and `^<old_base>` on standard input,
-and the child ran 10 to 26 ms
-against a 30 000-commit history and a 370 674-object store.
+and the child ran 10 to 26 ms against a 30 000-commit history and a 370 674-object store.
 The `mgn.log` and `handover-retract.log` evidence files each hold exactly one notice for `pack-objects` ("after 1
 seconds") and no repeat at 11 seconds,
 so that child ran at least 1 s and less than 11 s on the loaded real checkout.
@@ -122,20 +120,17 @@ A 10 ms process taking more than a second is run-queue latency at a load average
 not work.
 A minute-long `pack-objects` was not reproduced.
 Candidates not tested:
-a detached maintenance repack from the
-previous commit running at the same time,
+a detached maintenance repack from the previous commit running at the same time,
 a large loose-object count,
 and the unborn-branch case,
-the one landing
-with no negative revision.
+the one landing with no negative revision.
 
 The slow child is the shadow `git commit`.
 `GIT_TRACE2_PERF` shows `index label:refresh` at 5.2 s over 20 206 entries (`refresh/sum_lstat`,
 `sum_scan`).
 The private index of an explicit-path commit was built by `git read-tree <base>` into a fresh index file.
 Entries made that way carry no cached stat data,
-so `git commit` has to read and hash every file of the worktree to
-decide that it is unchanged.
+so `git commit` has to read and hash every file of the worktree to decide that it is unchanged.
 The cost grows with the worktree and with host load,
 and a cold page cache made it 19.6 s.
 
@@ -146,8 +141,7 @@ in uninterruptible disk wait
 (`blk_mq_get_tag`),
 reading and hashing the worktree.
 That child runs with the terminal attached and no bound,
-so it
-never printed the "still waiting" line;
+so it never printed the "still waiting" line;
 the commit looked hung for ten minutes.
 This,
 not `pack-objects`,
@@ -166,23 +160,19 @@ Probe on the same index and repository (three rounds each):
 
 Git's own partial commit does the second:
 it resets a copy of the real index to `HEAD` with a one-way merge,
-which
-keeps the stat data of every entry the two share.
+which keeps the stat data of every entry the two share.
 
 ## Fixes
 
 ### Private index seeded from the real index
 
 `commit_index.rs`:
-an explicit-path commit copies the captured real index to the private commit index (timestamps
-preserved,
+an explicit-path commit copies the captured real index to the private commit index (timestamps preserved,
 from the open file so a rename of another index over the path cannot give the copy its times) and runs
 `read-tree --reset <base>` on it.
 Entries unchanged since the base keep their stat data;
-unmerged entries of the real
-index are discarded.
-The tree the private index produces is pinned by the existing `commit_index` tests against the
-incumbent,
+unmerged entries of the real index are discarded.
+The tree the private index produces is pinned by the existing `commit_index` tests against the incumbent,
 which pass.
 
 The copy keeps one thing Git's own partial commit does not act on:
@@ -192,51 +182,42 @@ and `git add --all -- <path>` then skips a modified
 assume-unchanged file that the commit named (the commit exits 0 without it) and refuses a skip-worktree one
 (exit 1,
 "matched paths that exist outside of your sparse-checkout definition").
-An independent review found and
-reproduced both.
+An independent review found and reproduced both.
 The fix is a safeguard,
 not a flag edit:
-`index_flags.rs` reads the entries of the captured index
-in-process (no Git start;
+`index_flags.rs` reads the entries of the captured index in-process (no Git start;
 versions 2 to 4,
 SHA-1 and SHA-256,
 everything checked against real Git by its tests) and the
 copy is used only when every entry was read and none is marked.
 A marked index,
 a split index,
-or a file the reader does
-not fully understand builds the private index the old way,
+or a file the reader does not fully understand builds the private index the old way,
 from the base alone,
-so those commits keep their previous
-behaviour and cost.
+so those commits keep their previous behaviour and cost.
 The earlier sentence "flags included,
-exactly as in Git's partial commit" was wrong about the
-commit result and is withdrawn.
+exactly as in Git's partial commit" was wrong about the commit result and is withdrawn.
 
 Reviewed and left as is:
 the fsmonitor and untracked-cache extensions are carried by the copy;
-the shadow
-repository's own config enables neither,
+the shadow repository's own config enables neither,
 so Git ignores them when it reads the copy (by reading,
 no daemon was run).
 `core.sharedRepository` is not applied to the shadow's subdirectories as `git init` applied it;
-the shadow root is
-mode 0700 afterwards in both flows,
+the shadow root is mode 0700 afterwards in both flows,
 so no other account reaches them.
 
 After,
 same arms and clone (seconds):
 shadow `git commit` 0.16 to 0.49 against 4.3 to 9.8;
-whole commit 1.0 to 2.7
-against 5.1 to 11.8 (control 5.2 to 7.1).
+whole commit 1.0 to 2.7 against 5.1 to 11.8 (control 5.2 to 7.1).
 
 ### `git init` of the shadow removed
 
 `shadow_skeleton.rs` creates the seven directories and the `HEAD` of an empty bare repository (files ref backend) in
 the wrapper.
 The shadow `config` and `alternates` were already written by the wrapper over what `git init` made,
-and
-every later shadow step sets `HEAD`.
+and every later shadow step sets `HEAD`.
 A differential test compares the entries with real `git init --bare --template=`
 (everything but `config`) and checks that real Git accepts the result.
 Reftable repositories still start `git init`.
@@ -249,11 +230,9 @@ unchanged (the `config` read that follows the old `init` is the wrapper's own re
 
 - `pack-objects`,
   `index-pack`:
-  no cheaper in-process equivalent exists without a new dependency (the crate links no
-  pack writer or reader;
+  no cheaper in-process equivalent exists without a new dependency (the crate links no pack writer or reader;
   `gix-index` is only a transitive dependency of the scanner),
-  and replacing them by loose
-  objects was rejected earlier (it loses the `.keep` protection and three named tests).
+  and replacing them by loose objects was rejected earlier (it loses the `.keep` protection and three named tests).
   Measured cost is 10 to 50 ms together,
   so there is nothing to win.
 - `reset` on the real index and `update-ref` on the real ref:
@@ -262,8 +241,7 @@ unchanged (the `config` read that follows the old `init` is the wrapper's own re
   reflogs,
   the `reference-transaction` hook,
   packed and reftable stores).
-  Doing them in-process would
-  copy that protocol,
+  Doing them in-process would copy that protocol,
   and no proof by the tearing sweep covers a re-implementation.
 - `maintenance run --auto --detach`:
   5 to 9 ms and detached;
@@ -293,8 +271,7 @@ The first version put `reset`,
 `update-index`,
 `ls-files`,
 `diff`,
-`diff-index` and `show` in the short
-class on the evidence of a stat-clean index.
+`diff-index` and `show` in the short class on the evidence of a stat-clean index.
 A stat-dirty index (every file touched,
 content unchanged) changes that.
 Three runs each,
@@ -335,8 +312,7 @@ The classes are therefore:
   first notice after 5 s.
   Only steps that read refs,
   commits and trees,
-  or write one
-  ref or one tree from the index as it is:
+  or write one ref or one tree from the index as it is:
   `rev-parse`,
   `rev-list`,
   `symbolic-ref`,
@@ -352,8 +328,7 @@ The classes are therefore:
   `version`.
   Worst measured 44 ms,
   unaffected by the worktree.
-  A `reference-transaction` hook cannot slow `update-ref` or
-  `symbolic-ref` here,
+  A `reference-transaction` hook cannot slow `update-ref` or `symbolic-ref` here,
   because named and traditional external hooks do not run (owner decision).
 - Bulk step:
   bound 300 s,
@@ -374,8 +349,7 @@ The classes are therefore:
   `ls-remote`,
   plus any subcommand not named.
   There is no second list:
-  a step is a
-  query only when it is named a query,
+  a step is a query only when it is named a query,
   so a new subcommand gets the longer bound instead of an early stop.
 - The object reader (`cat-file --batch`) is a bulk step on purpose:
   one request can name a large blob,
@@ -386,8 +360,7 @@ The classes are therefore:
 - `CLI_GIT_CHILD_WAIT_SECONDS` still overrides both classes with one value.
   No per-class variables were added.
 - The first notice comes after the class grace,
-  never later than the notice interval and never later than half the
-  bound,
+  never later than the notice interval and never later than half the bound,
   so a bound set below the grace still prints a notice before the step is stopped.
 - The notice and the timeout sentence name the command and its class,
   the bound,
@@ -402,8 +375,7 @@ kill,
 signal) accept every state a killed child leaves.
 
 No retry of a timed-out query was added.
-The existing `start_retry` machinery retries a refused start (`EAGAIN`) with a
-paused budget;
+The existing `start_retry` machinery retries a refused start (`EAGAIN`) with a paused budget;
 it does not fit a child that ran and hung,
 and a second mechanism was ruled out.
 
@@ -415,8 +387,7 @@ and a second mechanism was ruled out.
   a wait behind another commit whose holder is alive.
   A whole commit now takes 1 to 3 s here against 5 to 12 s,
   so a queue clears sooner,
-  but a holder can also sit in
-  the user's hooks,
+  but a holder can also sit in the user's hooks,
   whose runtime nobody here can bound,
   so the number is left unchanged.
   The notice names the holder
@@ -426,8 +397,7 @@ and a second mechanism was ruled out.
   with the same reasoning.
 - Signal guard (`commit_preparation.rs`,
   `GUARD_WAIT_LIMIT` 1200 tries of 50 ms):
-  contention between threads of one
-  process.
+  contention between threads of one process.
   A wrapper process runs one Git child at a time,
   so production never waits there;
   only library tests do.
@@ -450,8 +420,7 @@ and a second mechanism was ruled out.
   every grace below its bound).
 - `child_watch_tests.rs`:
   the timeout sentence is derived from the class default and the variable name,
-  and the terms
-  of a class carry its grace (held to the notice interval) and its bound.
+  and the terms of a class carry its grace (held to the notice interval) and its bound.
 - `shadow_skeleton_tests.rs`:
   differential against real `git init --bare --template=`,
   acceptance by real Git,
@@ -459,12 +428,10 @@ and a second mechanism was ruled out.
   a missing parent reported.
 - `commit_index_stat_tests.rs`:
   an unchanged entry keeps its stat data,
-  a plain `read-tree` leaves none (positive
-  control),
+  a plain `read-tree` leaves none (positive control),
   a named path is staged from the worktree.
 - `binary_child_bound_tests.rs`:
-  a real wrapped commit under `strace` with every Git start delayed past a one-second
-  bound fails with the bound,
+  a real wrapped commit under `strace` with every Git start delayed past a one-second bound fails with the bound,
   the variable and the class named,
   and `verify_recovery` accepts the repository.
 - Guard failures shown (break,
@@ -472,18 +439,13 @@ and a second mechanism was ruled out.
   restore):
   `class_of` without the plumbing branch fails the plumbing-class test;
   the skeleton without `refs/tags` fails the differential test;
-  the private index without the copy fails the stat
-  test;
+  the private index without the copy fails the stat test;
   the terms with the grace not held to the class fail the terms test;
-  the sentence without "run the command
-  again" fails the sentence test;
-  `maintenance` added to the plumbing list fails `maintenance_is_object_work` (and
-  only that test);
-  the variable ignored by `limit()` fails `child_bound` after 114.8 s (no step then reaches the
-  60 s default,
+  the sentence without "run the command again" fails the sentence test;
+  `maintenance` added to the plumbing list fails `maintenance_is_object_work` (and only that test);
+  the variable ignored by `limit()` fails `child_bound` after 114.8 s (no step then reaches the 60 s default,
   every start is only 3 s late,
-  so about forty delayed starts outlast the control's own 120 s outer
-  bound and the sentence is never printed).
+  so about forty delayed starts outlast the control's own 120 s outer bound and the sentence is never printed).
 - Passing:
   `budget` (4),
   `recovery_tearing` (25,
@@ -506,12 +468,10 @@ and a second mechanism was ruled out.
   the reader against `git ls-files -v` for versions 2,
   3 and 4,
   a SHA-256 repository,
-  names
-  of every length (every padding),
+  names of every length (every padding),
   a path longer than one directory name,
   intent-to-add entries (not a mark),
-  a split
-  index (unreadable),
+  a split index (unreadable),
   an empty index (plain) and truncated,
   wrong-version and non-index bytes (unreadable).
 - `commit_index_stat_tests.rs`:
@@ -519,34 +479,27 @@ and a second mechanism was ruled out.
   an unnamed one stays as the base has it,
   a named directory takes its assume-unchanged files,
   a named skip-worktree file does not fail the commit,
-  and only a
-  plain index seeds the private index.
+  and only a plain index seeds the private index.
 - `child_watch_tests.rs`:
   the reader subject carries its class,
-  the terms of a class stay inside the interval and the
-  bound,
+  the terms of a class stay inside the interval and the bound,
   a bound below the grace pulls the first notice inside it.
 - `transaction_git_tests.rs`:
   the production entry takes its terms from the request's own subcommand.
 - `binary_child_bound_tests.rs`:
-  the class label in the sentence is the one the production classification gives the
-  command that was stopped;
+  the class label in the sentence is the one the production classification gives the command that was stopped;
   the notice interval is tied to the bound.
 - Guard breaks,
   each shown to fail the named tests and restored:
-  the reader answering "plain" for every index fails the
-  five assume-unchanged,
+  the reader answering "plain" for every index fails the five assume-unchanged,
   skip-worktree,
   SHA-256,
   split and damaged-index tests and the "only a plain index seeds" test;
   the terms of a request always taking the bulk class fails `the_terms_of_a_request_follow_its_subcommand`;
-  the grace
-  without the half-bound cap fails `a_short_bound_pulls_the_first_notice_inside_it`;
-  `reset` added to the query list
-  fails the two class tests.
+  the grace without the half-bound cap fails `a_short_bound_pulls_the_first_notice_inside_it`;
+  `reset` added to the query list fails the two class tests.
   The unnamed assume-unchanged test passes under every break by design:
-  it guards a
-  regression in the other direction.
+  it guards a regression in the other direction.
 - Not testable cheaply:
   the copy taking its times from the open file (a rename between a copy and a stat has no seam);
   it is a read of the handle instead of the path,
@@ -560,8 +513,7 @@ so it is not watched and prints nothing,
 which is how a hash-everything refresh looked like a hang.
 With the stat seeding it is fast unless the real index is itself stat-dirty (a fresh clone,
 a restored tree),
-when the
-copy carries that state and the child hashes every file again.
+when the copy carries that state and the child hashes every file again.
 It must stay interactive only for the message editor (no external hooks run).
 A minimal change,
 not made here because
@@ -577,8 +529,7 @@ under a `ChildWatch` with notice-only terms (a limit no wait reaches) so the usu
 line appears at the bulk grace;
 when an editor will open,
 do nothing.
-That needs `SignalGuard::run_child` to hand
-back the child's identifier before it waits.
+That needs `SignalGuard::run_child` to hand back the child's identifier before it waits.
 
 ## Concurrent commits: the fixed wrapper against the serial-lock prototype
 
@@ -587,27 +538,22 @@ more people and agents will commit at the same moment.
 Measured on the 20 207-file clone,
 policies on for the wrapper arms (markdown linter,
 forbidden-strings scanner,
-dependent-version and root-context
-checks),
+dependent-version and root-context checks),
 each arm in one `systemd-run` unit (CPUQuota 1200%,
 MemoryMax 16G,
 TasksMax 6000,
 IOWeight 50).
-Every level
-from 1 to 32 was run;
+Every level from 1 to 32 was run;
 nothing was cut.
-The prototype is the design reviewer's lean serial design (copy of the
-real index,
+The prototype is the design reviewer's lean serial design (copy of the real index,
 `add`,
 `write-tree`,
 `commit-tree`,
 compare-and-swap `update-ref`,
 real index `reset`,
-all inside one
-in-process FIFO lock) with plain Git and no policies,
+all inside one in-process FIFO lock) with plain Git and no policies,
 so it shows the ceiling of a serialized design,
-not a like for
-like feature set.
+not a like for like feature set.
 Host load average was about 10 during this run,
 not the 80 to 145 of the earlier tables.
 
@@ -615,16 +561,13 @@ Method.
 Each round starts K commits of K different files,
 one process per commit,
 arrival 25 ms apart.
-Arrival is the
-instant the process is spawned;
+Arrival is the instant the process is spawned;
 completion is its exit;
 latency is completion minus arrival.
 Service order is the
 position of the commit's own message on the branch (`log --first-parent --reverse`) after the round,
-and a commit is
-overtaken when at least one commit that arrived after it landed before it.
-Rounds alternate the arms in the order
-wrapper,
+and a commit is overtaken when at least one commit that arrived after it landed before it.
+Rounds alternate the arms in the order wrapper,
 control (a byte copy of the same wrapper binary,
 for the spread),
 prototype.
@@ -632,11 +575,9 @@ Rounds:
 3 each at K of 1,
 4 and 8,
 2 each at 16 and 32.
-The lock holds come from a 1 ms existence poll of `landing.lock` and `reservation.lock` in the
-registry,
+The lock holds come from a 1 ms existence poll of `landing.lock` and `reservation.lock` in the registry,
 so a span is accurate to a few milliseconds.
-Lost races and landing attempts are counted from the
-wrapper's verbose log lines ("lost landing race",
+Lost races and landing attempts are counted from the wrapper's verbose log lines ("lost landing race",
 "landing attempt N of transaction").
 
 Makespan of a round,
@@ -667,8 +608,7 @@ prototype):
 The wrapper and its control differ by up to about 20 percent at K=16 and K=32 (6.9 s and 7.1 s against 5.5 s,
 17.2 s against 15.4 s),
 so differences between the wrapper and the control under that size are noise;
-the prototype is
-six to eight times faster at every level from 4 up,
+the prototype is six to eight times faster at every level from 4 up,
 far outside it.
 
 Per-commit latency,
@@ -697,8 +637,7 @@ No commit failed in any arm (0 of 3,
 
 Fairness (commits overtaken by a later arrival,
 out of the commits of the level;
-largest number of later arrivals that
-landed first):
+largest number of later arrivals that landed first):
 - wrapper:
   K=4 3/12 (2),
   K=8 7/24 (5),
@@ -710,17 +649,13 @@ landed first):
   K=16 19/32 (9),
   K=32 46/64 (29)
 - prototype:
-  0 at every level (a FIFO chain by construction)
-The wrapper prepares a commit (shadow commit,
+  0 at every level (a FIFO chain by construction) The wrapper prepares a commit (shadow commit,
   policies) outside any lock,
-  so a commit that arrived later but finished
-its preparation sooner lands sooner;
-  the counts mix that with real overtaking at the landing lock and cannot be
-separated from this data.
+  so a commit that arrived later but finished its preparation sooner lands sooner;
+  the counts mix that with real overtaking at the landing lock and cannot be separated from this data.
   What can be said is the bound:
   no commit lost more than two landing races,
-  and the slowest
-commit at K=32 took 1.8 times the median.
+  and the slowest commit at K=32 took 1.8 times the median.
 
 Wasted work in the optimistic path (wrapper;
 the control agrees within 0.2):
@@ -730,22 +665,17 @@ the control agrees within 0.2):
   K=8 1.46,
   K=16 1.53 to 1.66,
   K=32 1.86;
-  the largest count in any round is 2
-  at every level.
+  the largest count in any round is 2 at every level.
   `landing.reserveAfterLostRaces` defaults to 1,
-  so the first lost race earns a reservation and the
-  second attempt is served in grant order.
+  so the first lost race earns a reservation and the second attempt is served in grant order.
   Landing attempts per commit are one plus that.
 - A replay merges the prepared change onto the target that won (one merge,
-  whatever number of commits landed in
-  between) and revalidates the committed paths,
-  so its cost does not grow with the number of commits that landed
-  meanwhile.
+  whatever number of commits landed in between) and revalidates the committed paths,
+  so its cost does not grow with the number of commits that landed meanwhile.
   The data agree:
   the time a reservation is held,
   which contains the replay and the landing,
-  is median
-  361 ms at K=8,
+  is median 361 ms at K=8,
   393 at K=16 and 402 at K=32.
   Total waste grows linearly:
   about 1.9 replays per commit at K=32.
@@ -755,45 +685,35 @@ The serialized section and the throughput ceiling:
   one hold per commit,
   60 to 64 ms (median),
   so a ceiling of about 16 commits per second;
-  the measured
-  throughput at K=32 is 12 to 15 commits per second,
+  the measured throughput at K=32 is 12 to 15 commits per second,
   which is that ceiling.
 - Wrapper,
   the landing lock alone:
   133 to 154 ms for a landing that wins (K=1).
-  The same hold seen under `strace` at
-  K=1 (281 ms with tracing) contains:
+  The same hold seen under `strace` at K=1 (281 ms with tracing) contains:
   the `HEAD` recheck,
-  the shadow `pack-objects` and `index-pack` (migration of the
-  commit's objects),
+  the shadow `pack-objects` and `index-pack` (migration of the commit's objects),
   the real index `reset` (about 130 ms of it),
   two `ls-files` reads,
   a `show`,
-  the compare-and-swap
-  `update-ref` and about eight journal and directory syncs.
+  the compare-and-swap `update-ref` and about eight journal and directory syncs.
   The policies are not inside it.
-  At higher K there are
-  many shorter spans (a median of 1 to 15 ms at K of 8 and up):
-  acquisitions released at once when the target has
-  moved.
+  At higher K there are many shorter spans (a median of 1 to 15 ms at K of 8 and up):
+  acquisitions released at once when the target has moved.
 - Wrapper,
   the reservation:
   the hold is the replay plus the landing,
   median 361 to 402 ms and nearly one per commit
   (62 holds for 64 commits at K=32).
   The holds run back to back:
-  their total is 30.4 s over two rounds whose
-  makespans add up to 33.3 s at K=32,
+  their total is 30.4 s over two rounds whose makespans add up to 33.3 s at K=32,
   12.4 s over 15.0 s at K=16.
-  So the effective serialized section under
-  contention is the reservation,
+  So the effective serialized section under contention is the reservation,
   about 0.4 s,
   a ceiling of 2.5 commits per second against 1.9 measured,
-  not the
-  0.15 s landing lock.
+  not the 0.15 s landing lock.
   The wrapper's CPU for one commit alone is 0.52 s of user and system time (1.0 wall),
-  the
-  prototype's steps 0.12 s.
+  the prototype's steps 0.12 s.
 - Polling:
   the lock waiters sleep 20 ms between tries (`owner_lock.rs`,
   `replay_reservation.rs`).
@@ -801,35 +721,28 @@ The serialized section and the throughput ceiling:
   consecutive landing-lock holds the gap is a median of 18 to 29 ms and a 95th percentile of 118 to 153 ms at K=16
   and K=32 (maximum 908),
   against zero for the prototype's in-process chain.
-  That is 20 ms of idle time on average per
-  handoff,
+  That is 20 ms of idle time on average per handoff,
   about 5 percent of the 0.4 s reservation hold.
 
 Starvation under polling:
-the landing lock is not a queue (a waiter that sleeps through a release can be passed by
-another that polls sooner),
+the landing lock is not a queue (a waiter that sleeps through a release can be passed by another that polls sooner),
 which is what the reservation fixes.
 Measured:
-the most races any commit lost is 2 at
-every level,
+the most races any commit lost is 2 at every level,
 the most latency over the median is a factor of 1.8,
 and no commit failed or timed out,
-so no commit
-starved in 135 commits per arm.
+so no commit starved in 135 commits per arm.
 That says nothing about 64 or 128 concurrent commits,
 which this run did not reach
 (the cgroup budget allowed 32 processes at once with a 1200% CPU quota;
 more would have measured scheduling,
-not the
-design).
+not the design).
 
 Reading for the single-writer queue prototype:
 the wrapper's serialized section under contention is the reservation
 (a replay plus a landing,
 about 0.4 s),
 the prototype's is 60 ms,
-and the wrapper's CPU per commit is about four
-times the prototype's.
+and the wrapper's CPU per commit is about four times the prototype's.
 These numbers say what a queue must beat;
-they do not say how much of the wrapper's 0.52 s is
-policy work that has to stay.
+they do not say how much of the wrapper's 0.52 s is policy work that has to stay.

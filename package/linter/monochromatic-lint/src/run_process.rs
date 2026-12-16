@@ -5,8 +5,7 @@
 //!  standard streams and exit status.
 //! Why:
 //!  Everything above this module is testable with injected values;
-//!  this module only connects
-//! them to the operating system and makes sure no failure leaves the process without the
+//!  this module only connects them to the operating system and makes sure no failure leaves the process without the
 //! program's own explanation and one of the documented statuses.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,18 +17,37 @@
 ///  the injected-environment runner,
 ///  output model and lint threads.
 use crate::{
-    cli_options::CliOptions, run_command::run_command, run_failure::panic_text,
-    run_finish::PROGRAM, run_output::RunOutput, run_workers::lint_thread,
+    cli_options::CliOptions,
+    run_command::run_command,
+    run_failure::panic_text,
+    run_finish::PROGRAM,
+    run_output::RunOutput,
+    run_workers::lint_thread,
 };
 /// Import the argument parser trait that provides `parse`.
 use clap::Parser;
 /// Import stream reading and writing,
 ///  panic containment and scoped threads.
 use std::{
-    io::{ErrorKind, Read, Write},
-    panic::{AssertUnwindSafe, PanicHookInfo, catch_unwind},
-    path::{Path, PathBuf},
-    thread::{Builder, Scope, ScopedJoinHandle},
+    io::{
+        ErrorKind,
+        Read,
+        Write,
+    },
+    panic::{
+        AssertUnwindSafe,
+        PanicHookInfo,
+        catch_unwind,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
+    thread::{
+        Builder,
+        Scope,
+        ScopedJoinHandle,
+    },
 };
 
 /// What:
@@ -38,8 +56,7 @@ use std::{
 /// Why:
 ///  The executable passes `run_command`;
 ///  a test passes a runner that panics,
-///  to observe the
-/// process-wide panic hook from a separate process.
+///  to observe the process-wide panic hook from a separate process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,12 +68,10 @@ pub(crate) type Runner = fn(&CliOptions, &Path, &mut dyn Read) -> RunOutput;
 ///  A panic hook that prints nothing.
 /// Why:
 ///  The default hook writes a message to standard error for every panic,
-///  including ones this
-/// program catches and reports as findings.
+///  including ones this program catches and reports as findings.
 ///  In `--stdin --fix` mode standard error carries JSONL,
 /// so that extra text would corrupt the record stream.
-///  Every panic is caught and reported in the
-/// program's own format instead;
+///  Every panic is caught and reported in the program's own format instead;
 ///  `--debug` keeps the default hook for its location and backtrace.
 ///
 /// In TS you'd write (pseudocode):
@@ -70,8 +85,7 @@ fn silent_hook(_info: &PanicHookInfo<'_>) {}
 ///  every run except one with `--debug`.
 /// Why:
 ///  Naming the decision lets a unit test pin both answers;
-///  `run_process_with` installs the
-/// silent hook exactly when this returns true,
+///  `run_process_with` installs the silent hook exactly when this returns true,
 ///  which a test observes from a child process.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,7 +110,10 @@ fn silences_panics(debug: bool) -> bool {
 /// ```ts
 /// function emit(stream: Writable, text: string): void; // throws a real failure
 /// ```
-fn emit(stream: &mut dyn Write, text: &str) -> std::io::Result<()> {
+fn emit(
+    stream: &mut dyn Write,
+    text: &str,
+) -> std::io::Result<()> {
     if text.is_empty() {
         return Ok(());
     }
@@ -124,7 +141,11 @@ fn emit(stream: &mut dyn Write, text: &str) -> std::io::Result<()> {
 /// ```ts
 /// function writeOutputs(stdout: Writable, stderr: Writable, output: RunOutput): number;
 /// ```
-fn write_outputs(stdout: &mut dyn Write, stderr: &mut dyn Write, output: &RunOutput) -> u8 {
+fn write_outputs(
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    output: &RunOutput,
+) -> u8 {
     let refused_stdout: Option<std::io::Error> = emit(stdout, output.stdout.as_str()).err();
     let refused_stderr: Option<std::io::Error> = emit(stderr, output.stderr.as_str()).err();
     match (refused_stdout, refused_stderr) {
@@ -180,7 +201,10 @@ fn internal_error(payload: &(dyn std::any::Any + Send)) -> RunOutput {
 /// ```ts
 /// function runWithEnvironment(options: CliOptions, run: Runner): RunOutput;
 /// ```
-fn run_with_environment(options: &CliOptions, run: Runner) -> RunOutput {
+fn run_with_environment(
+    options: &CliOptions,
+    run: Runner,
+) -> RunOutput {
     let cwd: PathBuf = match std::env::current_dir() {
         Ok(directory) => directory,
         Err(error) => {
@@ -206,7 +230,10 @@ fn run_with_environment(options: &CliOptions, run: Runner) -> RunOutput {
 /// ```ts
 /// function containedRun(options, run): RunOutput { try { return runWithEnvironment(options, run); } catch (error) { return internalError(error); } }
 /// ```
-fn contained_run(options: &CliOptions, run: Runner) -> RunOutput {
+fn contained_run(
+    options: &CliOptions,
+    run: Runner,
+) -> RunOutput {
     let attempt: Result<RunOutput, Box<dyn std::any::Any + Send>> = catch_unwind(AssertUnwindSafe(
         #[cfg_attr(
             dylint_lib = "monochromatic_lint_closure",
@@ -229,11 +256,9 @@ fn contained_run(options: &CliOptions, run: Runner) -> RunOutput {
 ///  Run one invocation on a scoped thread with the lint stack and wait for its output.
 /// Why:
 ///  The main thread's stack is set by the platform,
-///  and deeply nested input recurses in the
-/// parser.
+///  and deeply nested input recurses in the parser.
 ///  If the operating system refuses the thread,
-///  the invocation runs on the calling thread
-/// instead of failing.
+///  the invocation runs on the calling thread instead of failing.
 ///  `'scope` is the lifetime of the thread scope and `'env` of the borrowed options.
 ///
 /// In TS you'd write (pseudocode):
@@ -271,22 +296,22 @@ fn run_in_scope<'scope, 'env>(
 /// What:
 ///  Install the panic hook for these options,
 ///  run the invocation on a lint thread,
-///  write both
-/// streams and return the exit status.
+///  write both streams and return the exit status.
 /// Why:
 ///  Every file,
 ///  including a single file,
 ///  a `--concurrency 1` run and standard input,
-///  is linted
-/// on a thread whose stack size is explicit.
-///  The runner is a parameter so a test can raise a panic
-/// inside a real invocation.
+///  is linted on a thread whose stack size is explicit.
+///  The runner is a parameter so a test can raise a panic inside a real invocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runProcessWith(options: CliOptions, run: Runner): number;
 /// ```
-pub(crate) fn run_process_with(options: &CliOptions, run: Runner) -> u8 {
+pub(crate) fn run_process_with(
+    options: &CliOptions,
+    run: Runner,
+) -> u8 {
     if silences_panics(options.debug) {
         // Box::new moves the function pointer to the heap, as the hook API requires an owned callable.
         std::panic::set_hook(Box::new(silent_hook));

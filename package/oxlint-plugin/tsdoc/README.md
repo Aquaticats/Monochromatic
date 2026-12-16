@@ -1,14 +1,14 @@
-# config-oxlint-tsdoc
+# @monochromatic-dev/oxlint-plugin-tsdoc
 
 Oxlint JS plugin providing TSDoc validation rules adapted from eslint-plugin-jsdoc's recommended-typescript config.
 Uses an in-house TSDoc comment scanner;
- no external dependency on `@microsoft/tsdoc`.
+no external dependency on `@microsoft/tsdoc`.
 A bounded process-local cache shares one parsed model for each exact comment body across participating rules.
 
 ## Motivation
 
 eslint-plugin-jsdoc only runs inside ESLint,
- which is slow and cannot participate in oxlint's single-pass architecture.
+which is slow and cannot participate in oxlint's single-pass architecture.
 This plugin reimplements the recommended-typescript ruleset as an oxlint JS plugin,
 adapting all rules to conform to TSDoc (not JSDoc) conventions used in the monorepo.
 
@@ -30,10 +30,8 @@ The shared `@monochromatic-dev/config-oxlint` package enables the TSDoc rules it
 and keeps the yield rules off because `@yields` is not part of TSDoc.
 
 The package default export resolves to the prebuilt,
- self-contained
-`dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/tsdoc:build` first).
-TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for
-development.
+self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/tsdoc:build` first).
+TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Rules
 
@@ -65,8 +63,7 @@ development.
 - **multiline-blocks**:
    requires multiline format for all TSDoc comments and auto-fixes single-line blocks to star-less body lines
 - **no-multi-asterisks**:
-   disallows `** text` lines (doubled canonical prefixes) while permitting literal-leading Markdown such as
-  `**Note**`
+   disallows `** text` lines (doubled canonical prefixes) while permitting literal-leading Markdown such as `**Note**`
 - **tag-lines**:
    requires blank comment lines before block tags
 - **empty-tags**:
@@ -170,14 +167,14 @@ but the shared config keeps them off because `@yields` is not part of TSDoc.
 
 Files matching these extensions are skipped by all rules:
 `.test.ts`,
- `.spec.ts`,
- `.bench.ts`,
- `.js`,
- `.d.ts`,
- `.mjs`,
- `.cjs`,
- `.d.mts`,
- `.d.cts`
+`.spec.ts`,
+`.bench.ts`,
+`.js`,
+`.d.ts`,
+`.mjs`,
+`.cjs`,
+`.d.mts`,
+`.d.cts`
 
 ## Source files
 
@@ -218,11 +215,17 @@ Files matching these extensions are skipped by all rules:
    and report-location helpers
 - `rule/require-tsdoc.ts` and `rule/require-example.ts`:
    presence rules for declarations and exported function examples
+- `rule/node-extraction.ts`:
+   AST node name and kind extraction helpers shared by the presence rules
 - `rule/params.ts`,
   `rule/mutates.ts`,
   `rule/returns.ts`,
   and `rule/yields.ts`:
    callable documentation rules
+- `rule/param-validation.ts` and `rule/returns-description.ts`:
+   parameter-name,
+   parameter-description,
+   and returns-description validation rules
 - `rule/structural.ts` and `rule/tag-validation.ts`:
    aggregate entry points for structural and tag-validation rules
 - `rule/asterisk-validation.ts`,

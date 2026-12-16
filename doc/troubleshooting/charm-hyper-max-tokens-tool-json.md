@@ -6,9 +6,15 @@ Charm Hyper accepts Anthropic-compatible `POST /v1/messages` requests with requi
 Structured translation responses travel as forced tool input.
 A response that reaches the token limit reports `stop_reason: "max_tokens"`.
 
-The repository currently carries that value as `reply.finishReason`,
-but `readJsonOutcome()` returns `kind: "ok"` whenever the accumulated tool JSON parses and passes the caller guard.
-A truncation that happens at a syntactically complete boundary can therefore be admitted despite the provider saying it stopped at the output ceiling.
+Before the reader was hardened,
+the repository carried that value as `reply.finishReason`,
+and `readJsonOutcome()` returned `kind: "ok"` whenever the accumulated tool JSON parsed and passed the caller guard.
+A truncation at a syntactically complete boundary could therefore be admitted,
+even though the provider said it stopped at the output ceiling.
+Note (2026-12-15T17:49:48-05:00):
+the reader now refuses a truncating finish reason before parsing
+(`isTruncatingFinishReason` gate in `package/translation-repair/provider/src/chat-json-outcome.ts:282`),
+returning `schema-mismatch` with reason `truncated-completion`.
 
 Zero-spend reproduction on 2026-08-31:
 
@@ -37,7 +43,7 @@ Hyper service source is not public,
 so the published compatibility documentation and observable endpoint are the upstream authority.
 
 The consumer applies its project-wide answer bound at
-`package/translation-repair/shared-contract/src/hyper-catalog.ts:214-243`:
+`package/translation-repair/shared-contract/src/hyper-catalog.ts:172-202`:
 
 ```ts
 const MEASURED_ANSWER_BOUND = 32_000;
@@ -89,8 +95,9 @@ not a bound over every textual tool-input stream.
 
 ### The stream preserves the stop reason
 
-`package/translation-repair/provider/src/anthropic-completion.ts:280-324` records `message_delta.delta.stop_reason`.
-Lines 543-580 return the last reason as `finishReason`:
+`package/translation-repair/provider/src/anthropic-completion.ts:349-382` records `message_delta.delta.stop_reason`.
+Line 629 reads the last reason,
+and lines 673-680 return it as `finishReason`:
 
 ```ts
 const stopReason = fold
@@ -98,19 +105,24 @@ const stopReason = fold
   .at(-1,)
   ?? '';
 
+// ...
+
 return {
-  text: (toolAnswer === '') ? prose : toolAnswer,
+  text: toolAnswered ? toolAnswer : prose,
   ...((stopReason === '') ? {} : { finishReason: stopReason, }),
-  ...usageOf({ counts: fold, },),
+  ...usageOf({
+    counts: fold,
+    l: rl,
+  },),
 };
 ```
 
 Anthropic's stop-reason documentation states that `max_tokens` means the response reached the requested limit and was cut off.
 Its streaming documentation also states that `message_delta.usage.output_tokens` is cumulative.
 
-### JSON admission consults the stop reason only after parse failure
+### JSON admission once consulted the stop reason only after parse failure
 
-`package/translation-repair/provider/src/chat-json-outcome.ts:93-102` can format the reason:
+`package/translation-repair/provider/src/chat-json-outcome.ts:182-193` can format the reason:
 
 ```ts
 const { finishReason, } = reply;
@@ -120,8 +132,8 @@ if (finishReason === undefined)
 return ` (model stopped with finish_reason=${finishReason})`;
 ```
 
-That helper is called only in the unparseable branch at lines 200-227.
-The successful parse path at lines 230-253 checks the caller guard and returns `ok` without examining `finishReason`:
+Before the hardening that helper was called only in the unparseable branch at lines 200-227.
+The successful parse path at lines 230-253 checked the caller guard and returned `ok` without examining `finishReason`:
 
 ```ts
 const candidate = attempt.value;
@@ -141,8 +153,13 @@ return {
 };
 ```
 
-The source therefore explains the zero-spend reproduction exactly:
-parse and guard success bypass the truncation marker.
+The unhardened source therefore explained the zero-spend reproduction exactly:
+parse and guard success bypassed the truncation marker.
+Note (2026-12-15T17:49:48-05:00):
+the reader now checks `isTruncatingFinishReason` before parsing at
+`package/translation-repair/provider/src/chat-json-outcome.ts:282`
+(matching `max_tokens` and `length` at lines 215-216),
+and returns `schema-mismatch` with reason `truncated-completion`.
 
 An earlier envelope reading treated every provider-returnable parseable object as potentially complete.
 That reading is wrong for `finishReason: "max_tokens"`.
@@ -152,10 +169,8 @@ Transport boundedness and completion validity are separate facts.
 
 Accessed on 2026-08-31:
 
-- Hyper Anthropic Messages documentation at
-  `https://hyper.charm.land/docs/api/anthropic-messages.html`;
-- Anthropic Streaming Messages documentation at
-  `https://platform.claude.com/docs/en/build-with-claude/streaming`;
+- Hyper Anthropic Messages documentation at `https://hyper.charm.land/docs/api/anthropic-messages.html`;
+- Anthropic Streaming Messages documentation at `https://platform.claude.com/docs/en/build-with-claude/streaming`;
 - Anthropic Stop reasons documentation at
   `https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons`.
 
@@ -194,10 +209,8 @@ node --experimental-strip-types --input-type=module -e '
 
 The zero-retry pinned-Carena Candidate K calibration used harness SHA-256
 `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`
-and manifest digest
-`5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`.
-Its metadata-only evidence is retained under
-`/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
+and manifest digest `5d7b817948a1927128dd828dfcccaa5b0a6cc684e6c621db54b0b4f6ca92c09d`.
+Its metadata-only evidence is retained under `/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
 
 Two author exchanges independently confirmed truncating completion behavior:
 
@@ -219,8 +232,7 @@ It does not prove that either route always truncates.
 
 The one zero-retry Candidate L calibration used harness SHA-256
 `6d050811e82a3156e1da5a0524b0bdb6a595d27fbfb814296ed854168b85a0fc`
-and manifest digest
-`14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`.
+and manifest digest `14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`.
 Its GLM 5.3 Flash verifier returned HTTP 200 after 564,987 milliseconds,
 reported 32,000 output tokens and `stop_reason: "max_tokens"`,
 and emitted one thinking block without a tool-use block.
@@ -242,6 +254,7 @@ or temperature override.
 At the consumer boundary,
 return schema mismatch before parsing or voting whenever `finishReason` is `max_tokens`.
 Persist raw-response digest and finish reason as operational evidence.
+This is now the shipped behaviour of `readJsonOutcome()` at `chat-json-outcome.ts:282`.
 
 Tradeoff:
 a provider could emit a complete object exactly at the limit and still be rejected.

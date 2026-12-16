@@ -2,8 +2,7 @@
 
 ## Symptom
 
-In standalone Depot CI
-[run `gmrm0ff71h`](https://depot.dev/orgs/l4zncjjbj5/workflows/gmrm0ff71h),
+In standalone Depot CI [run `gmrm0ff71h`](https://depot.dev/orgs/l4zncjjbj5/workflows/gmrm0ff71h),
 the seed,
 unchanged consumer,
 and changed-flag jobs all completed successfully.
@@ -55,8 +54,7 @@ commit `298860fd9db1b894bba0f4531f2307df6881e0b0`.
 Its source bytes and hashes are retained in the receipt.
 It uses the upstream x86_64-musl release archive,
 SHA256 `45f1447fbe231e3037bde351ef70677dd212216c8d62ae7ca409fecc4d6acc89`,
-and verifies executable SHA256
-`973cb15f6a986d84ca334bbed3bbe2eb8f1ee8fd81bf9e115b8539a293bf8d59`.
+and verifies executable SHA256 `973cb15f6a986d84ca334bbed3bbe2eb8f1ee8fd81bf9e115b8539a293bf8d59`.
 The actual compiler was rustc `1.97.1`.
 
 To reproduce in a disposable checkout,

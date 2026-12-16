@@ -31,12 +31,10 @@ without an active drag or wheel gesture.
 
 The verified release is `v1.18.1`,
 commit `372cf0ee5577c3dfec309a45e7b778ba4e81b734`.
-The fresh prototype clone is
-`/home/user/temp/agent/slint-listview-prototype-KQSJ5gjn/upstream`.
+The fresh prototype clone is `/home/user/temp/agent/slint-listview-prototype-KQSJ5gjn/upstream`.
 Its origin was verified as `https://github.com/slint-ui/slint.git` before editing.
 
-`internal/core/model/repeater.rs:745` delegates native ListView updates to
-`ensure_updated_listview_callback`,
+`internal/core/model/repeater.rs:745` delegates native ListView updates to `ensure_updated_listview_callback`,
 which invokes the shared `update_visible_instances` algorithm.
 The latter reads the requested offset at `repeater.rs:290`:
 
@@ -110,8 +108,7 @@ verifying that materialized row slots still dispatch the correct native path.
 
 ### Isolated algorithm controls
 
-The checked-in driver is
-[`slint-listview-random-seek-probe.rs`](slint-listview-random-seek-probe.rs).
+The checked-in driver is [`slint-listview-random-seek-probe.rs`](slint-listview-random-seek-probe.rs).
 It includes the supplied source function verbatim,
 with scalar property and row-materialization adapters.
 It does not reimplement the algorithm under test.
@@ -179,8 +176,7 @@ Tradeoffs:
 
 ## Prototype and rejected approaches
 
-The prototype is preserved in
-[`slint-listview-random-seek-offset.patch`](slint-listview-random-seek-offset.patch).
+The prototype is preserved in [`slint-listview-random-seek-offset.patch`](slint-listview-random-seek-offset.patch).
 It exists only in the disposable clone and this artifact,
 not in the installed dependency or application patch configuration.
 

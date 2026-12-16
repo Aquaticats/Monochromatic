@@ -3,8 +3,7 @@
 Primary-source research for the troubleshooting doc
 `doc/troubleshooting/music-player-desktop-text-looks-larger-than-android-at-the-same-size.md`.
 A research subagent fetched every source on 2026-10-22 and wrote this note;
-the lead agent saved it here and did not
-re-fetch the sources.
+the lead agent saved it here and did not re-fetch the sources.
 Quotes are exact sentences from the fetched text (a few wrapped across lines,
 words unchanged).
 Lines labeled "Arithmetic" are calculations from quoted or measured numbers,
@@ -13,8 +12,7 @@ No recommendation about the music player is made in this note.
 Scratch material (fetched pages,
 `tools/sfnt-metrics.ts`,
 the metrics JSON,
-the Roboto release) is in
-`/home/user/temp/agent/text-size-research` on the machine that produced it.
+the Roboto release) is in `/home/user/temp/agent/text-size-research` on the machine that produced it.
 
 ## Perceived size, x-height, cap height and width
 
@@ -44,10 +42,8 @@ read 2026-10-22).
   > fallback occurs.
   > It does this by adjusting the used font size so that the specified metric is the same regardless of the font used.
 - The metrics.
-  The grammar is
-  `none | [ ex-height | cap-height | ch-width | ic-width | ic-height ]? [ from-font | <number [0,∞]> ]`,
-  and
-  `ex-height` is the default metric.
+  The grammar is `none | [ ex-height | cap-height | ch-width | ic-width | ic-height ]? [ from-font | <number [0,∞]> ]`,
+  and `ex-height` is the default metric.
   > ex-height:
   > Normalize the aspect value of the fonts,
   > using the x-height divided by the font size.
@@ -66,8 +62,7 @@ read 2026-10-22).
 - The adjustment formula:
   `u = ( m / m′ ) s`,
   where s is the computed font-size,
-  m the metric as specified by
-  `font-size-adjust`,
+  m the metric as specified by `font-size-adjust`,
   m′ the metric in the actual font,
   and u the adjusted font size to use.
 - The worked example gives concrete aspect values.
@@ -95,8 +90,7 @@ Source:
 Legge GE,
 Bigelow CA.
 "Does print size matter for reading?
-A review of findings from vision science and
-typography."
+A review of findings from vision science and typography."
 Journal of Vision 11(5):8, 2011.
 doi:10.1167/11.5.8,
 PMID 21828237,
@@ -105,8 +99,7 @@ Full text read at <https://pmc.ncbi.nlm.nih.gov/articles/PMC3428264/> on 2026-10
 
 - Apparent size follows x-height,
   not body size.
-  The authors flag this as typographic opinion plus informal
-  observation,
+  The authors flag this as typographic opinion plus informal observation,
   "not proven by rigorous laboratory studies".
   > Although not proven by rigorous laboratory studies,
   > typographic opinion (Williamson, 1966) and informal
@@ -183,8 +176,7 @@ not a statement about perceived size.
 ### Standards: ISO 9241-303, ISO 9241-3, ANSI/HFES 100
 
 No primary source accessible.
-`https://www.iso.org/standard/57992.html` (ISO 9241-303:2011) returned no readable
-text,
+`https://www.iso.org/standard/57992.html` (ISO 9241-303:2011) returned no readable text,
 and the ISO Online Browsing Platform preview returned 267 characters with no clause text.
 The standards are paywalled.
 A web search returned only secondary summaries (a handbook chapter attributing a 1/200 viewing distance ratio and 16 to
@@ -209,24 +201,20 @@ the subagent did not read that chapter and does not rely on it.
   `cmap` (format 12 preferred,
   else format 4),
   `fvar` axes,
-  and for TrueType
-  outlines the `glyf` header `yMax` of `x` and `H` as a cross-check of the `OS/2` values.
+  and for TrueType outlines the `glyf` header `yMax` of `x` and `H` as a cross-check of the `OS/2` values.
 - Average lowercase advance:
   unweighted mean of the `hmtx` advances of `a` to `z` (U+0061 to U+007A),
-  divided by
-  `unitsPerEm`;
+  divided by `unitsPerEm`;
   not letter-frequency weighted.
 - Line box ratio:
   (ascender minus descender plus lineGap) divided by `unitsPerEm`,
   once from `hhea`,
-  once from the
-  `OS/2` typo values.
+  once from the `OS/2` typo values.
 - Variable fonts:
   base table values,
   which are the default instance.
   `HVAR` and `MVAR` deltas were not applied,
-  so
-  nothing here describes a non-default `opsz` or `wght`.
+  so nothing here describes a non-default `opsz` or `wght`.
 - The x-height and cap-height from `OS/2` equal the `glyf` `yMax` of `x` and `H` in every face measured.
 
 ### Results
@@ -322,16 +310,14 @@ Arithmetic on the measured values (ratio of Inter's default instance to the othe
 - The `font-size-adjust` formula with `ex-height`,
   m = 0.5283 (Roboto),
   m′ = 0.5459 (Inter):
-  a 16 px Inter run would be
-  drawn at 15.48 px,
+  a 16 px Inter run would be drawn at 15.48 px,
   and a 22 px run at 21.29 px.
 
 ### Inter's documented design intent
 
 Source:
 <https://github.com/rsms/inter> (default branch commit `353b61b9f4430d5f420d56605a6e7993e0941470`,
-latest release
-tag `v4.1` published 2024-11-16;
+latest release tag `v4.1` published 2024-11-16;
 files read via `gh api` on 2026-10-22).
 
 - `README.md`:
@@ -349,8 +335,7 @@ files read via `gh api` on 2026-10-22).
 - `docs/_data/faq.yml`,
   "What are the technical details of Inter?"
   (these match the measured 1118 and 1490;
-  the source
-  writes the range with an en dash,
+  the source writes the range with an en dash,
   `[14` to `32]`):
   > Variable axis opsz [14 to 32]
   > x-height,
@@ -362,15 +347,13 @@ files read via `gh api` on 2026-10-22).
   > Cap height:
   > 1490 UPM
   > UPM:
-  > 2048
-  Arithmetic:
+  > 2048 Arithmetic:
   > 1056 / 2048 = 0.5156,
   > which is 5.5 percent below the 0.5459 at `opsz` 14.
 - `docs/index.html` glyph inspector slider title:
   `opsz from 14 "text" to 32 "display"`.
 - No Inter document names a CSS pixel or point size at which to switch designs:
-  no primary source found for a
-  recommended size threshold.
+  no primary source found for a recommended size threshold.
 
 ### OpenType `opsz` axis definition
 
@@ -443,10 +426,8 @@ so googlesource was used.
 
 - `third_party/blink/renderer/platform/fonts/font_custom_platform_data.cc`,
   lines 241 to 245:
-  when the page set no
-  explicit `opsz` and `optical_sizing == kAutoOpticalSizing`,
-  Blink pushes an `opsz` coordinate equal to the adjusted
-  specified size.
+  when the page set no explicit `opsz` and `optical_sizing == kAutoOpticalSizing`,
+  Blink pushes an `opsz` coordinate equal to the adjusted specified size.
   ```cpp
   // third_party/blink/renderer/platform/fonts/font_custom_platform_data.cc
   if (!explicit_opsz_configured) {
@@ -455,10 +436,8 @@ so googlesource was used.
           kOpszTag, SkFloatToScalar(adjusted_specified_size)};
   ```
   The value is passed through with no unit conversion in this function (the file does not state its unit;
-  the OpenType
-  axis definition says points).
-  With `font-optical-sizing: none` (lines 246 to 256) it sets the axis default from the
-  font's `fvar`.
+  the OpenType axis definition says points).
+  With `font-optical-sizing: none` (lines 246 to 256) it sets the axis default from the font's `fvar`.
 - `third_party/blink/renderer/platform/fonts/font_description.h`,
   lines 215 to 219:
   > Returns the result of applying font-size-adjust to the specified size.
@@ -490,12 +469,10 @@ read 2026-10-22).
 - Names a viewing distance:
   yes,
   28 inches (71 cm).
-  The spec also says "a reading distance of 3.5 m (12 feet) results
-  in a reference pixel of 1.3 mm."
+  The spec also says "a reading distance of 3.5 m (12 feet) results in a reference pixel of 1.3 mm."
 - Physical size:
   1px = 1/96 inch = 0.2646 mm "for reading at arm's length";
-  the spec also says "1px = 1/96th of 1in"
-  and,
+  the spec also says "1px = 1/96th of 1in" and,
   for screens,
   "it is recommended instead that the anchor unit be the pixel unit".
   So on a real display the physical size of 1 CSS px is not guaranteed.
@@ -537,8 +514,7 @@ read 2026-10-22:
   no. Neither page mentions viewing distance (searched for "distance" and "arm").
 - Physical size:
   1 dp = 1/160 inch = 0.15875 mm (arithmetic from "relative to a 160 dpi screen");
-  1 sp equals 1 dp at
-  the default text-size preference.
+  1 sp equals 1 dp at the default text-size preference.
   1 dp is therefore 0.6 of a CSS px in physical size (96 / 160).
 
 ### Microsoft effective pixel (epx)
@@ -568,8 +544,7 @@ read 2026-10-22:
 
 - Names a viewing distance:
   only qualitatively and for TVs.
-  The device-family list gives screen sizes and device
-  classes (Small:
+  The device-family list gives screen sizes and device classes (Small:
   20" to 65" TVs;
   Medium:
   7" to 12" tablets;
@@ -577,13 +552,11 @@ read 2026-10-22:
   13" and up,
   "PCs,
   Laptops,
-  Surface Hub") and the
-  only numeric distance is "10 feet" for a TV.
+  Surface Hub") and the only numeric distance is "10 feet" for a TV.
   No per-family viewing distance table found on these pages.
 - Physical size of one unit:
   no primary source found for a fixed physical size of 1 epx.
-  The 100 percent scale is
-  stated to be 96 DPI,
+  The 100 percent scale is stated to be 96 DPI,
   so at 100 percent on a display that really is 96 DPI,
   1 epx is one device pixel,
   0.2646 mm
@@ -610,11 +583,9 @@ and the `layout`,
   "point").
 - Physical size of one point:
   no primary source found.
-  The only density statement found is a table footnote for iOS
-  design images:
+  The only density statement found is a table footnote for iOS design images:
   "Point size based on image resolution of 144 ppi for @2x and 216 ppi for @3x designs."
-  That describes
-  design-asset resolution,
+  That describes design-asset resolution,
   not a physical length of a point.
 
 ## Default UI and body text sizes
@@ -627,11 +598,9 @@ from the heading "Android `dp` and `sp`"),
 because those two differ.
 The physical equivalents assume the device's real density matches the nominal baseline;
 they are arithmetic,
-not
-measured sizes.
+not measured sizes.
 Apple and Microsoft sizes are not physical lengths by their own docs,
-so their conversion is the brief's convention
-only.
+so their conversion is the brief's convention only.
 
 ### Body, label and control text
 
@@ -640,8 +609,7 @@ Material 3 (Android Compose)
   `androidx/compose/material3/tokens/TypeScaleTokens.kt` in
   `https://android.googlesource.com/platform/frameworks/support/+/d51743c7df67993966071b3211557dca5ef8000a/`
   (path under `compose/material3/material3/src/commonMain/kotlin/`,
-  `androidx-main` commit
-  `d51743c7df67993966071b3211557dca5ef8000a`,
+  `androidx-main` commit `d51743c7df67993966071b3211557dca5ef8000a`,
   read 2026-10-22).
 - `BodyLargeSize get() = 16.sp` (line height `24.0.sp`);
   `BodyMediumSize get() = 14.sp` (`20.0.sp`);
@@ -678,15 +646,13 @@ Material 3 (Android Compose)
   > and using text in adaptive layouts.
 - A statement about desktop or a different body size for large screens:
   none found.
-  The `applying-type` text was
-  searched for "desktop",
+  The `applying-type` text was searched for "desktop",
   "large screen",
   "tablet",
   "window size",
   "distance",
   "viewing".
-  The `type-scale-tokens` page
-  rendered its token values in collapsed folders,
+  The `type-scale-tokens` page rendered its token values in collapsed folders,
   so the values above come from the Compose token source instead.
 
 Apple HIG (<https://developer.apple.com/design/human-interface-guidelines/typography>)
@@ -787,8 +753,7 @@ KDE HIG and Breeze
   10 pt = 13.33 px;
   8 pt = 10.67 px.
   This is the framework default;
-  whether the Breeze or Plasma style overrides it
-  was not examined.
+  whether the Breeze or Plasma style overrides it was not examined.
 
 Side by side,
 CSS px at 96 dpi (nominal number in parentheses)
@@ -816,8 +781,7 @@ Material 3 (same pinned commit)
   `ItemLabelTextFont ... get() = TypographyKeyTokens.BodyLarge` (headline text,
   16 sp,
   physical equivalent 9.6 CSS px);
-  `ItemSupportingTextFont ... get() = TypographyKeyTokens.BodyMedium` (supporting
-  text,
+  `ItemSupportingTextFont ... get() = TypographyKeyTokens.BodyMedium` (supporting text,
   14 sp,
   8.4 CSS px);
   `ItemOverlineFont ... get() = TypographyKeyTokens.LabelSmall` (11 sp,
@@ -847,19 +811,16 @@ Apple
   > not a text size.
 - UIKit (`documentation/uikit/uitableview/rowheight`):
   row height defaults to automatic sizing from cell content,
-  so no
-  fixed text size is given there.
+  so no fixed text size is given there.
 - Not found:
   the point sizes AppKit or UIKit use for the text inside rows.
-  The only sourced text sizes are the platform
-  body sizes above (macOS 13 pt,
+  The only sourced text sizes are the platform body sizes above (macOS 13 pt,
   iOS 17 pt);
   that rows use them was not found stated.
 
 Microsoft Fluent
 - WinUI source,
-  `controls/dev/CommonStyles/ListViewItem_themeresources.xaml` at commit
-  `4bcbff6d6b94c43c2e723cb0f08b51e473fbd235`:
+  `controls/dev/CommonStyles/ListViewItem_themeresources.xaml` at commit `4bcbff6d6b94c43c2e723cb0f08b51e473fbd235`:
   `<x:Double x:Key="ListViewItemMinHeight">40</x:Double>` (line 14) and
   `<Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />` (lines 236,
   263,
@@ -869,8 +830,7 @@ Microsoft Fluent
   `Common_themeresources.xaml`,
   `Common_themeresources_any.xaml`,
   `TextBlock_themeresources.xaml`) and is not stated on the Learn pages read.
-  No primary source found for the list
-  item font size number.
+  No primary source found for the list item font size number.
 
 GNOME libadwaita (`AdwActionRow`)
 - Source:
@@ -879,13 +839,11 @@ GNOME libadwaita (`AdwActionRow`)
   file `src/stylesheet/widgets/_lists.scss`:
   - Lines 124 to 126:
     `row { label.subtitle { font-size: smaller; @extend .dimmed; }`.
-    The title has no font-size
-    rule there,
+    The title has no font-size rule there,
     so it inherits the base size:
     11 pt = 14.67 px by the default font above.
   - `row.property` (lines 427 to 436) reverses this:
-    `> .title { font-size: smaller; ...}` and
-    `> .subtitle { font-size: inherit; ...}`.
+    `> .title { font-size: smaller; ...}` and `> .subtitle { font-size: inherit; ...}`.
   - `box.header { ... min-height: 50px; }` (near line 128).
 - What `smaller` means in GTK:
   `GNOME/gtk` commit `49eeaf8a8c5988051796564f741edc96ae66f81d`,
@@ -908,8 +866,7 @@ KDE Breeze and the Kirigami list item
 - `src/platform/platformtheme.cpp` line 121:
   `QFont smallFont = QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont);`
 - With the `plasma-integration` defaults above,
-  title = 10 pt = 13.33 px and subtitle = smallestReadableFont 8 pt
-  = 10.67 px,
+  title = 10 pt = 13.33 px and subtitle = smallestReadableFont 8 pt = 10.67 px,
   unless a style overrides `smallFont` (not examined).
 
 ## Chromium and Firefox default `sans-serif` on Linux
@@ -930,12 +887,10 @@ default").
   ```
   The Linux default for the generic `sans-serif` is the family name `Arial`.
   In the same file,
-  standard and serif are
-  `Times New Roman` (lines 154 to 166) and fixed is `Monospace` (line 160).
+  standard and serif are `Times New Roman` (lines 154 to 166) and fixed is `Monospace` (line 160).
 - `third_party/blink/renderer/platform/fonts/skia/font_cache_skia.cc`,
   `FontCache::CreateTypeface` (line 276),
-  line
-  307:
+  line 307:
   `sk_sp<SkTypeface> typeface = MatchFamilyStyle(name.empty() ? nullptr : name.c_str(), ...)`,
   which
   `FontCache::MatchFamilyStyle` (line 373) forwards to `fm->matchFamilyStyle(family_name, style)` on the Skia font
@@ -949,19 +904,15 @@ default").
 - Local observation (not a source claim),
   on the machine that ran the research,
   2026-10-22:
-  `fc-match Arial` gave
-  `LiberationSans-Regular.ttf: "Liberation Sans" "Regular"`;
-  `fc-match sans-serif` and `fc-match system-ui` gave
-  `NotoSans-Regular.ttf: "Noto Sans" "Regular"`.
+  `fc-match Arial` gave `LiberationSans-Regular.ttf: "Liberation Sans" "Regular"`;
+  `fc-match sans-serif` and `fc-match system-ui` gave `NotoSans-Regular.ttf: "Noto Sans" "Regular"`.
   The fontconfig alias files were not read,
-  so why `Arial` maps to
-  Liberation Sans there is not sourced.
+  so why `Arial` maps to Liberation Sans there is not sourced.
 
 ### Firefox
 
 Pinned commit `d6fd7a4e69b3c2d4550582eb38d2cdbd9cbad79a` of `mozilla-firefox/firefox` (main on 2026-10-22,
-read with
-`gh api` raw contents).
+read with `gh api` raw contents).
 
 - `modules/libpref/init/all.js`,
   line 1609:
@@ -985,20 +936,16 @@ read with
   > map to whatever fontconfig decides they should be for a given language,
   > rather than one of the fonts listed in
   > the prefs font lists (e.g. font.name.*,
-  > font.name-list.*)
-  and lines 2748 to 2749 take the `sans-serif` list value as the generic to look up.
+  > font.name-list.*) and lines 2748 to 2749 take the `sans-serif` list value as the generic to look up.
   > So on Linux,
-  > Firefox's
-  `sans-serif` is whatever fontconfig returns for `sans-serif`.
+  > Firefox's `sans-serif` is whatever fontconfig returns for `sans-serif`.
 
 ## Polarity: do light-on-dark glyphs look larger, bolder or blurrier
 
 No primary source found for the text claim (light text on dark is perceived larger,
-bolder or blurrier than dark on
-light).
+bolder or blurrier than dark on light).
 One adjacent result on black-white border position follows,
-plus legibility studies that do not address perceived
-size or weight.
+plus legibility studies that do not address perceived size or weight.
 
 ### Adjacent result: irradiation at a black-white border
 
@@ -1024,8 +971,7 @@ It does not mention text,
 type,
 strokes,
 or display polarity;
-reading it onto text strokes is an inference this note
-does not make.
+reading it onto text strokes is an inference this note does not make.
 
 ### Found: polarity changes legibility (not stated as size or weight)
 
@@ -1046,8 +992,7 @@ does not make.
   > 8,
   > 10,
   > 12 and 14 pt,
-  > 0.22 to 0.34 degrees
-  of vertical visual angle.)
+  > 0.22 to 0.34 degrees of vertical visual angle.)
 - Dobres J,
   Chahine N,
   Reimer B.
@@ -1072,15 +1017,12 @@ does not make.
   PubMed E-utilities queries on "irradiation illusion",
   "irradiation" with perception,
   border and size,
-  and
-  "display polarity reading";
+  and "display polarity reading";
   the APCA documentation (`Myndex/SAPC-APCA`,
-  commit
-  `cbd08bf26b792438a6b45bde217fb03f55d2f8ff`,
+  commit `cbd08bf26b792438a6b45bde217fb03f55d2f8ff`,
   files `APCA_FAQ.md`,
   `APCAeasyIntro.md`,
-  `StandardObserverModel.md`) for
-  "irradiat",
+  `StandardObserverModel.md`) for "irradiat",
   "halation",
   "bolder",
   "polarity";
@@ -1094,8 +1036,7 @@ does not make.
   which concerns contrast values,
   not perceived size.
 - Font-vendor documentation on dark-mode weight compensation was not searched beyond the above,
-  and the ISO and ANSI
-  polarity clauses are paywalled.
+  and the ISO and ANSI polarity clauses are paywalled.
 
 ## Arithmetic: nominal size to physical x-height
 
@@ -1104,8 +1045,7 @@ Physical length of 1 unit:
 CSS px = 25.4 / 96 = 0.2646 mm;
 Android dp or sp = 25.4 / 160 = 0.1588 mm.
 The CSS px figures assume a display whose real pixel density equals the nominal density;
-the Android figures assume the
-nominal 160-dpi-relative scaling.
+the Android figures assume the nominal 160-dpi-relative scaling.
 No viewing distance is part of either definition except the CSS 28 inches.
 
 - 16 px Inter (default instance x-height 0.5459):
@@ -1113,8 +1053,7 @@ No viewing distance is part of either definition except the CSS 28 inches.
 - 16 sp Roboto (x-height 0.5283):
   x-height 1.342 mm.
   Ratio desktop to Android = 1.722,
-  which is (96 / 160 inverted =
-  1.667) times (0.5459 / 0.5283 = 1.033).
+  which is (96 / 160 inverted = 1.667) times (0.5459 / 0.5283 = 1.033).
 - 14 px Inter:
   2.022 mm.
   14 sp Roboto:
@@ -1126,13 +1065,11 @@ No viewing distance is part of either definition except the CSS 28 inches.
 - Visual angle of the x-height,
   `2 * atan(h / 2 / d)`,
   at three distances that appear in the sources (40 cm:
-  Legge and
-  Bigelow standard;
+  Legge and Bigelow standard;
   50 cm:
   Shieh and Lee mean for screens as quoted by Legge and Bigelow;
   71.12 cm:
-  the CSS 28 inch
-  figure):
+  the CSS 28 inch figure):
   - 16 px Inter,
     2.311 mm:
     0.331 deg at 40 cm;
@@ -1177,10 +1114,8 @@ No viewing distance is part of either definition except the CSS 28 inches.
   paywalled,
   no readable primary text reached.
 - A peer-reviewed laboratory test that x-height determines perceived size:
-  Legge and Bigelow themselves say it is
-  "not proven by rigorous laboratory studies";
-  no direct experimental paper on perceived size versus x-height was
-  located.
+  Legge and Bigelow themselves say it is "not proven by rigorous laboratory studies";
+  no direct experimental paper on perceived size versus x-height was located.
 - Any Inter document giving a recommended CSS px or pt threshold between text and display designs.
 - How Chromium picks `opsz` for a system-installed (non-web-font) variable font.
 - Which Roboto build a given Android device uses at runtime,
@@ -1193,8 +1128,7 @@ No viewing distance is part of either definition except the CSS 28 inches.
   the physical size of a point.
 - Material 3:
   any statement specific to desktop or a different body size on large screens,
-  beyond "display styles
-  ... work best on large screens".
+  beyond "display styles ... work best on large screens".
 - Apple HIG:
   numeric point sizes for table rows and sidebar rows.
 - Fluent:
@@ -1202,11 +1136,9 @@ No viewing distance is part of either definition except the CSS 28 inches.
   so the ListView item text size.
 - KDE HIG:
   a stated default point size (the value comes from code);
-  whether Breeze or Plasma overrides `smallFont` for
-  Kirigami list subtitles.
+  whether Breeze or Plasma overrides `smallFont` for Kirigami list subtitles.
 - Why fontconfig maps `Arial` to Liberation Sans on the machine that ran the research.
 - Any primary source saying light-on-dark text is perceived larger,
   bolder or blurrier than dark-on-light text;
-  only the
-  black-white border irradiation result by Westheimer,
+  only the black-white border irradiation result by Westheimer,
   which does not address text.

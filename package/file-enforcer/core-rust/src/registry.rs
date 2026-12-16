@@ -1,12 +1,10 @@
 //! What:
 //!  The registry that turns decoded config entries into rules,
-//! and the placeholder for kinds whose library is not
-//!  linked yet.
+//! and the placeholder for kinds whose library is not linked yet.
 //! Why:
 //!  The dependency-catalog library,
 //! the browserslist crate and the JetBrains XML crate are separate crates;
-//! each
-//!  registers its own builder under its kind (`registry.register("browserslist", Box::new(builder))`) and replaces
+//! each registers its own builder under its kind (`registry.register("browserslist", Box::new(builder))`) and replaces
 //!  the placeholder,
 //! with no change to the engine.
 //!
@@ -17,11 +15,16 @@
 
 /// Imports `Config`,
 /// `RuleConfig` from `crate::config_types`.
-use crate::config_types::{Config, RuleConfig};
+use crate::config_types::{
+    Config,
+    RuleConfig,
+};
 /// Imports `Diagnostic` from `crate::diagnostic`.
 use crate::diagnostic::Diagnostic;
 /// Imports `ConcatRule` from `crate::kind_concat`.
 use crate::kind_concat::ConcatRule;
+/// Imports `JsonKeysRule` from `crate::kind_json_keys`.
+use crate::kind_json_keys::JsonKeysRule;
 /// Imports `MirrorRule` from `crate::kind_mirror`.
 use crate::kind_mirror::MirrorRule;
 /// Imports `MisePathListRule` from `crate::kind_mise_path_list`.
@@ -30,12 +33,18 @@ use crate::kind_mise_path_list::MisePathListRule;
 use crate::kind_mode_only::ModeOnlyRule;
 /// Imports `PackageLicensesRule` from `crate::kind_package_licenses`.
 use crate::kind_package_licenses::PackageLicensesRule;
+/// Imports `SplitLinesRule` from `crate::kind_split_lines`.
+use crate::kind_split_lines::SplitLinesRule;
 /// Imports `TomlKeysRule` from `crate::kind_toml_keys`.
 use crate::kind_toml_keys::TomlKeysRule;
 /// Imports `Rule`,
 /// `RuleBuilder`,
 /// `RulePlan` from `crate::rule`.
-use crate::rule::{Rule, RuleBuilder, RulePlan};
+use crate::rule::{
+    Rule,
+    RuleBuilder,
+    RulePlan,
+};
 /// Imports `View` from `crate::view`.
 use crate::view::View;
 /// Imports `BTreeMap` from `std::collections`.
@@ -44,7 +53,7 @@ use std::collections::BTreeMap;
 /// What:
 ///  Builds the rule kinds this crate implements itself.
 /// Why:
-///  One builder covers the six built-in kinds by matching the decoded variant.
+///  One builder covers the seven built-in kinds by matching the decoded variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,7 +65,7 @@ pub struct BuiltinBuilder;
 ///   How the built-in kinds are built:
 /// one match over the config variants.
 /// Why:
-///   The six kinds this crate implements need no external crate,
+///   The seven kinds this crate implements need no external crate,
 /// so one builder serves them all.
 ///
 /// In TS you'd write (pseudocode):
@@ -74,13 +83,32 @@ impl RuleBuilder for BuiltinBuilder {
     /// ```ts
     /// build(config: RuleConfig): Rule
     /// ```
-    fn build(&self, config: &RuleConfig) -> Result<Box<dyn Rule>, Diagnostic> {
+    fn build(
+        &self,
+        config: &RuleConfig,
+    ) -> Result<Box<dyn Rule>, Diagnostic> {
         match config {
-            RuleConfig::Concat { id, output, parts, mode } => {
+            RuleConfig::Concat {
+                id,
+                output,
+                parts,
+                mode,
+            } => {
                 return Ok(Box::new(ConcatRule::new(id, output, parts, mode)));
             }
-            RuleConfig::ModeOnly { id, path, mode } => return Ok(Box::new(ModeOnlyRule::new(id, path, mode))),
-            RuleConfig::PackageLicenses { id, manifests, directory, texts, package_texts, requires } => {
+            RuleConfig::ModeOnly {
+                id,
+                path,
+                mode,
+            } => return Ok(Box::new(ModeOnlyRule::new(id, path, mode))),
+            RuleConfig::PackageLicenses {
+                id,
+                manifests,
+                directory,
+                texts,
+                package_texts,
+                requires,
+            } => {
                 return Ok(Box::new(PackageLicensesRule {
                     id: id.clone(),
                     manifests: manifests.clone(),
@@ -90,14 +118,46 @@ impl RuleBuilder for BuiltinBuilder {
                     requires: requires.clone(),
                 }));
             }
-            RuleConfig::Mirror { id, from, to } => {
-                if from == to || from.starts_with(&format!("{to}/")) || to.starts_with(&format!("{from}/")) {
-                    let message = format!("rule {id}: the mirror source {from} and target {to} must not contain each other");
+            RuleConfig::Mirror {
+                id,
+                from,
+                to,
+            } => {
+                if from == to
+                    || from.starts_with(&format!("{to}/"))
+                    || to.starts_with(&format!("{from}/"))
+                {
+                    let message = format!(
+                        "rule {id}: the mirror source {from} and target {to} must not contain each other"
+                    );
                     return Err(Diagnostic::new("config-invalid", &message).with_rule(id));
                 }
-                return Ok(Box::new(MirrorRule { id: id.clone(), from: from.clone(), to: to.clone() }));
+                return Ok(Box::new(MirrorRule {
+                    id: id.clone(),
+                    from: from.clone(),
+                    to: to.clone(),
+                }));
             }
-            RuleConfig::TomlKeys { id, manifests, only_dirs, edits, blocks } => {
+            RuleConfig::JsonKeys {
+                id,
+                manifests,
+                only_dirs,
+                edits,
+            } => {
+                return Ok(Box::new(JsonKeysRule {
+                    id: id.clone(),
+                    manifests: manifests.clone(),
+                    only_dirs: only_dirs.clone(),
+                    edits: edits.clone(),
+                }));
+            }
+            RuleConfig::TomlKeys {
+                id,
+                manifests,
+                only_dirs,
+                edits,
+                blocks,
+            } => {
                 return Ok(Box::new(TomlKeysRule {
                     id: id.clone(),
                     manifests: manifests.clone(),
@@ -106,11 +166,37 @@ impl RuleBuilder for BuiltinBuilder {
                     blocks: blocks.clone(),
                 }));
             }
-            RuleConfig::MisePathList { id, output, directories, header } => {
+            RuleConfig::MisePathList {
+                id,
+                output,
+                directories,
+                header,
+            } => {
                 return Ok(Box::new(MisePathListRule {
                     id: id.clone(),
                     output: output.clone(),
                     directories: directories.clone(),
+                    header: header.clone(),
+                }));
+            }
+            RuleConfig::SplitLines {
+                id,
+                source,
+                directory,
+                prefix,
+                suffix,
+                skip_bytes,
+                max_bytes,
+                header,
+            } => {
+                return Ok(Box::new(SplitLinesRule {
+                    id: id.clone(),
+                    source: source.clone(),
+                    directory: directory.clone(),
+                    prefix: prefix.clone(),
+                    suffix: suffix.clone(),
+                    skip_bytes: *skip_bytes,
+                    max_bytes: *max_bytes,
                     header: header.clone(),
                 }));
             }
@@ -127,8 +213,7 @@ impl RuleBuilder for BuiltinBuilder {
 /// Why:
 ///  Planning it yields a `kind-not-wired` warning and no changes,
 /// which is not drift:
-/// the run stays usable while the
-///  library that owns the kind is still being built.
+/// the run stays usable while the library that owns the kind is still being built.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,13 +261,20 @@ impl Rule for NotWiredRule {
     /// ```ts
     /// plan(view: View): RulePlan
     /// ```
-    fn plan(&self, _view: &mut View) -> Result<RulePlan, Diagnostic> {
+    fn plan(
+        &self,
+        _view: &mut View,
+    ) -> Result<RulePlan, Diagnostic> {
         let message = format!(
             "the rule {} of kind {} was skipped: {} is not linked into this build, so its outputs are neither written nor checked",
             self.id, self.kind, self.owner
         );
         let warning = Diagnostic::new("kind-not-wired", &message).with_rule(&self.id);
-        return Ok(RulePlan { changes: Vec::new(), warnings: vec![warning] });
+        return Ok(RulePlan {
+            changes: Vec::new(),
+            warnings: vec![warning],
+            errors: Vec::new(),
+        });
     }
 }
 
@@ -211,7 +303,10 @@ pub struct NotWiredBuilder {
 /// ```
 impl RuleBuilder for NotWiredBuilder {
     /// Build the placeholder rule for `config`.
-    fn build(&self, config: &RuleConfig) -> Result<Box<dyn Rule>, Diagnostic> {
+    fn build(
+        &self,
+        config: &RuleConfig,
+    ) -> Result<Box<dyn Rule>, Diagnostic> {
         return Ok(Box::new(NotWiredRule {
             id: config.id().to_string(),
             kind: config.kind().to_string(),
@@ -249,9 +344,8 @@ pub struct RuleRegistry {
 /// ```
 impl RuleRegistry {
     /// What:
-    ///  The registry with the six built-in kinds and placeholders for `rust-catalog`,
-    /// `browserslist` and
-    ///  `jetbrains-harper`.
+    ///  The registry with the seven built-in kinds and placeholders for `rust-catalog`,
+    /// `browserslist` and `jetbrains-harper`.
     /// Why:
     ///  This is what the command line uses until the other libraries are linked.
     ///
@@ -260,8 +354,19 @@ impl RuleRegistry {
     /// RuleRegistry.withDefaults()
     /// ```
     pub fn with_defaults() -> RuleRegistry {
-        let mut registry = RuleRegistry { builders: BTreeMap::new() };
-        for kind in ["concat", "mode-only", "package-licenses", "mirror", "toml-keys", "mise-path-list"] {
+        let mut registry = RuleRegistry {
+            builders: BTreeMap::new(),
+        };
+        for kind in [
+            "concat",
+            "mode-only",
+            "package-licenses",
+            "mirror",
+            "toml-keys",
+            "json-keys",
+            "mise-path-list",
+            "split-lines",
+        ] {
             registry.register(kind, Box::new(BuiltinBuilder));
         }
         let owners = [
@@ -270,7 +375,12 @@ impl RuleRegistry {
             ("jetbrains-harper", "the in-repo XML edit crate"),
         ];
         for (kind, owner) in owners {
-            registry.register(kind, Box::new(NotWiredBuilder { owner: owner.to_string() }));
+            registry.register(
+                kind,
+                Box::new(NotWiredBuilder {
+                    owner: owner.to_string(),
+                }),
+            );
         }
         return registry;
     }
@@ -285,7 +395,11 @@ impl RuleRegistry {
     /// ```ts
     /// register(kind: string, builder: RuleBuilder): void
     /// ```
-    pub fn register(&mut self, kind: &str, builder: Box<dyn RuleBuilder>) {
+    pub fn register(
+        &mut self,
+        kind: &str,
+        builder: Box<dyn RuleBuilder>,
+    ) {
         self.builders.insert(kind.to_string(), builder);
     }
 
@@ -300,7 +414,10 @@ impl RuleRegistry {
     /// ```ts
     /// build(config: Config): Rule[]
     /// ```
-    pub fn build(&self, config: &Config) -> Result<Vec<Box<dyn Rule>>, Vec<Diagnostic>> {
+    pub fn build(
+        &self,
+        config: &Config,
+    ) -> Result<Vec<Box<dyn Rule>>, Vec<Diagnostic>> {
         let mut rules: Vec<Box<dyn Rule>> = Vec::new();
         let mut errors: Vec<Diagnostic> = Vec::new();
         for entry in &config.rules {

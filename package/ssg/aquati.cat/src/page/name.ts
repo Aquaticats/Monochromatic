@@ -12,6 +12,7 @@ import {
 } from '../i18n/index.ts';
 
 import type { Post, } from '../lib/content.ts';
+import { ROOT_LANGUAGE_PAGE_ATTRIBUTE, } from '../lib/root-language-page.ts';
 import { pageLayout, } from '../template/layout.ts';
 
 /**
@@ -46,14 +47,40 @@ export function namePage(
   },
 ): string {
   /**
+   Translation that heads the page: the English one when it exists, as the owner
+   answered on 2026-12-05 ("English when there is one"), because the site's
+   language order is alphabetical by code and would put Catalan first; otherwise
+   the first translation in that order.
+   */
+  const headPost = posts.find(function isEnglish(post,) {
+    return post.lang === 'en';
+  },) ?? posts[0];
+  /**
+   Resolved page locale used for head meta plus the lang switcher.
+   */
+  const lang: Locale = (headPost !== undefined) && isLocale(headPost.lang,)
+    ? headPost.lang
+    : 'en';
+
+  /**
+   Heading and tab title: the post's title in the heading translation, never the
+   raw slug, which a visitor read as a heading with no meaning.
+   */
+  const title = headPost !== undefined
+    ? headPost.data
+      .title
+    : name;
+
+  /**
    Main element tree composed before the page layout wraps it with `<head>` and friends.
    */
   const content = h({
     tag: 'main',
+    attrs: { [ROOT_LANGUAGE_PAGE_ATTRIBUTE]: '', },
     children: [
       h({
         tag: 'h1',
-        text: name,
+        text: title,
       },),
       h({
         tag: 'ul',
@@ -63,7 +90,10 @@ export function namePage(
             children: [
               h({
                 tag: 'a',
-                attrs: { href: `/${post.lang}/${post.name}`, },
+                attrs: {
+                  href: `/${post.lang}/${post.name}`,
+                  lang: post.lang,
+                },
                 text: post.data
                   .title,
               },),
@@ -75,21 +105,10 @@ export function namePage(
   },);
 
   /**
-   Default to the first available translation's language, falling back to 'en'.
+   Use the heading translation's description when available, otherwise the slug name.
    */
-  const [firstPost,] = posts;
-  /**
-   Resolved page locale used for head meta plus the lang switcher.
-   */
-  const lang: Locale = (firstPost !== undefined) && isLocale(firstPost.lang,)
-    ? firstPost.lang
-    : 'en';
-
-  /**
-   Use the first post's description when available, otherwise the slug name.
-   */
-  const description = firstPost !== undefined
-    ? firstPost.data
+  const description = headPost !== undefined
+    ? headPost.data
       .description
     : name;
 
@@ -101,7 +120,7 @@ export function namePage(
   },);
 
   return pageLayout({
-    title: name,
+    title,
     lang,
     content,
     description,

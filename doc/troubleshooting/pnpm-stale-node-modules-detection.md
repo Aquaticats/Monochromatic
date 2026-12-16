@@ -1,8 +1,7 @@
 # pnpm 12.5.1: `--lockfile-only` drift goes unreported, and stale optional links re-import on every install
 
-Investigated for issue [#570](https://github.com/Aquaticat/Monochromatic/issues/570)
-(handover:
- [config-oxlint stale plugin bundle](../handover/config-oxlint-stale-plugin-bundle-issue-570.md)).
+Investigated for issue [#570](https://github.com/Aquaticats/Monochromatic/issues/570) (handover:
+[config-oxlint stale plugin bundle](../handover/config-oxlint-stale-plugin-bundle-issue-570.md)).
 The question was how much of the #570 failure chain belongs to pnpm.
 
 Short answer:
@@ -15,17 +14,17 @@ which this repo's tasks never call.
 Two genuine gaps surfaced along the way:
 the install summary prints `Already up to date` while it creates or removes workspace links in non-root projects,
 and,
- combined with this repo's `modulesCacheMaxAge: 0`,
+combined with this repo's `modulesCacheMaxAge: 0`,
 leftover links to skipped optional dependencies make every frozen install re-import six packages.
 
 All source citations are pnpm at tag `v12.5.1`
 (commit `859a9cfe39f2afd0c4198f14ca7ef628ee1de70e`,
- release commit title "chore(release):
- pacquet 12.5.1").
+release commit title "chore(release):
+pacquet 12.5.1").
 pnpm 12 is the Rust rewrite under `pnpm/crates/`;
 the TypeScript v11 code lives under `pnpm11/` in the same repository.
 The installed binary is `~/.local/share/mise/installs/pnpm/12.5.1/pnpm` (ELF,
- `pnpm --version` prints `12.5.1`).
+`pnpm --version` prints `12.5.1`).
 
 ## Symptom
 
@@ -68,8 +67,7 @@ Packages: +6
 Progress: resolved 6, reused 6, downloaded 0, added 6, done
 ```
 
-The six packages (from `--reporter=ndjson` `imported` events) are
-`oxlint@1.85.0`,
+The six packages (from `--reporter=ndjson` `imported` events) are `oxlint@1.85.0`,
 `oxlint-tsgolint@7.0.2002`,
 `rolldown@1.2.9`,
 `satteri@0.10.5`,
@@ -129,23 +127,22 @@ or `node_modules/.pnpm-workspace-state-v1.json`,
 and it writes no marker saying `node_modules` is now behind.
 
 It does not need one:
-the mismatch between `pnpm-lock.yaml` and `node_modules/.pnpm/lock.yaml`
-is itself the durable evidence,
+the mismatch between `pnpm-lock.yaml` and `node_modules/.pnpm/lock.yaml` is itself the durable evidence,
 and the state file's `lastValidatedTimestamp` stays older than the new lockfile mtime.
 
 ### The detector exists, but only `run` and `exec` consult it
 
 `verifyDepsBeforeRun` is documented as running "on `pnpm run` and `pnpm exec` commands"
 (pnpm.io `docs/settings/build.md` lines 175 to 186,
- default `install`).
+default `install`).
 The gate is `verify_deps_before_run` in `pnpm/crates/cli/src/cli_args/verify_deps.rs:37` to `73`,
 called only from `run.rs:191`,
- `run.rs:283`,
- `exec.rs:107`,
- and `exec.rs:125` in the same directory.
+`run.rs:283`,
+`exec.rs:107`,
+and `exec.rs:125` in the same directory.
 There is no `status` or `deps status` command in `pnpm/crates/cli/src/cli_args/`,
 none in v11 (`@pnpm/deps.status` under `pnpm11/deps/status` is a library,
- not a command),
+not a command),
 and the Node-API crate (`pnpm/crates/napi/src`) exposes no status check.
 
 The check itself is `check_deps_status_before_run_at`
@@ -199,7 +196,7 @@ let eligible = check.mutation.is_full_install()
 
 So `pnpm install --frozen-lockfile` always walks the full headless install,
 and its `Already up to date` line comes from the reporter,
- not from the fast path.
+not from the fast path.
 
 ### Why the install summary says "Already up to date" while linking
 
@@ -231,11 +228,11 @@ inside exactly those six slots,
 each pointing at an optional platform binding that `.modules.yaml` lists under `skipped`,
 for example `node_modules/.pnpm/typescript@7.0.2/node_modules/@typescript/typescript-aix-ppc64`
 (16 in `typescript@7.0.2`,
- 13 in `oxlint`,
- 9 in `rolldown`,
- 6 in `yuku-parser`,
- 3 in `satteri`,
- 2 in `oxlint-tsgolint`).
+13 in `oxlint`,
+9 in `rolldown`,
+6 in `yuku-parser`,
+3 in `satteri`,
+2 in `oxlint-tsgolint`).
 
 The warm-slot probe requires such links to be absent
 (`pnpm/crates/deps-restorer/src/create_virtual_store/snapshot_plan/children.rs:151` to `167`,
@@ -266,9 +263,9 @@ So the slot never converges.
 
 The probe only runs because this repo sets `modulesCacheMaxAge: 0`.
 Without it,
- a frozen install whose current lockfile matches returns early and never probes warm slots;
+a frozen install whose current lockfile matches returns early and never probes warm slots;
 with it,
- a prune is always due,
+a prune is always due,
 which declines that early return
 (`pnpm/crates/package-manager/src/install/prepare_modules_state/up_to_date.rs:80` to `81`):
 
@@ -285,7 +282,7 @@ the same fixture with it re-imported on every run (see "Verification").
 The regular-dependency probe in the same file explicitly avoids this trap
 (`children.rs:11` to `14`):
 "re-importing would not remove them,
- so requiring absence would re-materialize the slot on every install."
+so requiring absence would re-materialize the slot on every install."
 The optional probe does the opposite.
 The same code is unchanged on upstream `main` at `7c1b501` (2026-09-26).
 
@@ -324,7 +321,7 @@ pnpm 12.5.1 from mise,
 Fedora (Bazzite) on Btrfs,
 `packageImportMethod: clone-or-copy`,
 a throwaway worktree at `~/temp/agent-570-pnpm/wt` (outside `~/temp/agent`,
- so no ancestor `node_modules`),
+so no ancestor `node_modules`),
 and a reflink copy of the main checkout without `.git` and `target`.
 All installs ran with `--offline` against the warm store.
 
@@ -345,14 +342,14 @@ pnpm install --offline                                 # prints "Already up to d
 State-file hashes around `pnpm install --lockfile-only`:
 only `pnpm-lock.yaml` changed (sha256 prefix `052f17012d7f` to `e85612613737`);
 `node_modules/.pnpm/lock.yaml`,
- `.modules.yaml`,
- and `.pnpm-workspace-state-v1.json` kept their hashes and mtimes,
+`.modules.yaml`,
+and `.pnpm-workspace-state-v1.json` kept their hashes and mtimes,
 and `package/config/oxlint/node_modules/@monochromatic-dev/logger-core` stayed absent.
 
 ### Check outcomes
 
 Detected (exit 1 with `--config.verify-deps-before-run=error`,
- warning line with `=warn`):
+warning line with `=warn`):
 
 - manifest edited,
    no install:
@@ -369,7 +366,7 @@ Passes (exit 0):
    or `.pnpmfile.mjs` without content changes.
 
 Silent (exit 0,
- no warning):
+no warning):
 
 - `pnpm install --lockfile-only` itself;
 - `pnpm list --filter <project> --depth 0`.
@@ -489,7 +486,7 @@ Use `pnpm install` after any merge that touches manifests.
 `--lockfile-only` remains fine for lockfile-only commits where nobody builds from the tree.
 
 Tradeoff:
- slower than a lockfile-only run when many packages change.
+slower than a lockfile-only run when many packages change.
 
 ### Remove leftover optional links
 
@@ -498,8 +495,8 @@ find node_modules/.pnpm -mindepth 3 -maxdepth 4 -path '*/node_modules/*' -xtype 
 ```
 
 Verified on the reflink copy:
- `+6` on every run before,
- `Already up to date` on every run after.
+`+6` on every run before,
+`Already up to date` on every run after.
 
 Tradeoffs:
 it deletes every dangling link in the virtual store,
@@ -552,43 +549,41 @@ Deleting the dangling links is the better fix.
 
 `.out-of-scope/` has no pnpm entry
 (files:
- `bun-install.md`,
- `cargo-workspace.md`,
- `claude-code-upstream-bugs.md`,
- `codex-harness.md`,
- `jsr.md`,
+`bun-install.md`,
+`cargo-workspace.md`,
+`claude-code-upstream-bugs.md`,
+`codex-harness.md`,
+`jsr.md`,
 `lightningcss.md`,
- `low-impact-typescript-formatting.md`,
- `module-es-monolith.md`,
- `pi-gpt55-long-context.md`,
+`low-impact-typescript-formatting.md`,
+`module-es-monolith.md`,
+`pi-gpt55-long-context.md`,
 `terminal-title-fork-parity-tests.md`,
- `typescript-project-references.md`).
+`typescript-project-references.md`).
 
 Duplicate search (`gh search issues --repo pnpm/pnpm`,
- open and closed):
+open and closed):
 `lockfile-only`,
- `lockfile-only node_modules`,
- `verifyDepsBeforeRun`,
- `verify-deps-before-run command`,
+`lockfile-only node_modules`,
+`verifyDepsBeforeRun`,
+`verify-deps-before-run command`,
 `"Already up to date"`,
- `Already up to date workspace link added`,
- `deps status command`,
+`Already up to date workspace link added`,
+`deps status command`,
 `check node_modules up to date`,
- `dangling symlink optional`,
- `skipped optional dependency stale symlink`,
+`dangling symlink optional`,
+`skipped optional dependency stale symlink`,
 `optional dependency symlink every install Packages`,
- `frozen-lockfile reimports every run`,
+`frozen-lockfile reimports every run`,
 `supportedArchitectures reinstall every time`;
 `gh search prs --repo pnpm/pnpm 'optional children'`.
 Closest hits:
 [#14891](https://github.com/pnpm/pnpm/issues/14891) (frozen install and `verifyDepsBeforeRun` never converge
 when a lockfile snapshot is unreachable from every importer,
- closed 2026-09-14)
-has the same `Packages: +N` every run symptom but a different cause (unreachable snapshots),
+closed 2026-09-14) has the same `Packages: +N` every run symptom but a different cause (unreachable snapshots),
 and its fix (`materialized_shape_matches`) is in 12.5.1;
 [#12090](https://github.com/pnpm/pnpm/issues/12090) (`Already up to date` with missing `node_modules`,
- closed)
-is a different defect.
+closed) is a different defect.
 No duplicate was found for any candidate.
 
 Candidates and outcome:
@@ -639,12 +634,12 @@ Constraints for the stale optional link bug:
 
 Disposable clone:
 `~/temp/agent/upstream-prototype.r5FSDsyK/pnpm`,
- since deleted
+since deleted
 (origin `https://github.com/pnpm/pnpm.git`,
- HEAD `859a9cfe39f2afd0c4198f14ca7ef628ee1de70e` = `v12.5.1`,
+HEAD `859a9cfe39f2afd0c4198f14ca7ef628ee1de70e` = `v12.5.1`,
 push URL disabled).
 Diff:
- [pnpm-stale-node-modules-detection.patch](pnpm-stale-node-modules-detection.patch).
+[pnpm-stale-node-modules-detection.patch](pnpm-stale-node-modules-detection.patch).
 It widens the post-link cleanup in `CreateVirtualDirBySnapshot::run`
 from "all optional children when optional dependencies are excluded"
 to "every optional child the symlink layout did not link",
@@ -652,10 +647,9 @@ the same predicate `optional_children_match` checks,
 so the first re-materialization removes the stale links and the next probe matches.
 
 Build,
- inside `podman run --rm --memory=8g --cpus=6 docker.io/library/rust:latest`
-with only the disposable clone mounted:
+inside `podman run --rm --memory=8g --cpus=6 docker.io/library/rust:latest` with only the disposable clone mounted:
 `cargo build --locked -p pnpm-cli --bin pnpm`,
- exit 0.
+exit 0.
 To build without running upstream's `pnpm install` (which vendors crates through scripts),
 the container copy dropped the `# >>> pnpm-managed cargo sources >>>` block from `.cargo/config.toml`
 so Cargo fetched the `Cargo.lock` versions from crates.io;
@@ -676,8 +670,7 @@ workspace run3: imported=0 stats="added":0  link=absent
 
 After the patched runs,
 `node_modules/.pnpm/typescript@7.0.2/node_modules/@typescript/` still holds `typescript-linux-x64`
-(the installable optional child stays linked)
-and `node_modules/typescript/package.json` resolves.
+(the installable optional child stays linked) and `node_modules/typescript/package.json` resolves.
 
 Crate tests,
 same container:
@@ -685,7 +678,7 @@ same container:
 gives `496 passed; 7 failed; 5 ignored` both with and without the patch,
 and the same 7 tests fail in both runs
 (pnpmfile tests need Node.js,
- which `rust:latest` lacks,
+which `rust:latest` lacks,
 and permission-denied tests cannot fail as root).
 The patch adds no failures.
 No new unit test was written;

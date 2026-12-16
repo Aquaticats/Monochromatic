@@ -60,8 +60,7 @@ The blocking defects are:
     The plan says failures stop a gate,
     but `main` has no required checks,
     direct commits remain allowed,
-    and the repository's development model is
-    auto-push to the default branch.
+    and the repository's development model is auto-push to the default branch.
 2.  The spend authority has no monthly estimate,
     no aggregate ceiling check,
     and no defined headroom source.
@@ -79,11 +78,9 @@ The blocking defects are:
 5.  The untrusted-PR,
     fork,
     cache-write,
-    and publishing trust boundaries are
-    contradictory or incomplete.
+    and publishing trust boundaries are contradictory or incomplete.
 6.  Selection and qualification are circular.
-    The plan claims independently verifiable work items while leaving
-    what is selected,
+    The plan claims independently verifiable work items while leaving what is selected,
     what qualifies,
     and what becomes required undefined.
 
@@ -137,8 +134,7 @@ The following are accurate and useful:
   en dash,
   table,
   or overlong line,
-  and the scoped `mise run lint:monochromatic-lint -- doc/planning/depot-expanded-ci-rollout.md`
-  exits zero.
+  and the scoped `mise run lint:monochromatic-lint -- doc/planning/depot-expanded-ci-rollout.md` exits zero.
   Style is not the problem.
 
 ## Blocking findings
@@ -147,14 +143,12 @@ The following are accurate and useful:
 
 The plan preserves direct commits and auto-push
 ([plan][rollout] line 32),
-then says qualified checks and new or changed failures "block their validation gate"
-([plan][rollout] lines 79 to 81),
+then says qualified checks and new or changed failures "block their validation gate" ([plan][rollout] lines 79 to 81),
 and requires gate controls before reliance
 ([plan][rollout] lines 95 to 101).
 
 The repository does not have such a gate.
-A read-only branch protection read returned
-`required_status_checks.contexts: []`,
+A read-only branch protection read returned `required_status_checks.contexts: []`,
 `checks: []`,
 and `enforce_admins: false`.
 The only active ruleset is `Copilot review`,
@@ -194,8 +188,7 @@ or define the gate as blocking release and artifact promotion,
 with default-branch push runs as the primary signal and a post-hoc revert rule.
 Name the check identities,
 the merge-group path,
-and the control that proves a failing check blocks the chosen boundary on both
-a direct push and a PR.
+and the control that proves a failing check blocks the chosen boundary on both a direct push and a PR.
 
 ### B2. The spend plan cannot be audited or enforced
 
@@ -222,8 +215,7 @@ The pricing evidence confirms the same totals.
 The plan adopts neither that scenario nor any other,
 so a reader cannot tell whether the proposed allocation fits the ceiling.
 
-Per-profile reservations are required at
-[plan][rollout] lines 154 to 155,
+Per-profile reservations are required at [plan][rollout] lines 154 to 155,
 but nothing sums concurrent and monthly reservations plus actuals against USD 200.
 There is no vendor aggregate dollar cap to fall back on:
 the [allowance reconciliation][allowance] records separate product meters
@@ -286,8 +278,7 @@ BuildKit and optional-product quantities to every reservation.
 The [CI provider decision][ci-provider] says:
 "stay on GitHub Actions standard hosted runners.
 No migration is scheduled or anticipated;
-the only option kept open is adding GitHub self-hosted runners for ubuntu x86"
-(lines 4 to 9).
+the only option kept open is adding GitHub self-hosted runners for ubuntu x86" (lines 4 to 9).
 It also says non-GitHub providers are rejected so they are not re-proposed,
 and that any reconsideration runs the `choosing-technology` vetting layers
 ([ci-provider][ci-provider] lines 9 and 122).
@@ -310,15 +301,13 @@ PR and merge-group runs restore and never save
 The plan selects caches by owner and cache system and adopts Depot Cache,
 BuildKit project cache and organization-global Disk
 ([plan][rollout] lines 127 to 137).
-"Respect the existing CI caching policy"
-([plan][rollout] line 139) does not say which rules extend to systems
+"Respect the existing CI caching policy" ([plan][rollout] line 139) does not say which rules extend to systems
 the policy explicitly does not cover.
 
 The plan is a `doc/planning/` proposal,
 but it declares "accepted constraints",
 a "permanent design",
-"standing authority" and an "accepted regression ratchet"
-([plan][rollout] lines 3,
+"standing authority" and an "accepted regression ratchet" ([plan][rollout] lines 3,
 10,
 21 and 79).
 Per the repository's planning rule,
@@ -348,8 +337,7 @@ monitoring,
 or alert step.
 A text search of the plan for those terms returns nothing.
 The only recovery content is the single retry
-([plan][rollout] lines 103 to 108)
-and the headroom fallback to GitHub
+([plan][rollout] lines 103 to 108) and the headroom fallback to GitHub
 ([plan][rollout] lines 160 to 161).
 
 "Unclassified failure blocks" is not an incident remedy.
@@ -362,23 +350,19 @@ a cache-poisoning incident,
 or a secret-exposure incident.
 
 The ratchet makes demotion impossible by construction:
-"Only explicitly identified existing source failures can remain advisory"
-([plan][rollout] line 81).
+"Only explicitly identified existing source failures can remain advisory" ([plan][rollout] line 81).
 A newly promoted check that misbehaves is not an existing source failure,
 so it cannot become advisory,
 and the plan gives no quarantine path.
 
-The work items are called "independently verifiable"
-([plan][rollout] line 163),
+The work items are called "independently verifiable" ([plan][rollout] line 163),
 but none has an owner,
 evidence artifact,
 pass or fail threshold,
 exit condition,
 or rollback action.
-Item 5 defers its pass condition to "after their consumer controls pass"
-([plan][rollout] line 175),
-item 6 defers promotion to "qualify"
-([plan][rollout] line 176),
+Item 5 defers its pass condition to "after their consumer controls pass" ([plan][rollout] line 175),
+item 6 defers promotion to "qualify" ([plan][rollout] line 176),
 and item 7 defers reliance to a measurement with no threshold
 ([plan][rollout] lines 178 to 180).
 
@@ -400,8 +384,7 @@ and retain evidence.
 
 ### B5. The untrusted-PR, fork, cache, and publishing boundaries are incomplete
 
-The plan says untrusted PR source uses a "secret-free GitHub-hosted profile"
-([plan][rollout] line 141),
+The plan says untrusted PR source uses a "secret-free GitHub-hosted profile" ([plan][rollout] line 141),
 while also saying Depot-managed GitHub runners receive selected shared-build and Rust-heavy profiles
 ([plan][rollout] lines 41 to 42).
 "GitHub-hosted" is not defined.
@@ -414,14 +397,12 @@ which is the distinction the handover's correction turns on
 
 The routing research states the narrower rule the plan drops:
 untrusted source remains on a secret-free GitHub-hosted profile
-"until Depot cache isolation is proven"
-([routing][routing] lines 542 to 548).
+"until Depot cache isolation is proven" ([routing][routing] lines 542 to 548).
 Depot's Actions cache has repository scope and no branch isolation
 ([cache-review][cache-review] lines 20 to 35).
 
 The existing provider decision also records a precondition the plan omits:
-a public repository running fork PRs on self-hosted runners
-needs fork-PR approval settings locked down
+a public repository running fork PRs on self-hosted runners needs fork-PR approval settings locked down
 ([ci-provider][ci-provider] lines 108 to 110).
 The live approval policy is `first_time_contributors`.
 Depot-managed runners are self-hosted from GitHub's perspective
@@ -440,8 +421,7 @@ repository identities and the exact `pnpr-publish.yml` workflow reference
 ([routing][routing] lines 411 to 419;
 `package/config/pnpr/config.yaml` line 27).
 The plan says it retains existing publishing issuer and workflow bindings
-([plan][rollout] line 145)
-and says publication boundaries stay GitHub-hosted
+([plan][rollout] line 145) and says publication boundaries stay GitHub-hosted
 ([plan][rollout] line 38),
 but its native-promotion criteria do not exclude publication workflows.
 
@@ -501,17 +481,14 @@ and give each work item a verification command or artifact.
 
 The plan assigns ordinary type checking,
 linting and Node unit validation to GitHub-hosted Linux
-as "permanent workloads"
-([plan][rollout] lines 35 to 36).
+as "permanent workloads" ([plan][rollout] lines 35 to 36).
 The evaluation proposes the opposite:
-"Use the native Linux pool for admitted Node static/unit/process owners"
-([evaluation][evaluation] lines 723 to 725).
+"Use the native Linux pool for admitted Node static/unit/process owners" ([evaluation][evaluation] lines 723 to 725).
 The routing research gives the same assignment:
 trusted Node validation runs on Depot-managed Linux workers
 ([routing][routing] lines 542 to 547).
 The coverage proposal supports the plan's choice:
-"routine work without a measured Depot benefit retain GitHub placement"
-([coverage][coverage] line 21).
+"routine work without a measured Depot benefit retain GitHub placement" ([coverage][coverage] line 21).
 
 The plan follows neither record explicitly.
 It presents the GitHub assignment as settled,
@@ -523,8 +500,7 @@ The accepted Q17 answer says deeper Depot dependence is acceptable when measured
 
 The plan's line 16 makes the same error in stronger form:
 "Ordinary Linux workloads remain on GitHub's own compute."
-The evaluation says ordinary Linux work remains "part of its workload allocation"
-([evaluation][evaluation] line 43),
+The evaluation says ordinary Linux work remains "part of its workload allocation" ([evaluation][evaluation] line 43),
 not that all ordinary Linux work stays on GitHub.
 The plan's own lines 41 to 42 and 112 contradict line 16.
 
@@ -536,8 +512,7 @@ and rewrite line 16 to match the evaluation's "part of" wording.
 ### G2. Three adverse cache measurements are softened
 
 The plan's cache bullets
-([plan][rollout] lines 129 to 134)
-omit the direction of the measurements the evaluation records.
+([plan][rollout] lines 129 to 134) omit the direction of the measurements the evaluation records.
 
 The pnpm store archive was slower warm on both providers:
 GitHub restore plus install took 11 to 12 seconds warm versus 9 to 10 seconds disabled,
@@ -568,8 +543,7 @@ not a test-speed proof.
 
 ### G3. The performance comparisons are stated more strongly than the evidence
 
-The plan says the retained comparisons "establish completed-phase benefits"
-([plan][rollout] line 42).
+The plan says the retained comparisons "establish completed-phase benefits" ([plan][rollout] line 42).
 The evaluation supports completed-phase time reductions,
 but the comparison has two repetitions per side,
 public GitHub left 28 commands unstarted and terminated six at their budgets,
@@ -587,8 +561,7 @@ or say "two completed-phase samples" rather than "benefits".
 
 The plan runs core profiles on PRs and default-branch pushes
 ([plan][rollout] lines 30 to 31).
-The accepted Q2 answer is "core checks on PRs and the wider matrix weekly"
-([handover][handover] lines 37 to 41;
+The accepted Q2 answer is "core checks on PRs and the wider matrix weekly" ([handover][handover] lines 37 to 41;
 [evaluation][evaluation] lines 1003 to 1004).
 No accepted answer adds default-branch push checks.
 
@@ -605,11 +578,9 @@ and cost the choice in the monthly scenario.
 
 ### G5. Native-promotion prerequisites are missing
 
-The plan promotes selected Linux workflows to native Depot CI after qualification of
-"actual features,
+The plan promotes selected Linux workflows to native Depot CI after qualification of "actual features,
 case identities,
-GitHub result association and producer/consumer boundaries"
-([plan][rollout] lines 112 to 114).
+GitHub result association and producer/consumer boundaries" ([plan][rollout] lines 112 to 114).
 The evaluation records prerequisites the plan does not name:
 native retries reuse filesystem and environment state,
 native parallel branches share mutable directories,
@@ -622,8 +593,7 @@ so item 6 cannot safely precede item 7's PR boundary check.
 
 The current default branch has no `.depot` directory,
 so "selected native Linux workflows" has no in-repository source yet.
-The platform ledger records that merging `.depot/workflows` to the default branch
-automatically registers events,
+The platform ledger records that merging `.depot/workflows` to the default branch automatically registers events,
 while the original GitHub workflows continue independently
 ([platform ledger][platform-ledger],
 finding at the native CI source review).
@@ -645,8 +615,7 @@ The admission paragraph names resource bounds,
 execution bounds,
 retention exposure and a reservation
 ([plan][rollout] lines 154 to 155).
-The evaluation requires finite workload reservations and separately priced
-storage,
+The evaluation requires finite workload reservations and separately priced storage,
 Tests,
 SDK and optional-product quantities
 ([evaluation][evaluation] lines 938 to 940),
@@ -657,8 +626,7 @@ Disk and logs separately
 ([evaluation][evaluation] lines 945 to 948).
 The plan enables BuildKit,
 Tests and VM profiles
-([plan][rollout] lines 119 to 124)
-but does not reserve their meters.
+([plan][rollout] lines 119 to 124) but does not reserve their meters.
 
 Concrete omissions:
 storage above 25 GB at USD 0.20 per GB per month,
@@ -678,8 +646,7 @@ and make the aggregate ceiling check sum them.
 The plan authorizes "applicable Depot build,
 cache,
 registry,
-test and VM capabilities"
-([plan][rollout] lines 14 to 15).
+test and VM capabilities" ([plan][rollout] lines 14 to 15).
 That open phrase,
 combined with standing spend authority,
 can be read to authorize any capability an implementer judges applicable.
@@ -714,8 +681,7 @@ and replace "applicable" with named services.
 ### G8. The evidence is older than the repository and the independent review is pending
 
 The evaluation's source cohort is `e02be6c8b8` (2026,
-October 18)
-([evaluation][evaluation] line 59).
+October 18) ([evaluation][evaluation] line 59).
 The current `HEAD` `2966b94eed` is 858 commits ahead,
 with 1,484 files changed and 589,880 insertions.
 The plan says it will refresh owners and baselines
@@ -758,8 +724,7 @@ and say Depot-managed Windows remains eligible for the demonstrated OS boundarie
 
 The plan's last item measures duration,
 failures and allocation exposure
-"before relying on the recurring schedule"
-([plan][rollout] lines 178 to 180).
+"before relying on the recurring schedule" ([plan][rollout] lines 178 to 180).
 It names no target,
 baseline,
 threshold,
@@ -815,8 +780,7 @@ The evaluation separates included allowances from the aggregate invoice
 
 ### A3. The routing override is named once and undefined
 
-The plan says the promotion retains "a visible routing override"
-([plan][rollout] line 177).
+The plan says the promotion retains "a visible routing override" ([plan][rollout] line 177).
 Nothing says who may use it,
 on what authority,
 for how long,
@@ -827,8 +791,7 @@ or whether it preserves required-check identity and the audit trail.
 
 ### A4. The result schema is not specified
 
-The plan requires gates to consume an "exact required artifact set and worker outcomes"
-([plan][rollout] line 95),
+The plan requires gates to consume an "exact required artifact set and worker outcomes" ([plan][rollout] line 95),
 and results to carry provider,
 machine,
 source,
@@ -842,8 +805,7 @@ so "exact" cannot be checked.
 
 ### A5. The registry and transfer sentence decides nothing
 
-"Reviewed registry and transfer options receive no invented performance benefit"
-([plan][rollout] line 149)
+"Reviewed registry and transfer options receive no invented performance benefit" ([plan][rollout] line 149)
 forbids an inference.
 It does not say whether pull-through,
 Fast CDN,
@@ -855,8 +817,7 @@ A reader can take it as a decision when it is not.
 
 The plan says only runner labels,
 cache encodings,
-retry timers and "other engineering details"
-are chosen during implementation
+retry timers and "other engineering details" are chosen during implementation
 ([plan][rollout] lines 192 to 194).
 That list is false as a description of what is deferred.
 Required and advisory membership,
@@ -872,8 +833,7 @@ or timer.
 
 ### A7. The confirmation is circular
 
-The plan asks the user to confirm that it "captures the agreed operating model"
-([plan][rollout] line 189).
+The plan asks the user to confirm that it "captures the agreed operating model" ([plan][rollout] line 189).
 The only written statement of that model is the plan itself.
 The user cannot check the mapping without reading the 4,692-line handover,
 and the plan does not enumerate which handover answers it encodes or where it departs from them.
@@ -890,8 +850,7 @@ A careful user would need these answers before confirming:
     artifact promotion,
     or only post-hoc review?
     If required checks are added to `main`,
-    does that accept a PR-based path
-    alongside auto-push,
+    does that accept a PR-based path alongside auto-push,
     and how does the merge queue participate?
 2.  What is the monthly workload estimate,
     per-meter reservation,

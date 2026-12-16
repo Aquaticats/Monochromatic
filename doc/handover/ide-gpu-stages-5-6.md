@@ -73,19 +73,19 @@ section "Stages 5 and 6".
 
 ## Next steps
 
-1. `mise run //package/ide/app:lint`,
-   then `test:native` once,
-   then `test`,
-   `test:bin`,
-   `build`,
-   `inspect:software-renderer`.
-2. If the external edit test fails again,
-   read the `EDIT before ... after ...` line it prints
-   (picture window and statistics before and after the edit).
-3. Look at a 4x crop of a chunk boundary in a window of about 3,700 px.
-4. Owner questions are listed at the end of the "Stages 5 and 6" section.
-5. The baseline worktree `.claude/worktrees/ide-gpu56-baseline` (detached at `origin/main` `625bcecb61`) can be removed
-   with `git worktree remove` after the cadence comparison is no longer wanted.
+1.  `mise run //package/ide/app:lint`,
+    then `test:native` once,
+    then `test`,
+    `test:bin`,
+    `build`,
+    `inspect:software-renderer`.
+2.  If the external edit test fails again,
+    read the `EDIT before ... after ...` line it prints
+    (picture window and statistics before and after the edit).
+3.  Look at a 4x crop of a chunk boundary in a window of about 3,700 px.
+4.  Owner questions are listed at the end of the "Stages 5 and 6" section.
+5.  The baseline worktree `.claude/worktrees/ide-gpu56-baseline` (detached at `origin/main` `625bcecb61`) can be removed
+    with `git worktree remove` after the cadence comparison is no longer wanted.
 
 ## Stacked textures
 
@@ -111,8 +111,7 @@ Built on branch `worktree-agent-a4d54af4e63faea6b` (off `a7f8523f0c`).
 - `src/native/gpu_tile/slice.rs` (`draw_stack`),
   `gpu_tile.rs`,
   `gpu_tile/types.rs`:
-  the picture is rendered chunk by
-  chunk and copied on the GPU into as many textures as `texture_runs` names,
+  the picture is rendered chunk by chunk and copied on the GPU into as many textures as `texture_runs` names,
   each with its own `Image`;
   `Picture::Minimap` is gone from the single-texture targets.
   A recorded limit below one chunk (512 rows),
@@ -163,15 +162,13 @@ Built on branch `worktree-agent-a4d54af4e63faea6b` (off `a7f8523f0c`).
   committed test,
   fault applied to `slice.rs`,
   then restored):
-  a placement of every texture after the first one row too low fails on
-  `the composited column differs at limit 1536`;
+  a placement of every texture after the first one row too low fails on `the composited column differs at limit 1536`;
   a copy of the chunks one row early inside a texture fails on
   `the stack of 3 textures differs from the one texture at limit 1536`.
   A first version of the frame check read only the 660 rows of the harness frame and a one-row placement fault
   passed it;
   the harness frame is as big as the size the adapter was told (`Window::set_size`),
-  not the size a
-  resize event gives,
+  not the size a resize event gives,
   and the test now sets it (commit `d2c7e4aa5c`).
 - `minimap_seam_tests.rs`:
   the chunks of a picture of about 1,500 rows (three chunks,
@@ -185,8 +182,7 @@ Built on branch `worktree-agent-a4d54af4e63faea6b` (off `a7f8523f0c`).
   so it is not asserted there.
 - Unit tests of the grouping in `tests/minimap_scene.rs`:
   limits that are and are not multiples of a chunk,
-  a limit
-  of exactly one chunk,
+  a limit of exactly one chunk,
   one under a chunk,
   an empty picture,
   and the byte rule for a wide picture.
@@ -226,8 +222,7 @@ The orchestrating session's cadence A/B (release,
 1100 by 660,
 50,000 line `big.rs`,
 scroll scenario,
-recorder at 60 Hz)
-showed one identical (missed) recorded frame at slot 35
+recorder at 60 Hz) showed one identical (missed) recorded frame at slot 35
 in 11 of 13 runs of the stacked tree and in 6 of 27 of the baseline.
 
 #### Cause
@@ -238,8 +233,7 @@ in 11 of 13 runs of the stacked tree and in 6 of 27 of the baseline.
   The markup's `for` loop then dropped and made every `Image` item again inside the frame of a scroll step.
   The old code set one `Image` once and later only changed numbers.
 - The window thread cost does not show it:
-  the frame that takes in a picture lasts 5 to 8 ms in the stacked tree and in
-  the baseline alike,
+  the frame that takes in a picture lasts 5 to 8 ms in the stacked tree and in the baseline alike,
   and the frames after it 2.4 to 3.5 ms in both,
   so the loss is outside the window thread's own work
   (the toolkit's image items,
@@ -248,12 +242,10 @@ in 11 of 13 runs of the stacked tree and in 6 of 27 of the baseline.
 - Intervention,
   not inference:
   the same release binary with only this change (commit `3247690ff8`,
-  `show_slices` in
-  `src/native/gpu_tile/types.rs`) brings the count down to the baseline's.
+  `show_slices` in `src/native/gpu_tile/types.rs`) brings the count down to the baseline's.
 - Not the cause:
   the request cadence (ids and posts are the same in both trees over the first 2 s,
-  50 ms after the
-  scroll starts for the first one),
+  50 ms after the scroll starts for the first one),
   the texture limit in the key (no re-post),
   the grouping (one texture here),
   and a new texture or `Image` per picture (the textures are reused while their sizes stay).
@@ -261,10 +253,8 @@ in 11 of 13 runs of the stacked tree and in 6 of 27 of the baseline.
 #### Counts (identical recorded frames out of 119 in the input window, one run each)
 
 Runs whose highlighting failed (`syntax parse failed ... configured timeout was exceeded`,
-an error banner of 30 px
-shows and the first picture request comes at 183 ms instead of 50 ms,
-so the hitch moves from slot 35 to slot 43) are
-counted apart:
+an error banner of 30 px shows and the first picture request comes at 183 ms instead of 50 ms,
+so the hitch moves from slot 35 to slot 43) are counted apart:
 they are a load-dependent change of the fixture,
 not of the tree.
 The coordinator's earlier counts include such runs on both sides.
@@ -307,8 +297,7 @@ The coordinator's earlier counts include such runs on both sides.
 (`SLICE_LISTS_SET`) across a picture of the same bands,
 forced by a resize of one pixel.
 It failed while every picture made a new list (commit `ee59d9630f`,
-`the window was given a new list of textures`)
-and passes with the fix.
+`the window was given a new list of textures`) and passes with the fix.
 The source guard `minimap-slices-in-place` removes the fix in a disposable copy.
 
 #### Not done here
@@ -336,8 +325,7 @@ Run once each on tip `105686effa`:
 as before.
 `inspect:source-guards` for `minimap-slices-in-place` only (1 of 148 guards):
 baseline passes,
-removed fails with
-`the window was given a new list of textures`,
+removed fails with `the window was given a new list of textures`,
 restored passes.
 
 ### Gates of the stacked textures
@@ -400,8 +388,7 @@ a period of about 32 slots.
 
 - `src/native/minimap/picture.rs` called `request_redraw()` the moment it handed a picture to the GPU.
   In a scroll the window already draws a frame at every wheel step,
-  and the GPU draws a waiting picture inside the next
-  frame,
+  and the GPU draws a waiting picture inside the next frame,
   so the request added a second frame between two steps.
 - The period is the picture cadence,
   not a beat with the recorder.
@@ -423,11 +410,9 @@ a period of about 32 slots.
   and the later ticks go on shifting 25 px,
   never 50.
   The window log of the same run shows one wheel event per tick,
-  and at the hand-over a
-  "set a minimap picture" line,
+  and at the hand-over a "set a minimap picture" line,
   a "winit asked for a redraw" in the same millisecond,
-  and a 5.4 ms frame that no wheel
-  event started.
+  and a 5.4 ms frame that no wheel event started.
 - Why the compositor shows the next scroll frame one tick later is a reading,
   not a measurement:
   the extra frame takes the present slot of the tick,
@@ -439,8 +424,7 @@ a period of about 32 slots.
 
 The hash of the whole frame (`identical` in `inspect:cadence`) hid the stall in most runs.
 In `ide-cadence-RjmA8F` slot 35 is "changed" by two pixels (x 1015 to 1081,
-y 323 to 618) and the text area is
-unchanged;
+y 323 to 618) and the text area is unchanged;
 in `ide-cadence-y1JxNU` slot 35 is zero pixels different.
 The new minimap picture is drawn into the extra frame,
 so the frame differs by a few pixels or by none,
@@ -449,13 +433,11 @@ The measurement therefore also counts a stalled tick:
 a tick of the input window in which the text area
 (x 330 to 900,
 y 160 to 480) moved 0 rows against the frame before,
-found by matching row hashes at shifts of
--150 to 150 (scratch `mm-stall.mjs`,
+found by matching row hashes at shifts of -150 to 150 (scratch `mm-stall.mjs`,
 one 25 px step per tick is expected).
 Positive control:
 the runs of the old behavior stall at the first hand-over in 20 of 20 runs (slot 35 in 16,
-slot 43 in
-4),
+slot 43 in 4),
 and the hash tool saw an identical frame there in 7 of those 20.
 
 ### Fix
@@ -492,8 +474,7 @@ as the Counts measurement explains).
 
 - A against A (5 pairs,
   both with the immediate request):
-  first hand-over stall in 5 of 5 and 5 of 5 runs (slot 35
-  in 9 of 10,
+  first hand-over stall in 5 of 5 and 5 of 5 runs (slot 35 in 9 of 10,
   slot 43 in 1);
   stalls per run 2,
   2,
@@ -561,8 +542,7 @@ That the stall at slot 50 is this one is read from the log,
 not shown by an intervention;
 it was not changed.
 (The later session in "The extra frame at a tile hand-over" ran the interventions:
-the redraw request named here is
-not the cause,
+the redraw request named here is not the cause,
 the swap of the tile is.)
 
 ### Limits
@@ -621,12 +601,10 @@ One release binary carried temporary environment switches (commit `ddca86e067`,
 removed in `d8ab9f62f2`):
 `IDE_X_PICTURE=now` restored the immediate picture request (the old behavior,
 tree A),
-`IDE_X_TILE=none` removed the
-`request_redraw()` after `submit_tile`,
+`IDE_X_TILE=none` removed the `request_redraw()` after `submit_tile`,
 and `IDE_X_HOLD=1` was the fix below.
 The measure is the frame-shift probe (ticks of the input window in which the text area moved 0 rows),
-one app run at a
-time,
+one app run at a time,
 alternating order,
 release,
 `big.rs`,
@@ -672,8 +650,7 @@ which stalls at slot 35 in 6 of 6 runs.
   4 ms after the wheel event,
   at the moment of "window thread applied a finished tile",
   and a 5 ms frame that draws the tile;
-  the next wheel event
-  follows 17 ms after the previous one.
+  the next wheel event follows 17 ms after the previous one.
   Something in the swap asks for that frame;
   the setters that `show` runs for the tile (the image's size and place,
   the selection rows as a new model,
@@ -684,8 +661,7 @@ which stalls at slot 35 in 6 of 6 runs.
 ### Cause
 
 The poll timer of the tile worker (`src/native/tile.rs`,
-20 ms) swaps a finished tile in at a moment unrelated to the
-scroll steps (16.7 ms apart).
+20 ms) swaps a finished tile in at a moment unrelated to the scroll steps (16.7 ms apart).
 The swap makes the toolkit ask for a frame of its own,
 so between two steps there is a second frame,
 which is the same effect as the picture hand-over's.
@@ -696,8 +672,7 @@ The text area then does not move for one tick.
 A finished tile is left for the next scroll step (`step_due` in `src/native/tile.rs`).
 The timer does not poll while the last step is less than `STEP_WAIT` (20 ms) old;
 the step itself polls,
-at the end of
-`on_viewport_changed` (`src/native/viewport.rs`),
+at the end of `on_viewport_changed` (`src/native/viewport.rs`),
 so the setters run in the frame that step draws.
 With no step coming,
 the timer takes the tile 20 ms later,
@@ -709,10 +684,8 @@ The first version polled at the start of `on_viewport_changed`,
 before the step had placed the view.
 It made the native test `an_external_edit_of_fifty_thousand_lines_shapes_only_the_line_it_touches` fail 20 of 20 in the
 container (the baseline passed 20 of 20):
-the picture of the file before the edit had 190 lines where the baseline's
-has 194,
-because the finished tile and the pass it carries were taken against a state that the step was about to
-change.
+the picture of the file before the edit had 190 lines where the baseline's has 194,
+because the finished tile and the pass it carries were taken against a state that the step was about to change.
 Polling after the step's own work restores the order the timer has,
 and the test passes.
 
@@ -726,12 +699,10 @@ and the test passes.
 
 - The fix with the poll before the step (`IDE_X_HOLD=1`,
   8 pairs against the unset binary):
-  slot 50 in 8 of 8 against
-  0 of 8;
+  slot 50 in 8 of 8 against 0 of 8;
   stalls in total 11 against 0.
 - The fix with the poll before the step as the final binary against the baseline `b4e9063c3a` (8 pairs):
-  0 against 13
-  stalls in total,
+  0 against 13 stalls in total,
   slot 50 in 0 of 8 against 8 of 8.
   This binary failed the native test above and is not the shipped one.
 - The final tip (`2fba9c567c`,
@@ -740,8 +711,7 @@ and the test passes.
   slot 50 in 0 of 8 against 8 of 8.
   The one stall is at slot 33 in a run of the fix (the baseline shows none there in 36 runs of this session);
   one run of the fix and one of the baseline also show a row shift of 50 px in a tick,
-  a late frame followed by a
-  catch-up.
+  a late frame followed by a catch-up.
   Whether the stall at 33 is the host or the fix was not decided:
   no more pairs were run.
 
@@ -751,8 +721,7 @@ and the test passes.
   98,
   120 and 142 of the baseline are gone in the fix runs (one stall,
   at slot 33,
-  in 24 runs
-  of the three passes).
+  in 24 runs of the three passes).
   They were not examined one by one;
   in the timeline of one baseline run the stall at 74 follows a tile applied 1 ms
   after a wheel event,
@@ -761,8 +730,7 @@ and the test passes.
   which is a count,
   not a cause.
 - An input slower than 50 Hz (a step later than `STEP_WAIT`) takes the old behavior:
-  the poll swaps the tile in
-  between two steps.
+  the poll swaps the tile in between two steps.
 - A tile that finishes within `STEP_WAIT` after the last step of a scroll waits up to one more poll period (20 ms);
   this latency was not measured,
   and the second test covers only that the poll takes the tile.
@@ -780,8 +748,7 @@ and the test passes.
   measured in the compositor").
 - The pair budget of ten per question was exceeded for the fix (three passes,
   8 pairs each:
-  the first pass with the
-  switch,
+  the first pass with the switch,
   the final binary before and after the order change),
   because the order change was a code change.
 
@@ -815,8 +782,7 @@ Session of 2026-10-22 on branch `worktree-agent-a0d7b8bed3990e6c8`,
 base `b6727b7b86` (the merged fix).
 It takes the two items of "What remains" that were open:
 the added latency of the wait,
-and the stalls away from
-slot 50.
+and the stalls away from slot 50.
 No product code changed (the temporary switches of commit `0eb036e425` were reverted in `52d043318a`),
 so no gate ran.
 
@@ -833,8 +799,7 @@ The binary also logged "source tile worker took a job" and "finished a build" at
 Every number comes from one app run at a time in the nested compositor (1100x660,
 release,
 `big.rs`),
-each run a
-capped unit (`CPUQuota=600%`,
+each run a capped unit (`CPUQuota=600%`,
 `MemoryMax=40G`),
 arms alternating per pair,
 artifact directories deleted after each run.
@@ -851,8 +816,7 @@ The driver and the analysis are `~/temp/agent/lat-run.mjs`,
 the rows are in `~/temp/agent/lat-q1-s16.jsonl`,
 `lat-q1-sweep.jsonl`,
 `lat-explore2.jsonl`,
-`lat-q2a.jsonl` and
-`lat-q2b.jsonl`.
+`lat-q2a.jsonl` and `lat-q2b.jsonl`.
 
 #### Idle latency of the wait
 
@@ -865,16 +829,13 @@ the time asked for is the
 last wheel event (compositor log) to the end of the first frame the toolkit finishes after the tile is applied
 (app log).
 A gentle scroll that stays inside the old tile's band changes no visible pixel at a hand-over,
-so this latency is only
-visible when the view has outrun the tile.
+so this latency is only visible when the view has outrun the tile.
 A scroll of a single wheel step cannot be made with the compositor's command:
-20 of 20 pairs with `steps=1` built no
-tile at all,
+20 of 20 pairs with `steps=1` built no tile at all,
 so that case is not measured.
 Slower scrolls that end at a band exit produced chains of tiles (a discarded tile,
 then a re-center 33 ms later,
-then
-the settle of the row measurement about 350 ms after the last step;
+then the settle of the row measurement about 350 ms after the last step;
 8 pairs in `~/temp/agent/lat-explore.jsonl`),
 and the 20 ms question did not separate from them;
 the 2-step scenario has one tile (`appliedAll` 1) in every run.
@@ -884,15 +845,13 @@ the 2-step scenario has one tile (`appliedAll` 1) in every run.
   all in `lat-explore2.jsonl`):
   last wheel to frame 165.1,
   165.8,
-  165.9 and
-  166.8 ms,
+  165.9 and 166.8 ms,
   against about 30 ms with the wait off;
   the measure sees a 136 ms move.
 - The spread of unchanged input,
   wait off (47 runs,
   step 16 ms in 20 and 8 to 24 ms in 27):
-  last wheel to frame median
-  29.7 ms,
+  last wheel to frame median 29.7 ms,
   quartiles 28.8 and 30.3,
   range 25.8 to 33.4.
   A difference of more than about 3 ms is not noise.
@@ -908,46 +867,36 @@ the 2-step scenario has one tile (`appliedAll` 1) in every run.
   in none of the 47 runs with the wait off.
   Paired by order,
   the merged binary minus the wait off has a median of +2.2 ms with step 16 ms (20 pairs,
-  quartiles
-  -0.2 and +19.5) and +1.4 ms in the sweep of step lengths (27 pairs,
+  quartiles -0.2 and +19.5) and +1.4 ms in the sweep of step lengths (27 pairs,
   quartiles -0.1 and +19.2);
-  the slow runs add
-  about 20 ms (22.3 at most).
+  the slow runs add about 20 ms (22.3 at most).
 - The recorder agrees in the 20 runs with step 16 ms:
   the first frame that differs from the one before it,
-  counted
-  from the last input slot,
+  counted from the last input slot,
   is slot 1 in 11 merged runs and slot 3 in 9;
-  with the wait off it is slot 1 in 18 and
-  slot 2 in 2 (whole-frame hash,
+  with the wait off it is slot 1 in 18 and slot 2 in 2 (whole-frame hash,
   which the minimap's picture also changes,
   and a slot is 16.7 ms).
 
 The median is not above one display frame (17 ms):
 the added latency is about 1 ms at the median,
-so it is not a cost
-by that measure and no fix was made.
+so it is not a cost by that measure and no fix was made.
 It is a cost in a minority:
 in about 4 of 10 hand-overs of this kind the tile waits one more poll period (+20 ms,
-a
-little more than one frame).
+a little more than one frame).
 The mechanism is a reading from the timeline of one run,
 not an intervention:
-the two last wheel events arrive in the
-same instant,
+the two last wheel events arrive in the same instant,
 the first requests the tile and starts the poll timer,
 the second is handled a few milliseconds later,
 so the poll 20 ms after the timer start finds the last step less than 20 ms old and leaves the tile,
-and the next
-poll is a full period later.
+and the next poll is a full period later.
 A poll that leaves a tile could ask for one more look when the wait ends (a single-shot timer for the rest of
 `STEP_WAIT`),
 which would cut the tail to about 20 ms after the last step in every case;
 this was not built,
-because
-the median criterion of this question was not met,
-and a one-shot timer would be a second timer path next to the
-poll.
+because the median criterion of this question was not met,
+and a one-shot timer would be a second timer path next to the poll.
 
 #### Stalls away from slot 50
 
@@ -969,21 +918,18 @@ debug log kept per run.
   then 40 more merged runs,
   56 in all):
   no stall in any run,
-  and no
-  row shift other than one step.
+  and no row shift other than one step.
 - A detector at the application level,
   from the debug logs:
   redraw requests that no wheel event started,
-  inside the
-  window of the input.
+  inside the window of the input.
   With the fix off,
   all 16 runs have one (the tile taken by the timer,
   about 320 ms after the first wheel event,
   which is slot 50);
   three runs have more,
   one of them 10 in all,
-  six in a row spaced
-  16.7 ms apart (1069 to 1152 ms after the first wheel event) that follow no tile hand-over;
+  six in a row spaced 16.7 ms apart (1069 to 1152 ms after the first wheel event) that follow no tile hand-over;
   bursts like that look like late delivery of input,
   which was not examined further.
   With the merged binary,
@@ -994,28 +940,23 @@ debug log kept per run.
   The positive control of this detector is the same 16 fix-off runs.
 - The earlier stalls at slots 33 and 72 (one run each of 16 merged runs,
   as reported to this session,
-  and slot 33 in
-  one of 24 runs in the subsection "Counts") did not occur in these 56 runs,
+  and slot 33 in one of 24 runs in the subsection "Counts") did not occur in these 56 runs,
   so no timeline of a stalled run of the merged binary exists,
-  and the question
-  "the host or the fix" is not decided by an intervention.
+  and the question "the host or the fix" is not decided by an intervention.
   What the 56 runs show is that the mechanism of the fix,
   a tile taken between two steps,
   did not occur once,
-  which
-  does not support the fix as the cause;
+  which does not support the fix as the cause;
   with no stall to read,
   the host is not shown either.
   This session's 0 in 56 puts the upper bound of the per-run rate near 5% (rule of three),
-  below the 2 of 16 seen
-  in the other session,
+  below the 2 of 16 seen in the other session,
   so the rate itself is not steady between sessions,
   which fits the host but does not show it.
   Synthetic host load,
   which could raise the rate of a host stall on purpose,
   is forbidden in this repository,
-  so it
-  was not tried.
+  so it was not tried.
 
 #### Not run
 
@@ -1034,8 +975,7 @@ debug log kept per run.
   `test:bin`,
   `build`,
   `inspect:no-software-renderer`) were not run:
-  no product
-  code and no guard changed.
+  no product code and no guard changed.
 
 ### A wake-up for the end of the 20 ms wait
 
@@ -1043,55 +983,44 @@ Session of 2026-10-22 on branch `worktree-agent-a52afe09d606ed6ed`,
 base `f5de574fdd` (the merged fix and the
 measurements of the subsection "Idle latency of the 20 ms wait and rare stalls elsewhere").
 It builds the fix that subsection proposed and decides it by measurement:
-the tile that waited a whole poll period
-more (+20 ms) after a poll that left it.
+the tile that waited a whole poll period more (+20 ms) after a poll that left it.
 
 #### Change
 
 - The poll of the tile worker (`src/native/tile.rs`) now runs one function,
   `poll_unless_step_due`,
-  from both of its
-  timers.
+  from both of its timers.
   The function,
   `STEP_WAIT`,
   `step_wait_left` (the former `step_due`) and the wake-up code are in the new sibling
   module `src/native/tile/wait.rs`,
   because `tile.rs` passed the limit of 300 code lines with them (306).
   When the last scroll step is under `STEP_WAIT` old,
-  the function logs "leaving a finished tile for the next scroll
-  step" as before and also sets `tile_wake`,
+  the function logs "leaving a finished tile for the next scroll step" as before and also sets `tile_wake`,
   a single-shot `slint::Timer` in `State`,
   for the rest of the wait
   (`wake_when_wait_ends`).
   When the wake-up fires it runs the same function,
   so `poll` stays the only place a tile is taken,
-  and a step that
-  came meanwhile only makes the wake-up find the wait running again and set itself once more.
+  and a step that came meanwhile only makes the wake-up find the wait running again and set itself once more.
 - Every `poll` stops `tile_wake` first,
-  so the step that takes a tile (the call at the end of `on_viewport_changed`)
-  cancels the wake-up that is waiting.
+  so the step that takes a tile (the call at the end of `on_viewport_changed`) cancels the wake-up that is waiting.
   There is one wake-up timer,
   and `start` on it replaces a pending one.
   Both timers hold weak handles of the window and its state,
   as the repeated poll does,
-  so a closed window is not kept
-  alive and a wake-up that fires after the close finds nothing to do.
+  so a closed window is not kept alive and a wake-up that fires after the close finds nothing to do.
 - The first build set the wake-up for the exact rest of the wait,
   and a run of it logged 207 sets in a row,
-  from
-  864 microseconds left down to none,
-  within one millisecond (`left_us` in the log
-  `~/temp/agent/lat2-spin-l2-5-B.run.log`):
+  from 864 microseconds left down to none,
+  within one millisecond (`left_us` in the log `~/temp/agent/lat2-spin-l2-5-B.run.log`):
   the toolkit's timer clock counts milliseconds,
-  so a wake-up for under one
-  millisecond fires at once,
+  so a wake-up for under one millisecond fires at once,
   finds a little of the wait left and sets itself again,
-  a spin on the window thread of
-  about a millisecond.
+  a spin on the window thread of about a millisecond.
   `wake_delay` rounds the delay up to a whole millisecond.
   The first Q1 pass (`lat2-q1-main.jsonl`) and the first stall pass (`lat2-q2.jsonl`) are of the spinning build,
-  and
-  are marked so below;
+  and are marked so below;
   the final Q1 pass and the final stall pass are of the build with `wake_delay`.
   A third pair of passes (`lat2-q1-tip.jsonl`,
   `lat2-q2c.jsonl`) is of the tip after the move into `tile/wait.rs`
@@ -1117,8 +1046,7 @@ more (+20 ms) after a poll that left it.
   and `tile-wake-covers-whole-milliseconds` are new;
   `tile-left-for-next-step` and
   `tile-taken-by-the-poll-when-idle` moved their anchors to `step_wait_left` in `src/native/tile/wait.rs`,
-  which
-  replaced `step_due`.
+  which replaced `step_due`.
 
 #### Method of this session
 
@@ -1126,21 +1054,18 @@ Two release binaries from two worktrees:
 tree A is `f5de574fdd` (origin/main),
 tree B is this branch.
 Each worktree has a reflink copy of the package `target` directory,
-and the release build is the one the
-`inspect:cadence` task makes.
+and the release build is the one the `inspect:cadence` task makes.
 Every number is from one app run at a time in the nested compositor (1100x660,
 release,
 `big.rs`,
-the `scroll`
-scenario of `inspect:cadence`),
+the `scroll` scenario of `inspect:cadence`),
 each run a capped unit (`CPUQuota=600%`,
 `MemoryMax=40G`),
 arms alternating per pair,
 the artifact directory deleted after each run (stall runs keep their log for a while).
 The log level,
 the last wheel event to the first finished frame after the tile is applied,
-and the frame-shift probe
-are those of the previous subsection.
+and the frame-shift probe are those of the previous subsection.
 The load average of the host moved between 3 and 21 from other sessions and from the builds of this one.
 The scripts are `~/temp/agent/lat2-run.mjs`,
 `lat2-stats.mjs`,
@@ -1157,8 +1082,7 @@ The rows are `lat2-q1-main.jsonl` (spinning build),
 `lat2-q2b.jsonl` and `lat2-q2c.jsonl`.
 The three Q1 passes of B and the three stall passes are of three builds:
 the spinning build,
-the build with
-`wake_delay`,
+the build with `wake_delay`,
 and the tip after the move into `tile/wait.rs`.
 
 #### Idle latency, counts
@@ -1167,8 +1091,7 @@ The scenario is the Q1 of the previous subsection:
 2 wheel steps of 1500 px,
 then nothing.
 The tile is "late" when it is applied more than 30 ms after the last wheel event;
-the two modes of the earlier
-sessions sit at about 20 ms and about 40 ms,
+the two modes of the earlier sessions sit at about 20 ms and about 40 ms,
 and no run lies between them.
 
 - A,
@@ -1176,16 +1099,14 @@ and no run lies between them.
   spread pass 20 and 20,
   final pass 40,
   tip pass 20):
-  70 of 140 runs have
-  the tile applied late,
+  70 of 140 runs have the tile applied late,
   which is 50%.
   The earlier session saw about 4 of 10 (19 of 47).
 - B,
   the spinning build (40 runs):
   0 late;
   applied 20.2 to 21.0 ms (median 20.4);
-  first frame after it 26.9 to
-  35.7 ms,
+  first frame after it 26.9 to 35.7 ms,
   median 29.6 (quartiles 29.0 and 30.3);
   A in the same pass:
   22 late,
@@ -1194,8 +1115,7 @@ and no run lies between them.
   the build with `wake_delay` (40 runs,
   40 of A alternating with it):
   0 late;
-  applied 20.4 to 21.3 ms (median
-  20.9);
+  applied 20.4 to 21.3 ms (median 20.9);
   first frame after it median 30.6 ms (quartiles 29.7 and 32.3,
   range 28.7 to 40).
   A in the same pass:
@@ -1223,8 +1143,7 @@ and no run lies between them.
 - The slow mode is gone:
   0 of 100 B runs against 70 of 140 of A.
   The median does not rise:
-  30.6 ms and 30.1 ms against the fast mode of A at 30.3 ms and the wait-off value of the
-  earlier session at 29.7 ms.
+  30.6 ms and 30.1 ms against the fast mode of A at 30.3 ms and the wait-off value of the earlier session at 29.7 ms.
   A tile that the repeated poll leaves is now taken about 21 ms after the last step,
   whichever way the poll fell.
 - The spread of unchanged input,
@@ -1235,25 +1154,20 @@ and no run lies between them.
   34.4 ms,
   about 6 ms),
   and the effect is the removal of the second mode,
-  19 ms away from the first (30.3 and
-  49.4 ms medians in the final pass).
+  19 ms away from the first (30.3 and 49.4 ms medians in the final pass).
   Pair differences between two runs of one binary are not small (A2 minus A:
   median -2.5 ms,
-  quartiles -15.4 and
-  +4.2,
+  quartiles -15.4 and +4.2,
   range -26.3 to +24.0),
   because a pair can fall in different modes;
-  the claim rests on the share of runs in the
-  slow mode,
+  the claim rests on the share of runs in the slow mode,
   which is 55% and 45% for the two labels of one binary and 0% for B.
 - Positive control:
   the wait of 150 ms of the previous subsection (a 136 ms move) was not rebuilt,
-  since the branch
-  has no switch for it.
+  since the branch has no switch for it.
   The measure's reach in this session is shown by A itself:
   its two modes differ by about 19 ms,
-  and every run
-  falls in one of them.
+  and every run falls in one of them.
 
 #### Stalls
 
@@ -1264,8 +1178,7 @@ A and B alternating.
 The probe fails on some noisy runs ("probe status 1":
 the frames could not be matched;
 1 of 32 and 1 of 60 runs,
-both
-of B,
+both of B,
 both with many wheel gaps over 20 ms;
 none in the 32 of the tip pass);
 those runs are not counted below.
@@ -1316,47 +1229,36 @@ those runs are not counted below.
   B after the spinning build 0 of 45.
   The stall of the previous session's merged binary was 0 of 56 runs,
   and the unfixed code 16 of 16;
-  neither was
-  rerun here,
+  neither was rerun here,
   and the host is noisier than then (wheel gaps over 20 ms between two injected events in 34 of 62 A runs
   and 33 of 62 B runs).
   A stall count of zero at slot 50 is not shown by A on this host (1 of 62);
-  B has 1 of 60 with the spinning build and
-  0 of 45 with the two later builds.
+  B has 1 of 60 with the spinning build and 0 of 45 with the two later builds.
 - The stall at slot 50 of the spinning build (pair 5 of the first pass,
-  log `~/temp/agent/lat2-spin-l2-5-B.run.log`)
-  has a readable timeline and fits a cost
-  of the wake-up:
-  the wheel event at 316.7 ms (counted from the first one) was followed by the next one 22.6 ms
-  later,
+  log `~/temp/agent/lat2-spin-l2-5-B.run.log`) has a readable timeline and fits a cost of the wake-up:
+  the wheel event at 316.7 ms (counted from the first one) was followed by the next one 22.6 ms later,
   2.6 ms after the end of the wait;
   the wake-up applied the tile at 336.9 ms,
-  and the frame the next wheel event
-  drew followed at 341.6 ms.
+  and the frame the next wheel event drew followed at 341.6 ms.
   Any input gap longer than `STEP_WAIT` with a tile waiting ends this way with the wake-up,
-  where the repeated poll
-  only does when one of its ticks falls into the gap.
+  where the repeated poll only does when one of its ticks falls into the gap.
 - Counting the tiles applied outside a step (more than 2 ms after a wheel event,
   inside the input):
-  A 22 tiles in 6
-  runs of 62,
+  A 22 tiles in 6 runs of 62,
   B 23 tiles in 11 runs of 62,
-  so the number of such tiles is the same and they are found in more runs for
-  B.
+  so the number of such tiles is the same and they are found in more runs for B.
   Runs with a stall:
   A 10 of 62,
   B 14 of 60,
   which is not a difference these counts can show.
   Of the runs with a stall,
   7 of 14 of B and 2 of 10 of A also have a tile applied outside a step;
-  the other stalls
-  are not tied to a tile hand-over in their run,
+  the other stalls are not tied to a tile hand-over in their run,
   and are taken to be the host's,
   which was not shown.
   If the cost is real,
   it is a small rate that these 62 runs per arm cannot resolve;
-  a longer run of the stall pass
-  would decide it.
+  a longer run of the stall pass would decide it.
 
 #### Gates
 
@@ -1377,8 +1279,7 @@ the two features reach it);
 `inspect:source-guards` for the six guards of the tile hand-over (6 of 156):
 baseline passes,
 removed fails,
-restored
-passes,
+restored passes,
 for all (`tile-taken-by-the-step` shares the baseline of `tile-left-for-next-step`).
 The other 150 guards were not run.
 A first guard run stopped at its baseline because the copied cache lacked `crate-licenses.json` (an input of the
@@ -1389,16 +1290,14 @@ it was repeated after copying that file.
 #### Limits
 
 - The cost found above (an input gap over 20 ms with a tile waiting) is a property of the wait's length:
-  a longer
-  `STEP_WAIT` covers longer gaps and adds the same amount to the idle latency.
+  a longer `STEP_WAIT` covers longer gaps and adds the same amount to the idle latency.
   It was not varied.
 - Not run:
   the drag scenario,
   display scales other than 1,
   a real compositor,
   an input slower than 50 Hz,
-  and any
-  step length other than 16 ms (the sweep of the earlier subsection).
+  and any step length other than 16 ms (the sweep of the earlier subsection).
 - The `probe status 1` runs are excluded from the stall counts and were not examined.
 - The text of this subsection has the same kind of `markdown/semantic-line-breaks` findings as the older text of the
   file (about 200 in the new text,
@@ -1407,8 +1306,7 @@ it was repeated after copying that file.
   and was not reflowed.
 - The stall passes keep only the spin log;
   the other kept run logs were deleted,
-  and the rows in the `lat2-*.jsonl`
-  files are what remains.
+  and the rows in the `lat2-*.jsonl` files are what remains.
 - The wait of 150 ms (the positive control of the previous subsection) and the unfixed code were not rebuilt.
 
 ### Stalls away from slot 50 and the cost of the wake-up, by label rotation and tick class
@@ -1426,11 +1324,9 @@ so no gate ran.
 
 Tree A is `3f978311f0`,
 the first parent of the wake-up merge `401170b566`;
-`src/native/tile/wait.rs` does not exist in
-it,
+`src/native/tile/wait.rs` does not exist in it,
 and `git diff --stat 3f978311f0 cd1e9ec340 -- package/desktop-app/ide` lists six files,
-all of the wake-up (the new
-`tile/wait.rs`,
+all of the wake-up (the new `tile/wait.rs`,
 `tile.rs`,
 `native.rs`,
 `state.rs`,
@@ -1466,8 +1362,7 @@ Each round runs the three labels once,
 in a rotating order (A B A2,
 then B A2 A,
 then A2 A B),
-so one round holds a
-pair of A against B,
+so one round holds a pair of A against B,
 a pair of A against A2,
 and a pair of B against A2 that share the host conditions of that minute.
 This replaces the brief's separate 60 pairs of A against B and 30 pairs of A against A.
@@ -1480,8 +1375,7 @@ because 28 runs of the first pass could not be read (see "Counts" in this subsec
 226 give a probe result (A 74,
 A2 79,
 B 73),
-which makes 70 rounds with A and B both
-read and 72 with A and A2 both read,
+which makes 70 rounds with A and B both read and 72 with A and A2 both read,
 more than the 60 and 30 asked for.
 A throwaway round of three runs,
 not counted,
@@ -1489,20 +1383,16 @@ came first.
 
 The driver (`~/temp/agent/g56-run.mjs`) keeps the debug log of every run,
 the hash of every recorded frame,
-and the
-modification time of every frame file,
+and the modification time of every frame file,
 which puts each recorded slot on the clock of the logs.
 The recorder is a steady 60 Hz timer and the file clock steps by 4 ms,
-so the slot clock is a least squares line through
-the 190 to 250 modification times of a run;
+so the slot clock is a least squares line through the 190 to 250 modification times of a run;
 its worst residual is 5 to 8 ms in the runs looked at,
-so a tick is placed
-within about one half of a tick.
+so a tick is placed within about one half of a tick.
 A draw that finishes in the application is seen in the recorded frame some milliseconds later.
 Over the whole-frame hash,
 which changes whenever a draw happens,
-one delay explains every tick of the input window in
-161 of the 226 readable runs,
+one delay explains every tick of the input window in 161 of the 226 readable runs,
 and the delays that do form a plateau about 11 to 13 ms wide at the median in each label;
 a delay of 6 ms was used throughout.
 
@@ -1532,8 +1422,7 @@ the timeline of every stalled tick (46) `g56-stall-timelines.txt`.
 The run directories were deleted after the analysis (3.2 GB),
 except `run.log`,
 `slots.json`,
-`cadence.json` and
-`hashes.json` of the 39 runs that have a stall,
+`cadence.json` and `hashes.json` of the 39 runs that have a stall,
 kept in `~/temp/agent/g56-stall-runs` (8 MB).
 
 #### Counts
@@ -1546,8 +1435,7 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   In each of the 28 the recorder captured fewer frames than the input needed (14 to 46 frames per second against a
   median of 60 and a minimum of 48 in the readable runs),
   the input took 2.2 to 5.6 seconds against 2.0,
-  and the probe
-  could not read the missing frames.
+  and the probe could not read the missing frames.
   Rounds 22 to 26 of the first pass hold 14 of them:
   the compositor was starved there,
   which is host load.
@@ -1613,8 +1501,7 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   A against A2 (one binary),
   paired inside the 72 rounds that have both,
   bootstrap over rounds,
-  mean and 95%
-  interval of the difference in stalls per run:
+  mean and 95% interval of the difference in stalls per run:
   A2 minus A +0.042 [-0.083,
   +0.181];
   runs with a stall +0.028 [-0.083,
@@ -1640,13 +1527,11 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   Each interval of B against A has about the width of,
   and nearly the same place as,
   that of A2 against A,
-  so B is not
-  worse than A beyond the spread.
+  so B is not worse than A beyond the spread.
   The upper end,
   +0.157 stalls per run,
   is nearly the rate of A itself (0.176 per run):
-  a cost up to that size is not
-  excluded by 70 rounds,
+  a cost up to that size is not excluded by 70 rounds,
   and halving the interval takes about four times the runs.
 - The host indicators agree between the labels:
   input gaps over 20 ms per run 2.66,
@@ -1659,8 +1544,7 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   B minus A,
   is -0.086 per run [-0.443,
   +0.257]:
-  the wake-up does not
-  add tiles taken in a gap,
+  the wake-up does not add tiles taken in a gap,
   which it could only do if the repeated poll missed gaps that it catches.
 
 #### Classes of the stalled ticks
@@ -1700,14 +1584,12 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   the repeated poll took the tile 0.6 ms before the wheel event
   that ended an input gap of 21 ms) and slot 72 of B (round 2:
   tile applied 4.5 ms after a wheel event,
-  two frames
-  of 9 and 4 ms,
+  two frames of 9 and 4 ms,
   the next wheel event 21 ms after the last).
   Its stall rate is 2 of 116 ticks,
   against 30 of 2535 in the late-wheel class and 11 of 18608 in the last class.
   Whether the tile of the B stall was taken by the wake-up or by a poll tick is not in the log;
-  the log has the same
-  line for both.
+  the log has the same line for both.
 - Runs by the number of input gaps over 20 ms in the run (a count from the compositor's log,
   that involves no tile):
   none:
@@ -1728,8 +1610,7 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   B 12 of 14).
   This is partly built in,
   since a missing step is a gap,
-  but the count is taken from the compositor's events and not
-  from the picture.
+  but the count is taken from the compositor's events and not from the picture.
 
 #### Decisions per stall slot
 
@@ -1742,12 +1623,10 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   11 late wheel,
   8 none of the classes;
   none of the 18 runs has a tile event,
-  a tile left or a tile worker job
-  between the first wheel event and slot 36 (in the 226 readable runs two have one,
+  a tile left or a tile worker job between the first wheel event and slot 36 (in the 226 readable runs two have one,
   both with no stall).
   The first draw after the first wheel event falls between slot 29 and slot 30 in 175 of 225 runs,
-  so these are the
-  first ticks of the input,
+  so these are the first ticks of the input,
   with the compositor's injection and the first frames starting up.
   Decision:
   not a tile hand-over,
@@ -1783,8 +1662,7 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   in A,
   A2 and B alike (the gaps are 20.1 to 365 ms,
   median 26.5;
-  the late wheel stalls of the first six ticks have
-  the same gaps).
+  the late wheel stalls of the first six ticks have the same gaps).
   Decision:
   a late wheel,
   so the input,
@@ -1797,8 +1675,7 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   in place (the throwaway round showed the same shape in A at slot 96).
   Decision:
   a tile in a step,
-  which the fix
-  leaves;
+  which the fix leaves;
   3 of 226 runs.
 - Slots 72 (B) and 96 (A):
   a tile outside a step in an input gap.
@@ -1818,21 +1695,18 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
   The rate of a stall is the same in the binary without the wake-up (0.18 per run) as in the one with it (0.19) and in
   the second name of the first (0.24).
   The stalls are the host's input delivery in the sense that the stall follows a late wheel event,
-  not in the sense that
-  the load was shown to cause them:
+  not in the sense that the load was shown to cause them:
   no synthetic load was made (forbidden),
   and the cause of the late wheel events
   (the compositor's injection timer under host load,
-  or the application's own threads sharing the 600% cap) was not
-  separated.
+  or the application's own threads sharing the 600% cap) was not separated.
   The stall at slot 50 did not occur in 226 runs.
 - Q2,
   does the wake-up cost a frame:
   not shown.
   B against A is +0.043 stalls per run [-0.071,
   +0.157],
-  the same as
-  A against A2 (+0.042 [-0.083,
+  the same as A against A2 (+0.042 [-0.083,
   +0.181]),
   and the tile-outside-a-step class does not grow.
   Runs with a stall in the subsection "A wake-up for the end of the 20 ms wait" (B 14 of 60,
@@ -1847,24 +1721,20 @@ kept in `~/temp/agent/g56-stall-runs` (8 MB).
 
 - The slot clock is a fit through coarse modification times;
   a stalled tick is placed within about half a tick,
-  and the
-  17 ms reach of the classes overlaps neighbouring ticks.
+  and the 17 ms reach of the classes overlaps neighbouring ticks.
   The classes are windows,
   not exact causes.
 - Positive control:
   the unfixed code was not rebuilt,
-  so the link between a tile outside a step and a stall is not
-  re-shown here;
-  it rests on the subsection "Idle latency of the 20 ms wait and rare stalls elsewhere"
-  (16 of 16 runs at slot 50),
+  so the link between a tile outside a step and a stall is not re-shown here;
+  it rests on the subsection "Idle latency of the 20 ms wait and rare stalls elsewhere" (16 of 16 runs at slot 50),
   and on 2 stalls of this one.
 - The lat2 run `lat2-spin-l2-5-B.run.log` has no frame clock,
   so the classes could not be validated on it.
 - The 28 unreadable runs are host-starved runs;
   their share per label (A 10,
   A2 6,
-  B 12 of 85) is not evidence of a
-  difference,
+  B 12 of 85) is not evidence of a difference,
   and the stall counts are of the readable ones.
 - Not run:
   the drag scenario,
@@ -1884,8 +1754,7 @@ base `cd1e9ec340`.
 It closes three checks that were never done:
 display scale 2,
 the light color scheme,
-and the seams of the minimap
-chunks and of the code tile at scales 1 and 2 in both schemes.
+and the seams of the minimap chunks and of the code tile at scales 1 and 2 in both schemes.
 No product code changed (a temporary fault in `src/native/gpu_tile/slice.rs` served as a positive control and was
 reverted,
 `git status` is clean),
@@ -1894,14 +1763,12 @@ so no gate ran.
 ### Method
 
 - The binary is the installed release `~/.local/bin/monochromatic-ide` (sha256 prefix `27b877741a056ecf`,
-  the build of
-  `origin/main`),
+  the build of `origin/main`),
   in `monochromatic-nested-wayland-session` 0.6.1.
   The compositor already had everything the checks need:
   `--scale`,
   `--color-scheme` (private portal,
-  no host
-  setting touched),
+  no host setting touched),
   `--accessibility` (bounds in physical pixels),
   `--headless`,
   `record`,
@@ -1911,8 +1778,7 @@ so no gate ran.
   Nothing was missing,
   so the compositor was not changed.
 - The runs are headless (`--headless --gpu /dev/dri/renderD128`,
-  the RX 7600 that the application's Vulkan loader
-  order picks,
+  the RX 7600 that the application's Vulkan loader order picks,
   texture limit 16,384).
   The nested window is clamped to the host screen:
   a request for 1100x3700 at scale 2 gave a 2160x3704 capture,
@@ -1922,8 +1788,7 @@ so no gate ran.
   columns and in the sidebar columns (pointer hover state of the nested window);
   the code view is the same.
 - Fixtures below a disposable `/tmp` directory:
-  a file of 600 lines of the harness's `code.rs` under three lines that
-  make characters countable (60 `=` signs,
+  a file of 600 lines of the harness's `code.rs` under three lines that make characters countable (60 `=` signs,
   then 62 distinct characters),
   and a file of 30,000 identical lines
   (`let value = compute(alpha, beta); // note`),
@@ -1963,8 +1828,7 @@ dark.
   and no 2x2 stair).
   The light scheme reads the same (1.18 and 3 percent).
 - Layout:
-  the line pitch is 24 logical px and the character advance 9.0 at both scales (autocorrelation of the `=`
-  row);
+  the line pitch is 24 logical px and the character advance 9.0 at both scales (autocorrelation of the `=` row);
   line numbers sit at the same logical y;
   the language banner wraps at the same words.
 - Minimap:
@@ -1977,19 +1841,16 @@ dark.
   at x 333 to 335 and y 188 to 211 on both.
 - Selection:
   a double click on `compute` selects the rectangle 423,186 to 486,210 (logical) at both scales,
-  and the
-  clipboard holds `compute` at both;
+  and the clipboard holds `compute` at both;
   select all covers 315,150 to 975,660 at both.
   Selected glyphs are white on `#0078D4` (4.53 to 1) at both scales and both schemes.
 - Hit testing:
   10 clicks per run (a quarter and three quarters into the cell of characters 0,
   3,
   17,
-  40 and 58 of the
-  line of distinct characters),
+  40 and 58 of the line of distinct characters),
   then shift+End and ctrl+c,
-  and the pasted text read through `wl-paste` on the
-  compositor's display.
+  and the pasted text read through `wl-paste` on the compositor's display.
   A quarter in gives the character,
   three quarters in gives the next one.
   Scale 1:
@@ -2008,26 +1869,22 @@ dark.
   no frame or log of it exists,
   and it is not attributed.
 - Scroll step:
-  one wheel notch moves the text about 60 logical px at both scales (the best whole-pixel match is 60 and
-  120 physical,
+  one wheel notch moves the text about 60 logical px at both scales (the best whole-pixel match is 60 and 120 physical,
   with the same residual of 7.6 levels at both,
   so the step is not a whole number of pixels),
-  a touchpad
-  scroll of 100 logical px moves 100 (100 and 200 physical,
+  a touchpad scroll of 100 logical px moves 100 (100 and 200 physical,
   residual 0).
 - Texture rules at physical size,
   from the accessibility bounds in a 1100x3700 window (scale 2:
   2200x7400 physical):
   the code tile is 1358x12288 (66,748,416 bytes,
   under the 64 MiB rule,
-  under 16,384 rows) and covers the view of
-  7,336 rows with 2,476 rows to spare above and below;
+  under 16,384 rows) and covers the view of 7,336 rows with 2,476 rows to spare above and below;
   the minimap picture is 220x7936 (15.5 chunks,
   one texture).
   At scale 1 the tile is 679x11064 and the picture 110x3968.
   Because a window cannot be taller than the device's 16,384-row texture limit,
-  a picture of more than 16,384 rows
-  needs a window of about 16,000 physical rows.
+  a picture of more than 16,384 rows needs a window of about 16,000 physical rows.
   A 1100x8100 window at scale 2 (2200x16200 physical) gave the stack of the real device:
   the first texture 220x16384
   and a second one of 512 rows,
@@ -2037,14 +1894,12 @@ dark.
 ### Check 2: the light scheme
 
 - The scheme comes from the compositor's private portal (`--color-scheme light`,
-  and `color-scheme` on the control
-  socket to switch);
+  and `color-scheme` on the control socket to switch);
   the application follows it with no setting of its own.
 - Search for dark-only constants in the Vello drawing code:
   the only literal colors in `src/` outside tests are the
   twelve syntax hues of `src/code_colors.rs` (each with a dark and a light value),
-  the white and black that
-  `src/selection_ink.rs` picks by contrast,
+  the white and black that `src/selection_ink.rs` picks by contrast,
   and the tint of `src/native/render.rs` that follows the selected ink.
   The base color of every Vello render is transparent.
   Every other ink is a window property from the markup (`Palette`,
@@ -2076,13 +1931,11 @@ dark.
 - The minimap's strongest glyph pixel reads 3.89 in light and 5.24 in dark;
   the picture is a graphic,
   not text,
-  and
-  its colors come from the same function as the code's (`ink(role, colors)`).
+  and its colors come from the same function as the code's (`ink(role, colors)`).
 - Looked at (the screenshots this entry carries):
   light code view,
   find box with 166 matches,
-  select all with the underlines of diagnostics
-  under the selection,
+  select all with the underlines of diagnostics under the selection,
   the viewport box,
   the sidebar and the tooltip of a diagnostic are all readable;
   nothing is dark on dark or light on light.
@@ -2107,8 +1960,7 @@ dark.
   picture rows repeat every 4 rows at scale 1 and 8 at scale 2.
   The measure:
   for every row of the track,
-  the largest difference over the picture columns between that row and the
-  row one pitch below,
+  the largest difference over the picture columns between that row and the row one pitch below,
   rows of the viewport box's top and bottom border and of tooltips left out.
   The seams are the picture's top (from the accessibility bounds) plus multiples of 512.
   After a click on the track (no fling,
@@ -2120,8 +1972,7 @@ dark.
   (scale 1 and 2,
   dark and light) with 3 shots each,
   128 chunk seams in all (7 per shot at scale 1,
-  14 or 15 at
-  scale 2),
+  14 or 15 at scale 2),
   and 3 shots of the 16,200 row window with 32 seams each,
   one of them the cut between two textures
   (at row 16,384 of the picture).
@@ -2147,8 +1998,7 @@ dark.
   What this measure cannot see:
   the pitch (4 or 8 rows) divides 512,
   so no seam cuts through a glyph,
-  and a chunk
-  shifted by a whole line leaves the picture identical.
+  and a chunk shifted by a whole line leaves the picture identical.
   Those two cases are covered only by `src/native/minimap_seam_tests.rs` (scale 1.5,
   equal to an unsplit render),
   not by these captures.
@@ -2161,32 +2011,27 @@ dark.
   so it has no seam inside it
   (true of an ordinary window;
   a tile taller than a texture has seams since 2026-10-22,
-  measured in the section
-  "The code tile stacked across textures").
+  measured in the section "The code tile stacked across textures").
   What can go wrong at a tile is a swap that places the text one pixel off.
   The measure is the phase of the text rows modulo the line pitch,
   against the gutter numbers' phase
   (which the markup places).
   Over 18 shots (scales 1 and 2,
   dark and light,
-  before and after a tile swap by a minimap click or a page jump)
-  the text phase is constant to 0.05 physical px,
-  and text minus number is +0.9 px (0.87 to 0.99) at scale 1 and
-  +1.9 px (1.76 to 1.99) at scale 2,
+  before and after a tile swap by a minimap click or a page jump) the text phase is constant to 0.05 physical px,
+  and text minus number is +0.9 px (0.87 to 0.99) at scale 1 and +1.9 px (1.76 to 1.99) at scale 2,
   the same 0.9 logical px.
   Positive control:
   the same capture rolled by 1 px reads +1.00.
   No blank run longer than a line in any settled frame.
   Frames recorded during two page jumps back to back (37 frames at 24 per second at scale 1,
-  12 at 7 per second at
-  scale 2):
+  12 at 7 per second at scale 2):
   no blank run,
   text phase constant.
 - A frame that does show the tile's edge:
   a touchpad scroll of 1100 logical px at scale 2 in a 1100x3700 window
   (recorded at 10 frames per second) had one frame with 647 blank rows at the bottom of the code view,
-  the next
-  frame full again.
+  the next frame full again.
   The view had moved 600 physical rows in one frame,
   past the 2,476 rows of overscan.
   It is the tile outrun that the earlier cadence work knows,
@@ -2198,8 +2043,7 @@ dark.
   in a 7680x4320 window at scale 1 the top of the file is not drawn.
   The code tile does not cover a view larger than the 64 MiB rule allows.
   The tile is cut to the rule around its middle,
-  so a view of more than about 16.7 million pixels (the area of text
-  columns by rows) has rows that carry no text.
+  so a view of more than about 16.7 million pixels (the area of text columns by rows) has rows that carry no text.
   Measured:
   7680x4320 at scale 1:
   the tile is 7259x2280 and rows 21 to 1016 and 3062 to 4320 of the 4,320 are blank
@@ -2211,19 +2055,16 @@ dark.
   Computed from the rule,
   not measured:
   a 5K window at scale 1 (about 4,600 text columns,
-  cap 3,640 rows against
-  2,880) is covered;
+  cap 3,640 rows against 2,880) is covered;
   a 6K window at scale 1 is not (cap about 2,940 against 3,384).
   This is the rule recorded in the section "Stacked textures" (the minimap stacks,
   the code tile does not).
   Options for the owner:
   stack the code tile as the minimap does,
   ranked first (covers every window,
-  needs the scene
-  split and the clipping of the selection rows per texture);
+  needs the scene split and the clipping of the selection rows per texture);
   lower the scale of a view that does not fit (cheap,
-  soft
-  text);
+  soft text);
   leave it (affects only windows of more than 16.7 million physical pixels of text).
   Not fixed here:
   it is a new feature,
@@ -2237,8 +2078,7 @@ dark.
   Real displays are far below that,
   so a stacked minimap is reachable only in a window of about 16,000 physical rows.
   Closed on 2026-10-22 at the cause (the window is held to the texture side);
-  the panic could not be reproduced end to
-  end in the nested compositor,
+  the panic could not be reproduced end to end in the nested compositor,
   whose own output surface panics first at that size:
   see the section "The code tile stacked across textures".
 - At every scale 2 window of 3,700 px the application logs `vello::render: Trying to paint too large image.
@@ -2246,33 +2086,27 @@ dark.
   2 for 1376x12144).
   It is the Vello warning for more than 256 coarse workgroups
   (`doc/troubleshooting/vello-silent-blank-or-corrupt-frames-at-fixed-buffer-limits.md`:
-  "I did not see the warning
-  fire" with no logger).
+  "I did not see the warning fire" with no logger).
   It fires for the 64 MiB tile at 288 workgroups (by my count of 256 by 256 pixel bins),
   below the corruption limit that file measures,
-  and no wrong pixel
-  was found in the view in these runs;
+  and no wrong pixel was found in the view in these runs;
   the rows of the tile outside the view were not read back.
   The 64 MiB rule is 16,777,216 pixels,
   exactly 256 bins of 256 by 256,
-  so a tile at the cap with edges off the
-  256 pixel grid counts more than 256 bins:
+  so a tile at the cap with edges off the 256 pixel grid counts more than 256 bins:
   it fires at scale 2,
   where the tile is at the cap,
   not at scale 1.
   The only evidence that such a tile renders correctly outside the view:
-  in the recorded scroll through the overscan
-  at scale 2 (`sr2d`,
+  in the recorded scroll through the overscan at scale 2 (`sr2d`,
   frames 7 to 10) the view moved through those rows with 0 periodicity violations.
   Closed on 2026-10-22:
   each texture of the tile is cut to at most 256 bins,
-  and no run of the new build logged the
-  warning (see the section "The code tile stacked across textures").
+  and no run of the new build logged the warning (see the section "The code tile stacked across textures").
 - During a fling the minimap picture lags the box:
   in one run the track had 91 to 94 blank rows at its bottom 3.5 s
   after a 3,777 px touchpad scroll (the fling went on for more than 10 s),
-  and 0 blank rows once the scroll had
-  stopped.
+  and 0 blank rows once the scroll had stopped.
   A transient of fast scrolling,
   in two runs;
   not examined further.
@@ -2311,8 +2145,7 @@ dark.
 - The stall probe of the cadence work at scale 2.
 - A readback of the rows of the 64 MiB tile outside the view
   (closed on 2026-10-22 for the stacked tile:
-  the native tests read every texture back and compare it with one
-  texture;
+  the native tests read every texture back and compare it with one texture;
   see the section "The code tile stacked across textures").
 - Gates,
   because no product code changed.
@@ -2323,16 +2156,14 @@ Session of 2026-10-22 on branch `worktree-agent-a074735d16c6106a5`,
 base `8864316eb2` (origin/main).
 Owner decision (2026-10-22):
 the code tile stacks textures as the minimap does,
-and a window whose tile does not fit a
-texture never shows wrong output,
+and a window whose tile does not fit a texture never shows wrong output,
 soft text or a notice instead.
 It closes the three findings of the section "Scale 2,
 the light scheme and the seams,
 measured in the compositor":
 the blank bands in a 7680x4320 window,
 the surface panic of a window past the texture limit,
-and the Vello warning
-"Trying to paint too large image".
+and the Vello warning "Trying to paint too large image".
 
 ### What changed
 
@@ -2340,22 +2171,18 @@ and the Vello warning
   a texture holds at most `tile_texture_rows(columns)` rows:
   the device's side,
   and `256 * floor(256 / ceil(columns / 256))` rows,
-  where Vello counts at most 256 bins of 256 by
-  256 pixels (this is what its coarse stage counts before the warning,
+  where Vello counts at most 256 bins of 256 by 256 pixels (this is what its coarse stage counts before the warning,
   and 256 bins are exactly 64 MiB,
-  so the old byte
-  rule is implied).
+  so the old byte rule is implied).
   The tile of 1358 columns is 10,752 rows (42 bins) and not 12,288 (288 bins).
   `stack_rows` is the most rows of a stack:
   four textures,
   or the side plus 1,024 rows when that is more,
-  so the view of
-  the tallest window the device can show is always held.
+  so the view of the tallest window the device can show is always held.
   `texture_heights` cuts a tile into whole textures from the top,
   the rest last.
   `tile_cap(columns, scale, wanted)` is the larger of what one texture holds and `wanted` plus six code rows,
-  within the
-  stack:
+  within the stack:
   an ordinary window still gets one texture,
   and a line wrapped over thousands of rows is clipped as before.
 - `src/tile_scene.rs`,
@@ -2366,8 +2193,7 @@ and the Vello warning
   A scene holds the rows,
   hints,
   messages and underlines that can reach its rows,
-  placed from its first row by a whole
-  number of pixels,
+  placed from its first row by a whole number of pixels,
   so a glyph that two textures share is drawn at the same fractional position in both;
   selection and find fills of the tile are clip bands that `encode` cuts to the texture.
   The caret,
@@ -2385,26 +2211,22 @@ and the Vello warning
 - `ui/app.slint`,
   `src/native/start.rs`,
   `gpu_tile.rs`:
-  `source-slices` is drawn by a `for` loop at whole physical rows
-  from the tile's top;
+  `source-slices` is drawn by a `for` loop at whole physical rows from the tile's top;
   `texture-limit` (told at start and again when the device arrives) bounds `max-width` and
   `max-height` of the window in physical pixels.
 - `src/native/viewport.rs`,
   `render/paint.rs`,
   `tile_build/job.rs`,
   `render/present.rs`:
-  the cap and the re-center edge
-  use the stack and the view;
-  the re-center keeps its rule (a view must stay a quarter of a view clear of the tile's
-  edges) over the whole stack,
+  the cap and the re-center edge use the stack and the view;
+  the re-center keeps its rule (a view must stay a quarter of a view clear of the tile's edges) over the whole stack,
   so a window of one texture behaves as before.
 
 ### Evidence
 
 - New or changed native tests in `src/native/tile_stack_tests.rs`,
   `tall_window_tests.rs`,
-  `wrap_clip_tests.rs` and
-  `wrap_resize_tests.rs`,
+  `wrap_clip_tests.rs` and `wrap_resize_tests.rs`,
   and in `tests/raster_limit.rs`,
   `tile_vello_limit.rs` and `wrap_rows.rs`.
   A stack drawn at lowered texture limits,
@@ -2412,8 +2234,7 @@ and the Vello warning
   equals the one texture at every texel
   (selected and plain rows;
   hints,
-  messages and underlines of all severities with a cut through them at every code
-  row);
+  messages and underlines of all severities with a cut through them at every code row);
   the same in the window's composited frame,
   with a cut inside the view;
   a stack one row lower is not equal
@@ -2426,16 +2247,13 @@ and the Vello warning
 - Bin rule:
   no accepted texture covers more than 256 bins by Vello's own formula,
   at sides 8192,
-  16,384 and 32,768 and
-  every width (`no_accepted_texture_covers_more_bins_than_vello_counts_before_it_warns`).
+  16,384 and 32,768 and every width (`no_accepted_texture_covers_more_bins_than_vello_counts_before_it_warns`).
 - The window's `texture-limit` is the device's side after a frame,
   not the default of the markup (16,384,
-  made
-  different from the 8,192 of the test device so that a test can tell them apart).
+  made different from the 8,192 of the test device so that a test can tell them apart).
 - Source guards (`bin/inspect-source-guards.mjs`),
   each shown with a baseline pass,
-  a fail with the guard removed and a
-  pass restored,
+  a fail with the guard removed and a pass restored,
   in a disposable copy:
   `stack-bin-rule`,
   `clip-texture-side`,
@@ -2452,8 +2270,7 @@ and the Vello warning
   Three older guards,
   `failed-job-freed`,
   `overscan-early-return` and `minimap-scroll-notes-bands`,
-  already had absent
-  anchors on origin/main (indentation);
+  already had absent anchors on origin/main (indentation);
   they were not run and not repaired here.
 
 ### Measurements
@@ -2461,8 +2278,7 @@ and the Vello warning
 Release builds of origin/main (A,
 `~/temp/agent/cs-a`) and of this branch (B,
 the branch worktree itself),
-the nested
-compositor headless on the RX 7600 (texture limit 16,384),
+the nested compositor headless on the RX 7600 (texture limit 16,384),
 `uni.rs` (30,000 identical lines) for the periodic measures.
 Measured under the load of the host (load average 8 to 14 from other sessions,
 no wait for quiet).
@@ -2488,28 +2304,24 @@ the longest blank run.
   Light,
   the same counts.
 - 3840x2160 at scale 2 (7680x4320 physical):
-  A has 1,580 to 1,629 inked rows and a blank band of 936 to 959 px at the
-  bottom;
+  A has 1,580 to 1,629 inked rows and a blank band of 936 to 959 px at the bottom;
   B has 2,782 to 2,826 inked rows (64.5 percent) in dark and in light,
   the last inked row 4,319.
 - 1100x8100 at scale 2 (2200x16200):
-  A has 7,966 to 8,014 inked rows and a blank band of 1,955 to 1,969 px at the
-  bottom (last inked row 14,244);
+  A has 7,966 to 8,014 inked rows and a blank band of 1,955 to 1,969 px at the bottom (last inked row 14,244);
   B has 10,454 to 10,492 inked rows (64.5 percent),
   the last 16,199,
   dark and light.
 - Looked at with the image viewer (the screenshots this entry carries):
   the window downscaled and 4x crops at cuts,
   scale 1 and 2,
-  dark and
-  light:
+  dark and light:
   every line is drawn,
   the line numbers run on without a gap,
   the caret and the tooltip are where they were.
 - The tile of the 7680x4320 window is,
   by the rule and not by a readback,
-  7 textures of 2,048 rows (7,259 columns are
-  29 bins across and 8 bins down),
+  7 textures of 2,048 rows (7,259 columns are 29 bins across and 8 bins down),
   12,960 rows in all;
   cuts fall inside the 4,320 rows of the view.
 
@@ -2518,8 +2330,7 @@ the longest blank run.
 `~/temp/agent/cstack/seam.py`:
 the text columns of a row equal those of the row one line pitch below (24 px times the
 scale) over the whole window below the banner,
-and the distance from the top of each line's text to the top of its
-line number,
+and the distance from the top of each line's text to the top of its line number,
 and between consecutive lines,
 is constant.
 
@@ -2530,8 +2341,7 @@ is constant.
   the line pitch is 24 (scale 1) or 48 (scale 2) on
   every line and the text to number distance is 2 (scale 1) or 3 (scale 2) on every line.
   The other 8 hold the language banner (`s0` of every capture,
-  6 shots) or the tooltip of a diagnostic (`s1` of the
-  two tall captures,
+  6 shots) or the tooltip of a diagnostic (`s1` of the two tall captures,
   144 rows,
   read in a crop);
   they are not seams.
@@ -2541,13 +2351,11 @@ is constant.
   reverted,
   `git status` clean):
   35 rows differ in 3 runs at 7680x4320 (rows 1858 to 1874,
-  3903 to 3915 and
-  3923 to 3927),
+  3903 to 3915 and 3923 to 3927),
   line pitches 5,
   20 and 25 appear,
   and the text to number distance takes 4 values;
-  at 1100x8100 and
-  scale 2,
+  at 1100x8100 and scale 2,
   32 rows differ at row 8119 and a pitch of 49 appears.
   Against 0 rows in every settled shot of the clean build.
 
@@ -2564,12 +2372,10 @@ is constant.
 #### Window past the texture limit
 
 - A window of 1100x8400 at scale 2 (2200x16800) could not be tried end to end:
-  the nested compositor's own output
-  surface panics first,
+  the nested compositor's own output surface panics first,
   in `Surface::configure` ("Requested was (2200,
   16800),
-  maximum extent for either dimension is
-  16384"),
+  maximum extent for either dimension is 16384"),
   before the application starts,
   with A and with B alike.
   So the panic named in the earlier finding was probably the compositor's and not the application's.
@@ -2584,8 +2390,7 @@ is constant.
 release,
 1100x660,
 `big.rs`),
-the frame
-shift probe of `mm-stall.mjs`,
+the frame shift probe of `mm-stall.mjs`,
 arms alternating per pair.
 A tick in which the text did not move is a stall.
 At this size the stack is one texture,
@@ -2608,8 +2413,7 @@ so these runs measure the one texture path.
 - Other odd ticks (a tick that moved two steps,
   or the end of the scroll):
   one run of B had 11 and 27,
-  two runs of A
-  had 2 and 6 in all;
+  two runs of A had 2 and 6 in all;
   none in the same-binary control.
 
 #### Idle latency of the tile hand-over
@@ -2617,8 +2421,7 @@ so these runs measure the one texture path.
 Two wheel steps of 1500 px,
 16 ms apart,
 nothing after;
-the tile is late when it is applied more than 30 ms after the
-last wheel event.
+the tile is late when it is applied more than 30 ms after the last wheel event.
 40 pairs,
 twice.
 
@@ -2626,8 +2429,7 @@ twice.
   A 0 late of 40 (applied 1.4 to 21.6 ms,
   median 20.9);
   B 2 late of 40,
-  in pairs 29 and 30 (applied at
-  52.6 and 238.6 ms,
+  in pairs 29 and 30 (applied at 52.6 and 238.6 ms,
   first frame at 86.7 and 311.3 ms);
   the other 38 runs of B applied at 20.4 to 21.5 ms.
 - Second pass:
@@ -2643,8 +2445,7 @@ twice.
   A burst of load is likely (A,
   measured in the same minutes,
   was on time),
-  but a count of 2 in 80 cannot separate that
-  from an effect of the change.
+  but a count of 2 in 80 cannot separate that from an effect of the change.
   The criterion of 0 late in 40 was met by the second pass and not by the first.
 
 ### Limits that the change brings
@@ -2652,8 +2453,7 @@ twice.
 - A tile placed by a map that still counts unmeasured lines as one row can be taller than three views:
   the frame guard (`fit_clip`) cuts it to the bound of the stack (four textures,
   28,608 rows at 2226 columns,
-  255 MB)
-  and not to the three views of the window,
+  255 MB) and not to the three views of the window,
   because the guard does not know the view.
   Measured by holding the measurement pass of a 2000 px window over `mixed(6000)`:
   19,368 rows in 3 textures at scale 1
@@ -2683,8 +2483,7 @@ twice.
   a stack at scale 1.5.
 - The cadence at sizes where the stack is more than one texture (7680x4320):
   those windows were captured,
-  their scroll
-  was not measured.
+  their scroll was not measured.
 - A readback of the tile's textures in the running application
   (the tests read them in the harness;
   the captures read the composited window).
@@ -2731,17 +2530,13 @@ so the gates ran again on a new snapshot (no rerun):
 - `a_2000_px_window_gets_a_tile_of_textures_within_the_devices_limit_at_both_scales` got 4 textures where 2 were
   expected,
   once in the full run and not in 3 runs alone:
-  the measurement pass was late under the load of 21 parallel
-  tests.
+  the measurement pass was late under the load of 21 parallel tests.
   Holding the pass reproduced a tile past three views (see "Limits that the change brings"),
-  the test now waits for
-  the pass.
+  the test now waits for the pass.
 - Lint found 89 breaks of the documentation line rule in new comments,
   a file of 332 code lines (limit 300;
-  the
-  underline frame moved to `src/tile_scene/frame.rs`),
-  and a closure that `show_slices` took (it now returns the new
-  list);
+  the underline frame moved to `src/tile_scene/frame.rs`),
+  and a closure that `show_slices` took (it now returns the new list);
   all fixed on the new snapshot.
 - The source guards were run on the earlier snapshot;
   the refactor moved no anchor they use.
@@ -2780,8 +2575,7 @@ mentions (647 blank rows at the bottom of the code view) is out of scope and was
 - Positive control:
   a file of 100 lines (the picture ends above the bottom of the track).
   The metric reads 163 blank rows at the bottom in 60 of 60 frames,
-  and a screenshot of the same run shows the
-  picture ending 163 rows above the bottom of the track.
+  and a screenshot of the same run shows the picture ending 163 rows above the bottom of the track.
   Frames before the input and a settled track read 0 to 2 rows.
 - The spread:
   runs of one binary against itself,
@@ -2844,8 +2638,7 @@ share of blank frames:
 - Control,
   margin 1 (the shipped value):
   0.390 (sd 0.233;
-  these runs recorded 19 to 22 frames per second under a heavier
-  load,
+  these runs recorded 19 to 22 frames per second under a heavier load,
   so the spread is wide).
 - Margin 8 on both sides:
   0.010.
@@ -2868,15 +2661,13 @@ The debug log of a fling of A (`monochromatic_ide::native::minimap=debug`) gives
 - The worker builds it in 3.0 ms on average (3.8 ms at most),
   but it is handed to the GPU 33 ms after the request
   (the 20 ms poll of replies plus the frame in which the window thread takes it),
-  and the next request follows
-  66 ms after the last one (the 60 ms `SLIDE` period plus the poll).
+  and the next request follows 66 ms after the last one (the 60 ms `SLIDE` period plus the poll).
 - In the fling the top of the picture moves 256 to 384 picture rows from one picture to the next
   (about 3,900 rows per second,
   23,000 px of text per second,
   still so after 5 s).
   A picture that holds 128 rows beyond the track is exhausted about 33 ms after it is on screen,
-  and the next one
-  arrives about 66 ms after that.
+  and the next one arrives about 66 ms after that.
   The rows beyond the end of the picture are blank,
   and each picture lands further down than the last,
   which is the flicker between a short and a full picture in the recorded frames.
@@ -2898,13 +2689,11 @@ That keeps the key stable between requests:
 the pace and the number of requests are those of before
 (77 requests in the 5 s of a fling in both,
 from the debug logs of one run each,
-a gap of 66.6 and 66.5 ms
-between pictures,
+a gap of 66.6 and 66.5 ms between pictures,
 no frame asked for by the hand-over wait).
 What changes is the size of a picture:
 14.8 bands and 477 lines against 7.9 and 257,
-and 5.0 ms of worker time against
-3.0 (7.7 ms at most against 3.8).
+and 5.0 ms of worker time against 3.0 (7.7 ms at most against 3.8).
 Not done:
 a reversal still has one band behind the track until the heading turns (a band of movement and a request),
 and the first 100 to 150 ms of a fling still have the old picture,
@@ -2919,8 +2708,7 @@ B and A2:
   3777 px:
   B has 0.012 of frames with a blank track (sd 0.003;
   two frames per run,
-  the first two or three
-  frames of the fling;
+  the first two or three frames of the fling;
   the largest run per run 122 rows (1 to 203)),
   against A 0.449 and A2 0.433.
   The last blank frame of B is frame 4 after the command at the latest.
@@ -2940,8 +2728,7 @@ Stalls (the frame-shift probe of the 120-step scroll,
 `mm-stall.mjs`,
 release builds,
 nested window,
-slot 50 is the
-tile hand-over):
+slot 50 is the tile hand-over):
 
 - A against B,
   20 pairs:
@@ -2993,8 +2780,7 @@ tile hand-over):
 
 Run once each on the tip `8880ec6752` (the last code commit;
 a first `lint` run found five shadowed names,
-five line
-breaks and a missing impl doc in the new code,
+five line breaks and a missing impl doc in the new code,
 fixed in that commit,
 and `lint` passes on it):
 `lint` 0 findings;
@@ -3025,8 +2811,7 @@ unbuilt),
 - The load of the host was not controlled;
   the arms alternated and a same-binary arm gave the spread.
 - The measured B binary was built from commit `b2b4cfd851` plus documentation;
-  the final tip differs from it only in
-  comments and the README.
+  the final tip differs from it only in comments and the README.
 - The window the previous subsection saw at 3.5 s (91 to 94 blank rows) was reproduced in kind (22 to 27 blank rows at
   5 s in A) but not in number;
   fling speed varies from run to run with the load.

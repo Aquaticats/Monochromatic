@@ -1,28 +1,44 @@
 /**
- Runs one package check with a time bound: the check's output is kept at its start, where the first error is, and
- never copied to the journal, and the whole process group is stopped when the bound passes.
+ Runs one package check with a time bound: the check's first error is found as its output streams past, wherever in
+ that output it stands, the output is never copied to the journal, and the whole process group is stopped when the
+ bound passes.
 
  @module
  */
 
 import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import type { Readable, } from 'node:stream';
 
 import {
   endOf,
+  SIGNAL_EXIT_CODE,
   stopGroupAfter,
 } from './daily-update-command.ts';
-import { reproduceCommand, } from './daily-update-package-check-discovery.ts';
+import {
+  type FirstErrorScan,
+  firstErrorScan,
+  NO_ERROR_IN_OUTPUT,
+} from './daily-update-first-error.ts';
+import {
+  reproduceBuildCommand,
+  reproduceCombinedCommand,
+  reproduceCommand,
+} from './daily-update-package-check-discovery.ts';
 import type {
+  CheckBuild,
   CheckOutcome,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
 
 /**
- Characters of a check's output kept from its start.
- Chosen so the first error with its location fits well inside it: a compiler prints its first error within the first
- kilobytes, and a larger head only costs memory when many checks run side by side.
+ Characters of one output line kept while it arrives. A longer line is read up to this many and the rest of it is
+ dropped, so a stream that never ends a line cannot grow what a check holds; it also bounds one excerpt line.
+
+ The longest line of the output recorded from the run that opened issue 6284 was 902 characters; this is nine times
+ that, and far above the longest line a compiler diagnostic makes.
  */
-export const OUTPUT_HEAD_CHARACTERS = 20_000;
+export const MAXIMUM_LINE_CHARACTERS = 8_192;
 
 /**
  Milliseconds in one second.
@@ -35,79 +51,143 @@ const MILLISECONDS_PER_SECOND = 1_000;
 const TENTHS_PER_SECOND = 10;
 
 /**
- Keeps the start of a child's output.
+ Reads a child's output streams line by line into a scan, so the first error is found wherever it stands.
 
- @param child - the child process, started with piped output
+ The streams are read whole: a check whose start holds megabytes of warnings naming the pnpm link farm (cargo prints
+ one for every symlink loop its walk meets) still hands the report the error at its end. The returned promise resolves
+ once every stream can deliver nothing more, so the scan then holds all the check printed.
 
- @param head - where the start of the output is kept
+ @param streams - the child's output streams, either of which may be absent
+
+ @param scan - where the lines are read
+
+ @throws Error when a stream fails and can carry nothing more
 
  @example
  ```ts
- keepHead({ child, head: { text: '', }, },);
+ await keepFirstError({ streams: [child.stdout, child.stderr,], scan, },);
  ```
  */
-export function keepHead({
-  child,
-  head,
+export async function keepFirstError({
+  streams,
+  scan,
 }: {
-  readonly child: ReturnType<typeof spawn>;
-  readonly head: { text: string; };
-},): void {
-  for (const stream of [
-    child.stdout,
-    child.stderr,
-  ]) {
-    stream?.on(
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors the `node:child_process` stdio streams this reads, which are typed `Readable | null` because a stream is absent when the child was given no pipe for it
+  readonly streams: readonly (Readable | null)[];
+  readonly scan: FirstErrorScan;
+},): Promise<void> {
+  /**
+   Reads one line, keeping only its start when it is longer than the bound.
+
+   @param line - the line
+   */
+  function readLine(line: string,): void {
+    scan.pushLine(line.length > MAXIMUM_LINE_CHARACTERS ? line.slice(
+      0,
+      MAXIMUM_LINE_CHARACTERS,
+    ) : line,);
+  }
+  /**
+   Reads the line a stream left open, for a check whose last line ends without a newline.
+
+   @param reading - the line the stream read so far
+   */
+  function readOpenLine(reading: { text: string; },): void {
+    if (reading.text === '')
+      return;
+    readLine(reading.text,);
+    reading.text = '';
+  }
+  /**
+   One promise per stream, resolved when that stream can deliver nothing more.
+   */
+  const ended: Promise<unknown>[] = [];
+  /**
+   The line each stream has read so far, read once every stream can deliver nothing more.
+   */
+  const readings: { text: string; }[] = [];
+  for (const stream of streams) {
+    if (stream === null)
+      continue;
+    // The stream decodes its own bytes, so a character split across two chunks arrives whole instead of as a stand-in.
+    stream.setEncoding('utf8',);
+    /**
+     The line this stream has read so far; it is cut at the bound once it passes it.
+     */
+    const reading = { text: '', };
+    readings.push(reading,);
+    stream.on(
       'data',
-      function keepChunk(chunk: Buffer,) {
-        if (head.text
-          .length
-          < OUTPUT_HEAD_CHARACTERS)
-          head.text = `${head.text}${chunk.toString('utf8',)}`.slice(
-            0,
-            OUTPUT_HEAD_CHARACTERS,
-          );
+      function readText(chunk: string,) {
+        /**
+         The lines this chunk completes, and the start of the line it leaves open.
+         */
+        const lines = `${reading.text}${chunk}`.split('\n',);
+        /**
+         The start of the line the chunk leaves open; every other piece is a line of its own.
+         */
+        const open = lines.pop() ?? '';
+        for (const line of lines) {
+          readLine(line,);
+        }
+        // A line that never ends is kept only up to the bound, so a stream that prints one cannot grow what a check holds.
+        reading.text = open.length > MAXIMUM_LINE_CHARACTERS ? open.slice(
+          0,
+          MAXIMUM_LINE_CHARACTERS,
+        ) : open;
       },
     );
+    // A pipe closes after its last byte and also when the child is stopped, so its close is what ends the read of it.
+    ended.push(once(
+      stream,
+      'close',
+    ),);
+  }
+  await Promise.all(ended,);
+  for (const reading of readings) {
+    readOpenLine(reading,);
   }
 }
 
 /**
- Runs one package check in the repository.
+ Runs one command line in the repository, bounded in time, and reports how it ended.
 
  @param repository - absolute repository path, the working directory
 
- @param check - the check
+ @param command - the command line
 
- @param environment - extra environment for the check
+ @param environment - extra environment for the command
+
+ @param timeoutMs - longest the command may run
 
  @returns how it ended
 
  @example
  ```ts
- const outcome = await runCheckBounded({ repository: '/r', check, environment: {}, },);
+ const outcome = await runOneCommandBounded({ repository: '/r', command: 'mise run //package/a/b:build', environment: {}, timeoutMs: 600_000, },);
  ```
  */
-export async function runCheckBounded({
+export async function runOneCommandBounded({
   repository,
-  check,
+  command,
   environment,
+  timeoutMs,
 }: {
   readonly repository: string;
-  readonly check: PackageCheck;
+  readonly command: string;
   readonly environment: Readonly<Record<string, string>>;
+  readonly timeoutMs: number;
 },): Promise<CheckOutcome> {
   /**
-   When the check started.
+   When the command started.
    */
   const startedAt = Date.now();
   /**
    Program and arguments, the package's own `mise` task.
    */
-  const [program = 'mise', ...args] = reproduceCommand(check,)
-    .split(' ',);
+  const [program = 'mise', ...args] = command.split(' ',);
   /**
-   The check in its own process group, so one signal reaches everything it started.
+   The command in its own process group, so one signal reaches everything it started.
    */
   const child = spawn(
     program,
@@ -127,28 +207,243 @@ export async function runCheckBounded({
     },
   );
   /**
-   Start of the check's output.
+   Where the command's first error is read as its output arrives.
    */
-  const head = { text: '', };
-  keepHead({
-    child,
-    head,
+  const scan = firstErrorScan();
+  /**
+   The reading of the command's output, resolved once both streams ended.
+   */
+  const reading = keepFirstError({
+    streams: [
+      child.stdout,
+      child.stderr,
+    ],
+    scan,
   },);
   /**
-   The pending stop of the check's process group, cancelled when this function ends.
+   The pending stop of the command's process group, cancelled when this function ends.
    */
   using stopper = stopGroupAfter({
     pid: child.pid ?? 0,
-    timeoutMs: check.timeoutMs,
+    timeoutMs,
   },);
   /**
-   How the check ended.
+   How the command ended, read together with its output because neither waits for the other.
    */
-  const end = await endOf(child,);
+  const [end,] = await Promise.all([
+    endOf(child,),
+    reading,
+  ],);
+  /**
+   The first error the command printed, or nothing when no line of its output starts one.
+   */
+  const found = scan.error();
   return {
     exitCode: end.exitCode,
     timedOut: stopper.fired(),
     seconds: Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,) / TENTHS_PER_SECOND,
-    outputHead: head.text,
+    ...(found === NO_ERROR_IN_OUTPUT ? {} : { firstError: found, }),
+  };
+}
+
+/**
+ Runs one command line of a check: the seam a control replaces, so a build and a check are shown in order with no build
+ run and no wall-clock wait.
+
+ @param repository - absolute repository path, the working directory
+
+ @param command - the command line
+
+ @param environment - extra environment for the command
+
+ @param timeoutMs - longest the command may run
+
+ @returns how the command ended
+
+ @example
+ ```ts
+ const runner: CommandRunner = async function records({ command, }) { return { exitCode: 0, timedOut: false, seconds: 1, }; };
+ ```
+ */
+export type CommandRunner = (request: {
+  readonly repository: string;
+  readonly command: string;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly timeoutMs: number;
+},) => Promise<CheckOutcome>;
+
+/**
+ Seconds since a start, rounded to one decimal.
+
+ @param startedAt - clock time the run started
+
+ @returns the seconds
+
+ @example
+ ```ts
+ const startedAt = Date.now();
+ const seconds = roundedSeconds(startedAt,);
+ ```
+ */
+function roundedSeconds(startedAt: number,): number {
+  return Math.round(((Date.now() - startedAt) / MILLISECONDS_PER_SECOND) * TENTHS_PER_SECOND,) / TENTHS_PER_SECOND;
+}
+
+/**
+ Runs the build a check runs before itself.
+
+ @param repository - absolute repository path
+
+ @param check - the check, which names the package and the bound
+
+ @param environment - extra environment
+
+ @param runCommand - how one command line is run
+
+ @returns how the build went
+
+ @example
+ ```ts
+ const built = await runBuildBounded({ repository: '/r', check, environment: {}, runCommand, },);
+ ```
+ */
+async function runBuildBounded({
+  repository,
+  check,
+  environment,
+  runCommand,
+}: {
+  readonly repository: string;
+  readonly check: PackageCheck;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly runCommand: CommandRunner;
+},): Promise<CheckBuild> {
+  /**
+   The command that builds what the check reads.
+   */
+  const command = reproduceBuildCommand(check,);
+  /**
+   How it ended, bounded by the check's own bound.
+   */
+  const outcome = await runCommand({
+    repository,
+    command,
+    environment,
+    timeoutMs: check.timeoutMs,
+  },);
+  return {
+    command,
+    outcome: outcome.timedOut ? 'timed-out' : outcome.exitCode === 0 ? 'built' : 'failed',
+    seconds: outcome.seconds,
+    ...(outcome.firstError === undefined ? {} : { firstError: outcome.firstError, }),
+  };
+}
+
+/**
+ Runs one package check in the repository, after the build it needs.
+
+ A check whose package's type check reads a file only a build writes runs that build first, inside the same bound: a
+ build that fails, or that runs past the bound, is reported as what it did, and the check does not run behind it, so a
+ stale or missing built file can never read as a type error of the package. A build that used the whole bound leaves none
+ for the check, which is then reported as stopped at the bound without starting.
+
+ A package that declares the combined task runs that task instead, as one command inside the same bound: what it builds
+ before its type check is then the package's own statement, which can be another package's build, and a nonzero exit of
+ that one command says that its build or its type check failed, never which one.
+
+ @param repository - absolute repository path, the working directory
+
+ @param check - the check
+
+ @param environment - extra environment for the check
+
+ @param runCommand - how one command line is run, which a control replaces
+
+ @returns how it ended
+
+ @example
+ ```ts
+ const outcome = await runCheckBounded({ repository: '/r', check, environment: {}, },);
+ ```
+ */
+export async function runCheckBounded({
+  repository,
+  check,
+  environment,
+  runCommand = runOneCommandBounded,
+}: {
+  readonly repository: string;
+  readonly check: PackageCheck;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly runCommand?: CommandRunner;
+},): Promise<CheckOutcome> {
+  /**
+   When the check started, which its build's time counts against.
+   */
+  const startedAt = Date.now();
+  /**
+   The build this check runs first, absent when it reads no file its package builds.
+   */
+  const { build, } = check;
+  // The package's own combined task builds and then checks, so the update runs it as one command and reads its exit
+  // status as the whole of what it did.
+  if (build?.combinedTask !== undefined) {
+    /**
+     How that one command ended, bounded by the check's own bound.
+     */
+    const combinedOutcome = await runCommand({
+      repository,
+      command: reproduceCombinedCommand(check,),
+      environment,
+      timeoutMs: check.timeoutMs,
+    },);
+    return {
+      ...combinedOutcome,
+      seconds: roundedSeconds(startedAt,),
+    };
+  }
+  /**
+   How the build went, absent when the check runs none.
+   */
+  const built = build === undefined ? undefined : await runBuildBounded({
+    repository,
+    check,
+    environment,
+    runCommand,
+  },);
+  if ((built !== undefined) && (built.outcome !== 'built')) {
+    return {
+      exitCode: built.outcome === 'timed-out' ? SIGNAL_EXIT_CODE : 1,
+      timedOut: built.outcome === 'timed-out',
+      seconds: roundedSeconds(startedAt,),
+      build: built,
+      ...(built.firstError === undefined ? {} : { firstError: built.firstError, }),
+    };
+  }
+  /**
+   Milliseconds of the check's bound its build left.
+   */
+  const remaining = check.timeoutMs - (Date.now() - startedAt);
+  if (remaining <= 0) {
+    return {
+      exitCode: SIGNAL_EXIT_CODE,
+      timedOut: true,
+      seconds: roundedSeconds(startedAt,),
+      ...(built === undefined ? {} : { build: built, }),
+    };
+  }
+  /**
+   How the check ended.
+   */
+  const outcome = await runCommand({
+    repository,
+    command: reproduceCommand(check,),
+    environment,
+    timeoutMs: remaining,
+  },);
+  return {
+    ...outcome,
+    seconds: roundedSeconds(startedAt,),
+    ...(built === undefined ? {} : { build: built, }),
   };
 }

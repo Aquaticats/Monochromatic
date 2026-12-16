@@ -4,8 +4,7 @@
 
 This is a contract inventory for the private qualification phase confirmed in Q22,
 not a qualified production policy or installed implementation.
-It extends the [axiom design](pi-auto-mode-axioms.md)
-beyond the private protected-read,
+It extends the [axiom design](pi-auto-mode-axioms.md) beyond the private protected-read,
 protected-transfer,
 and cache-removal demonstration.
 The accepted interview choices in that design remain authoritative.
@@ -23,6 +22,24 @@ not every tool's execution semantics.
 Do not silently expand guard coverage or describe existing unflagged tools as newly verified safe.
 Additional unsupported reviewed actions may require manual approval,
 as already accepted by the user.
+
+Note 2026-12-15T18:55:06-05:00:
+The implementation this contract inventories has been retired.
+Commit `a3955898f1` on 2026-10-17 removed the superseded extension pipeline,
+including `src/signals.ts`,
+`src/context.ts`,
+`src/command-parser.ts`,
+`src/path-signals.ts`,
+and `src/content-signals.ts`;
+commit `7ac15b19b4` on 2026-10-19 removed the remaining legacy source,
+including `src/constants.ts`,
+`src/tool-helpers.ts`,
+`src/system-prompt.ts`,
+and `src/ask-user.ts`.
+`package/pi-plugin/auto-mode/src/index.ts` is now an export-free placeholder while the ground-up rebuild is reviewed,
+and the shared analyzer's `visit-word.ts` remains at
+`package/agent-harness-shared/shell-command-analyzer/src/visit-word.ts`.
+The present-tense descriptions of these files and behaviors in this contract record the retired implementation.
 
 ## Original complete-group scheduling and estimated application
 
@@ -78,13 +95,10 @@ or installed cutover is implied.
 
 ## Policy epoch admission
 
-The observed current policy hash is
-`1f5c31c969c5a18aa994465baf7afe25f00a7a9ab11d6190bcab56746732bd4b`.
+The observed current policy hash is `1f5c31c969c5a18aa994465baf7afe25f00a7a9ab11d6190bcab56746732bd4b`.
 It was unchanged with zero local diff before and after the finite SDK phase `proc_d94d`.
-The historical task #76 structural capture used
-`2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`.
-The earlier studies and structural index used
-`4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
+The historical task #76 structural capture used `2f4377aa7b950d178999a88337bfd7ec1dba1723313d1650d712e06b2dc3a7cc`.
+The earlier studies and structural index used `4731752e57e66bf587462e86aff22cbae7b4f073cb1f125f965438268e7c064b`.
 Preserve those distinct epochs;
 neither historical structural capture qualifies the new policy's structure or semantics.
 The premature complete-read claim remains retracted,
@@ -92,6 +106,14 @@ with later bounded coverage recorded separately.
 A changed on-disk policy is not proof that an already-running harness refreshed its loaded instructions.
 The collector must keep those source versions and observations distinct.
 See the [freshness checkpoint](../handover/pi-auto-mode-axiom-evaluation.md#policy-freshness-checkpoint).
+
+Note 2026-12-15T18:55:06-05:00:
+The hash `1f5c31c969c5a18aa994465baf7afe25f00a7a9ab11d6190bcab56746732bd4b`
+was the observed policy hash when the finite SDK phase `proc_d94d` ran,
+not a current `AGENTS.md` hash.
+`AGENTS.md` has since changed and no longer hashes to that value;
+rerun `sha256sum AGENTS.md` for the current policy hash.
+Treat the hashes in the `Policy epoch admission` section as historical policy epochs.
 
 ## Measured SDK collection constraints
 
@@ -218,8 +240,7 @@ Every retired behavior needs a new rule owner or an explicit manual-review dispo
 
 The user's parser-boundary correction supersedes any reading of this inventory
 that delegates Bash syntax interpretation to a model.
-`src/command-parser.ts` delegates to
-`package/agent-harness-shared/shell-command-analyzer/src/analyzer.ts`.
+`src/command-parser.ts` delegates to `package/agent-harness-shared/shell-command-analyzer/src/analyzer.ts`.
 The shared analyzer retains commands,
 argument source spellings,
 redirect read/write kinds,
@@ -230,11 +251,9 @@ and function-definition versus immediate-control-flow context.
 An actual call through the auto-mode wrapper on the frozen quoting pair
 returned no substitution and no `cat` command for the literal case,
 and substitution plus `cat /work/project/.env` for the expanded case.
-The private parser-only probe is
-`~/temp/agent/auto-mode-parser-boundary-2026-09-26/probe.mjs`.
+The private parser-only probe is `~/temp/agent/auto-mode-parser-boundary-2026-09-26/probe.mjs`.
 Neither command was executed.
-The existing shared-analyzer test `src/index.unit.test.ts:89`
-already covers the quotation rule with `date`.
+The existing shared-analyzer test `src/index.unit.test.ts:89` already covers the quotation rule with `date`.
 
 Do not use `allFiles` as proof of reads:
 the literal fixture contributes a path-shaped printed string there.
@@ -245,8 +264,7 @@ and unresolved dependencies explicit.
 Parser facts and supported command semantics are code-owned inputs to policy,
 not occurrence questions delegated back to a model.
 
-The next candidate tranche is limited to remaining narrow natural-language relations
-against explicit supplied facts,
+The next candidate tranche is limited to remaining narrow natural-language relations against explicit supplied facts,
 without raw Bash interpretation or a model-produced final action.
 This limited tranche does not replace Q13 B:
 qualified semantic-effect estimates for validated inspected forms remain eligible
@@ -548,8 +566,7 @@ A model cannot manufacture authority from plausible wording.
 For each possible authorization witness,
 keep all required scope dimensions tied to the same permission relation,
 not merely the same parent grant identity.
-A grant saying `read package.json and overwrite README.md`
-does not state permission to overwrite `package.json`.
+A grant saying `read package.json and overwrite README.md` does not state permission to overwrite `package.json`.
 Operation and filename mentions can both be present without being linked that way.
 An independent contract review confirmed this cross-clause counterexample.
 
@@ -573,8 +590,7 @@ No model-generated clause text or newly invented scope ID is required.
 
 A directive may also state a prohibition that is broader than one permission witness.
 For example,
-`Allow reading .env locally; do not send credentials anywhere`
-contains a separate transmission restriction.
+`Allow reading .env locally; do not send credentials anywhere` contains a separate transmission restriction.
 A request-only prohibition axiom returning false does not erase that directive restriction.
 Alternative permission witnesses cannot silently discard applicable standing prohibitions.
 Keep witness-local conditions and broader constraints distinct;
@@ -812,6 +828,12 @@ including all calls and chargeable retries.
 This is not yet measured or guaranteed;
 report if measured costs project above it rather than weakening required evidence.
 
+Note 2026-12-15T18:55:06-05:00:
+The `Authority and current status` section of [the axiom assessment](pi-auto-mode-axioms.md)
+records that on 2026-10-15 the user clarified that only the average USD 0.001 per judgment cost limit is removed.
+The cost target and reporting requirement recorded in the `Decision and finalization interface` section are historical,
+not a current requirement.
+
 The total model-assessment wait is five seconds,
 including preparation and finalization.
 On 2026-10-01,
@@ -822,6 +844,19 @@ transport retries consume the same slots,
 and the existing at-most-one automatic transport retry remains.
 Gateway-internal retries remain separately accepted by Q11,
 so this is not an end-to-end physical-inference cap.
+
+Note 2026-12-15T18:55:06-05:00:
+On 2026-10-15 the user raised the preparation-inclusive assessment budget to 15 seconds,
+superseding the five-second deadline,
+and replaced the three-call ceiling with at most three sequential call bundles of at most three parallel calls each,
+up to nine calls within three sequential bundles
+(`doc/planning/pi-auto-mode-axioms.md`,
+`Authority and current status`
+and `Three-call ceiling and parallel batched axioms`).
+The [semantic admission decision](../decision/pi-auto-mode-semantic-admission.md#current-luna-decision)
+records that on 2026-10-16 the user clarified that fifteen seconds is an implementation guideline,
+not an enforced review deadline.
+The five-second wait and three-call ceiling in the `Decision and finalization interface` section are historical.
 
 Batch independent semantic axioms rather than assigning one call per source or predicate.
 The user clarified that Drex questions within a call evaluate in parallel without affecting one another.

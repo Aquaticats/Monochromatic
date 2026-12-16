@@ -24,6 +24,10 @@ config_roots = [
 ]
 
 [settings]
+# Keep the search, pnpm, Cargo and Git links in .config/mise/conf.d/20-env.toml first.
+# An editor can prepend its own rg or ~/.local/bin after activation, bypassing those links in child processes.
+activate_aggressive = true
+
 # Disable unused magical behavior
 env_shell_expand = false
 
@@ -53,8 +57,8 @@ task.disable_spec_from_run_scripts = true
 [hooks]
 # Runs at first `cd` before any tool is installed, so it must be cross-platform
 # and depend only on mise itself (the one guaranteed prerequisite). It delegates
-# to the `bootstrap` task, a thin alias of `toolchain:install`, which installs the
-# versions toolchain.lock.json records (lock-constrained, the `pnpm install`
+# to the `bootstrap` task, a thin alias of `chromapm:install`, which installs the
+# versions chromapm.lock.json records (lock-constrained, the `pnpm install`
 # model). Hooks require a string body, so the array `run` (which mise sequences
 # and fails fast on) lives on the task.
 # Commented out to reduce delays in daily development.
@@ -146,7 +150,7 @@ const { existsSync, readdirSync, statSync } = await import('node:fs')
 const { join, resolve } = await import('node:path')
 const { execFileSync } = await import('node:child_process')
 const configRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
-const monorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (existsSync(join(configRoot, 'toolchain.plan.jsonc')) ? configRoot : resolve(configRoot, '..', '..', '..'))
+const monorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (existsSync(join(configRoot, 'chromapm.plan.jsonc')) ? configRoot : resolve(configRoot, '..', '..', '..'))
 const runWorkspaceNode = (packagePath, entryName, entryArgs) => {
   const packageRoot = join(monorepoRoot, packagePath)
   const built = join(packageRoot, 'dist', 'final', 'node', `${entryName}.mjs`)
@@ -166,21 +170,21 @@ const newestMtime = (path) => {
     return newest
   }, stats.mtimeMs)
 }
-const oxlintConfigPackageDir = join(monorepoRoot, 'package', 'config', 'oxlint')
-const oxlintPluginPackagesDir = join(monorepoRoot, 'package', 'oxlint-plugin')
-const oxlintPluginPackageDirs = existsSync(oxlintPluginPackagesDir)
-  ? readdirSync(oxlintPluginPackagesDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => join(oxlintPluginPackagesDir, entry.name))
-      .filter((packageDir) => existsSync(join(packageDir, 'package.json')))
-  : []
-const oxlintPackageDirs = [oxlintConfigPackageDir, ...oxlintPluginPackageDirs]
-const oxlintConfigDistDir = join(oxlintConfigPackageDir, 'dist', 'final', 'node')
-const oxlintConfigSrcDir = join(oxlintConfigPackageDir, 'src')
-const oxlintSidecarOutputPaths = readdirSync(oxlintConfigSrcDir, { withFileTypes: true })
-  .filter((entry) => entry.isFile() && entry.name.startsWith('plugin-') && entry.name.endsWith('.ts'))
-  .map((entry) => join(oxlintConfigDistDir, `${entry.name.slice(0, -3)}.mjs`))
 const shouldBuildOxlintConfig = () => {
+  const oxlintConfigPackageDir = join(monorepoRoot, 'package', 'config', 'oxlint')
+  const oxlintPluginPackagesDir = join(monorepoRoot, 'package', 'oxlint-plugin')
+  const oxlintPluginPackageDirs = existsSync(oxlintPluginPackagesDir)
+    ? readdirSync(oxlintPluginPackagesDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(oxlintPluginPackagesDir, entry.name))
+        .filter((packageDir) => existsSync(join(packageDir, 'package.json')))
+    : []
+  const oxlintPackageDirs = [oxlintConfigPackageDir, ...oxlintPluginPackageDirs]
+  const oxlintConfigDistDir = join(oxlintConfigPackageDir, 'dist', 'final', 'node')
+  const oxlintConfigSrcDir = join(oxlintConfigPackageDir, 'src')
+  const oxlintSidecarOutputPaths = readdirSync(oxlintConfigSrcDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.startsWith('plugin-') && entry.name.endsWith('.ts'))
+    .map((entry) => join(oxlintConfigDistDir, `${entry.name.slice(0, -3)}.mjs`))
   const outputPaths = [
     join(oxlintConfigDistDir, 'index.mjs'),
     ...oxlintSidecarOutputPaths,
@@ -204,11 +208,28 @@ const ensureOxlintConfig = () => {
   if (shouldBuildOxlintConfig()) { execFileSync('mise', ['run', '//package/config/oxlint:build:js:node'], { stdio: 'inherit' }) }
 }
 """
+# The comment line that ends every task body interpolating vars.parse_usage_args, in this file and in
+# every package/*/*/mise.toml, which inherits this variable from the root config.
+# A task with a usage spec normally receives its arguments only as usage_* variables, but
+# mise bypasses its own usage parser for `-h`/`--help` after `--` (jdx/mise#9118, and
+# docs/tasks/running-tasks.md "Pass arguments") and appends the forwarded words to the end
+# of the inline script instead. With `shell = "node --input-type=module-typescript -e"`
+# those words land past the TypeScript node evaluates, so the parser below needs a boundary
+# they cannot cross as code. This marker is that boundary: the words arrive as the tail of
+# this comment, the last line of the script, and parse_usage_args reads them from node's
+# own eval source (process.execArgv). A body without the marker gets no forwarded words,
+# which is only observable when mise appends some: it then fails as TypeScript, as before.
+# Remove this workaround when mise forwards arguments as a separate argv to a non-shell
+# interpreter; see doc/troubleshooting/mise-inline-task-arguments-land-in-the-script.md.
+forwarded_arguments_marker = "// mise appends forwarded arguments after this comment"
 # Shell-word parser for mise's usage_args, which arrives as a single shell-escaped
 # string (e.g. a path with a space becomes `'weird name.ts'`). Recovers the
 # original argument vector: bare tokens split on spaces, single/double-quoted
 # spans kept whole, backslash escapes honoured.
-# Interpolated into tasks that take positional file-path args.
+# Interpolated into tasks that take positional file-path args. Every such task body, in this file and
+# in every package/*/*/mise.toml, ends with vars.forwarded_arguments_marker, which is where mise appends
+# the arguments it forwards instead of setting usage_args; root-task-shared-shapes.unit.test.ts holds
+# every root and package parser body, and every parser reader, to that one definition.
 parse_usage_args = """
 const parseUsageArgs = (raw) => {
   const argv = []
@@ -234,6 +255,36 @@ const parseUsageArgs = (raw) => {
   if (current !== null) { argv.push(current) }
   return argv
 }
+// The words mise appended past this script instead of setting usage_args; the tail of the
+// marker comment that ends the body, so they cannot break the TypeScript above them.
+const forwardedArgumentsMarker = '{{vars.forwarded_arguments_marker}}'
+// A word whose escaping still holds a line break ends the marker comment early, leaving the words after
+// it as source or as nothing; the recovery refuses rather than handing the body other arguments. The
+// message joins with `+` instead of a template so mise does not read its numbers as env-var references.
+const forwardedLineBreak = /[\\n\\r\\u2028\\u2029]/u
+const forwardedArgumentWords = () => {
+  const source = process.execArgv.at(-1) ?? ''
+  const markerStart = source.indexOf('\\n' + forwardedArgumentsMarker)
+  if (markerStart === -1) { return '' }
+  // mise appends nothing when it forwards no words and otherwise one space plus the shell-escaped words
+  // joined by single spaces (`append_inline_args` in its `task_executor.rs`), so this tail is empty or starts
+  // with a space, and it keeps every character mise wrote, the last word's last one included.
+  const forwarded = source.slice(markerStart + 1 + forwardedArgumentsMarker.length)
+  if (forwarded === '') { return '' }
+  if (!forwarded.startsWith(' ')) {
+    throw new Error('cannot read the arguments mise pasted into this script: the body continues past the forwarded-arguments marker comment, so any words mise appends would run as source after that code. End the task body with the marker comment.')
+  }
+  const lineBreak = forwarded.search(forwardedLineBreak)
+  if (lineBreak !== -1) {
+    // A placeholder continues the word the break ends, so the parser counts that word whether the break starts it
+    // or lands inside one mise quoted.
+    const position = parseUsageArgs(forwarded.slice(0, lineBreak) + 'x').length
+    throw new Error('cannot read the arguments mise pasted into this script: argument ' + position + ' contains a line break at character ' + (lineBreak + 1) + ' of the pasted words, so the rest of them became script source instead of arguments. Rerun without that argument.')
+  }
+  return forwarded
+}
+// mise's shell-escaped argument string, or the words it appended to the script instead.
+const usageArgWords = () => process.env.usage_args ?? forwardedArgumentWords()
 """
 # The deprecated-and-paused tree policy, declared once for every task body that walks the test tree. A second copy
 # let the exclusion of `package-deprecated/` and `package-paused/` drift from this one with nothing to notice.
@@ -243,7 +294,8 @@ is_inactive_test = """
 const isInactiveTest = (file) => file.includes('/deprecated/') || file.startsWith('package-deprecated/') || file.includes('/package-deprecated/') || file.startsWith('package-paused/') || file.includes('/package-paused/')
 """
 # Runs test files from their nearest package task root as `node [nodeArgs] <file>`
-# subprocesses, bounded to availableParallelism(), and lists non-zero exits.
+# subprocesses, bounded to the processors this process's cgroup allows (the affinity
+# mask, narrowed by the nearest finite `cpu.max`), and lists non-zero exits.
 # Every subprocess gets MONOCHROMATIC_LOG_DIRECTORY pointed at one per-run
 # scratch directory under ${HOME}/temp/agent unless the caller already chose
 # one, so test runs leave zero log files in any checkout (issue 576).
@@ -279,9 +331,17 @@ const testRunEnv = () => {
 // as well as processes in `pids.max` (systemd `TasksMax=`), and a Node process holds a dozen, so the processor count alone can
 // start more files than a limit allows. The package's own task sets MONOCHROMATIC_TEST_FILE_TASKS, the tasks one test file
 // needs at the least; with it and a finite limit, at most 80 percent of the nearest limit is planned, divided by that number.
-// Without it the runner is bounded by availableParallelism() alone. `String.fromCharCode(10)` below: a newline escape would
-// be consumed by TOML before JavaScript sees it.
+// Without it the runner is bounded by the processors the cgroup allows alone. `String.fromCharCode(10)` below: a newline escape
+// would be consumed by TOML before JavaScript sees it.
 const plannedShare = 0.8
+// The cgroup this process runs in, the one a scope or a container sets a run's limits on. `0::` is the cgroup v2 line: a host
+// whose cgroups are still v1 has no such line, and every limit below then answers nothing and the runner plans as it did before.
+const ownCgroupDirectory = () => {
+  try {
+    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))
+    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3)}`
+  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }
+}
 const nearestPidsLimit = (directory) => {
   if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }
   let limit = Number.NaN
@@ -290,13 +350,42 @@ const nearestPidsLimit = (directory) => {
   return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory))
 }
 const ownPidsLimit = () => {
-  try {
-    const line = readFileSync('/proc/self/cgroup', 'utf8').split(String.fromCharCode(10)).find((entry) => entry.startsWith('0::'))
-    return line === undefined ? undefined : nearestPidsLimit(`/sys/fs/cgroup${line.slice(3)}`)
-  } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read /proc/self/cgroup: ${String(error)}`) } return undefined }
+  const directory = ownCgroupDirectory()
+  return directory === undefined ? undefined : nearestPidsLimit(directory)
+}
+// The whole processors the nearest finite `cpu.max` allows. `availableParallelism()` answers the affinity mask, and a cgroup
+// narrows a run's quota without narrowing that mask: inside a scope of `CPUQuota=300%`, `nproc` (coreutils reads `cpu.max`)
+// reported 3 while `availableParallelism()` reported 32, so 32 test files were started for the three processors they had, and a
+// case whose bound is a second or two failed while its own steps waited for a slice. A `cpu.max` of `max` states no quota, so the
+// walk goes on to the cgroup that holds one; a hierarchy holding none leaves the mask's own figure.
+// Measured 2026-12-03, at load average 6.2 to 18.1 on this 32-processor machine, and written up in
+// doc/troubleshooting/subagent-driver-suite-fails-under-host-load.md, "The processors the cgroup allows, and the worker plan that
+// read the affinity mask": 32 test files at 32 workers failed with the suite's own bounds firing, and the same files at 3 workers
+// passed in less wall time.
+const nearestCpuQuota = (directory) => {
+  if (!directory.startsWith('/sys/fs/cgroup')) { return undefined }
+  let text
+  try { text = readFileSync(`${directory}/cpu.max`, 'utf8').trim() } catch (error) { if (error.code !== 'ENOENT') { console.error(`Cannot read ${directory}/cpu.max: ${String(error)}`) } }
+  if (text !== undefined) {
+    const [quota, period] = text.split(' ')
+    if (quota !== 'max') {
+      const processors = Number(quota) / Number(period)
+      // A quota smaller than one processor still allows one file at a time, which is the fewest a run can do.
+      if (Number.isFinite(processors) && processors > 0) { return Math.max(1, Math.floor(processors)) }
+    }
+  }
+  return directory === '/sys/fs/cgroup' ? undefined : nearestCpuQuota(dirname(directory))
+}
+const ownCpuQuota = () => {
+  const directory = ownCgroupDirectory()
+  return directory === undefined ? undefined : nearestCpuQuota(directory)
+}
+const permittedProcessors = () => {
+  const quota = ownCpuQuota()
+  return quota === undefined ? availableParallelism() : Math.min(availableParallelism(), quota)
 }
 const fileWorkerPlan = (fileCount) => {
-  const processors = Math.max(1, Math.min(availableParallelism(), fileCount))
+  const processors = Math.max(1, Math.min(permittedProcessors(), fileCount))
   const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS)
   const limit = ownPidsLimit()
   if (!(fileTasks > 0) || limit === undefined) { return { workers: processors } }
@@ -304,7 +393,7 @@ const fileWorkerPlan = (fileCount) => {
   return { workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks))), budget }
 }
 const runTestFiles = async (files, nodeArgs) => {
-  if (files.length === 0) { return }
+  if (files.length === 0) { throw new Error('test files failed: no test files to run') }
   const env = testRunEnv()
   const plan = fileWorkerPlan(files.length)
   const limit = plan.workers
@@ -382,26 +471,26 @@ const browserSuiteWorkerCount = 4
 const playwrightBound = { memory: `${browserSuiteWorkerCount + 1}g`, cpus: browserSuiteWorkerCount, pidsLimit: 2048 }
 const runPlaywright = (config, extraFlags = []) => {
   execFileSync('mise', ['run', 'prepare:playwright'], { stdio: 'inherit' })
-  const args = parseUsageArgs(process.env.usage_args ?? '')
+  const args = parseUsageArgs(usageArgWords())
   // A caller that names its own worker count keeps it; the bound stays the one above, so it takes fewer workers, never more.
   const workerArguments = args.some((argument) => argument === '--workers' || argument.startsWith('--workers=') || argument === '-j' || argument.startsWith('-j')) ? [] : [`--workers=${browserSuiteWorkerCount}`]
   execFileSync('podman', ['run', '--rm', ...containerLimitArguments(playwrightBound), '--security-opt', 'label=disable', '-v', `${process.cwd()}:/work`, ...pnpmStoreMountArguments(), '-w', '/work', 'monochromatic-playwright', 'npx', 'playwright', 'test', '--config', config, ...extraFlags, ...workerArguments, ...args], { stdio: 'inherit' })
 }
 """
 
-# Shared runner of the toolchain:* tasks. Each of them runs `mpm-shadow` at least at the version toolchain.lock.json
+# Shared runner of the chromapm:* tasks. Each of them runs `chromapm` at least at the version chromapm.lock.json
 # names, never an older copy and never whatever PATH offers: an older copy exits 2 on a plan field it does not know
-# (for example tools.mpm-shadow.options.tagPrefix), even after the lock names a newer one. The entry
-# package/monorepo-task/core-exec/src/mpm-shadow.ts runs the newest installed copy (.cache/toolchain-bin, or a finished
+# (for example tools.chromapm.options.tagPrefix), even after the lock names a newer one. The entry
+# package/monorepo-task/core-exec/src/chromapm.ts runs the newest installed copy (.cache/toolchain-bin, or a finished
 # version folder of the toolchain root) that is at or above the lock's version, with a note when it is newer, and only
 # when there is none downloads the lock's archive, checks its SHA-256 against the lock and installs it into the
 # toolchain root, as .github/actions/repo-tools-setup does in CI. Like run_playwright, the interpolating task must put
-# {{vars.dispatch_workspace_node}} and {{vars.parse_usage_args}} BEFORE {{vars.run_mpm_shadow}}; extra arguments
+# {{vars.dispatch_workspace_node}} and {{vars.parse_usage_args}} BEFORE {{vars.run_chromapm}}; extra arguments
 # after `--` are appended to the verb. The program's own exit status becomes the task's.
-run_mpm_shadow = """
-const runMpmShadow = (verbArgs) => {
+run_chromapm = """
+const runChromapm = (verbArgs) => {
   try {
-    runWorkspaceNode('package/monorepo-task/core-exec', 'mpm-shadow', [...verbArgs, ...parseUsageArgs(process.env.usage_args ?? '')])
+    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...parseUsageArgs(usageArgWords())])
   } catch (error) {
     // The program printed why it failed; only a failure of the runner itself has no status to pass on.
     if (typeof error.status !== 'number') { throw error }
@@ -449,7 +538,7 @@ shell = "node --input-type=module-typescript -e"
 run = "{{vars.fanout}}"
 
 [task_templates."test:unit"]
-description = "Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter"
+description = "Run active-tree *.unit.test.ts in parallel via node (excludes *.expensive.* unless --all); pass file paths to filter; fails when the package holds no unit test file, apart from unit_test_exempt_packages.json"
 usage = """
 flag "--all" help="Include active-tree *.expensive.* files; cannot be combined with file paths"
 arg "[args]" var=#true help="Test file paths to run (when provided, only those files run); cannot be combined with --all"
@@ -460,8 +549,8 @@ run = """
 {{vars.run_test_files}}
 const { existsSync } = await import('node:fs')
 const { glob } = await import('node:fs/promises')
-const { join } = await import('node:path')
-const args = parseUsageArgs(process.env.usage_args ?? '')
+const { join, relative, sep } = await import('node:path')
+const args = parseUsageArgs(usageArgWords())
 const all = (process.env.usage_all ?? '').trim() === 'true'
 if (all && args.length > 0) { throw new Error('--all cannot be combined with file paths') }
 {{vars.is_inactive_test}}
@@ -487,11 +576,40 @@ const ownedByPackageSuite = (file) => {
   const packageRoot = testFileCwd(file)
   return packageRoot !== taskConfigRoot && declaresTestTask(packageRoot)
 }
+// Issue 1761: a run that executes no file is not evidence of coverage (AGENTS.md `TRV`). Every unit test file this
+// config root holds is counted before the filters, so neither the `--all` opt-in nor the paused-tree skip can make a
+// package look empty. The shared exemption list in unit_test_exempt_packages.json names every package whose tree truly
+// holds no unit test file, with its reason, and an entry whose package gains a file is refused so it cannot outlive its
+// reason. Both checks belong to a discovery run: a caller that names files has made its own claim about what runs.
+const taskLabel = process.env.MISE_TASK_NAME ?? 'test:unit'
 let files
 if (args.length === 0) {
+  const monorepoRoot = process.env.MISE_MONOREPO_ROOT
+  if (monorepoRoot === undefined) {
+    throw new Error(`${taskLabel} cannot read unit_test_exempt_packages.json: mise did not set MISE_MONOREPO_ROOT, so this run cannot tell which package it covers`)
+  }
+  const packagePath = relative(monorepoRoot, taskConfigRoot).split(sep).join('/')
+  const exemptionListPath = join(monorepoRoot, 'unit_test_exempt_packages.json')
+  const unitTestExemptPackages = new Map(Object.entries(JSON.parse(readFileSync(exemptionListPath, 'utf8'))))
+  const exemptReason = unitTestExemptPackages.get(packagePath)
   files = []
+  let discovered = 0
   for await (const file of glob('**/*.unit.test.ts', { exclude: (name) => name.includes('node_modules') })) {
-    if (!isInactiveTest(file) && (all || !file.includes('.expensive.')) && !ownedByPackageSuite(file)) { files.push(file) }
+    if (isInactiveTest(file)) { continue }
+    discovered += 1
+    if ((all || !file.includes('.expensive.')) && !ownedByPackageSuite(file)) { files.push(file) }
+  }
+  if (discovered === 0) {
+    if (exemptReason === undefined) {
+      throw new Error(`${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to unit_test_exempt_packages.json in the repository root (an entry whose package gains a file fails and says to remove the entry).`)
+    }
+    console.error(`${taskLabel} runs no file: ${packagePath} is exempt in unit_test_exempt_packages.json because ${exemptReason}`)
+  } else if (exemptReason !== undefined) {
+    throw new Error(`${taskLabel} found ${discovered} *.unit.test.ts file(s) under ${packagePath}, so its unit_test_exempt_packages.json entry no longer applies: remove the entry so those files run.`)
+  } else if (files.length === 0) {
+    // Deliberate: `*.expensive.*` is opt-in and a package's own [tasks.test] owns its files, so a full tree with
+    // nothing runnable here is a skip the caller asked for, not the empty package this task refuses.
+    console.error(`${taskLabel} runs no file: ${discovered} *.unit.test.ts file(s) exist here, and neither *.expensive.* without --all nor a file a package's own [tasks.test] owns is run by this task`)
   }
 } else {
   // Package-scoped tasks run with cwd = MISE_CONFIG_ROOT (the package dir), so a repo-root-relative
@@ -500,7 +618,8 @@ if (args.length === 0) {
   const base = process.env.MISE_MONOREPO_ROOT ?? process.env.MISE_ORIGINAL_CWD ?? process.cwd()
   files = args.map((file) => existsSync(file) ? file : join(base, file))
 }
-await runTestFiles(files, [])
+if (files.length > 0) { await runTestFiles(files, []) }
+{{vars.forwarded_arguments_marker}}
 """
 
 [task_templates."watch:test"]
@@ -535,6 +654,16 @@ run = """
 runWorkspaceNode('package/monorepo-task/core-exec', 'tsc-filter', ['--build'])
 """
 
+# A package reaches this template through its own `[tasks."buildAndLint:types"] extends = "buildAndLint:types"`
+# declaration, because mise inherits no template by itself. The steps are `mise run` words, not the
+# `run = [{ tasks = [...] }]` shape `watch:buildAndTest` uses: measured on mise 2026.11.14, the task-list shape starts
+# both tasks within a millisecond of each other with mise's default job count (and one after the other under
+# `MISE_JOBS=1`), so a failed build would not keep the type check from running; these words run the build to its end
+# first, skip the type check when it fails and end with the build's own status.
+[task_templates."buildAndLint:types"]
+description = "Build this package, then type check it"
+run = ["mise run build", "mise run lint:types"]
+
 [task_templates."watch:lint:types"]
 description = "Type check in watch mode"
 run = "tsc --watch"
@@ -555,10 +684,13 @@ description = "Run a task, tolerating failures"
 usage = 'arg "task" help="Task name to run with failure tolerance"'
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
 const { execFileSync } = await import('node:child_process')
 // Deliberately tolerant: the child's stderr is inherited (so its failure is
 // visible), and try only stops the non-zero exit from propagating.
-try { execFileSync('mise', ['run', process.env.usage_task], { stdio: 'inherit' }) } catch { /* tolerated */ }
+const task = process.env.usage_task ?? parseUsageArgs(usageArgWords()).at(0) ?? ''
+try { execFileSync('mise', ['run', task], { stdio: 'inherit' }) } catch { /* tolerated */ }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."slopo:index"]
@@ -570,125 +702,198 @@ run = "slopo embed"
 [tasks."slopo:analyze"]
 run = "slopo analyze"
 
-[tasks."toolchain:install"]
-description = "Converge every tool to the versions toolchain.lock.json records (mpm-shadow install: lock-constrained, the pnpm-install model; frozen under CI), running an mpm-shadow at least at the version the lock names"
+[tasks."chromapm:install"]
+description = "Converge every tool to the versions chromapm.lock.json records (chromapm install: lock-constrained, the pnpm-install model; frozen under CI), running a chromapm at least at the version the lock names"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['install'])
+{{vars.run_chromapm}}
+runChromapm(['install'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:list"]
-description = "Print observed versus locked tool versions and exit non-zero on drift (an mpm-shadow at least at the lock's version)"
+[tasks."chromapm:list"]
+description = "Print observed versus locked tool versions and exit non-zero on drift (a chromapm at least at the lock's version)"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['list'])
+{{vars.run_chromapm}}
+runChromapm(['list'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:update"]
-description = "Re-resolve floating and channel versions into toolchain.lock.json (the pnpm-update model), running an mpm-shadow at least at the version the lock names"
+[tasks."chromapm:update"]
+description = "Re-resolve floating and channel versions into chromapm.lock.json (the pnpm-update model), running a chromapm at least at the version the lock names"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['update'])
+{{vars.run_chromapm}}
+runChromapm(['update'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:outdated"]
-description = "Report which tools toolchain:update would move, writing and installing nothing; exits non-zero when any would move"
+[tasks."chromapm:outdated"]
+description = "Report which tools chromapm:update would move, writing and installing nothing; exits non-zero when any would move"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['outdated'])
+{{vars.run_chromapm}}
+runChromapm(['outdated'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:lock:check"]
-description = "Offline gate: fail when toolchain.plan.jsonc and toolchain.lock.json disagree or the lock's digest does not match (CI, beside file-enforcer check)"
+[tasks."chromapm:lock:check"]
+description = "Offline gate: fail when chromapm.plan.jsonc and chromapm.lock.json disagree or the lock's digest does not match (CI, beside file-enforcer check)"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['install', '--lockfile-only', '--frozen-lockfile'])
+{{vars.run_chromapm}}
+runChromapm(['install', '--lockfile-only', '--frozen-lockfile'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:install:global"]
-description = "Converge the machine-global tools to the versions its toolchain.lock.json records (doc/planning/mpm-global-toolchain-migration.md)"
+# The Dylint library `package/linter/monochromatic-lint-closure` names its compiler in a generated `rust-toolchain.toml`:
+# `cargo dylint` reads the driver's toolchain name from that directory and builds the library with the `cargo` it
+# resolves, and both must be a compiler carrying `rustc-dev`, which the lock's `rust` row installs. The generator reads
+# `chromapm.lock.json`'s `tools.rust.version`, and `chromapm:update:daily` runs it in the same commit as a lock move; the
+# control that fails when the two disagree is
+# `package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts`.
+[tasks."chromapm:rust-toolchain-file"]
+description = "Write the Dylint library's rust-toolchain.toml from chromapm.lock.json's rust row (the closure rule's compiler and driver name)"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+run = """
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'rust-toolchain-file-cli', [])
+"""
+
+# `playwright.Dockerfile` is at the repository root, so a Docker build of it has no `COPY` step that could read
+# `chromapm.lock.json`, and it installs bun from the archive that lock records instead of from the installer script
+# `bun.sh` serves. Its `ARG BUN_VERSION`, `ARG BUN_SHA256_LINUX_X64` and `ARG BUN_SHA256_LINUX_ARM64` therefore restate
+# the lock's `bun` row, and `chromapm:update:daily` rewrites those three lines in the same commit as a lock move: the
+# owner chose this on 2026-12-07 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+# section "The owner's answers on `playwright.Dockerfile`"). This task writes those three lines only; the `FROM` line is
+# `chromapm:playwright-dockerfile-image-pin`. The control that fails when the file's values stop matching the lock is
+# `package/monorepo-task/core-exec/src/root-build-file-toolchain.unit.test.ts`.
+[tasks."chromapm:playwright-dockerfile-bun-pin"]
+description = "Write playwright.Dockerfile's bun version and its two archive digests from chromapm.lock.json's bun row"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-bun-pin-cli', [])
+"""
+
+# `playwright.Dockerfile`'s `FROM` line names the Playwright version `pnpm-lock.yaml` resolves and the registry's digest
+# for that release's `-noble` manifest list. `chromapm:update:daily` rewrites the line, version and digest, in the same
+# commit as the dependency lock move: the owner chose this on 2026-12-15
+# (`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+# section "The daily update moves the Playwright image"). When the registry has no image for the new version yet or does
+# not answer, the task says so, leaves the line alone and succeeds so the night goes on. The control that fails when the
+# file's version stops matching the lock is `package/monorepo-task/core-exec/src/playwright-image-version.unit.test.ts`.
+[tasks."chromapm:playwright-dockerfile-image-pin"]
+description = "Write playwright.Dockerfile's Playwright image version and digest from pnpm-lock.yaml and the image registry"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-dockerfile-image-pin-cli', [])
+"""
+
+[tasks."chromapm:install:global"]
+description = "Converge the machine-global tools to the versions its chromapm.lock.json records"
+shell = "node --input-type=module-typescript -e"
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['install', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['install', '--global'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:list:global"]
+[tasks."chromapm:list:global"]
 description = "Print observed versus locked versions of the machine-global tools and exit non-zero on drift"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['list', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['list', '--global'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:update:global"]
-description = "Re-resolve the machine-global tools into their toolchain.lock.json"
+[tasks."chromapm:update:global"]
+description = "Re-resolve the machine-global tools into their chromapm.lock.json"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['update', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['update', '--global'])
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:outdated:global"]
-description = "Report which machine-global tools toolchain:update:global would move, writing and installing nothing"
+[tasks."chromapm:outdated:global"]
+description = "Report which machine-global tools chromapm:update:global would move, writing and installing nothing"
 shell = "node --input-type=module-typescript -e"
-usage = 'arg "[args]" var=#true help="Arguments appended to the mpm-shadow command"'
+usage = 'arg "[args]" var=#true help="Arguments appended to the chromapm command"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-{{vars.run_mpm_shadow}}
-runMpmShadow(['outdated', '--global'])
+{{vars.run_chromapm}}
+runChromapm(['outdated', '--global'])
+{{vars.forwarded_arguments_marker}}
 """
 
 # The daily update runs the TypeScript source directly (node strips the types), never a built copy, so a stale build
 # can never be what the timer runs. Rationale and measured run: doc/planning/toolchain-always-latest.md.
-[tasks."toolchain:update:daily"]
+[tasks."chromapm:update:daily"]
 description = "Update the repository toolchain, the machine-global toolchain and the pnpm and Cargo dependency locks, then commit what moved; a failed step lands nothing from its group and notifies (the daily timer runs this)"
 shell = "node --input-type=module-typescript -e"
 usage = 'arg "[args]" var=#true help="Options: --repository <path>, --global-lock <path>"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update.ts'), ...parseUsageArgs(process.env.usage_args ?? '')], { stdio: 'inherit' })
+execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update.ts'), ...parseUsageArgs(usageArgWords())], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
-[tasks."toolchain:timer:install"]
+# The sentence a session meets when the daily update is broken: the service manager's own answer about the timer, the
+# same manager's answer about the service's last run, and the toolchain lock's last daily update read from this checkout's
+# history (the lock holds no timestamp of its own). Silent when the timer runs, the lock moved inside the period the
+# timer's own OnCalendar and RandomizedDelaySec allow, and the service's last run either succeeded or is still going. The
+# session-start hook (package/claude-code-plugin/session-start-housekeeping) runs this entry directly, so the sentence
+# reaches a session that never asked for it; a person reads the same sentence with `mise run` on this task.
+[tasks."chromapm:update:daily:status"]
+description = "Say whether the daily update timer is enabled and running, whether a daily update moved the toolchain lock inside the timer's own period, and whether the service's last run failed (silent when all hold)"
+shell = "node --input-type=module-typescript -e"
+usage = 'arg "[args]" var=#true help="Options: --repository <path>"'
+run = """
+{{vars.dispatch_workspace_node}}
+{{vars.parse_usage_args}}
+execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update-status.ts'), ...parseUsageArgs(usageArgWords())], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
+"""
+
+[tasks."chromapm:timer:install"]
 description = "Install the daily update's systemd user units from package/monorepo-task/core-exec/systemd into ~/.config/systemd/user and enable the timer only; run it from the main checkout; `-- --no-enable` writes the units and leaves the timer off"
 shell = "node --input-type=module-typescript -e"
 usage = 'arg "[args]" var=#true help="Options: --no-enable, --unit-directory <path>, --repository <path>"'
 run = """
 {{vars.dispatch_workspace_node}}
 {{vars.parse_usage_args}}
-execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update-timer-install.ts'), ...parseUsageArgs(process.env.usage_args ?? '')], { stdio: 'inherit' })
+execFileSync('node', [join(monorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'daily-update-timer-install.ts'), ...parseUsageArgs(usageArgWords())], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 #endregion Utility Tasks
@@ -745,7 +950,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
 {{vars.run_test_files}}
-const args = parseUsageArgs(process.env.usage_args ?? '')
+const args = parseUsageArgs(usageArgWords())
 if (args.length === 0) {
   // Root suites run together, then the package fanout runs alone: each package
   // suite is itself a multi-threaded cargo, Gradle or container run, so the
@@ -763,6 +968,7 @@ if (args.length === 0) {
 } else {
   await runTestFiles(args, [])
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:packages"]
@@ -790,6 +996,7 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_playwright}}
 runPlaywright('playwright.browser.config.ts')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:e2e"]
@@ -801,6 +1008,7 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_playwright}}
 runPlaywright('playwright.e2e.config.ts')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:browser:chromium"]
@@ -812,6 +1020,7 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_playwright}}
 runPlaywright('playwright.browser.config.ts', ['--project=chromium'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:browser:firefox"]
@@ -823,6 +1032,7 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_playwright}}
 runPlaywright('playwright.browser.config.ts', ['--project=firefox'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:browser:webkit"]
@@ -834,6 +1044,7 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_playwright}}
 runPlaywright('playwright.browser.config.ts', ['--project=webkit'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."watch:test:unit"]
@@ -846,7 +1057,7 @@ run = """
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { glob } = await import('node:fs/promises')
-const args = parseUsageArgs(process.env.usage_args ?? '')
+const args = parseUsageArgs(usageArgWords())
 {{vars.is_inactive_test}}
 let files
 if (args.length === 0) {
@@ -860,6 +1071,7 @@ if (args.length === 0) {
 // node --watch runs until interrupted; spawn every watcher and stay alive until they all exit.
 const watchers = files.map((file) => spawn('node', ['--watch', file], { stdio: 'inherit' }))
 await Promise.all(watchers.map((proc) => once(proc, 'exit')))
+{{vars.forwarded_arguments_marker}}
 """
 [tasks."watch:test"]
 description = "Run all tests in watch mode"
@@ -867,7 +1079,7 @@ extends = "watch:test"
 alias = "tW"
 
 [tasks.buildAndTest]
-description = "Build then test, retaining failures from either phase; with args, builds only the containing package"
+description = "Build then test, retaining failures from either phase; with args, builds every containing package"
 alias = "bt"
 usage = 'arg "[args]" var=#true help="Test file paths"'
 shell = "node --input-type=module-typescript -e"
@@ -875,40 +1087,62 @@ run = """
 {{vars.parse_usage_args}}
 {{vars.run_test_files}}
 const { execFileSync } = await import('node:child_process')
-const args = parseUsageArgs(process.env.usage_args ?? '')
+const { isAbsolute, relative: relativeToRoot, resolve: resolveFromRoot } = await import('node:path')
+const args = parseUsageArgs(usageArgWords())
+const root = process.env.MISE_MONOREPO_ROOT ?? process.cwd()
+// One normalized path shape serves both package discovery and the test runner: repository-relative, `./`-prefixed,
+// absolute, and Windows-separator arguments all resolve from the repository root.
+const targets = args.map((arg) => {
+  const absolute = resolveFromRoot(root, arg.replaceAll('\\\\', '/'))
+  return { absolute, relativePath: relativeToRoot(root, absolute).replaceAll('\\\\', '/') }
+})
+const packagePaths = []
+const outsideRoots = []
+for (const target of targets) {
+  const insideRoot = target.relativePath !== '' && target.relativePath !== '..' && !target.relativePath.startsWith('../') && !isAbsolute(target.relativePath)
+  const parts = target.relativePath.split('/')
+  if (insideRoot && parts.length >= 3 && parts[0] === 'package' && parts[1] !== '' && parts[2] !== '') {
+    const packagePath = parts.slice(0, 3).join('/')
+    if (!packagePaths.includes(packagePath)) { packagePaths.push(packagePath) }
+  } else {
+    outsideRoots.push(target.relativePath === '' ? arg : target.relativePath)
+  }
+}
+if (outsideRoots.length > 0) {
+  throw new Error(`buildAndTest: test file outside active package/*/* roots: ${outsideRoots.join(', ')}. Pass test files under package/<category>/<name>; files outside active roots build no package.`)
+}
 /** Retained phase errors preserve failure while allowing tests to finish. */
 const failures = []
 try {
-  if (args.length === 0) {
+  if (targets.length === 0) {
     execFileSync('mise', ['run', 'build'], { stdio: 'inherit' })
   } else {
-    // Build only the package containing the first test file, not every package in the monorepo.
-    const first = args[0].startsWith('./') ? args[0].slice(2) : args[0]
-    const parts = first.split('/')
-    if (parts.length >= 3 && parts[0] === 'package') {
-      const buildTask = `//${parts.slice(0, 3).join('/')}:build`
-      {{vars.mise_tasks_json_max_buffer}}
-      const allTasks = JSON.parse(execFileSync('mise', ['tasks', 'ls', '--all', '--json'], { encoding: 'utf8', maxBuffer: MISE_TASKS_JSON_MAX_BUFFER }))
-      if (allTasks.some((task) => task.name === buildTask)) {
+    const buildTasks = packagePaths.map((packagePath) => `//${packagePath}:build`)
+    {{vars.mise_tasks_json_max_buffer}}
+    const allTasks = JSON.parse(execFileSync('mise', ['tasks', 'ls', '--all', '--json'], { encoding: 'utf8', maxBuffer: MISE_TASKS_JSON_MAX_BUFFER }))
+    for (const buildTask of buildTasks) {
+      if (!allTasks.some((task) => task.name === buildTask)) { continue }
+      try {
         execFileSync('mise', ['run', buildTask], { stdio: 'inherit' })
+      } catch (error) {
+        failures.push(new Error(`build phase failed: ${buildTask}`, { cause: error }))
       }
-    } else {
-      execFileSync('mise', ['run', 'build'], { stdio: 'inherit' })
     }
   }
 } catch (error) {
   failures.push(new Error('build phase failed', { cause: error }))
 }
 try {
-  if (args.length === 0) {
+  if (targets.length === 0) {
     execFileSync('mise', ['run', 'test'], { stdio: 'inherit' })
   } else {
-    await runTestFiles(args, [])
+    await runTestFiles(targets.map((target) => target.absolute), [])
   }
 } catch (error) {
   failures.push(new Error('test phase failed', { cause: error }))
 }
 if (failures.length > 0) { throw new AggregateError(failures, 'buildAndTest failed') }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."watch:buildAndTest"]
@@ -924,7 +1158,8 @@ run = [{ tasks = ["watch:build", "watch:test"] }]
 # lint:oxlint, lint:types, lint:detekt, lint:clippy, lint:tofu. Step 2 runs only
 # the repo-wide linters that have NO per-package task: dprint,
 # monochromatic-lint for Rust, Markdown and MDX, and lint:skills for SKILL.md
-# frontmatter. lint:detekt is deliberately
+# frontmatter, beside lint:forced-removal-record-amendments for the two rules two forces changed of
+# the accepted forced-removal record. lint:detekt is deliberately
 # absent from step 2: every package carrying it also has a `lint` reached by
 # step 1, so listing it here too would invoke each package's lint:detekt twice.
 [tasks."lint"]
@@ -932,7 +1167,7 @@ description = "Lint"
 shell = "node --input-type=module-typescript -e"
 run = [
   "{{vars.fanout_packages}}",
-  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills"] },
+  { tasks = ["lint:dprint", "lint:monochromatic-lint", "lint:skills", "lint:forced-removal-record-amendments"] },
 ]
 [tasks."lint".env]
 OXLINT_THREADS = "1"
@@ -957,38 +1192,113 @@ run = "dprint check --list-different"
 # readers of the lock find them: the closure check of `lint:monochromatic-lint` runs `cargo metadata --offline --locked`
 # per package and skips a package whose crates are not cached (for example the Windows-only crates the music player's
 # lock names). Post-`--` arguments are package directories (default: every directory with a tracked `Cargo.lock`).
+# `--host-only` adds `--target host-tuple`, cargo's own name for the platform this machine runs on, so a local-platform
+# build or test worker warms the crates it builds for and not every target's. It narrows nothing for the lint, whose
+# `depends` carries no arguments and so keeps the unfiltered default every offline lock reader needs; and it changes no
+# directory handling: named directories still win over the tracked-`Cargo.lock` discovery, and the flag is never one of
+# them, whether mise parsed it or pasted it into the words.
 # Needs the network; `cargo fetch --locked` never changes a lock file, and a package that fails is named at the end.
+# Fetches for different packages overlap, four at a time, on that one Cargo home, where Cargo's package-cache lock queues
+# the part of each fetch it has to take that lock for. Each directory is still fetched once with `--locked`, a failing
+# fetch never ends the others, and the directories that failed are named, in the order they were selected, once every
+# selected fetch has finished.
 [tasks."fetch:rust-dependencies"]
 description = "Download every locked Cargo dependency of each package (default: all with a Cargo.lock) so the offline closure check can read them"
 usage = """
+flag "--host-only" help="Fetch the dependencies of the platform this machine runs on instead of every target's"
 arg "[directories]" var=#true help="Package directories to fetch (default: every directory with a tracked Cargo.lock)"
 """
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
-const { execFileSync, spawnSync } = await import('node:child_process')
-const { dirname } = await import('node:path')
-const requested = parseUsageArgs(process.env.usage_directories ?? '')
-const lockFiles = execFileSync('git', ['ls-files', '*Cargo.lock'], { encoding: 'utf8' }).split('\\n').filter((line) => line !== '')
+const { execFileSync, spawn } = await import('node:child_process')
+const { basename, dirname } = await import('node:path')
+const hostOnlyFlag = '--host-only'
+const requestedWords = parseUsageArgs(process.env.usage_directories ?? forwardedArgumentWords())
+// mise's usage parser lifts a declared flag into usage_host_only, and pastes the words into the script instead when it
+// bypasses that parser, so both are read. Either way the flag is struck out of the directory list: read as a directory
+// it would be fetched as `--host-only/Cargo.toml`, which no package has.
+const hostOnly = (process.env.usage_host_only ?? '').trim() === 'true' || requestedWords.includes(hostOnlyFlag)
+const requested = requestedWords.filter((word) => word !== hostOnlyFlag)
+const targetFlags = hostOnly ? ['--target', 'host-tuple'] : []
+// The pathspec also matches captured fixtures such as `no-lockfile-generated.Cargo.lock`, which sit in folders with no
+// `Cargo.toml`, so only files named exactly `Cargo.lock` count as a package's lock.
+const lockFiles = execFileSync('git', ['ls-files', '*Cargo.lock'], { encoding: 'utf8' }).split('\\n').filter((line) => line !== '' && basename(line) === 'Cargo.lock')
 const directories = requested.length > 0 ? requested : lockFiles.map((lockFile) => dirname(lockFile))
-const failed: string[] = []
-for (const directory of directories) {
-  const result = spawnSync('cargo', ['fetch', '--locked', '--manifest-path', directory + '/Cargo.toml'], { stdio: 'inherit' })
-  if (result.status !== 0) { failed.push(directory) }
+// Four at once is the widest overlap measured to help: four independent fetches on one shared Cargo home took 0.519 of
+// the serial elapsed time in seven interleaved warm runs (0.425 to 0.551), and 0.437 (0.424 to 0.462) under
+// `--host-only`. That is a warm cache, and online index checks add work Cargo holds the package-cache lock for, so it is
+// the best case the measurement covers; the record and its limits are the "Fetching locked Rust dependencies together"
+// section of package/monorepo-task/core-exec/README.md.
+const fetchesAtOnce = 4
+// A start error is text to add to a directory's name, and a fetch cargo ran and failed itself is an empty text: its own
+// stderr, inherited here, already said why. Either is recorded against its own index, so no directory's report depends
+// on when its fetch ended or on whether another one failed.
+const failures: (string | null)[] = directories.map(() => null)
+let nextDirectory = 0
+const fetchDirectory = async (directory: string, index: number) => {
+  await new Promise<void>((settle) => {
+    let child
+    try {
+      child = spawn('cargo', ['fetch', '--locked', ...targetFlags, '--manifest-path', directory + '/Cargo.toml'], { stdio: 'inherit' })
+    } catch (error) {
+      // `spawn` throws a few of its own errors instead of reporting them, and an unhandled one would end the task before
+      // the other directories had been fetched.
+      failures[index] = 'could not start cargo: ' + (error instanceof Error ? error.message : String(error))
+      settle()
+      return
+    }
+    let reported = false
+    const report = (failure: string | null) => {
+      if (reported) return
+      reported = true
+      failures[index] = failure
+      settle()
+    }
+    // A program that cannot start is reported on `error`, followed by the `close` that would otherwise record the same
+    // fetch twice, so whichever arrives first settles it.
+    child.on('error', (error) => { report('could not start cargo: ' + error.message) })
+    child.on('close', (status) => { report(status === 0 ? null : '') })
+  })
 }
+// One worker per allowed fetch takes the next selected directory each time it finishes, so the bound holds without
+// waiting for a whole group's slowest fetch, and the directories start in the order they were selected.
+const fetchUntilExhausted = async () => {
+  while (nextDirectory < directories.length) {
+    const index = nextDirectory
+    nextDirectory += 1
+    await fetchDirectory(directories[index], index)
+  }
+}
+await Promise.all(Array.from({ length: Math.min(fetchesAtOnce, directories.length) }, fetchUntilExhausted))
+const failed = directories.flatMap((directory, index) => {
+  const failure = failures[index]
+  if (failure === null) return []
+  return [failure === '' ? directory : directory + ' (' + failure + ')']
+})
 if (failed.length > 0) { throw new Error('cargo fetch --locked failed in: ' + failed.join(', ')) }
+{{vars.forwarded_arguments_marker}}
 """
 
 # `depends` runs the fetch first (owner decision of 2026-11-07, "Fetch then warn"): the closure check reads the Cargo
 # cache offline, and a package whose crates are missing is reported as a warning finding naming the fix, so the fetch
 # keeps that warning from appearing on a cold cache. Unlike a `run` array entry, `depends` takes none of the post-`--`
 # paths, so the fetch always covers every locked package.
+# The body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`, which runs the linter with the rustup
+# proxies first in PATH and `RUSTUP_TOOLCHAIN` naming the lock's toolchain, and warms the Dylint driver the closure rule
+# `rust/avoidable-closure` loads before the offline run: `cargo dylint` builds neither without the network, and the rule
+# is skipped on every package until it has. No usage spec: mise appends post-`--` args to the body as a real argv vector
+# (preserving spaces), which the body forwards to the linter; the linter walks `.` when no paths are given.
 [tasks."lint:monochromatic-lint"]
 description = "Lint Rust, Markdown and MDX with monochromatic-lint, optionally restricted to specific paths"
 depends = ["fetch:rust-dependencies"]
-# No usage spec: mise appends post-`--` args to the command as a real argv vector
-# (preserving spaces). The linter walks `.` when no paths are given.
-run = "monochromatic-lint"
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.dispatch_workspace_node}}
+{{vars.parse_usage_args}}
+runWorkspaceNode('package/monorepo-task/core-exec', 'lint-monochromatic-lint', parseUsageArgs(forwardedArgumentWords()))
+{{vars.forwarded_arguments_marker}}
+"""
 
 # Validates SKILL.md frontmatter in the canonical .agents/skills root: every block
 # must strict-YAML parse with the `yaml` package Pi's skill loader parses with, and
@@ -1022,7 +1332,7 @@ const ALLOWED_KEYS = new Set([
 ]);
 const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/u;
 
-const passedRoots = parseUsageArgs(process.env.usage_roots ?? '');
+const passedRoots = parseUsageArgs(process.env.usage_roots ?? forwardedArgumentWords());
 const roots = passedRoots.length > 0 ? passedRoots : ['.agents/skills'];
 const problems = [];
 const warnings = [];
@@ -1084,6 +1394,168 @@ console.log(
   `lint:skills: ${checked} SKILL.md files checked, ${problems.length} problems, ${warnings.length} warnings`,
 );
 if (problems.length > 0) process.exitCode = 1;
+{{vars.forwarded_arguments_marker}}
+'''
+
+# Holds the two rules of the accepted forced-removal authority record that two forces changed to the
+# owner's answer that changed each one and to the line of the release that shows what the build does.
+# Why a task and not a control of the crate: the record and this file sit at the checkout's root, and
+# the wrapper crate's tests only ever run against the snapshots of `bin/native-wrapper-snapshot.ts`
+# and `bin/native-rented-machine-worktree-snapshot.ts`, which carry no `doc/`, so a control there
+# would read a file no machine has. `mise run lint` runs this from a full checkout, where both sit.
+# A note this task refuses is mended by moving the note and this task's own table in one commit, and
+# never by editing the owner's words the record states: that is what the second direction holds.
+# `wordOf` drops the indentation, the `> ` and the `//!  ` a note, a quotation or a module doc wraps
+# its words in, because a sentence these files state is broken over lines and its breaks are no part
+# of it. Every quoted word is checked against the file and the lines it is cited from, so no round has
+# to remember a quotation checker of its own.
+[tasks."lint:forced-removal-record-amendments"]
+description = "Hold the forced-removal record's two amended rules to the owner's answers and the release lines that show them"
+shell = "node --input-type=module-typescript -e"
+run = '''
+import { readFileSync } from 'node:fs';
+
+const RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';
+const ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';
+const FORCED = 'package/git-policy/cli/src/worktree_clone_forced_removal/';
+
+const AMENDED = [
+  {
+    heading: '### How much a forced removal ends in another mount namespace',
+    rule: 'It never falls back to ending every task of the namespace.',
+    answers: [
+      {
+        lines: '1100-1101',
+        quoted:
+          "the processes of a locked mount namespace that is not the person's own service are ended, which frees the copy;",
+      },
+    ],
+    release: {
+      place: FORCED + 'holder_endings.rs:343-344',
+      file: FORCED + 'holder_endings.rs',
+      first: 343,
+      last: 344,
+      shows: 'ending: Ending::EndBlockersThenUnmount,',
+    },
+  },
+  {
+    heading: '### Which processes a forced removal never ends',
+    rule:
+      "a forced removal never ends the caller's session or any ancestor of the command up to the first process, and refuses, naming it, when one of them holds the clone; and it refuses `--force` outright when the command's parent is the service manager, telling the person to run the removal as a child of the process that wants it.",
+    answers: [
+      {
+        lines: '302-303',
+        quoted: 'Two force does everything. One force - you pick.',
+      },
+      {
+        lines: '325-328',
+        quoted:
+          "force also ends processes of your own session and the command's own ancestors when they hold the clone, and is accepted under the service manager. The command can then end the shell it runs in before it has finished, leaving a destruction plan for the next run.",
+      },
+    ],
+    release: {
+      place: FORCED + 'the_never_end_set.rs:14',
+      file: FORCED + 'the_never_end_set.rs',
+      first: 14,
+      last: 14,
+      shows: "The set is the requester's own unit and not the command's session or its ancestors:",
+    },
+  },
+];
+
+const problems = [];
+const contents = new Map();
+
+function textOf(file) {
+  if (!contents.has(file)) {
+    try {
+      contents.set(file, readFileSync(file, 'utf8'));
+    } catch (error) {
+      problems.push(`${file}: cannot be read, so nothing this task holds about it is checked (${error.message})`);
+      contents.set(file, '');
+    }
+  }
+  return contents.get(file);
+}
+
+function wordOf(text) {
+  const stripped = text
+    .split('\n')
+    .map((line) => line.replace(/^ {1,4}/u, '').replace(/^> ?/u, '').replace(/^\/\/! ?/u, ''));
+  return stripped.join(' ').split(/\s+/u).join(' ').trim();
+}
+
+function linesHold(file, lines, expected) {
+  const parts = lines.split('-').map((part) => Number(part));
+  const last = parts.length > 1 ? parts[1] : parts[0];
+  const held = textOf(file)
+    .split('\n')
+    .slice(parts[0] - 1, last)
+    .join('\n');
+  if (held.length === 0) return false;
+  return wordOf(held).includes(wordOf(expected));
+}
+
+function sectionOf(record, heading) {
+  const first = record.indexOf(heading);
+  if (first < 0) return undefined;
+  if (record.indexOf(heading, first + 1) >= 0) return undefined;
+  const after = record.slice(first + heading.length);
+  const next = after.search(/\n#{2,3} /u);
+  return next < 0 ? after : after.slice(0, next);
+}
+
+const record = textOf(RECORD);
+let found = 0;
+for (const amended of AMENDED) {
+  const section = sectionOf(record, amended.heading);
+  if (section === undefined) {
+    problems.push(`${RECORD}: no single section headed "${amended.heading}", so its rule and the note beside it cannot be found`);
+    continue;
+  }
+  const paragraphs = section
+    .split(/\n\r?\n/u)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph.length > 0);
+  const wanted = wordOf(amended.rule);
+  const at = paragraphs.findIndex((paragraph) => wordOf(paragraph).includes(wanted));
+  if (at < 0) {
+    problems.push(`${RECORD}: section "${amended.heading}" no longer states its rule word for word, so this task cannot tell what a note beside it amends (expected: "${amended.rule}")`);
+    continue;
+  }
+  found += 1;
+  const note = wordOf(paragraphs.slice(at + 1).join('\n\n'));
+  for (const answer of amended.answers) {
+    const place = `${ANSWERS}:${answer.lines}`;
+    if (!note.includes(place)) {
+      problems.push(`${RECORD}: the note after the rule of section "${amended.heading}" names no ${place}, which is the owner's answer that changed it`);
+    }
+    if (!note.includes(wordOf(answer.quoted))) {
+      problems.push(`${RECORD}: the note after the rule of section "${amended.heading}" quotes none of the words of ${place}, which a reader needs verbatim ("${answer.quoted}")`);
+    }
+    if (!linesHold(ANSWERS, answer.lines, answer.quoted)) {
+      problems.push(`${place} no longer holds the words the note quotes ("${answer.quoted}"), so the note would misquote the owner`);
+    }
+  }
+  const release = amended.release;
+  if (!note.includes(release.place)) {
+    problems.push(`${RECORD}: the note after the rule of section "${amended.heading}" names no ${release.place}, which is the release line that shows what the build does`);
+  }
+  if (!linesHold(release.file, `${release.first}-${release.last}`, release.shows)) {
+    problems.push(`${release.place} no longer holds "${release.shows}", so the note beside the rule is a claim about a line the build does not write`);
+  }
+}
+
+for (const problem of problems) console.error(problem);
+const summary = `lint:forced-removal-record-amendments: ${AMENDED.length} amended rules, ${found} found word for word, ${problems.length} problems`;
+// A failing run says its own summary on the same stream as its findings, so a log holding both
+// streams in one file reads in one order rather than the summary standing among its findings.
+if (problems.length > 0 || AMENDED.length === 0) {
+  console.error(summary);
+  process.exitCode = 1;
+} else {
+  console.log(summary);
+}
 '''
 
 [tasks."lint:detekt"]
@@ -1152,15 +1624,15 @@ run = ["mise run format", "mise run build", "mise run test"]
 
 #region Preparation Tasks
 
-# Thin alias of `toolchain:install`, kept so existing callers keep working (the
+# Thin alias of `chromapm:install`, kept so existing callers keep working (the
 # commented-out `enter` hook below, docs, and muscle memory). Invoked on a fresh
-# clone with no manual step: it installs the versions toolchain.lock.json records
+# clone with no manual step: it installs the versions chromapm.lock.json records
 # (lock-constrained, the `pnpm install` model), and re-resolving versions is a
 # separate update action. The array `run` sequences and fails fast on the first
 # entry with no shell-specific chaining, so it works under both `sh` and `cmd`.
 [tasks.bootstrap]
-description = "Alias of toolchain:install: converge every tool to the versions toolchain.lock.json records (runs on directory entry)"
-run = ["mise run toolchain:install"]
+description = "Alias of chromapm:install: converge every tool to the versions chromapm.lock.json records (runs on directory entry)"
+run = ["mise run chromapm:install"]
 
 [tasks.prepare]
 description = "Prepare environment: pnpm install, then fan out the prepare:* children (file sync, Playwright container, Android SDK, etc.). EXPENSIVE on a fresh clone: it auto-runs prepare:android (~2.9 GB Android SDK + NDK) and prepare:playwright (pulls the published Playwright image, or builds it locally when the pull fails) for every developer regardless of which packages they touch; this cost is intended and tolerated. Each child is idempotent, so reruns are cheap."
@@ -1346,9 +1818,9 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])
 """
 
 # Android SDK components and the rustup Android targets for
-# package/music-player/android-app come from `toolchain:install` (the `android-sdk`
-# route and the rust tool's `rustTargets` row of toolchain.lock.json). This task
-# stays as a thin alias of `toolchain:install` so existing callers (the `prepare`
+# package/music-player/android-app come from `chromapm:install` (the `android-sdk`
+# route and the rust tool's `rustTargets` row of chromapm.lock.json). This task
+# stays as a thin alias of `chromapm:install` so existing callers (the `prepare`
 # umbrella, the release workflow, package error messages) keep working. A depth-2
 # `prepare:*` task, so the `prepare` umbrella auto-runs it after a fresh clone.
 # The `rustTargets` row is reconciled even for a toolchain already at the locked
@@ -1358,8 +1830,8 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'playwright-image', [])
 # Android ones; this cost is intended and tolerated. Idempotent: a fast no-op
 # once provisioned.
 [tasks."prepare:android"]
-description = "Alias of toolchain:install: install the Android SDK components and rustup Android targets package/music-player/android-app needs (EXPENSIVE on a fresh machine, ~2.9 GB; idempotent once provisioned)"
-run = ["mise run toolchain:install"]
+description = "Alias of chromapm:install: install the Android SDK components and rustup Android targets package/music-player/android-app needs (EXPENSIVE on a fresh machine, ~2.9 GB; idempotent once provisioned)"
+run = ["mise run chromapm:install"]
 
 [tasks.prepareAndBuild]
 description = "Complete setup: prepare environment and build all artifacts"
@@ -1401,7 +1873,7 @@ description = "Regenerate every derived file (CLAUDE.md, LICENSE, Cargo.toml key
 run = "file-enforcer write"
 
 [tasks."check:files"]
-description = "Report drift in derived files without writing (exits non-zero on drift); CI checks committed outputs first, see .github/workflows/advisory-core.yml"
+description = "Report drift in derived files without writing (exits non-zero on drift); CI checks committed outputs first through the committed-file-drift check of .github/workflows/push-checks.yml, whose step was advisory-core.yml's until 2026-12-06"
 run = "file-enforcer check"
 
 [tasks."watch:sync:files"]

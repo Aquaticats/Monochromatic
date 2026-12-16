@@ -37,8 +37,7 @@ The diagnostic loss is in the research fixture:
 it retained only `name`,
 `message`,
 and `code`.
-SDK source commit `0e740b788d2613128b2ba6ed9b4129333244ee56`
-preserves the missing fields.
+SDK source commit `0e740b788d2613128b2ba6ed9b4129333244ee56` preserves the missing fields.
 `src/filesystem.ts:201` and `src/filesystem.ts:208` identify read failures as `open`:
 
 ```typescript
@@ -87,8 +86,7 @@ the local diagnostic positive control,
 and fresh terminal `Get` results.
 The installed package is `@depot/sandbox` version `0.1.0-beta.7`.
 
-The admitted image is the immutable manifest
-`sha256:fb197837831d438592d9455b3a31d808a20ad8bdc2ae76b05d8b36f6656419cd`
+The admitted image is the immutable manifest `sha256:fb197837831d438592d9455b3a31d808a20ad8bdc2ae76b05d8b36f6656419cd`
 behind the recorded `tools-r2-git256` reference.
 Its format is a Depot thin block snapshot,
 not an ordinary OCI root filesystem image.

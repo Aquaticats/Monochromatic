@@ -58,8 +58,7 @@ The study's text probe (glyph runs instead of rectangles) found the same edge:
 
 ### Variant 2: corrupt frame with failed=0
 
-Every 16 by 16 pixel tile owns 64 `u32` at the start of the command-list buffer (`ptcl`) before any dynamic
-allocation.
+Every 16 by 16 pixel tile owns 64 `u32` at the start of the command-list buffer (`ptcl`) before any dynamic allocation.
 Nothing checks that the buffer holds all those initial regions.
 With the default `ptcl` of 8,388,608 elements the limit is 131,072 tiles,
 which is 33,554,432 pixels,
@@ -92,16 +91,14 @@ which sets failure bit 16 and turns the frame blank (variant 1) instead.
   so I did not see the warning fire.
 - The IDE installs a logger,
   and the warning fired there (2026-10-22):
-  a tile of 1358 by 12288 pixels counts
-  6 by 48 = 288 bins of 256 by 256 pixels,
+  a tile of 1358 by 12288 pixels counts 6 by 48 = 288 bins of 256 by 256 pixels,
   and one of 6838 by 2400 counts 27 by 10 = 270.
   A build that cuts each texture of its tile to at most 256 bins
   (`tile_texture_rows` in `package/ide/app/src/shaped_text/limit.rs`:
   `256 * floor(256 / ceil(width / 256))`
   rows) logged none in six captures where the build before it logged five lines in each of three.
   The bin count is `ceil(width / 256) * ceil(height / 256)`,
-  so a size on the 256 pixel grid is what the rule
-  needs,
+  so a size on the 256 pixel grid is what the rule needs,
   and 256 bins of 256 by 256 pixels is exactly the 64 MiB that this document keeps a tile under.
 
 ## Root cause
@@ -453,8 +450,7 @@ and the dynamic part begins after the initial regions of all `width_in_tiles * h
 The only comparison with `ptcl_size` is in `alloc_cmd` (shown in Step 2),
 which runs only when a tile outgrows its 64 elements.
 A tile that fits its initial region never reaches it.
-The end-of-tile write `ptcl[cmd_offset] = CMD_END` and the blend offset write (both shown in Step 2) are
-unconditional.
+The end-of-tile write `ptcl[cmd_offset] = CMD_END` and the blend offset write (both shown in Step 2) are unconditional.
 The counter that the shader increments,
 `bump.ptcl`,
 counts the dynamic part only (`coarse.wgsl:73`),

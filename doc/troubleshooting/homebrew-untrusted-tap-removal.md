@@ -18,8 +18,7 @@ the first tap was already removed.
 
 ## Root cause
 
-The installed Homebrew source checkout was clean at
-`bf464f57275cae0be106b43d190c98564ac59b0e`.
+The installed Homebrew source checkout was clean at `bf464f57275cae0be106b43d190c98564ac59b0e`.
 Its origin was `https://github.com/Homebrew/brew`.
 Paths in this section are relative to that checkout,
 located at `/home/linuxbrew/.linuxbrew/Homebrew` on the observed host.
@@ -40,8 +39,7 @@ def installed_formulae_for(tap:)
     end
 ```
 
-The observed failure was the trust rejection emitted by
-`Library/Homebrew/trust.rb:648`:
+The observed failure was the trust rejection emitted by `Library/Homebrew/trust.rb:648`:
 
 ```ruby
 # Library/Homebrew/trust.rb:648
@@ -74,8 +72,7 @@ removed the first tap and failed on the second with the quoted diagnostic.
 
 ### Successful invocations
 
-- `HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula bbrew`
-  exited successfully and removed `bbrew` version `2.2.1`.
+- `HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula bbrew` exited successfully and removed `bbrew` version `2.2.1`.
 - `brew untap valkyrie00/bbrew` then exited successfully.
 - `brew tap` returned no taps after removal.
 - Filesystem checks confirmed that both tap directories and the `bbrew` installation directory were absent.

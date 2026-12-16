@@ -28,8 +28,7 @@ message:
     + `call server/discover and declare the revision in each request's params._meta instead`,
 ```
 
-The shallow `openai/codex` source checkout was inspected at
-`ce0323f2f2d3b25e82806cd555237da3db4e1897`.
+The shallow `openai/codex` source checkout was inspected at `ce0323f2f2d3b25e82806cd555237da3db4e1897`.
 Its `codex-rs/rmcp-client/src/protocol_mode.rs:36` selects modern stdio only when both inputs opt in:
 
 ```rust
@@ -82,8 +81,7 @@ The comparison allowed those equivalent representations and confirmed the other 
 
 ## Verification
 
-The runnable local harness is
-`${HOME}/temp/agent/codex-search-fetch-20261017/mise.toml`.
+The runnable local harness is `${HOME}/temp/agent/codex-search-fetch-20261017/mise.toml`.
 It starts a fresh Codex app-server,
 uses the real MCP status and tool-call APIs,
 and creates an ephemeral thread without starting a model turn.

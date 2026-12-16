@@ -2,8 +2,7 @@
 //!  Replace a file's contents atomically while keeping its permission bits.
 //! Why:
 //!  Opening the target for writing truncates it first,
-//!  so a crash mid-write could leave an
-//! empty file.
+//!  so a crash mid-write could leave an empty file.
 //!  Writing a complete sibling temporary file and renaming it over the target means
 //! readers see either the old bytes or the new bytes,
 //!  never a partial file.
@@ -17,10 +16,20 @@
 /// Import a counter that several threads can advance without a lock.
 use std::{
     ffi::OsString,
-    fs::{File, Metadata, OpenOptions},
+    fs::{
+        File,
+        Metadata,
+        OpenOptions,
+    },
     io::Write,
-    path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
+    path::{
+        Path,
+        PathBuf,
+    },
+    sync::atomic::{
+        AtomicU64,
+        Ordering,
+    },
 };
 
 /// What:
@@ -28,10 +37,8 @@ use std::{
 /// Why:
 ///  Process id plus sequence keeps concurrent workers,
 ///  and concurrent processes,
-///  from choosing
-/// the same temporary name in one directory.
-///  `AtomicU64` (not a plain `u64`) because worker
-/// threads increment it concurrently.
+///  from choosing the same temporary name in one directory.
+///  `AtomicU64` (not a plain `u64`) because worker threads increment it concurrently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +66,10 @@ pub struct WriteError {
 /// Render the failure through the ordinary error interface.
 impl std::fmt::Display for WriteError {
     /// Borrow the formatter only while writing the stored explanation.
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         return formatter.write_str(self.message.as_str());
     }
 }
@@ -78,7 +88,11 @@ impl std::error::Error for WriteError {}
 /// ```ts
 /// function failure(operation: string, path: Path, error: Error): WriteError;
 /// ```
-fn failure(operation: &str, path: &Path, error: &std::io::Error) -> WriteError {
+fn failure(
+    operation: &str,
+    path: &Path,
+    error: &std::io::Error,
+) -> WriteError {
     return WriteError {
         message: format!("Cannot {operation} {}: {error}.", path.display()),
     };
@@ -119,8 +133,7 @@ fn create_temporary(temporary: &Path) -> Result<File, WriteError> {
 ///  and flush to disk.
 /// Why:
 ///  Permissions are set on the open handle after writing,
-///  so the result carries the original
-/// mode exactly,
+///  so the result carries the original mode exactly,
 ///  independent of the process umask.
 ///
 /// In TS you'd write (pseudocode):
@@ -154,16 +167,17 @@ fn fill_temporary(
 /// Why:
 ///  The rename is atomic on one filesystem.
 ///  A symbolic link is resolved first,
-///  so the link
-/// stays a link and its target file is the one replaced.
-///  On any failure the temporary file is
-/// removed and the original bytes are untouched.
+///  so the link stays a link and its target file is the one replaced.
+///  On any failure the temporary file is removed and the original bytes are untouched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function writeAtomically(path: Path, contents: Uint8Array): Promise<void>;
 /// ```
-pub fn write_atomically(path: &Path, contents: &[u8]) -> Result<(), WriteError> {
+pub fn write_atomically(
+    path: &Path,
+    contents: &[u8],
+) -> Result<(), WriteError> {
     let target: PathBuf = match std::fs::canonicalize(path) {
         Ok(resolved) => resolved,
         Err(error) => return Err(failure("resolve", path, &error)),

@@ -39,8 +39,7 @@ Liquid answered one question in 591.486 ms;
 SubQ answered 16 in 845.179 ms.
 The matching ciphertext controls had returned 401 and 403 respectively.
 A synthetic `ENC[synthetic]` credential now fails the guard before dispatch and before `started.json` exists.
-The private probes retain those checks under
-`${HOME}/temp/agent/pi-liquid-access-resolved-20261014`
+The private probes retain those checks under `${HOME}/temp/agent/pi-liquid-access-resolved-20261014`
 and `${HOME}/temp/agent/pi-subq-boundary-resolved-20261014`.
 
 ## Upstream filing decision

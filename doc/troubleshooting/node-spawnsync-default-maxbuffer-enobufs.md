@@ -127,8 +127,7 @@ void SyncProcessRunner::IncrementBufferSizeAndCheckOverflow(ssize_t length) {
 This counter is shared across piped output descriptors.
 A 614,400-byte stdout plus a 614,400-byte stderr therefore exceeds the default,
 even though neither stream individually reaches 1 MiB.
-Closed Node pull request
-[nodejs/node#4035][node-pr-4035]
+Closed Node pull request [nodejs/node#4035][node-pr-4035]
 explicitly discussed sharing `maxBuffer` between stdout and stderr.
 
 ### The result carries an error instead of a test exit status
@@ -154,8 +153,7 @@ Checking only whether `status` equals zero conflates an `ENOBUFS` transport fail
 ### Captured output can exceed the configured limit
 
 Node checks after receiving a native read chunk.
-The upstream test explains the observable overshoot at
-`test/parallel/test-child-process-spawnsync-maxbuf.js:25-27`:
+The upstream test explains the observable overshoot at `test/parallel/test-child-process-spawnsync-maxbuf.js:25-27`:
 
 ```js
 // We can have buffers larger than maxBuffer because underneath we alloc 64k
@@ -183,8 +181,7 @@ not an accidental v26 regression.
 Commit [`eb8a51a35c96`][node-finite-default-commit] introduced finite defaults for synchronous APIs to avoid
 out-of-memory conditions.
 Commit [`652877e3a9ee`][node-one-mib-commit],
-associated with closed pull request
-[nodejs/node#27179][node-pr-27179],
+associated with closed pull request [nodejs/node#27179][node-pr-27179],
 raised all defaults to 1 MiB in 2019.
 
 An earlier hypothesis was that the mutation test itself failed without printing its assertion.
@@ -194,12 +191,10 @@ while the default-cap run returned `ENOBUFS` and stopped near the native buffer 
 
 ## Verification
 
-Verified on 2026-08-31 with mise-managed Node.js `v26.7.0`
-on Bazzite `44.20260825.0`,
+Verified on 2026-08-31 with mise-managed Node.js `v26.7.0` on Bazzite `44.20260825.0`,
 Linux `7.2.0-ogc6.1.fc44.x86_64`,
 architecture `x64`.
-The source trace used tag `v26.7.0` at commit
-`b4f23d3619c98bed09af93a21192f6080197a8c6`.
+The source trace used tag `v26.7.0` at commit `b4f23d3619c98bed09af93a21192f6080197a8c6`.
 
 Use this standalone harness:
 
@@ -427,8 +422,7 @@ an explicit finite `maxBuffer` is the narrower workaround.
 
 ### Duplicate search
 
-Open and closed Node issues and pull requests were searched for
-`spawnSync`,
+Open and closed Node issues and pull requests were searched for `spawnSync`,
 `maxBuffer`,
 and `ENOBUFS`.
 [nodejs/node#9829][node-issue-9829],

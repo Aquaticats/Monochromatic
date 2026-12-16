@@ -1,0 +1,7 @@
+host before the container build, 2026-11-29T23:58:52-05:00
+32
+MemTotal:       64667832 kB
+MemAvailable:   13983808 kB
+SwapTotal:      198885368 kB
+SwapFree:       172342516 kB
+10.88 11.01 24.02 8/6443 713873

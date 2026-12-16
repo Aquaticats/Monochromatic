@@ -389,14 +389,39 @@ dir = "{{config_root}}"
 run = "node selected-search-question.mjs validate"
 
 [tasks."test:unit"]
-description = "Check the selected Fold Search artifact against its sanitized captures, then the package prose bans"
+description = "Check the selected Fold Search artifact against its sanitized captures, the shared text and evidence scans, the offline completeness of every design page, then the package prose bans"
 dir = "{{config_root}}"
 run = [
   "node selected-search-question.mjs validate",
+  "node text-scan-test.mjs",
+  "node offline-design-pages-test.ts",
   "node prose-dashes-test.mjs",
   "node prose-emphasis-test.mjs",
   "node crease-floor-question-test.mjs",
+  "node command-question-test.mjs",
+  "node evidence-text-scan-test.mjs",
+  "node evidence-html-scan-test.mjs",
 ]
+
+[tasks."test:text-scan"]
+description = "Check the cursor scans that stand in for the design tools' regular expressions"
+dir = "{{config_root}}"
+run = "node text-scan-test.mjs"
+
+[tasks."test:command-question"]
+description = "Build the archived command questionnaire in a disposable copy and hold its guards to the readings the audit filed"
+dir = "{{config_root}}"
+run = "node command-question-test.mjs"
+
+[tasks."test:evidence-text-scan"]
+description = "Exercise the shared evidence text scans on fixtures the removed patterns define"
+dir = "{{config_root}}"
+run = "node evidence-text-scan-test.mjs"
+
+[tasks."test:evidence-html-scan"]
+description = "Exercise the shared evidence HTML scans on fixtures the removed patterns define"
+dir = "{{config_root}}"
+run = "node evidence-html-scan-test.mjs"
 
 [tasks."test:prose:dashes"]
 description = "Hold the package's authored prose to the AGENTS.md ban on em and en dashes in prose"
@@ -544,9 +569,9 @@ dir = "{{config_root}}"
 run = ["node template-editor.mjs build", "node template-editor.mjs validate"]
 
 [tasks."test:template-editor"]
-description = "Prove the template editor review refuses changed evidence, a broken layout claim and a page without its question"
+description = "Prove the template editor review refuses changed evidence, a broken layout claim and a page without its question, then answer every page check's own cases"
 dir = "{{config_root}}"
-run = "node template-editor-test.mjs"
+run = ["node template-editor-test.mjs", "node template-editor-markup-scans-test.mjs"]
 
 [tasks."build:search:ranking"]
 description = "Rebuild the archived D/P and M/F/T comparison from sanitized native captures"
@@ -654,3 +679,13 @@ run = ["node cover-picker-revisit.mjs build", "node cover-picker-revisit.mjs val
 description = "Exercise cover picker review image, metadata, cohort and ballot guards in disposable fixtures; `-- <guard>` deletes one"
 dir = "{{config_root}}"
 run = "node cover-picker-revisit-test.mjs"
+
+[tasks."test:offline-pages"]
+description = "Hold every design page to this tree: no host named, every local name resolves, the runtime loads vendored builds, only shipped typefaces"
+dir = "{{config_root}}"
+run = "node offline-design-pages-test.ts"
+
+[tasks."test:offline-pages:render"]
+description = "Render every design page in a headless browser and prove no request leaves this tree; needs `agent-browser` on PATH"
+dir = "{{config_root}}"
+run = "node offline-design-pages-render-test.ts"

@@ -10,12 +10,13 @@ import {
 import {
   mkdtemp,
   rm,
+  truncate,
 } from 'node:fs/promises';
 import { join, resolve, } from 'node:path';
+import { transcriptBatches, } from './transcript-batches.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
-  buildTranscriptTail,
   continuationDepth,
   CONTINUATION_MARKER,
   continuationDepthAt,
@@ -220,11 +221,8 @@ await describe({
           },
         },),
         it({
-          name: 'overcounts rather than undercounts when no human turn is in range',
+          name: 'counts every recorded block back to the start of the file when no prompt is present',
           fn: async () => {
-            // A truncated tail loses the human turn that would close the window, so every
-            // block still in range counts. Reaching the limit sooner allows the stop sooner,
-            // which is the safe direction for a mechanism that is otherwise unbounded.
             expect(continuationDepth([BLOCK_LINE, ASSISTANT_LINE, BLOCK_LINE, BLOCK_LINE,],),).toBe(3,);
           },
         },),
@@ -283,6 +281,20 @@ await describe({
       name: continuationDepthAt.name,
       children: [
         it({
+          name: 'reads past a single multi-window tool result to the current turn only',
+          fn: async () => {
+            const large = JSON.stringify({
+              type: 'user',
+              toolUseResult: { stdout: '漢'.repeat(TAIL_BYTES,), },
+            },);
+            const path = await writeTranscriptFixture({
+              name: 'long-turn.jsonl',
+              content: [HUMAN_LINE, BLOCK_LINE, HUMAN_LINE, BLOCK_LINE, large, ASSISTANT_LINE,].join('\n',),
+            },);
+            expect(await continuationDepthAt(path,),).toBe(1,);
+          },
+        },),
+        it({
           name: 'reports zero rather than throwing when the transcript is missing',
           fn: async () => {
             expect(await continuationDepthAt('/nonexistent/transcript.jsonl',),).toBe(0,);
@@ -311,69 +323,44 @@ await describe({
 
 
     describe({
-      name: buildTranscriptTail.name,
+      name: transcriptBatches.name,
       children: [
         it({
-          name: 'splits whole-file bytes into lines and reports no truncation',
+          name: 'joins UTF-8 and newlines at every byte boundary without dropping an unterminated last row',
           fn: async () => {
-            /**
-             Bytes the stream would deliver for a whole small transcript.
-             */
-            const delivered = Buffer.from(`${TAIL_RECORD}\n`,);
-            /**
-             Tail built from those bytes with nothing skipped.
-             */
-            const tail = buildTranscriptTail({
-              tailBytes: delivered,
-              expectedBytes: delivered.length,
-              skippedEarlierBytes: false,
-            },);
-            expect(tail.lines,)
-              .toEqual([TAIL_RECORD, '',],);
-            expect(tail.truncated,)
-              .toBe(false,);
+            const rows = [HUMAN_LINE, '漢字', '🗂', BLOCK_LINE,];
+            const content = rows.join('\n',);
+            const path = await writeTranscriptFixture({ name: 'utf8.jsonl', content, },);
+            const widths = [Buffer.byteLength('x',), Buffer.byteLength('漢',), Buffer.byteLength(BLOCK_LINE,),];
+            await Promise.all(widths.map(async function checkWidth(chunkBytes,) {
+              const newestFirst: string[] = [];
+              for await (const batch of transcriptBatches({ path, chunkBytes, },)) {
+                for (const line of batch.newestFirst)
+                  newestFirst.push(line,);
+              }
+              expect(newestFirst,).toEqual(rows.toReversed(),);
+            },),);
           },
         },),
         it({
-          name: 'decodes only the bytes delivered when the file shrank after the size lookup',
+          name: 'discards an incomplete snapshot if the file shrinks between reads',
           fn: async () => {
-            /**
-             Bytes the shrunk file still delivered, fewer than the size promised.
-             */
-            const delivered = Buffer.from('{"type":',);
-            /**
-             Tail built from a delivery short of the promised size.
-             */
-            const tail = buildTranscriptTail({
-              tailBytes: delivered,
-              expectedBytes: delivered.length + 1,
-              skippedEarlierBytes: false,
+            const path = await writeTranscriptFixture({
+              name: 'short-read.jsonl',
+              content: [HUMAN_LINE, BLOCK_LINE,].join('\n',),
             },);
-            expect(tail.truncated,)
-              .toBe(true,);
-            expect(tail.lines,)
-              .toEqual(['{"type":',],);
-            expect(anyLineCarriesNul(tail.lines,),)
-              .toBe(false,);
-          },
-        },),
-        it({
-          name: 'reports truncation when the read began past the start of the file',
-          fn: async () => {
-            /**
-             Bytes the stream would deliver from a tail window.
-             */
-            const delivered = Buffer.from(`${TAIL_RECORD}\n`,);
-            /**
-             Tail built from a window that skipped earlier bytes.
-             */
-            const tail = buildTranscriptTail({
-              tailBytes: delivered,
-              expectedBytes: delivered.length,
-              skippedEarlierBytes: true,
-            },);
-            expect(tail.truncated,)
-              .toBe(true,);
+            const chunks = transcriptBatches({ path, chunkBytes: Buffer.byteLength(BLOCK_LINE,), },);
+            const first = await chunks.next();
+            expect(first.done,).toBe(false,);
+            await truncate(path,);
+            let caught: unknown;
+            try {
+              await chunks.next();
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toHaveProperty('name', 'IncompleteTranscriptError',);
           },
         },),
       ],

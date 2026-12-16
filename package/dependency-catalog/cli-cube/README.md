@@ -1,18 +1,18 @@
 # `@monochromatic-dev/dependency-catalog-cli-cube`
 
 Renders an interactive 3D scatter of every entry in the `pnpm-workspace.yaml` catalog.
- Each catalog package becomes a glyph positioned in a 6-dimensional feature space (3 spatial + color + shape + size);
- the audit-target octant,
- small + stale + small-footprint + non-TS + leaf + niche,
- is the corner you scroll the camera toward.
+Each catalog package becomes a glyph positioned in a 6-dimensional feature space (3 spatial + color + shape + size);
+the audit-target octant,
+small + stale + small-footprint + non-TS + leaf + niche,
+is the corner you scroll the camera toward.
 
 Naming note:
- the package name preserves user's original `depsUpset` intent.
- The actual visualisation is a 3D scatter rendered via deck.
+the package name preserves user's original `depsUpset` intent.
+The actual visualisation is a 3D scatter rendered via deck.
 gl (WebGL),
- not an UpSet plot.
- UpSet binarises continuous attributes that are more useful at full resolution.
- See `../../../doc/decision/deps-cube.md` for the design rationale.
+not an UpSet plot.
+UpSet binarises continuous attributes that are more useful at full resolution.
+See `../../../doc/decision/deps-cube.md` for the design rationale.
 
 ## Usage
 
@@ -25,15 +25,15 @@ mise run //package/dependency-catalog/cli-cube:run
 ```
 
 Output:
- `<package>/dist/deps-cube-<YYYY-MM-DDTHH-MM-SSZ>.html` (filename carries ISO 8601 UTC down to seconds,
- with `:` rewritten as `-` for filesystem safety;
- each run produces a distinct artifact).
- The package directory is located by walking up from `import.meta.dirname`
- until this package's own `package.json` is found,
- so the path is the same in source mode (`node src/cli.ts`) and built mode (`node dist/final/node/cli.mjs`).
- The package's `dist/` is gitignored.
- Stdout prints exactly `Saved to <abs-path>`.
- Open the HTML in any modern browser (Firefox ESR 140+ baseline).
+`<package>/dist/deps-cube-<YYYY-MM-DDTHH-MM-SSZ>.html` (filename carries ISO 8601 UTC down to seconds,
+with `:` rewritten as `-` for filesystem safety;
+each run produces a distinct artifact).
+The package directory is located by walking up from `import.meta.dirname`
+until this package's own `package.json` is found,
+so the path is the same in source mode (`node src/cli.ts`) and built mode (`node dist/final/node/cli.mjs`).
+The package's `dist/` is gitignored.
+Stdout prints exactly `Saved to <abs-path>`.
+Open the HTML in any modern browser (Firefox ESR 140+ baseline).
 
 ## Dimensions
 
@@ -89,26 +89,36 @@ Available additional dims selectable per channel:
 
 Camera (deck.
 gl `OrbitController`):
- drag rotates,
- shift-drag pans,
- scroll zooms,
- double-click resets.
+drag rotates,
+shift-drag pans,
+scroll zooms,
+double-click resets.
+The initial view centres on the spatial data box and zooms its diagonal into view.
 
 Click any glyph to pin a tooltip beside the chart;
- click background to unpin.
+click background to unpin.
 
 URL hash encodes view state.
- Copy URL to share the exact camera + dim mapping + filter view.
+Copy URL to share the exact camera + dim mapping + filter view.
 
 ## Cache
 
-`~/.cache/monochromatic/deps-cube/<name>@<version>.json` per catalog entry.
- TTL:
- indefinite for language/SLOC bytes (immutable per published version);
- 30 days for last-commit data.
+`~/.cache/monochromatic/deps-cube/<name>/<version>.json` per cache key:
+package manifest and download data use version `_pkg`,
+transitive dep counts use the package version,
+and repository languages and last-commit data live under `~/.cache/monochromatic/deps-cube/<owner>/<repo>/_repo.json`.
+TTL:
+indefinite for language/SLOC bytes (cached per repository,
+not per version);
+30 days for registry manifest,
+download count,
+transitive dep count,
+and last-commit data.
 
-To force refresh of one entry:
- `rm ~/.cache/monochromatic/deps-cube/<name>@*.json`.
+To force refresh of one package's data:
+`rm -r ~/.cache/monochromatic/deps-cube/<name>`.
+To force refresh of one repository's data:
+`rm ~/.cache/monochromatic/deps-cube/<owner>/<repo>/_repo.json`.
 
 ## Data acquisition
 
@@ -127,9 +137,9 @@ To force refresh of one entry:
    maintenance signal (path-scoped for monorepo-housed packages)
 
 Packages without a parseable GitHub `repository.url` (gitlab-hosted,
- private,
- missing) render with their TS/size/maintenance dims marked unknown.
- Their glyph lives in a separate "unknown" cluster at the edge of the scene.
+private,
+missing) render with their TS/size/maintenance dims marked unknown.
+Their glyph lives in a separate "unknown" cluster at the edge of the scene.
 
 ## Verification checklist (manual)
 
@@ -165,3 +175,32 @@ Packages without a parseable GitHub `repository.url` (gitlab-hosted,
 11. Copy URL;
      reload;
      confirm view restored.
+
+## Catalog-sized range calculations
+
+Report controls,
+initial state,
+dropdown changes,
+and scene bounds share the linear reducer in `src/script/range-extent.ts`.
+It skips unknown dimension readings without spreading the catalog into function arguments
+or allocating an intermediate values array.
+Slider ranges retain their `[0, 0]` empty default;
+scene bounds retain `[0, 1]`.
+
+`src/range-extent.unit.test.ts` exercises these boundaries with 262,144 probes,
+including event dispatch through the dropdown listener and its subsequent scene update.
+It also checks empty,
+unknown,
+singleton,
+unordered,
+and special numeric readings.
+The range suite imports the built `range-verification.mjs` entry,
+which keeps its browser helpers separate from the normal Node entry.
+Run the package build before the unit suite because these tests and tooltip tests consume built exports:
+
+```sh
+# From the repository root
+mise run //package/dependency-catalog/cli-cube:build:js:node
+mise run //package/dependency-catalog/cli-cube:test:unit
+mise run //package/dependency-catalog/cli-cube:lint:types
+```

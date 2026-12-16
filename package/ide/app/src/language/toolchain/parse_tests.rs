@@ -2,12 +2,19 @@
 //!  messages,
 //!  and the noise removal on captured and hostile text.
 
-use super::{MESSAGE_LIMIT, bin_paths, message};
+use super::{
+    MESSAGE_LIMIT,
+    bin_paths,
+    message,
+};
 use std::fs;
 
-/// The pinned answer of `doc/planning/mpm-toolchain-migration.md`,
+/// The pinned answer of `package/chromapm/cli/README.md`,
 ///  with the directories of a disposable machine.
-fn answer(dirs: &[&str], bins: &[(&str, &str)]) -> String {
+fn answer(
+    dirs: &[&str],
+    bins: &[(&str, &str)],
+) -> String {
     let listed: Vec<String> = dirs.iter().map(|dir| format!("{dir:?}")).collect();
     let links: Vec<String> = bins
         .iter()
@@ -110,20 +117,28 @@ fn an_answer_of_another_shape_fails_instead_of_guessing() {
     }
 }
 
-/// The standard error of node for an entry point that throws,
-///  captured from a disposable run.
-const UNREADABLE: &str = "file:///work/project/package/file-enforcer/core/src/toolchain/bin-paths.ts:12
-  throw new Error('toolchain.lock.json is unreadable');
+/// The standard error of node for a TypeScript module that throws,
+///  captured from the pinned node 26.15.0 on a disposable fixture whose message names the lock;
+///  the capture's own directory is written as `/work/project` here.
+///  The message parser does not depend on the words the lookup says.
+const UNREADABLE: &str = "file:///work/project/bin-paths.ts:2
+  throw new Error(path + ' is unreadable');
         ^
-Error: toolchain.lock.json is unreadable
-    at readLock (file:///work/project/package/file-enforcer/core/src/toolchain/bin-paths.ts:12:9)
-Node.js v26.12.0
+
+Error: chromapm.lock.json is unreadable
+    at readLock (file:///work/project/bin-paths.ts:2:9)
+    at file:///work/project/bin-paths.ts:4:1
+    at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+    at ModuleJobSync.run (node:internal/modules/esm/module_job:687:25)
+    at node:internal/modules/esm/loader:698:42
+
+Node.js v26.15.0
 ";
 
 #[test]
 fn a_message_keeps_the_lookup_words_and_drops_the_node_version_footer() {
     let text = message(UNREADABLE);
-    assert!(text.contains("toolchain.lock.json is unreadable"), "{text}");
+    assert!(text.contains("chromapm.lock.json is unreadable"), "{text}");
     assert!(text.contains("readLock"), "{text}");
     assert!(!text.contains("Node.js v"), "{text}");
 }

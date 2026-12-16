@@ -3,14 +3,12 @@
 What the telemetry could not separate,
 reading separates immediately:
 the two lanes fail in opposite directions,
-and which one is better depends on WHAT the archive got wrong rather than on
-anything measurable about the slice.
+and which one is better depends on WHAT the archive got wrong rather than on anything measurable about the slice.
 
 Read 2026-08-20 at corpus `a41fc607ea5a70d8a7625cc67d5ed8c444f53379`.
 `saurikissa` and `lintong` come from earlier readings recorded in
 `doc/audit/the-critics-are-shown-the-wrong-paragraph.md`;
-the six short entries were run into `~/temp/agent/readable-20260820` for this
-purpose and read complete,
+the six short entries were run into `~/temp/agent/readable-20260820` for this purpose and read complete,
 every slice,
 both lanes,
 against the Chinese.
@@ -18,16 +16,14 @@ against the Chinese.
 NO PASSAGES ARE QUOTED HERE.
 Corpus text lives in the artifacts,
 never in this repository.
-Short lexical items appear where naming the term is the only way to say what a
-rendering got wrong.
+Short lexical items appear where naming the term is the only way to say what a rendering got wrong.
 
 ## The standard being applied
 
 `doc/decision/translation-repair-output-goal.md`:
 output is judged against the ORIGINAL,
 not against how far it improved on the archive.
-An archive rendering is EVIDENCE about what the original says and a starting
-point worth keeping where it is right,
+An archive rendering is EVIDENCE about what the original says and a starting point worth keeping where it is right,
 never the standard the result is measured by.
 The same record decides that accurate detail a translator ADDED is kept rather
 than stripped.
@@ -48,15 +44,13 @@ or the archive's English was simply poor.
     dropped 粘人 and the partner's self-implicating aside,
     softened 逼 to "ask others",
     and turned 熟人 into "friends",
-    reversing who
-    she was willing to trouble.
+    reversing who she was willing to trouble.
     The repair lane corrected all five.
     THE TRANSLATE LANE CHANGED NOTHING ON EITHER SLICE:
     it kept every one of those errors by preserving the incumbent.
 
 -   `Zha_Ke` slice 0.
-    The archive carries a second name in parentheses that the Chinese sentence
-    does not.
+    The archive carries a second name in parentheses that the Chinese sentence does not.
     The repair lane keeps it;
     the translate lane strips it.
     Under the output-goal record this is decided rather than arguable:
@@ -70,15 +64,12 @@ or the archive's English was simply poor.
     The repair lane corrected five real English errors in it,
     a misspelling,
     a missing preposition,
-    two subject-verb disagreements and a
-    case error,
+    two subject-verb disagreements and a case error,
     without touching what it says.
     The translate lane returned it untouched,
-    because THERE WAS NOTHING IN THE
-    SOURCE TEXT TO TRANSLATE.
+    because THERE WAS NOTHING IN THE SOURCE TEXT TO TRANSLATE.
     Wherever content lives only in pictures,
-    the translate lane is structurally
-    unable to improve it and the repair lane is the only one that can.
+    the translate lane is structurally unable to improve it and the repair lane is the only one that can.
 
 ## Where the translate lane won
 
@@ -94,8 +85,7 @@ and the repair lane shipped the invention.
     and invented that she often shared insights with the community.
     It also dropped the board's chipset and 鸿蒙 from its name.
     THE REPAIR LANE SHIPPED EVERY WORD OF THAT UNCHANGED.
-    The translate lane removed all three inventions and restored both dropped
-    identifiers.
+    The translate lane removed all three inventions and restored both dropped identifiers.
 
 -   `Weideriche_` slice 1.
     The archive invented "the difficulties of" and "with a smile" around a
@@ -105,10 +95,8 @@ and the repair lane shipped the invention.
 -   `Acheron` slices 0 and 2.
     The archive turned 可爱 into "lovely",
     invented "life's challenges",
-    lost
-    one of the pair 乐观 and 积极,
-    and narrowed "unwilling to let others be
-    affected by herself" into "never letting her depression affect others",
+    lost one of the pair 乐观 and 积极,
+    and narrowed "unwilling to let others be affected by herself" into "never letting her depression affect others",
     which changes both the volition and the referent.
     The repair lane kept the last three.
 
@@ -121,22 +109,18 @@ and the repair lane shipped the invention.
 -   `Zha_Ke` slice 3.
     线索,
     the clues by which the memorial found him,
-    became "his information" in
-    the archive and stayed that way through the repair lane.
+    became "his information" in the archive and stayed that way through the repair lane.
     The closing benediction is a direct address by name in the Chinese;
     the translate lane keeps that form,
-    the other two substitute a conventional
-    English formula.
+    the other two substitute a conventional English formula.
 
 ## Where they tied
 
 THREE SLICES,
-all of them cases where the archive had invented something
-LARGE enough that both lanes caught it.
+all of them cases where the archive had invented something LARGE enough that both lanes caught it.
 
 -   `keyword233` slice 0.
-    The archive invented a timeframe and invented an entire shared-experience
-    clause,
+    The archive invented a timeframe and invented an entire shared-experience clause,
     and dropped 心灵感悟 altogether.
     Both lanes removed the inventions and restored the reflections.
 
@@ -146,20 +130,15 @@ LARGE enough that both lanes caught it.
     The repair lane is better on 坚强不屈,
     keeping the unyielding sense;
     the translate lane is better on the closing sentence,
-    where the Chinese
-    makes her the agent and the repair lane makes her qualities the agent.
+    where the Chinese makes her the agent and the repair lane makes her qualities the agent.
 
 -   `Weideriche_` slice 0,
-    which carries the most serious single archive error
-    found in the whole reading.
-    The Chinese says a non-binary person was happy to be CALLED an older
-    sister,
+    which carries the most serious single archive error found in the whole reading.
+    The Chinese says a non-binary person was happy to be CALLED an older sister,
     a term of address.
-    The archive rendered that as a declaration that their pronouns were always
-    she and her,
+    The archive rendered that as a declaration that their pronouns were always she and her,
     which the Chinese does not say,
-    and separately called them a
-    girl where the Chinese says 人,
+    and separately called them a girl where the Chinese says 人,
     person.
     BOTH LANES CORRECTED BOTH.
 
@@ -185,8 +164,7 @@ precisely because an agent's own calls drift.
 Several here are close,
 and the owner may reverse individual ones.
 What does NOT depend on the individual calls is the pattern,
-because the pattern
-holds across entries and across both directions.
+because the pattern holds across entries and across both directions.
 
 ## The finding that matters
 
@@ -195,15 +173,13 @@ AND THE REASON IS STRUCTURAL.
 
 The repair lane's failure is INHERITANCE.
 It edits the archive,
-so where the archive invented something and no critic
-happened to flag it,
+so where the archive invented something and no critic happened to flag it,
 the invention ships untouched.
 Two entire fabricated sentences shipped this way in six entries.
 
 The translate lane's failure is DISCARD.
 It owes the archive nothing,
-so where the archive knew something the source
-does not carry,
+so where the archive knew something the source does not carry,
 that knowledge is lost:
 a name in parentheses,
 and everything on a page whose content lives in pictures.
@@ -221,14 +197,11 @@ than about either lane:
 does this passage contain English the source does not support?
 Where yes,
 the translate lane is right;
-where the archive carries accurate
-detail beyond the source,
+where the archive carries accurate detail beyond the source,
 or the source is not in the text at all,
-the repair
-lane is.
+the repair lane is.
 Both are per-slice judgements about evidence,
-which is what the panel already
-does,
+which is what the panel already does,
 rather than properties a rule can read off.
 
 ## Costs neither lane fixes
@@ -238,24 +211,20 @@ on a memorial page,
 in both lanes.
 `lintong` alone runs present,
 past,
-past and present across four consecutive
-clauses about the same person.
+past and present across four consecutive clauses about the same person.
 Chinese is tenseless,
 so the choice belongs to the renderer,
-and nothing in the
-pipeline looks at it.
+and nothing in the pipeline looks at it.
 
 A STRAY CHARACTER in a source line divided the lanes with no rule to appeal to:
 the repair lane preserved it on its own line where it reads as debris,
 the translate lane dropped it silently.
-Faithfulness to the original argues for keeping it and legibility argues for
-dropping it,
+Faithfulness to the original argues for keeping it and legibility argues for dropping it,
 and nothing records that a choice was made.
 
 THE ARCHIVE IS ALREADY INCONSISTENT ACROSS ENTRIES,
 rendering the same section heading two different ways in this small sample.
-A note recorded during this reading claimed the translate lane breaks a
-cross-entry consistency;
+A note recorded during this reading claimed the translate lane breaks a cross-entry consistency;
 it does not,
 because there is none to break.
 The translate lane diverged on that heading in two of five entries carrying it.

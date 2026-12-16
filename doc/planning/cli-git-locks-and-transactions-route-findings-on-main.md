@@ -9,23 +9,19 @@ in the worktree
 `/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-locks-and-transactions-route-findings-on-main`.
 No production code was changed and no test was committed.
 The scratch fixtures,
-the two reproduction scripts and the probe are in
-`${HOME}/temp/agent/pi-locks-audit`,
+the two reproduction scripts and the probe are in `${HOME}/temp/agent/pi-locks-audit`,
 and each result quotes the script that produced it.
 Scope:
 the shared machinery every route stands on,
 in `package/git-policy/cli/src/native/`:
 `lock/`,
 `transaction/`,
-the index-lock and claim modules under
-`landing/`,
+the index-lock and claim modules under `landing/`,
 `merge/merge_isolation_journal.rs` and `merge/merge_isolation_recovery.rs`,
 `process/pid_namespace.rs` and `process/process_identity.rs`,
-and the callers in
-`repo_read/git_directory_roots.rs`,
+and the callers in `repo_read/git_directory_roots.rs`,
 `invocation/entry_push_stacking_and_lfs_upload.rs`,
-`worktree/` and
-`subvolume/`.
+`worktree/` and `subvolume/`.
 Linux only:
 the owner's pause covers Windows and macOS,
 and this page says nothing about them.
@@ -64,8 +60,7 @@ for this machinery:
   not about what expiry authorizes.
 - the copy route's journals,
   stage claims and owner records,
-  audited in
-  `doc/planning/cli-git-copy-route-findings-on-main.md`.
+  audited in `doc/planning/cli-git-copy-route-findings-on-main.md`.
   This page cites that machinery only where a shared rule decides its behaviour.
 
 Nothing below is one of those findings.
@@ -90,8 +85,7 @@ whatever it is.
 - Holder record:
   none in the lock.
   Evidence is a process with the file open (device,
-  inode)
-  or Git's `index~pid.lock` (`core.lockfilePid`,
+  inode) or Git's `index~pid.lock` (`core.lockfilePid`,
   which the wrapper injects),
   naming a PID whose start time is compared with the lock's change time
   (`lock/index_lock_evidence.rs:280-300`).
@@ -363,8 +357,7 @@ whatever it is.
 **Reproduced.**
 
 Where:
-`lock/stale_ref_lock_walk.rs:89-110` builds the candidate list from
-`packed-refs.lock`,
+`lock/stale_ref_lock_walk.rs:89-110` builds the candidate list from `packed-refs.lock`,
 `HEAD.lock`,
 an orphan `packed-refs.new` and the walk of `refs/`.
 A reftable repository keeps none of those:
@@ -410,8 +403,7 @@ and it breaks the rule the section states:
 
 Suggestion,
 not a change made here:
-add `reftable/tables.list.lock` (with its `tables.list~pid.lock` companion)
-to `ref_lock_candidates`,
+add `reftable/tables.list.lock` (with its `tables.list~pid.lock` companion) to `ref_lock_candidates`,
 and the reftable directory's staging files to the orphan rule,
 with the same proof,
 the same set-aside step and the same notice.
@@ -429,8 +421,7 @@ The measured one is `tables.list.lock`.
 both directions.**
 
 Where:
-`process/pid_namespace.rs:151-168` (`foreign_record_age`) and
-`:263-270` (`foreign_owner_standing`):
+`process/pid_namespace.rs:151-168` (`foreign_record_age`) and `:263-270` (`foreign_owner_standing`):
 
 - the age of a record is `SystemTime::now() - the file's modification time`;
 - an age that cannot be measured,
@@ -521,8 +512,7 @@ or a record that is renewed.
 `gather_with`).
 
 Where:
-`process/process_start.rs:187` derives a process's start as
-`now - uptime + ticks`,
+`process/process_start.rs:187` derives a process's start as `now - uptime + ticks`,
 so every live process's derived start moves with the wall clock,
 while the lock file's stored change time does not;
 `lock/index_lock_evidence.rs:280-300` then compares them:
@@ -555,8 +545,7 @@ The sequence,
 second direction:
 
 1.  A Git was killed holding `index.lock`,
-    and its `index~pid.lock` names a PID that has since been reused
-    by a process that is not a Git.
+    and its `index~pid.lock` names a PID that has since been reused by a process that is not a Git.
 2.  The wall clock steps back,
     so the young process's derived start lands before the lock's change time.
 3.  The evidence proves a live holder that does not exist.
@@ -592,11 +581,9 @@ the same evidence answers "reused" or "running" by the clock alone.
 this repository's own filesystem.
 
 Where:
-`lock/index_lock_holders.rs:144-200` matches a descriptor by the `mnt_id` and `ino` lines of
-`/proc/<pid>/fdinfo/<n>`,
+`lock/index_lock_holders.rs:144-200` matches a descriptor by the `mnt_id` and `ino` lines of `/proc/<pid>/fdinfo/<n>`,
 and `:400-430` passes the lock's own mount from `process/process_use.rs:161`;
-`process/process_use.rs:178-190` uses the same pair for the veto in
-`lock/stale_ref_lock_judge.rs:250-260`.
+`process/process_use.rs:178-190` uses the same pair for the veto in `lock/stale_ref_lock_judge.rs:250-260`.
 
 Two facts make the pair not an identity:
 
@@ -620,8 +607,7 @@ first direction:
     whose inode number is shared with a file in another subvolume.
 2.  Any process on the host holds that other file open.
 3.  The scan reports it as a holder of the lock,
-    and the verdict is `ProvenAlive { by_descriptor: true }`
-    with the lock named,
+    and the verdict is `ProvenAlive { by_descriptor: true }` with the lock named,
     the process named,
     and its command.
 4.  The wait runs its whole ceiling and fails,
@@ -662,8 +648,7 @@ The window is narrow (Git writes the index into the lock before it runs hooks or
 and the preconditions are a bind mount plus a concurrent placement,
 which is why this ranks below findings 1 to 3.
 The module's own text claims the opposite of what the pair can do:
-"bind mounts and renamed paths cannot fake or hide a holder"
-(`lock/index_lock_holders.rs:1-20`).
+"bind mounts and renamed paths cannot fake or hide a holder" (`lock/index_lock_holders.rs:1-20`).
 
 Suggestion,
 not a change made here:
@@ -691,16 +676,13 @@ where it is the normal layout of two subvolumes.
 Read from the records and the code;
 nothing to reproduce.
 
-- `doc/decision/cli-git-concurrent-commits.md:166` says
-  "cli-git never deletes a lock.",
+- `doc/decision/cli-git-concurrent-commits.md:166` says "cli-git never deletes a lock.",
   under "## Locks",
   with no amendment in that record.
 - `lock/stale_ref_lock_retire.rs:84-115` deletes a reference lock on a proof about its holder,
-  and says so in
-  `package/git-policy/cli/SPEC.md` "The rule:
+  and says so in `package/git-policy/cli/SPEC.md` "The rule:
   a lock is removed only on a proof about its holder" (line 4129).
-- `landing/service_index_reclaim.rs:164-230` deletes a stale `index.lock` of the service
-  on a proof about the marker,
+- `landing/service_index_reclaim.rs:164-230` deletes a stale `index.lock` of the service on a proof about the marker,
   by the owner's answer of 2026-11-04 ("Claim files always").
 - `landing/service_index_unheld_removal.rs:146-215` deletes an empty unmarked `index.lock`
   on the owner's answer of 2026-11-07 ("Service removes it").
@@ -711,8 +693,7 @@ the sentence is true of **another program's** `index.lock` on the forwarded path
 (nothing on `lock/index_holder_wait.rs` removes anything),
 and false of reference locks and of the service's own index lock.
 The record's own "Implemented 2026-11-03" paragraph amends its two neighbouring bullets
-(the unbounded wait and the backoff budget)
-and leaves this one standing.
+(the unbounded wait and the backoff budget) and leaves this one standing.
 
 Suggestion,
 not a change made here (the audit was told not to edit `doc/decision/`):
@@ -906,8 +887,7 @@ the ordering claims are `path:line` above.
   (`lock/index_writer_forward.rs:213-240`).
 - The retired configuration keys are inert and told so:
   `indexLock.unprovenOwnerTimeoutMs`,
-  `hooks.concurrentCommits` and `landing.reserveAfterLostRaces`
-  are parsed,
+  `hooks.concurrentCommits` and `landing.reserveAfterLostRaces` are parsed,
   checked and ignored,
   and `doctor` names a file that sets one
   (`native/config/config_schema.rs:215-260`,
@@ -929,15 +909,12 @@ the ordering claims are `path:line` above.
 ## What I could not determine
 
 - Whether the reftable omission is deliberate.
-  No record in `doc/decision/` and nothing in
-  `package/git-policy/cli/SPEC.md`
-  says reftable locks are excluded;
+  No record in `doc/decision/` and nothing in `package/git-policy/cli/SPEC.md` says reftable locks are excluded;
   `SPEC.md:4131` lists the candidates as if the list were complete.
   If it is deliberate,
   the notice's promise needs the exception written down.
 - Whether a push's exit 0 beside its tracking-ref refusal
-  (`error: update_ref failed for ref 'refs/remotes/origin/second': cannot lock references`
-  in "Reproductions")
+  (`error: update_ref failed for ref 'refs/remotes/origin/second': cannot lock references` in "Reproductions")
   is Git's behaviour or the wrapper's.
   Plain Git 2.56.0 prints the same line and exits 0 with no wrapper on `PATH`,
   so it is Git's,

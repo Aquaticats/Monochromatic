@@ -2,8 +2,7 @@
 //!     Brzozowski byte derivatives over the node algebra.
 //! Why:
 //!      This file is the Rust module that groups the derivative implementation,
-//!  so the
-//!          compiler gives those items one namespace and sibling modules can import that name.
+//!  so the compiler gives those items one namespace and sibling modules can import that name.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,8 +13,7 @@
 ///     Imports the node algebra being differentiated.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,9 +29,7 @@ use crate::ast::node::Node;
 ///  `concat`,
 ///  `inter`,
 ///  `repeat` directly;
-///  importing
-///          from `crate/ast/smart` keeps each call site focused on the matcher logic instead of
-///          the full Rust path.
+///  importing from `crate/ast/smart` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,14 +41,19 @@ use crate::ast::node::Node;
 ///   repeat,
 /// } from "crate/ast/smart";
 /// ```
-use crate::ast::smart::{alt, comp, concat, inter, repeat};
+use crate::ast::smart::{
+    alt,
+    comp,
+    concat,
+    inter,
+    repeat,
+};
 
 /// What:
 ///     Imports the boundary context used when a sequence steps past a nullable anchor.
 /// Why:
 ///      The code below uses `Ctx` directly;
-///  importing from `crate/context` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/context` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,8 +66,7 @@ use crate::context::Ctx;
 ///  needed by the concatenation rule.
 /// Why:
 ///      The code below uses `nullable` directly;
-///  importing from `crate/nullable` keeps each
-///          call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/nullable` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +76,11 @@ use crate::nullable::nullable;
 
 /// The derivative of each part by one byte,
 /// in order.
-fn derivatives_of(parts: &[Node], byte: u8, ctx: Ctx) -> Vec<Node> {
+fn derivatives_of(
+    parts: &[Node],
+    byte: u8,
+    ctx: Ctx,
+) -> Vec<Node> {
     let mut derived: Vec<Node> = Vec::with_capacity(parts.len());
     for part in parts {
         derived.push(derivative(part, byte, ctx));
@@ -92,11 +96,9 @@ fn derivatives_of(parts: &[Node], byte: u8, ctx: Ctx) -> Vec<Node> {
 ///  a class derives to `Empty`
 /// when it contains `b`;
 ///  the boolean operators distribute;
-///  concatenation uses
-/// the nullable-prefix rule below.
+///  concatenation uses the nullable-prefix rule below.
 ///  Why:
-///  feeding the input one byte at a time
-/// through this function and checking nullability at the end decides membership,
+///  feeding the input one byte at a time through this function and checking nullability at the end decides membership,
 /// and the boolean cases are what give the engine `&` and `~`.
 ///
 /// In TS you'd write (pseudocode):
@@ -105,7 +107,11 @@ fn derivatives_of(parts: &[Node], byte: u8, ctx: Ctx) -> Vec<Node> {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-pub fn derivative(node: &Node, byte: u8, ctx: Ctx) -> Node {
+pub fn derivative(
+    node: &Node,
+    byte: u8,
+    ctx: Ctx,
+) -> Node {
     // What: one arm per variant; recursion is structural over child nodes.
     // Why: the derivative is defined inductively on the regex shape.
     //
@@ -126,16 +132,20 @@ pub fn derivative(node: &Node, byte: u8, ctx: Ctx) -> Node {
             // // Same step as the Rust statement below, written with ordinary TS objects/functions.
             // ```
             if set.contains(byte) {
-                return Node::Empty
+                return Node::Empty;
             } else {
-                return Node::Fail
+                return Node::Fail;
             }
         }
         Node::Alt(parts) => return alt(derivatives_of(parts, byte, ctx)),
         Node::Inter(parts) => return inter(derivatives_of(parts, byte, ctx)),
         Node::Comp(inner) => return comp(derivative(inner, byte, ctx)),
         Node::Concat(parts) => return derivative_concat(parts, byte, ctx),
-        Node::Repeat { node: body, min, max } => return derivative_repeat(body, *min, *max, byte, ctx),
+        Node::Repeat {
+            node: body,
+            min,
+            max,
+        } => return derivative_repeat(body, *min, *max, byte, ctx),
     }
 }
 
@@ -143,18 +153,13 @@ pub fn derivative(node: &Node, byte: u8, ctx: Ctx) -> Node {
 ///
 /// What:
 ///  consuming a byte spends one copy of the body,
-///  leaving `D_b(R)` followed
-/// by the decremented repetition `R{min-1, max-1}`;
-///  when the body is nullable that
-/// first copy may instead match empty,
+///  leaving `D_b(R)` followed by the decremented repetition `R{min-1, max-1}`;
+///  when the body is nullable that first copy may instead match empty,
 ///  so the byte may start a later copy,
-///  adding
-/// `D_b(R{min-1, max-1})`.
+///  adding `D_b(R{min-1, max-1})`.
 ///  Why:
-///  this keeps the eager derivative path correct while
-/// the counting back-end (which carries the count in a register,
-///  not in states) is
-/// built;
+///  this keeps the eager derivative path correct while the counting back-end (which carries the count in a register,
+///  not in states) is built;
 ///  it still blows up under search,
 ///  so it is a stepping stone,
 ///  not the goal.
@@ -165,7 +170,13 @@ pub fn derivative(node: &Node, byte: u8, ctx: Ctx) -> Node {
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn derivative_repeat(node: &Node, min: usize, max: usize, byte: u8, ctx: Ctx) -> Node {
+fn derivative_repeat(
+    node: &Node,
+    min: usize,
+    max: usize,
+    byte: u8,
+    ctx: Ctx,
+) -> Node {
     // What: an exhausted repetition (no copies left) matches only the empty
     // string, whose derivative is `Fail`. Why: nothing can be consumed.
     //
@@ -200,9 +211,9 @@ fn derivative_repeat(node: &Node, min: usize, max: usize, byte: u8, ctx: Ctx) ->
         // ```ts
         // // Same step as the Rust statement below, written with ordinary TS objects/functions.
         // ```
-        return alt(vec![main, derivative(&dec, byte, ctx)])
+        return alt(vec![main, derivative(&dec, byte, ctx)]);
     } else {
-        return main
+        return main;
     }
 }
 
@@ -212,14 +223,11 @@ fn derivative_repeat(node: &Node, min: usize, max: usize, byte: u8, ctx: Ctx) ->
 /// What:
 ///  for `x0 x1 ...`,
 ///  the derivative is `D(x0)·x1...` plus,
-///  when `x0` is
-/// nullable here,
+///  when `x0` is nullable here,
 ///  the derivative of the tail,
-///  and so on through every leading
-/// nullable factor (so zero-width anchors at the front are stepped over).
+///  and so on through every leading nullable factor (so zero-width anchors at the front are stepped over).
 ///  Why:
-/// the empty string a nullable factor matches lets the next factor also start on
-/// this same byte,
+/// the empty string a nullable factor matches lets the next factor also start on this same byte,
 ///  which is exactly how anchors inside a sequence take effect.
 ///
 /// In TS you'd write (pseudocode):
@@ -228,7 +236,11 @@ fn derivative_repeat(node: &Node, min: usize, max: usize, byte: u8, ctx: Ctx) ->
 ///   // Rust body below is the implementation.
 /// }
 /// ```
-fn derivative_concat(parts: &[Node], byte: u8, ctx: Ctx) -> Node {
+fn derivative_concat(
+    parts: &[Node],
+    byte: u8,
+    ctx: Ctx,
+) -> Node {
     // What: accumulate one alternative per leading nullable factor; an index
     // loop is used because each step needs the tail slice `parts[i + 1..]`.
     // Why: lookahead into the remaining factors is the allowed counter-loop case.
@@ -262,15 +274,14 @@ fn derivative_concat(parts: &[Node], byte: u8, ctx: Ctx) -> Node {
             break;
         }
     }
-    return alt(branches)
+    return alt(branches);
 }
 
 /// What:
 ///     Unit tests for byte derivatives,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

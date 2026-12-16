@@ -1,0 +1,7 @@
+Running as unit: run-p3467661-i20155069.scope; invocation ID: 0e8e6f2f49fd4e26a009e3b445069bc0
+== C1: switch -c, no control ==
+{"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"branch-worktree-only","severity":"error","code":"branch-worktree-only/branch-creation-requires-worktree","message":"monochromatic-git-policy-cli: git switch branch creation is rejected in the current worktree. Use `git worktree add -b <branch> <path> [<start-point>]` so new branch work starts in its own checkout, or pass --no-enforce-worktree-branch to bypass for this invocation.","fix":"none"}
+C1 exit 1
+== C2: switch --no-worktree-copy -c ==
+{"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"branch-worktree-only","severity":"error","code":"branch-worktree-only/branch-creation-requires-worktree","message":"monochromatic-git-policy-cli: git switch branch creation is rejected in the current worktree. Use `git worktree add -b <branch> <path> [<start-point>]` so new branch work starts in its own checkout, or pass --no-enforce-worktree-branch to bypass for this invocation.","fix":"none"}
+C2 exit 1

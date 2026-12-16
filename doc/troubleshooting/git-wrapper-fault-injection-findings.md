@@ -20,20 +20,16 @@ The inventory of which test pins which condition is in that README section.
 ## Symptom
 
 Before the controls,
-with one fault injected into an explicit-path commit (`git commit --message=x -- a.txt` through the
-built wrapper),
+with one fault injected into an explicit-path commit (`git commit --message=x -- a.txt` through the built wrapper),
 these outcomes were observed:
 
 - `write` failing with `ENOSPC` at the landing record or the ref record,
   or a `SIGKILL` just before those writes,
-  left
-  an empty `landing-1.json`,
+  left an empty `landing-1.json`,
   `ref-updated.json`,
   `preparing.json` or `cli-git-captures/worktree-id`,
-  and every later
-  guarded command stopped with exit status 2 (`Cannot recover transaction ... cannot be read`,
-  or
-  `Capture store worktree identity is empty`) until a person removed the file.
+  and every later guarded command stopped with exit status 2 (`Cannot recover transaction ... cannot be read`,
+  or `Capture store worktree identity is empty`) until a person removed the file.
   With `ref-updated.json`,
   the commit had already landed.
 - After that was fixed,
@@ -41,29 +37,24 @@ these outcomes were observed:
   left a bare lock that no later command may remove (`fatal: Unable to create '.git/index.lock': File exists`).
 - A failed write of a lock owner record left `landing.lock.<uuid>.pending` beside the lock for good.
 - `fsync` on a directory failing with `EINVAL` (procfs;
-  Git itself does not need it) failed every commit with
-  `syncing the registry parent ... Invalid argument`.
+  Git itself does not need it) failed every commit with `syncing the registry parent ... Invalid argument`.
 - A hook entry (`.git/cli-git-transactions/<id>/hooks/pre-commit`) started with a standard error that has no reader
   exited with status 101 (a panic of `eprintln!`) instead of 1.
 - A stopped auto-push (`CLI_GIT_PUSH_DEADLINE_SECONDS=1`) reported "was stopped" and returned,
-  while
-  `git remote-http` and `git-remote-http` stayed alive,
+  while `git remote-http` and `git-remote-http` stayed alive,
   orphaned,
   until Git's own low-speed abort 60 seconds later;
-  a
-  `git-lfs` that never exits stayed alive for good.
+  a `git-lfs` that never exits stayed alive for good.
 
 ## Root cause
 
 - `write_private_file` and `write_exclusive_synced` in `src/native/private_storage.rs` opened the record with
   `O_CREAT | O_EXCL` at its final name and then wrote it.
   Their documentation promised "either no file or a complete one",
-  which holds for a power loss only if the file
-  system orders data before names,
+  which holds for a power loss only if the file system orders data before names,
   and not for a kill or a failed write between the two steps.
   Recovery reads an empty record as damaged and fails closed,
-  which is recorded as the outcome `sticks` in
-  `src/native/binary_recovery_tearing_expected.rs` for every journal file.
+  which is recorded as the outcome `sticks` in `src/native/binary_recovery_tearing_expected.rs` for every journal file.
 - `create_identified_lock` in `src/native/real_index_lock.rs` created `index.lock` by `O_EXCL` and journaled its
   identity (device and inode) afterwards,
   so no order of the two writes closes the window by itself.
@@ -82,11 +73,9 @@ these outcomes were observed:
 
 Method:
 `strace --inject=<call>:error=<ERRNO>:when=<n>` (also `signal=KILL`,
-and `delay_exit=<time>` for a slow
-flush) on the wrapper alone,
+and `delay_exit=<time>` for a slow flush) on the wrapper alone,
 so the `n`th call is the same call on every run;
-`n` runs from 1 to the number of calls
-an uninjected commit makes (24 `write`,
+`n` runs from 1 to the number of calls an uninjected commit makes (24 `write`,
 33 `fsync`,
 9 `rename`,
 27 `mkdir`,
@@ -115,8 +104,7 @@ commit da03b11dfb):
 - `fault_stream::a_hook_entry_that_cannot_report_still_exits_with_its_status`:
   `left: Some(101) right: Some(1)`.
 - `fault_remote::an_auto_push_with_a_git_lfs_that_never_exits_is_stopped_with_everything_it_started`:
-  "a process the
-  push started was still running after the command returned";
+  "a process the push started was still running after the command returned";
   the silent-server control passed only after 60 seconds.
 - Unit controls (commit 1162fab840):
   `private_storage::tests::a_write_cut_half_way_leaves_nothing_behind`,
@@ -138,33 +126,28 @@ the wrapper returned after about 2 seconds,
 and `ps` then showed `git remote-http origin ...` and
 `git-remote-http origin ...` with elapsed time 1 second and the init process as parent.
 After the fix the descriptor tripwire of `fault_remote` (a pipe end every descendant inherits,
-polled for hang-up)
-reports that none is left,
+polled for hang-up) reports that none is left,
 and the same control takes 2 seconds instead of 60.
 
 ## Verified workarounds (the changes)
 
 - Records are written to a hidden `.<name>.<uuid>.partial` file,
   synced,
-  and published by hard link (by rename after a
-  check,
+  and published by hard link (by rename after a check,
   where the filesystem refuses links),
   then the staging name is removed.
   Tradeoff:
   two more calls per record (`linkat`,
   `unlink`),
   no more syncs;
-  a kill between the link and the removal
-  leaves a staging name inside a transaction directory,
+  a kill between the link and the removal leaves a staging name inside a transaction directory,
   which recovery removes with the directory.
 - The landing's index lock is made as a candidate file in the transaction directory,
   its identity journaled,
-  and then
-  published as `index.lock` by hard link (as exclusive as `O_EXCL`).
+  and then published as `index.lock` by hard link (as exclusive as `O_EXCL`).
   Tradeoff:
   needs a hard link between the transaction directory and the Git directory;
-  a filesystem that refuses it
-  gets the old order,
+  a filesystem that refuses it gets the old order,
   with the old window.
 - A lock candidate is removed when its record cannot be written.
 - `sync_directory` skips `EINVAL`,
@@ -186,14 +169,12 @@ and the same control takes 2 seconds instead of 60.
 
 - `RLIMIT_FSIZE` alone:
   it cannot reach `landing-1.json` or `ref-updated.json`,
-  because `preparing.json` (892 bytes) is
-  larger and is written first,
+  because `preparing.json` (892 bytes) is larger and is written first,
   so a cap that cuts the later records cuts the first one before them.
   It is kept for the half writes of Git's pack and index files.
 - `RLIMIT_NPROC`:
   it compares against the user's processes on the whole host,
-  so it is neither deterministic nor
-  sweepable;
+  so it is neither deterministic nor sweepable;
   `clone3` failing with `EAGAIN` from the `n`th start on is the control.
 - A hook that never exits under `CLI_GIT_CHILD_WAIT_SECONDS=1`:
   the commit ran for the whole 120 second bound.
@@ -201,8 +182,7 @@ and the same control takes 2 seconds instead of 60.
   as the README documents,
   so this is not a defect and has no control.
 - Treating a `.pending` or `.stale` entry of a killed process as a leak:
-  recovery keeps staging candidates of a dead
-  owner on purpose (`src/native/recovery_scan.rs`,
+  recovery keeps staging candidates of a dead owner on purpose (`src/native/recovery_scan.rs`,
   "staging candidate kept"),
   so the controls ignore them.
 
@@ -213,7 +193,6 @@ The five defects are in this repository.
 The Git behavior (a `git push` stopped by `SIGTERM` leaves its transport helper running until the low-speed abort) was
 seen once on Git 2.56.0 with a silent server,
 its cause in Git was not traced to source,
-and `.out-of-scope/` and the
-upstream tracker were not searched,
+and `.out-of-scope/` and the upstream tracker were not searched,
 so constraints 1 to 6 of the filing check are not established and no draft exists.
 Filing would put the poster's account in front of strangers and is the poster's decision.

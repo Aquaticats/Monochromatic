@@ -1,17 +1,17 @@
 # module-fs-path deepening: the walker and its filesystem seam become the interface
 
 Status:
- done (2026-09-08);
- `@monochromatic-dev/fs-path-core@0.2.0` is on the registry.
+done (2026-09-08);
+`@monochromatic-dev/fs-path-core@0.2.0` is on the registry.
 Owner decisions from the architecture grilling are recorded here as they land;
- this file is canonical for the change.
+this file is canonical for the change.
 Mechanism for the release that follows:
- `doc/planning/module-fs-path-release.md` and `doc/decision/npm-publishing.md`.
+`doc/planning/module-fs-path-release.md` and `doc/decision/npm-publishing.md`.
 
 ## Driver
 
 The 2026-09-07 architecture review of `package/fs-path/core` (report kept outside the repo,
- findings summarised here) picked "walker plus seam as the deep module" from six candidates.
+findings summarised here) picked "walker plus seam as the deep module" from six candidates.
 Measured before the change:
 
 - Four root finders (`findMiseMonorepoRoot`,
@@ -31,8 +31,7 @@ Measured before the change:
    OPFS) but no test adapter;
    every marker test built a directory tree under `mkdtemp`.
 - Error identity was a string compare
-   (`error.message === GIT_ROOT_MISSING_MESSAGE`)
-   rewrapped into `GitRepositoryRootNotFoundError`;
+   (`error.message === GIT_ROOT_MISSING_MESSAGE`) rewrapped into `GitRepositoryRootNotFoundError`;
    the other finders threw bare `Error`.
 - Nine other upward walks live elsewhere in the repo (six `find-up` call sites,
    two hand-rolled `node_modules` walks,
@@ -148,10 +147,10 @@ Files outside the package that name a finder or the git error (measured 2026-09-
    edited so no stale name remains)
 
 Mapping:
- `findMiseMonorepoRootCached()` becomes `findRootCached({ marker: MISE_MONOREPO })`;
- `findGitRepoRoot({ cwd })` becomes `findRoot({ cwd, marker: GIT_REPOSITORY })`;
- `findPackageRootCached({ dir, name })` becomes `findRootCached({ cwd: dir, marker: packageNamed(name) })`;
- `GitRepositoryRootNotFoundError` becomes `RootNotFoundError`.
+`findMiseMonorepoRootCached()` becomes `findRootCached({ marker: MISE_MONOREPO })`;
+`findGitRepoRoot({ cwd })` becomes `findRoot({ cwd, marker: GIT_REPOSITORY })`;
+`findPackageRootCached({ dir, name })` becomes `findRootCached({ cwd: dir, marker: packageNamed(name) })`;
+`GitRepositoryRootNotFoundError` becomes `RootNotFoundError`.
 
 ## Execution plan
 
@@ -275,7 +274,7 @@ Mapping:
 
 None for this change.
 Follow-ups live in GitHub issues #500 to #506;
- #506 (mise-action release window) and #500 (the six `find-up` call sites) landed on 2026-09-08 and 2026-09-09,
- #502 (the `node_modules` and `.lfsconfig` walks in file-enforcer and markdown-lint) on 2026-09-09,
- #501 (the mutation-test work tree now carries a `.git` marker the validator accepts) on 2026-09-09;
- the css package-resolver walk stays synchronous for the reason recorded in `package/css/cli/README.md`.
+#506 (mise-action release window) and #500 (the six `find-up` call sites) landed on 2026-09-08 and 2026-09-09,
+#502 (the `node_modules` and `.lfsconfig` walks in file-enforcer and markdown-lint) on 2026-09-09,
+#501 (the mutation-test work tree now carries a `.git` marker the validator accepts) on 2026-09-09;
+the css package-resolver walk stays synchronous for the reason recorded in `package/css/cli/README.md`.

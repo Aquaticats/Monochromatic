@@ -70,8 +70,7 @@ if let MemberDeclaration::Conflict { existing_type, declared_in } = &declaration
 The property lookup maps the old spellings `minimum-width`,
 `maximum-width`,
 `minimum-height`,
-and `maximum-height`
-onto `min-width` and the others (`typeregister.rs:400` to `typeregister.rs:409`):
+and `maximum-height` onto `min-width` and the others (`typeregister.rs:400` to `typeregister.rs:409`):
 
 ```rust
 // i-slint-compiler-1.18.1/typeregister.rs
@@ -205,8 +204,7 @@ Searches of `slint-ui/slint` issues for `Cannot override property`,
 `maximum-width deprecated`,
 `Cannot convert string to AccessibleRole`,
 `property shadows enum`,
-and `padding reserved property component`
-found only #6324.
+and `padding reserved property component` found only #6324.
 
 1.  Upstream's fault:
     no for the behavior.

@@ -9,6 +9,7 @@ import type { Task, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
+import { createTaskListItem, } from './lib/task-list.ts';
 import {
   createTaskCard,
   formatRunningTrackedTime,
@@ -94,13 +95,13 @@ const list = h({
 
 for (const task of pageData.tasks) {
   list.append(
-    createTaskCard({
+    createTaskListItem(createTaskCard({
       task,
       options: {
         onOpen: handleOpen,
         onToggleComplete: handleStop,
       },
-    },),
+    },),),
   );
 }
 

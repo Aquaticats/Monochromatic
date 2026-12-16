@@ -2,8 +2,7 @@
 //!  Generators and invariants for the native monochromatic-git-policy-cli wrapper's pure boundaries.
 //! Why:
 //!  Fuzz targets and their generator controls call the same checks,
-//!  so a property
-//!      proven to be reached by the controls is the property the fuzzer explores.
+//!  so a property proven to be reached by the controls is the property the fuzzer explores.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,6 +24,10 @@ mod control_tables;
 
 /// Control-bearing argument vectors and the invariants of removal and of the refusal frontier.
 pub mod controls;
+
+/// Every seed of `seed/wrapper_controls/`,
+/// as the answers each one asks for and the arguments it spells.
+pub mod seeds;
 
 /// Raw and generated D-Bus replies and the session bus client's reply reader invariants.
 pub mod dbus_reply;

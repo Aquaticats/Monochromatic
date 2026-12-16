@@ -2,7 +2,7 @@
  E2e tests for `onLoadSetCssFromUrlParams`.
  
  Drives the test harness in `test/harness.html` via Playwright;
- `loadHarness` injects the built bundle inline so `globalThis.moduleDom`
+ `loadHarness` injects the built bundle inline so `globalThis.domCore`
  is available regardless of browser-specific `file://` module-script restrictions.
  
  @module
@@ -19,7 +19,7 @@ test.describe('onLoadSetCssFromUrlParams', () => {
     await loadHarness({ page, query: '--brand=red&font-size=16px', },);
 
     const result = await page.evaluate(function callUnfiltered() {
-      globalThis.moduleDom.onLoadSetCssFromUrlParams();
+      globalThis.domCore.onLoadSetCssFromUrlParams();
       return {
         brand: document.documentElement.style.getPropertyValue('--brand',),
         fontSize: document.documentElement.style.getPropertyValue('font-size',),
@@ -34,7 +34,7 @@ test.describe('onLoadSetCssFromUrlParams', () => {
     await loadHarness({ page, query: '--brand=red&font-size=16px', },);
 
     const result = await page.evaluate(function callFiltered() {
-      globalThis.moduleDom.onLoadSetCssFromUrlParams(['--brand',],);
+      globalThis.domCore.onLoadSetCssFromUrlParams(['--brand',],);
       return {
         brand: document.documentElement.style.getPropertyValue('--brand',),
         fontSize: document.documentElement.style.getPropertyValue('font-size',),
@@ -49,7 +49,7 @@ test.describe('onLoadSetCssFromUrlParams', () => {
     await loadHarness({ page, query: '--brand=red', },);
 
     const result = await page.evaluate(function callMismatch() {
-      globalThis.moduleDom.onLoadSetCssFromUrlParams(['--nonexistent',],);
+      globalThis.domCore.onLoadSetCssFromUrlParams(['--nonexistent',],);
       return {
         brand: document.documentElement.style.getPropertyValue('--brand',),
         nonexistent: document.documentElement.style.getPropertyValue('--nonexistent',),
@@ -64,7 +64,7 @@ test.describe('onLoadSetCssFromUrlParams', () => {
     await loadHarness({ page, query: 'notacssprop=anything', },);
 
     const result = await page.evaluate(function callUnknown() {
-      globalThis.moduleDom.onLoadSetCssFromUrlParams();
+      globalThis.domCore.onLoadSetCssFromUrlParams();
       return {
         notacssprop: document.documentElement.style.getPropertyValue('notacssprop',),
       };

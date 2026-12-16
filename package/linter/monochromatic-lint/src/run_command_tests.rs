@@ -4,8 +4,7 @@
 //!  output routing and exit status.
 //! Why:
 //!  Each piece has its own tests;
-//!  these prove the pieces are connected the way the command
-//! line promises,
+//!  these prove the pieces are connected the way the command line promises,
 //!  by running complete invocations over disposable directory trees.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,7 +16,15 @@
 use crate::configuration_rules::RULE_IDS;
 use crate::run_failure::PROCESSING_FAILURE;
 use crate::run_output::RunOutput;
-use crate::run_test_support::{ALL_RULES, CONFIG, codes, read, records, run, write};
+use crate::run_test_support::{
+    ALL_RULES,
+    CONFIG,
+    codes,
+    read,
+    records,
+    run,
+    write,
+};
 use crate::test_fs::Fixture;
 use std::path::Path;
 

@@ -8,7 +8,6 @@
  */
 
 import type {
-  StopInput,
   StopOutput,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import type { ReadonlyDeep, } from 'type-fest';
@@ -21,10 +20,16 @@ import {
 } from './parked-decision.ts';
 import { alreadyRaised, } from './reminder-history.ts';
 import {
+  admittedGapLead,
+  admittedGapReminder,
   dismissalLead,
   questionLead,
   uncertaintyLead,
 } from './reminder-lead.ts';
+import {
+  CODEX_QUESTION,
+  type StopEvent,
+} from './stop-host.ts';
 import type { SituationAction, } from './situation-action.ts';
 import {
   findCategoricalDismissal,
@@ -62,8 +67,10 @@ type StopRemindersOutput = StopOutput;
     inline code, blockquotes, and quoted strings from `last_assistant_message`
     before scanning.
  3. **Uncertainty scan**: {@link findUncertainty} matches against hedging
-    phrases (probably, maybe, I think, etc.); a hit contributes a reminder
-    to gather evidence.
+    phrases (probably, maybe, I think, etc.) and admitted gaps (I haven't
+    rerun, not verified, etc.); a hit contributes a reminder to gather
+    evidence, with admitted gaps sharing one opening sentence and reminder
+    wording so the family raises at most once per turn.
  4. **Trailing-question scan**: {@link findTrailingQuestion} looks for
     sentences ending in `?` in the last 500 characters; rhetorical/conditional
     prefixes are excluded.
@@ -73,7 +80,13 @@ type StopRemindersOutput = StopOutput;
     one detector that re-arms, and it reads none of the response text.
     Claude Code does not reliably end the resulting chain, so the caller is
     responsible for bounding it; see `continuation-depth.ts`.
- 6. **Result**: if any reasons accumulated, returns
+ 6. **Question already asked**: when `questionAlreadyAsked` is true, a Code
+    Mode script is still showing a question to the user (`open-question.ts`),
+    or the limit of the script that asked closed it unanswered since the user
+    last typed a turn, or the user declined it (`question-closed-unanswered.ts`), so the trailing-question and
+    parked-decision reminders, which both say to ask through
+    `AskUserQuestion`, are not raised.
+ 7. **Result**: if any reasons accumulated, returns
     `\{ decision: 'block', reason: [reasons joined by space] \}`;
     otherwise `\{\}`.
 
@@ -83,9 +96,19 @@ type StopRemindersOutput = StopOutput;
  branch testable only by mutating `process.env` and left those tests racing
  once the handler became asynchronous.
 
- @param event - parsed {@link StopInput} event from Claude Code
+ @param event - parsed {@link StopEvent} event from Claude Code
 
- @param forcedContinuationAllowed - whether to append the continuation reason
+ @param forcedContinuationAllowed - whether to append the automatic continuation reason
+
+ @param situation - judge action for the final message; a block supplies its reason instead of the automatic continuation reason, and a release suppresses it
+
+ @param notice - diagnostic shown to the user as `systemMessage` when the judge could not answer
+
+ @param transcriptLines - transcript JSONL lines, oldest first, read by the once-per-turn gate inside a blocked chain
+
+ @param previousReminders - reminder texts already raised this turn, read by the once-per-turn gate
+
+ @param questionAlreadyAsked - whether the question tool already asked (its call is open, or the script limit just closed it)
 
  @returns blocking output when reminders apply, otherwise `{}`
 
@@ -101,16 +124,24 @@ function stopRemindersDecision(
     situation,
     notice,
     transcriptLines = [],
+    previousReminders = [],
+    questionAlreadyAsked = false,
   }: {
-    readonly event: ReadonlyDeep<StopInput>;
+    readonly event: ReadonlyDeep<StopEvent>;
     readonly forcedContinuationAllowed: boolean;
+    readonly questionAlreadyAsked?: boolean;
     readonly situation?: SituationAction;
     readonly notice?: string;
     readonly transcriptLines?: readonly string[];
+    readonly previousReminders?: readonly string[];
   },
 ): StopRemindersOutput {
   /**
-   Final assistant message with code blocks, inline code, and quotes stripped before scanning.
+   Codex identifies each turn in its Stop payload.
+   */
+  const host = event.turn_id === undefined ? 'Claude Code' : 'Codex';
+  /**
+   Final message with quoted and non-prose regions excluded.
    */
   const prose = stripNonProseRegions(event.last_assistant_message
     ?? '',);
@@ -130,17 +161,24 @@ function stopRemindersDecision(
       && alreadyRaised({
         lead,
         transcriptLines,
+        previousReminders,
       },);
   }
 
   /**
-   First hedging-phrase hit, or `NO_MATCH`.
+   First hedging or admitted-gap phrase hit, or `NO_MATCH`.
    */
   const hedge = findUncertainty(prose,);
   /**
+   Opening sentence the once-per-turn gate looks for: shared for the admitted-gap family, per phrase for hedges.
+   */
+  const hedgeLead = (hedge === NO_MATCH)
+    ? ''
+    : (hedge.family === 'admitted-gap' ? admittedGapLead() : uncertaintyLead(hedge.phrase,));
+  /**
    Hedging hit to remind about, or `NO_MATCH` when absent or already raised in this turn.
    */
-  const match = ((hedge !== NO_MATCH) && toldBefore(uncertaintyLead(hedge.phrase,),))
+  const match = ((hedge !== NO_MATCH) && toldBefore(hedgeLead,))
     ? NO_MATCH
     : hedge;
   /**
@@ -158,9 +196,10 @@ function stopRemindersDecision(
    */
   const asked = findTrailingQuestion(prose,);
   /**
-   Question hit to remind about, or `NO_MATCH` when absent or already raised in this turn.
+   Question hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or
+   already asked through the question tool.
    */
-  const question = ((asked !== NO_MATCH) && toldBefore(questionLead(asked.sentence,),))
+  const question = (questionAlreadyAsked || ((asked !== NO_MATCH) && toldBefore(questionLead(asked.sentence,),)))
     ? NO_MATCH
     : asked;
   /**
@@ -168,9 +207,10 @@ function stopRemindersDecision(
    */
   const offered = findParkedDecision(prose,);
   /**
-   Parked-decision hit to remind about, or `NO_MATCH` when absent or already raised in this turn.
+   Parked-decision hit to remind about, or `NO_MATCH` when absent, already raised in this turn, or
+   already asked through the question tool.
    */
-  const parked = ((offered !== NO_MATCH) && toldBefore(parkedDecisionLead(offered.phrase,),))
+  const parked = (questionAlreadyAsked || ((offered !== NO_MATCH) && toldBefore(parkedDecisionLead(offered.phrase,),)))
     ? NO_MATCH
     : offered;
 
@@ -180,14 +220,17 @@ function stopRemindersDecision(
   const reasons: string[] = [];
 
   if (match !== NO_MATCH) {
-    reasons.push(
-      uncertaintyLead(match.phrase,),
-      'Search for evidence, read the relevant code, or check documentation.',
-      'Always research thoroughly before responding.',
-      'If you have already investigated and the uncertainty is genuinely warranted,',
-      'say so explicitly and continue with your response.',
-      'This may be a false positive; use your judgement.',
-    );
+    if (match.family === 'admitted-gap')
+      reasons.push(...admittedGapReminder(match.phrase,),);
+    else
+      reasons.push(
+        uncertaintyLead(match.phrase,),
+        'Search for evidence, read the relevant code, or check documentation.',
+        'Always research thoroughly before responding.',
+        'If you have already investigated and the uncertainty is genuinely warranted,',
+        'say so explicitly and continue with your response.',
+        'This may be a false positive; use your judgement.',
+      );
   }
 
   if (dismissal !== NO_MATCH) {
@@ -204,22 +247,30 @@ function stopRemindersDecision(
   if (question !== NO_MATCH) {
     reasons.push(
       questionLead(question.sentence,),
-      'Use the AskUserQuestion tool to ask the user instead of ending your response with a question.',
-      'The AskUserQuestion tool ensures the user sees and can respond to your question directly.',
-      'Rephrase your question as an AskUserQuestion tool call and continue.',
+      ...(host === 'Codex' ? CODEX_QUESTION : [
+        'Use the AskUserQuestion tool to ask the user instead of ending your response with a question.',
+        'The AskUserQuestion tool ensures the user sees and can respond to your question directly.',
+        'Rephrase your question as an AskUserQuestion tool call and continue.',
+      ]),
     );
   }
 
   // A trailing question already routes the agent to the question tool, so a second reminder would repeat it.
   if ((parked !== NO_MATCH) && (question === NO_MATCH)) {
-    reasons.push(...parkedDecisionReminder(parked.phrase,),);
+    if (host === 'Codex')
+      reasons.push(
+        parkedDecisionLead(parked.phrase,),
+        ...CODEX_QUESTION,
+      );
+    else
+      reasons.push(...parkedDecisionReminder(parked.phrase,),);
   }
 
   // A trailing question takes precedence over forced continuation: instructing the
   // agent to resume work and to route its question through AskUserQuestion in the
   // same reason would be contradictory, and the question reason already refuses the stop.
   if (question === NO_MATCH) {
-    // A situation verdict replaces the state-only reason: Luna read the message, so its
+    // A situation verdict replaces the state-only reason: Jev read the message, so its
     // block reason says what was detected, and its release overrides the state default.
     if (situation !== undefined) {
       if (situation.kind === 'block') {
@@ -227,7 +278,7 @@ function stopRemindersDecision(
       }
     }
     else if (forcedContinuationAllowed) {
-      reasons.push(...autoContinueReason(),);
+      reasons.push(...autoContinueReason(host,),);
     }
   }
 

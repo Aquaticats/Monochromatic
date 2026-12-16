@@ -118,8 +118,7 @@ Sources read:
   [destroy refusing an inactive domain](https://github.com/libvirt/libvirt/blob/d6c09bf592632a242e3475e832187610aba71763/src/qemu/qemu_driver.c#L2134-L2140),
   [the active test](https://github.com/libvirt/libvirt/blob/d6c09bf592632a242e3475e832187610aba71763/src/conf/domain_conf.h#L3789-L3793).
 - Tags `v6.0.0`,
-  `v8.0.0` and `v10.0.0` of the same file all carry the
-  "keep it running but set it as transient" branch,
+  `v8.0.0` and `v10.0.0` of the same file all carry the "keep it running but set it as transient" branch,
   so the behaviour is not new in any recent line.
 - Each permalink above was loaded in `agent-browser` and its page text checked for the quoted C.
 

@@ -40,8 +40,7 @@ The 14:07:49 UTC sample recorded Synthetic 13.350341871212121 percent weekly rem
 Hyper 250 credits,
 Bedrock USD 185.38 and OpenRouter USD 267.73.
 Full-entry readiness is still false.
-Current post-admission runtime is frozen at
-`package/module/translation-repair/node_modules/.frozen-dist-45e64e411`.
+Current post-admission runtime is frozen at `package/module/translation-repair/node_modules/.frozen-dist-45e64e411`.
 Build/types pass;
 `v41-judge-seat-final-lint-20260911.out` reports zero warnings/errors;
 `v41-judge-seat-final-unit-20260911.out` ends `unit exit 0` at line 9164.
@@ -215,8 +214,7 @@ Current writer-preparation runtime is frozen at
 `package/module/translation-repair/node_modules/.frozen-dist-67823bc55`.
 Build/types/Oxlint pass;
 `v41-bench-resolution-final-unit-20260911.out` ends `unit exit 0` at line 9169.
-The source trace is in
-[bench Git resolution](../troubleshooting/translation-repair-bench-git-resolution.md).
+The source trace is in [bench Git resolution](../troubleshooting/translation-repair-bench-git-resolution.md).
 The unstaged `mise.lock` change (tool-version downgrades only) was discarded on 2026-09-26 at the owner's word "Commit or discard mise.lock,
 it doesn't matter";
 a copy stays in the session scratchpad.
@@ -289,8 +287,7 @@ The shared indexed-parent operation `prepareBlockPairing` and its production-she
 are implemented and verified at `97599f638`.
 Build,
 types,
-zero-warning lint and full unit pass at line 9237 of
-`writer-parent-preparation-final-unit-20260911.out`.
+zero-warning lint and full unit pass at line 9237 of `writer-parent-preparation-final-unit-20260911.out`.
 Fourteen cold/warm before/after fixture cases match frozen `06862482e` in complete results,
 exact wire bodies and serialized cache bytes;
 positive controls cover wire bytes,
@@ -413,8 +410,7 @@ and normal removal plus filesystem/worktree-list absence is verified.
 Independent re-review found no concrete remaining footnote defect.
 No additional speculative cases were added after that review.
 The next action is task 38's policy-eligible population and reviewed preparation plan.
-The [footnote work record](../planning/translation-repair-archive-footnote-collisions-2026-09-11.md)
-is canonical.
+The [footnote work record](../planning/translation-repair-archive-footnote-collisions-2026-09-11.md) is canonical.
 No corpus edits or paid preparation,
 writer or image calls occurred.
 
@@ -497,8 +493,7 @@ source channels and persisted recipes.
 The native reviewed CLI gate remains task 42,
 not implemented by this helper.
 
-Guard proof completed in the disposable
-`~/temp/agent/translation-repair-qualified-guard-20260912`,
+Guard proof completed in the disposable `~/temp/agent/translation-repair-qualified-guard-20260912`,
 base `519e87092` plus the recorded `c95318ebe` test overlay.
 The tool probe verified no credentials and the configured 2 GiB,
 2 CPU,
@@ -554,8 +549,7 @@ The shared pure `translateSliceInput` projection is implemented and used by `set
 At `895843508`,
 build,
 types,
-zero-warning lint and the full suite pass at line 9244 of
-`writer-slice-input-final-unit-20260911.out`.
+zero-warning lint and the full suite pass at line 9244 of `writer-slice-input-final-unit-20260911.out`.
 Eight before/after settlement cases match frozen `97599f638` in exact stage inputs and complete results,
 with positive controls for request bytes and returned text.
 Snapshot `.frozen-dist-895843508` has digest
@@ -606,8 +600,7 @@ the nested repair model configuration and provider-aware seats across sixteen bu
 match frozen `b9d3b2ea0` exactly,
 with a positive control showing the catalog really gained the new version.
 
-The serving checkpoint was frozen at
-`package/module/translation-repair/node_modules/.frozen-dist-24b1cbdb7`.
+The serving checkpoint was frozen at `package/module/translation-repair/node_modules/.frozen-dist-24b1cbdb7`.
 Build and types pass;
 `deepseek-v41-lint-r3-20260911.out` has zero warnings/errors;
 `deepseek-v41-full-unit-r3-20260911.out` ends `unit exit 0` at line 9164.
@@ -622,8 +615,7 @@ V4.1 Flash is quoted at 6 input and 24 output credits per million,
 not unpriced or free.
 Those are dated estimates,
 not wire-reported debits.
-The [admission record](../planning/translation-repair-deepseek-v41-flash-2026-09-11.md)
-contains serving,
+The [admission record](../planning/translation-repair-deepseek-v41-flash-2026-09-11.md) contains serving,
 pricing and calibration evidence.
 
 Task 27 is paused for this model work,

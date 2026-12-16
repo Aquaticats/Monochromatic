@@ -2,20 +2,15 @@
 //!      The exact mathematical identity of one JSON number literal.
 //!           An identity stores a sign,
 //!  the significant digits without zero padding,
-//!  and a signed
-//!           base-ten exponent kept as decimal text (`String`,
+//!  and a signed base-ten exponent kept as decimal text (`String`,
 //!  an owned growable UTF-8 buffer,
-//!  not a
-//!           borrowed `&str` or a fixed-width integer).
+//!  not a borrowed `&str` or a fixed-width integer).
 //! Why:
 //!       `1`,
-//!  `1.0` and `1e0` must compare equal while `9007199254740992` and
-//!           `9007199254740993` stay distinct,
-//!  and a JSON exponent may carry more digits than
-//!           `i64`,
+//!  `1.0` and `1e0` must compare equal while `9007199254740992` and `9007199254740993` stay distinct,
+//!  and a JSON exponent may carry more digits than `i64`,
 //!  `i128` or `isize` holds.
-//!  Keeping the exponent as text compares magnitudes
-//!           without ever materializing `10^exponent`.
+//!  Keeping the exponent as text compares magnitudes without ever materializing `10^exponent`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,15 +37,17 @@ use crate::error::JsoncNumberError;
 /// ```ts
 /// import { isDigit, signedSum } from './numberScale';
 /// ```
-use crate::number_scale::{is_digit, signed_sum};
+use crate::number_scale::{
+    is_digit,
+    signed_sum,
+};
 
 /// What:
 ///      One number's canonical mathematical value,
 ///  independent of how it was spelled.
 /// Why:
 ///       Equality and hashing must follow the value,
-///  while the caller keeps the original token
-///           separately so an unedited literal is emitted exactly as written.
+///  while the caller keeps the original token separately so an unedited literal is emitted exactly as written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,8 +59,7 @@ pub struct JsoncNumberIdentity {
     ///      Sign after every zero spelling collapses to positive zero.
     /// Why:
     ///       `-0` and `0` denote the same mathematical value,
-    ///  so the sign cannot distinguish
-    ///           them.
+    ///  so the sign cannot distinguish them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -130,7 +126,10 @@ struct NumberParts {
 /// ```ts
 /// function normalize(raw: string, parts: NumberParts): JsoncNumberIdentity;
 /// ```
-fn normalize(raw: &str, parts: &NumberParts) -> JsoncNumberIdentity {
+fn normalize(
+    raw: &str,
+    parts: &NumberParts,
+) -> JsoncNumberIdentity {
     // What:     `format!` allocates one string holding the integer digits followed by the fraction
     //           digits.
     // Why:      Zero stripping and the exponent shift both need the digits in source order.
@@ -190,8 +189,7 @@ fn normalize(raw: &str, parts: &NumberParts) -> JsoncNumberIdentity {
 ///      The public behavior of one exact number identity.
 /// Why:
 ///       Construction is restricted to validated tokens,
-///  so callers get accessors and questions
-///           instead of a way to build a non-canonical identity.
+///  so callers get accessors and questions instead of a way to build a non-canonical identity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,8 +200,7 @@ impl JsoncNumberIdentity {
     ///      Validate one complete JSON number token and return its canonical identity.
     /// Why:
     ///       Parsing and normalization must agree on the grammar,
-    ///  so a caller cannot store a
-    ///           token that the emitter would later be unable to compare.
+    ///  so a caller cannot store a token that the emitter would later be unable to compare.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -306,8 +303,7 @@ impl JsoncNumberIdentity {
     ///      Report whether this identity denotes zero.
     /// Why:
     ///       Every zero spelling shares one canonical form,
-    ///  and callers that normalize output
-    ///           need to ask without re-deriving it from the digits.
+    ///  and callers that normalize output need to ask without re-deriving it from the digits.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -321,8 +317,7 @@ impl JsoncNumberIdentity {
     ///      Report whether this identity is negative.
     /// Why:
     ///       Zero is never negative in this model,
-    ///  so the sign is meaningful only for non-zero
-    ///           values.
+    ///  so the sign is meaningful only for non-zero values.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -335,8 +330,7 @@ impl JsoncNumberIdentity {
     /// What:
     ///      Read the significant digits without zero padding.
     /// Why:
-    ///       Diagnostic output and differential tests compare values without reaching into
-    ///           private fields.
+    ///       Diagnostic output and differential tests compare values without reaching into private fields.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -350,8 +344,7 @@ impl JsoncNumberIdentity {
     ///      Read the signed decimal exponent as text.
     /// Why:
     ///       The exponent can exceed every fixed-width integer,
-    ///  so the accessor returns the same
-    ///           representation the identity stores.
+    ///  so the accessor returns the same representation the identity stores.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

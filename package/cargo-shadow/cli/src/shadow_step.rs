@@ -70,7 +70,10 @@ use std::io::Write;
 /// ```ts
 /// import { Path, PathBuf } from 'std/path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// `use std::time::{SystemTime, UNIX_EPOCH};` imports `SystemTime`,
 /// `UNIX_EPOCH` from the standard library so this file can name them unqualified.
@@ -82,7 +85,10 @@ use std::path::{Path, PathBuf};
 /// ```ts
 /// import { SystemTime, UNIX_EPOCH } from 'std/time';
 /// ```
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// What:
 /// `use monochromatic_dependency_catalog::{CatalogDocument, parse_catalog};` imports `CatalogDocument`,
@@ -97,8 +103,31 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// ```ts
 /// import { CatalogDocument, parse_catalog } from 'monochromatic_dependency_catalog';
 /// ```
-use monochromatic_dependency_catalog::{CatalogDocument, parse_catalog};
+use monochromatic_dependency_catalog::{
+    CatalogDocument,
+    parse_catalog,
+};
 
+/// What:
+/// `use crate::adapt::millis_of;` imports `millis_of` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `millis_of` is used by `now_millis`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { millis_of } from 'crate/adapt';
+/// ```
+use crate::adapt::millis_of;
+/// What:
+/// `use crate::adapt::text_of;` imports `text_of` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `text_of` is used by `prepare`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { text_of } from 'crate/adapt';
+/// ```
+use crate::adapt::text_of;
 /// What:
 /// `use crate::cargo_run::RealCargo;` imports `RealCargo` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -131,9 +160,13 @@ use crate::catalog_warning::warn_about_manifest;
 /// ```ts
 /// import { CATALOG_MARKER, MANIFEST_NAME } from 'crate/constants';
 /// ```
-use crate::constants::{CATALOG_MARKER, MANIFEST_NAME};
+use crate::constants::{
+    CATALOG_MARKER,
+    MANIFEST_NAME,
+    WARNING_LEAD,
+};
 /// What:
-/// `use crate::git_base::{explicit_base_from_environment, git_lock_reader_at, resolve_trust_base};` imports `base_from_environment`,
+/// `use crate::git_base::{explicit_base_from_environment, git_lockfiles_at, resolve_trust_base};` imports `base_from_environment`,
 /// `git_base_lock_reader` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `base_from_environment` is used by `lock_base_reader`;
@@ -143,7 +176,11 @@ use crate::constants::{CATALOG_MARKER, MANIFEST_NAME};
 /// ```ts
 /// import { base_from_environment, git_base_lock_reader } from 'crate/git_base';
 /// ```
-use crate::git_base::{explicit_base_from_environment, git_lock_reader_at, resolve_trust_base};
+use crate::git_base::{
+    explicit_base_from_environment,
+    git_lockfiles_at,
+    resolve_trust_base,
+};
 /// What:
 /// `use crate::http::UreqFetcher;` imports `UreqFetcher` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -163,7 +200,10 @@ use crate::http::UreqFetcher;
 /// ```ts
 /// import { is_continuous_integration } from 'crate/install';
 /// ```
-use crate::install::{LockBaseReader, is_continuous_integration};
+use crate::install::{
+    LockBaseReader,
+    is_continuous_integration,
+};
 /// What:
 /// `use crate::install_step::{StepOutcome, StepRequest, run_install_step};` imports `StepOutcome`,
 /// `StepRequest`,
@@ -177,12 +217,17 @@ use crate::install::{LockBaseReader, is_continuous_integration};
 /// ```ts
 /// import { StepOutcome, StepRequest, run_install_step } from 'crate/install_step';
 /// ```
-use crate::install_step::{StepOutcome, StepRequest, run_install_step};
+use crate::install_step::{
+    StepOutcome,
+    StepRequest,
+    run_install_step,
+};
 /// What:
-/// `use crate::options::{asserts_lock, change_dir, manifest_path};` imports `asserts_lock`,
-/// `change_dir`,
-/// `manifest_path` from another module of this crate so this file can name them unqualified.
+/// `use crate::options::{asks_offline, asserts_lock, cargo_net_offline, change_dir, manifest_path};` imports the
+/// command-line readings this module uses.
 /// Why:
+/// `asks_offline` chooses whether the wrapper's own cargo calls and crates.io lookups may reach the network;
+/// `cargo_net_offline` reads the environment half of that question;
 /// `asserts_lock` is used by `prepare`,
 /// `with_locked`;
 /// `change_dir` is used by `start_dir`;
@@ -190,9 +235,15 @@ use crate::install_step::{StepOutcome, StepRequest, run_install_step};
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { asserts_lock, change_dir, manifest_path } from 'crate/options';
+/// import { asksOffline, assertsLock, cargoNetOffline, changeDir, manifestPath } from 'crate/options';
 /// ```
-use crate::options::{asserts_lock, change_dir, manifest_path};
+use crate::options::{
+    asks_offline,
+    asserts_lock,
+    cargo_net_offline,
+    change_dir,
+    manifest_path,
+};
 /// What:
 /// `use crate::real_binary::find_real_cargo;` imports `find_real_cargo` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -225,43 +276,28 @@ use crate::registry::CratesIo;
 /// ```
 use crate::toolchain::cargo_toolchain;
 /// What:
-/// `use crate::workspace::{find_cargo_root, find_catalog_root};` imports `find_cargo_root`,
-/// `find_catalog_root` from another module of this crate so this file can name them unqualified.
+/// `use crate::workspace::{find_cargo_root, find_catalog_root, relative_crate_dir};` imports `find_cargo_root`,
+/// `find_catalog_root`,
+/// `relative_crate_dir` from another module of this crate so this file can name them unqualified.
 /// Why:
 /// `find_cargo_root` is used by `prepare`;
 /// `find_catalog_root` is used by `prepare`,
-/// `warn_after_cargo`.
+/// `warn_after_cargo`;
+/// `relative_crate_dir` is used by `prepare`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { find_cargo_root, find_catalog_root } from 'crate/workspace';
+/// import { find_cargo_root, find_catalog_root, relative_crate_dir } from 'crate/workspace';
 /// ```
-use crate::workspace::{find_cargo_root, find_catalog_root};
-/// What:
-/// `use crate::adapt::text_of;` imports `text_of` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `text_of` is used by `prepare`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { text_of } from 'crate/adapt';
-/// ```
-use crate::adapt::text_of;
-/// What:
-/// `use crate::adapt::millis_of;` imports `millis_of` from another module of this crate so this file can name it unqualified.
-/// Why:
-/// `millis_of` is used by `now_millis`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { millis_of } from 'crate/adapt';
-/// ```
-use crate::adapt::millis_of;
+use crate::workspace::{
+    find_cargo_root,
+    find_catalog_root,
+    relative_crate_dir,
+};
 
 /// What:
 /// `pub fn start_dir(arguments: &[OsString], current: &Path) -> PathBuf` is where cargo will look for its manifest:
-/// the
-/// directory of `--manifest-path` when given,
+/// the directory of `--manifest-path` when given,
 /// else the working directory moved by `-C`.
 /// Why:
 /// The install step runs for the workspace cargo will use,
@@ -271,7 +307,10 @@ use crate::adapt::millis_of;
 /// ```ts
 /// export function startDir(args: string[], cwd: string): string
 /// ```
-pub fn start_dir(arguments: &[OsString], current: &Path) -> PathBuf {
+pub fn start_dir(
+    arguments: &[OsString],
+    current: &Path,
+) -> PathBuf {
     // What:     `match value { pattern => result, ... }` runs the arm whose pattern fits the value and binds the parts the pattern names. The compiler checks that every case is covered.
     // Why:      It separates the success and failure (or present and absent) cases explicitly, with no fall-through.
     //
@@ -357,7 +396,10 @@ pub fn now_millis() -> i64 {
     // ```ts
     // // TS has one type for this: number
     // ```
-    return SystemTime::now().duration_since(UNIX_EPOCH).map(millis_of).unwrap_or(0);
+    return SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(millis_of)
+        .unwrap_or(0);
 }
 
 /// What the steps around a cargo command need,
@@ -390,22 +432,27 @@ pub struct Prepared {
     /// Whether the install step keeps cargo offline:
     /// always,
     /// except in CI,
-    /// where no registry index is cached yet.
+    /// where no registry index is cached yet;
+    /// an explicit offline request in the user's command line or `CARGO_NET_OFFLINE` keeps the wrapper's own cargo calls
+    /// offline in CI too.
     pub offline: bool,
 }
 
 /// What:
-/// `fn missing_cargo_message() -> String` words the absence of a real `cargo` on `PATH`.
+/// `fn missing_cargo_message() -> String` words the absence of a real `cargo` on the list of folders the install step searched.
 /// Why:
 /// The install step needs the real cargo,
 /// and without it the shadow reports that instead of looping on itself.
+/// The sentence names the state a person is in:
+/// a list that was read and holds no real tool,
+/// or no list at all (issue 6802).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const missingCargoMessage = () => 'cargo-shadow: no real cargo found on PATH for the install step';
+/// const missingCargoMessage = () => `cargo-shadow: no real cargo found on PATH for the install step`;
 /// ```
 fn missing_cargo_message() -> String {
-    return "cargo-shadow: no real cargo found on PATH for the install step".to_string();
+    return crate::real_binary::no_real_cargo_line(" for the install step");
 }
 
 /// What:
@@ -424,14 +471,12 @@ fn catalog_read_failure(error: std::io::Error) -> String {
 /// What:
 /// `pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String>` finds the repository,
 /// the workspace,
-/// the
-/// catalog,
+/// the catalog,
 /// the real cargo and the toolchain for a command line;
 /// `Ok(None)` means the command is not in a catalog repository.
 /// Why:
 /// The real cargo for the steps is the first `cargo` on PATH that is not this binary,
-/// run under the toolchain the repository
-/// pins,
+/// run under the toolchain the repository pins,
 /// so every lockfile the shadow writes has one format whatever toolchain the user's own command selects.
 ///
 /// In TS you'd write (pseudocode):
@@ -518,7 +563,10 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     if let Some(cargo_root) = find_cargo_root(&start)
         && let Ok(relative) = cargo_root.strip_prefix(&catalog_root)
         && !relative.as_os_str().is_empty()
-        && crate::git_base::is_git_ignored(&catalog_root, &relative.to_string_lossy().replace('\\', "/"))
+        && crate::git_base::is_git_ignored(
+            &catalog_root,
+            &relative.to_string_lossy().replace('\\', "/"),
+        )
     {
         return Ok(None);
     }
@@ -540,13 +588,17 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // Macro `format!`: builds or prints text (or a list) from a template.
     let (toolchain, warning) = match cargo_toolchain(&catalog_root, &explicit) {
         Ok(found) => found,
-        Err(message) => return Err(format!("cargo-shadow: toolchain.lock.json is not readable: {message}")),
+        Err(message) => {
+            // What: the message already names the lock file that could not be read, which is one of the lock's two names.
+            // Why: this line named one of the two files whatever the read actually found.
+            return Err(format!("cargo-shadow: {message}"));
+        }
     };
     // `Some`: the present or the absent value of an `Option`.
     // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
     if let Some(text) = warning {
         // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!("cargo-shadow: warning: {text}");
+        eprintln!("{WARNING_LEAD}{text}");
     }
     // Typed binding: `catalog_text: String`.
     let catalog_text: String = std::fs::read_to_string(catalog_root.join(CATALOG_MARKER))
@@ -561,21 +613,20 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
     // `.map_err(...)`: converts the callee's error into this function's error type.
     // Typed binding: `document: CatalogDocument`.
-    let document: CatalogDocument = parse_catalog(&catalog_text, CATALOG_MARKER).map_err(text_of)?;
+    let document: CatalogDocument =
+        parse_catalog(&catalog_text, CATALOG_MARKER).map_err(text_of)?;
     // Borrow `&std`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Typed binding: `in_ci: bool`.
     let in_ci: bool = is_continuous_integration(&std::env::var("CI").unwrap_or_default());
-    // Closure `|cargo_root|`: an anonymous function, like a TS arrow function.
-    // Borrow `&start`: lends the value without copying or giving it away.
-    // `.ok()`/`.ok_or()`: converts between `Result` and `Option`.
-    // Adapter `.and_then(`: transforms or selects items with a closure.
+    // What: `asks_offline` reads the user's own `--offline`/`--frozen` before any `--`, and cargo's `CARGO_NET_OFFLINE`.
+    // Why: the wrapper's cargo calls and its crates.io lookups must make no request when the user asked for none.
+    let asked_offline: bool = asks_offline(arguments, cargo_net_offline());
     // Typed binding: `crate_dir: Option<String>`.
+    // What: `relative_crate_dir` names the workspace root below the catalog root, or `.` when it IS that root.
+    // Why: the update's journal, stamps and printed lines name the crate root by this one text, as the install step does.
     let crate_dir: Option<String> = match find_cargo_root(&start) {
-        Some(cargo_root) => match cargo_root.strip_prefix(&catalog_root) {
-            Ok(relative) => Some(relative.to_string_lossy().replace('\\', "/")),
-            Err(_) => None,
-        },
+        Some(cargo_root) => relative_crate_dir(&catalog_root, &cargo_root),
         None => None,
     };
     // Closure `||`: an anonymous function, like a TS arrow function.
@@ -591,7 +642,8 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // ```ts
     // function f(registry: Registry) { ... }  // an interface type
     // ```
-    let (trust_base, lock_base): (String, Option<OwnedLockBaseFactory>) = trust_base_setup(&catalog_root, &document, in_ci);
+    let (trust_base, lock_base): (String, Option<OwnedLockBaseFactory>) =
+        trust_base_setup(&catalog_root, &document, in_ci);
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `Some`: the present or the absent value of an `Option`.
     return Ok(Some(Prepared {
@@ -605,7 +657,11 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
         // ```ts
         // // TS has one type for this: T[] / Set / Map / number
         // ```
-        runner: RealCargo { program, toolchain, bound: std::time::Duration::from_secs(crate::cargo_run::CARGO_CALL_SECONDS) },
+        runner: RealCargo {
+            program,
+            toolchain,
+            bound: std::time::Duration::from_secs(crate::cargo_run::CARGO_CALL_SECONDS),
+        },
         // Borrow `&catalog_root`: lends the value without copying or giving it away.
         // What:     `Vec::new()`, `String::new()` and `BTreeSet::new()` build an empty owned collection; `Box::new(x)` puts a value on the heap behind an owning pointer (siblings: `Rc`/`Arc`, shared ownership; here one owner is enough).
         // Why:      An empty collection is filled below, or a value of a trait type is stored behind one pointer.
@@ -614,12 +670,17 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
         // ```ts
         // const list: string[] = [];   // or new Set() / new Map()
         // ```
-        registry: CratesIo::with_defaults(&catalog_root, Box::new(UreqFetcher::new()), Box::new(UreqFetcher::new())),
+        registry: CratesIo::with_defaults(
+            &catalog_root,
+            Box::new(UreqFetcher::new()),
+            Box::new(UreqFetcher::new()),
+        )
+        .with_network_forbidden(asked_offline),
         catalog_root,
         crate_dir,
         document,
         frozen,
-        offline: !in_ci,
+        offline: wrapper_offline(asked_offline, in_ci),
     }));
 }
 
@@ -643,12 +704,10 @@ pub type OwnedLockBaseFactory = Box<dyn Fn() -> Result<LockBaseReader, String>>;
 /// Delegated pick (2026-11-03):
 /// a local run compares with the upstream branch,
 /// CI keeps its base,
-/// and the key is the resolved
-/// commit,
+/// and the key is the resolved commit,
 /// not how the base is spelled,
 /// so a base that moves is a different base.
-/// A base that names no commit yields the
-/// key `unresolved:<spelling>` and a factory that says why,
+/// A base that names no commit yields the key `unresolved:<spelling>` and a factory that says why,
 /// so only a check that needs the base fails.
 ///
 /// In TS you'd write (pseudocode):
@@ -657,15 +716,26 @@ pub type OwnedLockBaseFactory = Box<dyn Fn() -> Result<LockBaseReader, String>>;
 /// ```
 #[cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
-    expect(avoidable_closure, reason = "the returned maker keeps the resolved base and the repository root after this function returns")
+    expect(
+        avoidable_closure,
+        reason = "the returned maker keeps the resolved base and the repository root after this function returns"
+    )
 )]
-pub fn trust_base_setup(catalog_root: &Path, document: &CatalogDocument, in_ci: bool) -> (String, Option<OwnedLockBaseFactory>) {
+pub fn trust_base_setup(
+    catalog_root: &Path,
+    document: &CatalogDocument,
+    in_ci: bool,
+) -> (String, Option<OwnedLockBaseFactory>) {
     if !document.settings.trust_lockfile {
         // `None`: the present or the absent value of an `Option`.
         // Constructor `String::new()`: an empty owned collection or a boxed value.
         return (String::new(), None);
     }
-    let base = resolve_trust_base(catalog_root, in_ci, explicit_base_from_environment().as_deref());
+    let base = resolve_trust_base(
+        catalog_root,
+        in_ci,
+        explicit_base_from_environment().as_deref(),
+    );
     // `match`: picks the arm whose pattern fits the value.
     // Borrow `&base.commit`: lends the value without copying or giving it away.
     // Typed binding: `key: String`.
@@ -688,10 +758,13 @@ pub fn trust_base_setup(catalog_root: &Path, document: &CatalogDocument, in_ci: 
             // `Ok(...)`: builds the success or the failure variant of a `Result`.
             Ok(commit) => {
                 // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: comparing lockfiles with {} ({commit})", base.spelling);
+                eprintln!(
+                    "cargo-shadow: comparing lockfiles with {} ({commit})",
+                    base.spelling
+                );
                 // `Ok(...)`: builds the success or the failure variant of a `Result`.
                 // Borrow `&root`: lends the value without copying or giving it away.
-                Ok(git_lock_reader_at(&root, commit))
+                Ok(git_lockfiles_at(&root, commit))
             }
             // `Err(...)`: builds the success or the failure variant of a `Result`.
             // `.clone()`: an independent owned copy.
@@ -709,15 +782,12 @@ pub fn trust_base_setup(catalog_root: &Path, document: &CatalogDocument, in_ci: 
 /// `Failed` is an operational problem (no network,
 /// a cargo error,
 /// a stale lockfile under a frozen check):
-/// the shim warns and
-/// runs the command with `--locked`,
+/// the shim warns and runs the command with `--locked`,
 /// as recorded in `doc/planning/cargo-shadow-update.md`.
-/// `Refused` is a policy refusal with
-/// no older release that passes (local,
+/// `Refused` is a policy refusal with no older release that passes (local,
 /// and by the delegated pick of 2026-11-03 frozen too):
 /// the command stops,
-/// because a
-/// refused release must never run.
+/// because a refused release must never run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -795,6 +865,10 @@ pub fn before_cargo(arguments: &[OsString]) -> Option<Preflight> {
 /// Why:
 /// The decision whether a refusal stops the command is the one place the owner's rule of 2026-11-03 lives,
 /// and a function of the outcome alone can be tested without a registry.
+/// An update is said here,
+/// because the sentence is all the shim does with it:
+/// the command still runs as typed,
+/// and nothing about it changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -806,7 +880,10 @@ pub fn preflight_of(outcome: StepOutcome) -> Option<Preflight> {
         StepOutcome::Failed(message) => return Some(Preflight::Failed(message)),
         // `Some`: the present or the absent value of an `Option`.
         StepOutcome::Refused(message) => return Some(Preflight::Refused(message)),
-        StepOutcome::Updated { crate_dir, added } => {
+        StepOutcome::Updated {
+            crate_dir,
+            added,
+        } => {
             // Macro `eprintln!`: builds or prints text (or a list) from a template.
             eprintln!(
                 "cargo-shadow: {crate_dir}/Cargo.lock did not satisfy its manifests and was updated offline ({} newly locked registry versions passed the policy)",
@@ -823,9 +900,11 @@ pub fn preflight_of(outcome: StepOutcome) -> Option<Preflight> {
 
 /// Writes the catalog warning for the manifest cargo worked on:
 /// the one named by `--manifest-path`,
-/// else the nearest
-/// `Cargo.toml` above the start directory.
-pub fn warn_after_cargo(arguments: &[OsString], sink: &mut dyn Write) {
+/// else the nearest `Cargo.toml` above the start directory.
+pub fn warn_after_cargo(
+    arguments: &[OsString],
+    sink: &mut dyn Write,
+) {
     // `match`: picks the arm whose pattern fits the value.
     // Typed binding: `current: PathBuf`.
     let current: PathBuf = match std::env::current_dir() {
@@ -853,20 +932,36 @@ pub fn warn_after_cargo(arguments: &[OsString], sink: &mut dyn Write) {
 }
 
 /// What:
+/// `pub(crate) fn wrapper_offline(explicitly_offline: bool, in_ci: bool) -> bool` says whether the wrapper's own cargo
+/// calls carry `--offline`.
+/// Why:
+/// A developer machine keeps them offline because its registry index is cached;
+/// a fresh CI runner may go online,
+/// unless the user's own command asked cargo to stay offline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const wrapperOffline = (explicitlyOffline: boolean, inCi: boolean) => explicitlyOffline || !inCi;
+/// ```
+pub(crate) fn wrapper_offline(
+    explicitly_offline: bool,
+    in_ci: bool,
+) -> bool {
+    return explicitly_offline || !in_ci;
+}
+
+/// What:
 /// `pub fn with_locked(arguments: &[OsString]) -> Vec<OsString>` is the user's command line with `--locked` added before any
 /// `--`,
 /// unless the user already passed `--locked` or `--frozen`.
 /// Why:
 /// This is the one place the shadow adds an option,
 /// and only after a failed or refused install step:
-/// pnpm runs the command
-/// anyway when its install step fails,
+/// pnpm runs the command anyway when its install step fails,
 /// because `pnpm run` never rewrites the lockfile;
 /// cargo does rewrite a stale lock,
-/// so the
-/// faithful form of "run it anyway" is to run it with `--locked`,
-/// which makes cargo stop with its own lock error where it would
-/// have changed the lock.
+/// so the faithful form of "run it anyway" is to run it with `--locked`,
+/// which makes cargo stop with its own lock error where it would have changed the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -925,3 +1020,21 @@ pub fn with_locked(arguments: &[OsString]) -> Vec<OsString> {
     }
     return result;
 }
+
+/// What:
+/// `#[cfg(test)] mod shadow_step_tests;` declares the tests in `src/shadow_step_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// Its header says:
+/// "The unit tests of the fallback after a failed install step:"
+/// so the behavior of `shadow_step` is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shadow_step_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds,
+/// so each module declares its own controls and the crate root's list stays a list of subjects.
+#[cfg(test)]
+#[path = "shadow_step_tests.rs"]
+mod shadow_step_tests;

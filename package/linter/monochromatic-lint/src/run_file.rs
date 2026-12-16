@@ -3,8 +3,7 @@
 //! Why:
 //!  Reading,
 //!  the bounded fix loop,
-//!  the refusal rules and the atomic write are one unit of
-//! work per file;
+//!  the refusal rules and the atomic write are one unit of work per file;
 //!  nothing here knows about other files,
 //!  so workers can run it concurrently.
 //!
@@ -17,12 +16,22 @@
 ///  the fix loop and the per-snapshot checker.
 use crate::{
     diagnostic::Diagnostic,
-    fix_loop::{FixedSource, fix_source},
+    fix_loop::{
+        FixedSource,
+        fix_source,
+    },
     run_check::HostChecker,
-    run_failure::{file_start, fix_refused, processing_failure},
+    run_failure::{
+        file_start,
+        fix_refused,
+        processing_failure,
+    },
     run_lfs::LfsRepos,
     run_plan::FilePlan,
-    run_write::{WriteError, write_atomically},
+    run_write::{
+        WriteError,
+        write_atomically,
+    },
     rust_file_engine::RustFileEngine,
 };
 /// Import ordering for the stable per-file sort of findings.
@@ -76,14 +85,16 @@ pub struct FileOutcome {
 /// Why:
 ///  Rules run in registry order,
 ///  but a report reads top to bottom;
-///  the code breaks ties so
-/// the output is deterministic.
+///  the code breaks ties so the output is deterministic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function byPosition(left: Diagnostic, right: Diagnostic): number;
 /// ```
-fn by_position(left: &Diagnostic, right: &Diagnostic) -> Ordering {
+fn by_position(
+    left: &Diagnostic,
+    right: &Diagnostic,
+) -> Ordering {
     return first_offset(left)
         .cmp(&first_offset(right))
         .then(left.code.cmp(&right.code));
@@ -113,8 +124,7 @@ fn first_offset(finding: &Diagnostic) -> usize {
 ///  one source under a plan.
 /// Why:
 ///  In fix mode a refused fix leaves the source unchanged:
-///  the findings are those of the
-/// original source plus one `core/fix-refused` finding carrying the reason.
+///  the findings are those of the original source plus one `core/fix-refused` finding carrying the reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -166,7 +176,10 @@ pub fn process_source(
 /// ```ts
 /// function unreadable(plan: FilePlan, message: string): FileOutcome;
 /// ```
-fn unreadable(plan: &FilePlan, message: String) -> FileOutcome {
+fn unreadable(
+    plan: &FilePlan,
+    message: String,
+) -> FileOutcome {
     return FileOutcome {
         findings: vec![processing_failure(
             plan.display.as_str(),
@@ -183,8 +196,7 @@ fn unreadable(plan: &FilePlan, message: String) -> FileOutcome {
 /// Why:
 ///  Production passes `write_atomically`;
 ///  a test passes a writer that refuses,
-///  to exercise
-/// the failed-write outcome without depending on filesystem permissions.
+///  to exercise the failed-write outcome without depending on filesystem permissions.
 /// `fn(...)` is a plain function pointer,
 ///  not a closure.
 ///
@@ -222,10 +234,8 @@ pub fn process_file(
 ///  and in fix mode rewrite one file through the given writer.
 /// Why:
 ///  The file is rewritten only when the accepted fixed source differs from what was read.
-///  A
-/// failed write leaves the original bytes in place,
-///  so the findings reported are then those of
-/// the original source plus one processing finding for the write.
+///  A failed write leaves the original bytes in place,
+///  so the findings reported are then those of the original source plus one processing finding for the write.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

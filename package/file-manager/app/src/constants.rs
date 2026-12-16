@@ -27,28 +27,24 @@ pub(crate) const DEFAULT_HEIGHT: i32 = 800;
 /// Why:
 ///  lets an unattended verification run open the window,
 ///  prove it renders,
-///  and exit
-///      without a human closing it;
+///  and exit without a human closing it;
 ///  unset in normal use so the app runs until closed.
 pub(crate) const QUIT_MS_ENV: &str = "FM_QUIT_MS";
 
 /// What:
 ///  environment variable that,
 ///  when set,
-///  programmatically spawns the first sub-directory's
-///       child pane at startup.
+///  programmatically spawns the first sub-directory's child pane at startup.
 /// Why:
 ///  exercises the real spawn+reconcile path end to end for unattended verification,
-///  without a
-///      human clicking;
+///  without a human clicking;
 ///  unset in normal use.
 pub(crate) const AUTOSPAWN_ENV: &str = "FM_AUTOSPAWN";
 
 /// What:
 ///  fixed pane width in pixels on the canvas.
 /// Why:
-///  panes tile at fixed positions so a pan re-composites cached render nodes instead of
-///      re-running layout;
+///  panes tile at fixed positions so a pan re-composites cached render nodes instead of re-running layout;
 ///  a fixed width is what makes the column grid deterministic.
 pub(crate) const PANE_WIDTH: i32 = 320;
 
@@ -76,8 +72,7 @@ pub(crate) const THUMB_SIZE: u32 = 256;
 ///  soft cap in bytes on the total size of cached thumbnail textures.
 /// Why:
 ///  the cache evicts the least-recently-used entries to stay under this,
-///  so browsing many
-///      images keeps decoded memory bounded (evicted previews re-decode on scroll-back).
+///  so browsing many images keeps decoded memory bounded (evicted previews re-decode on scroll-back).
 pub(crate) const THUMB_CACHE_BYTES: usize = 64 * 1024 * 1024;
 
 /// What:
@@ -89,8 +84,7 @@ pub(crate) const START_DIR_ENV: &str = "FM_START_DIR";
 /// What:
 ///  environment variable that,
 ///  when set,
-///  spawns a preview pane for the first image file in the
-///       start directory at startup.
+///  spawns a preview pane for the first image file in the start directory at startup.
 /// Why:
 ///  exercises the off-thread decode + cache path end to end for unattended verification.
 pub(crate) const AUTOPREVIEW_ENV: &str = "FM_AUTOPREVIEW";

@@ -1,5 +1,5 @@
 /**
- Tests for member attachment: upstream `quick-lru` 7.3.0's
+ Tests for member attachment: upstream `quick-lru` 8.0.0's
  class-prototype descriptor flags pinned onto the factory shell.
  
  The fuzz sidecar's differential oracle compares these descriptors against
@@ -24,6 +24,8 @@ import {
 const METHOD_MEMBERS: readonly PropertyKey[] = [
   'set',
   'get',
+  'getOrInsert',
+  'getOrInsertComputed',
   'has',
   'peek',
   'delete',

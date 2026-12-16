@@ -1,13 +1,13 @@
 # Separate readonly replacement evidence from unresolved effect auditing
 
 Status:
- proposal from the investigation of [issue #422](https://github.com/Aquaticat/Monochromatic/issues/422).
+proposal from the investigation of [issue #422](https://github.com/Aquaticat/Monochromatic/issues/422).
 
 Investigated:
- 2026-08-13.
+2026-08-13.
 
 Scope:
- `package/oxlint-plugin/prefer-readonly-parameter-type` and its shared Oxlint configuration.
+`package/oxlint-plugin/prefer-readonly-parameter-type` and its shared Oxlint configuration.
 
 ## Question
 
@@ -54,8 +54,7 @@ and it emits no error.
 It does not express acceptance of an error on an already-readonly declaration.
 
 The implementation already has a positive-evidence seam.
-In
-`package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/verifier.ts`,
+In `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-types/verifier.ts`,
 `shouldBeReadonly` is reached only after opaque effects return,
 and only when the parameter is not mutated,
 not retained,
@@ -94,7 +93,7 @@ It also skips template functions because all instantiations cannot be known
 ([documentation](https://clang.llvm.org/extra/clang-tidy/checks/misc/const-correctness.html)).
 
 Clang's `readability-non-const-parameter` check states that it warns only
- when constness makes the function interface safer.
+when constness makes the function interface safer.
 It withholds a warning when nested pointer writes could make the const declaration misleading
 ([documentation](https://clang.llvm.org/extra/clang-tidy/checks/readability/non-const-parameter.html)).
 Both checks prefer reduced recall over an unproved const replacement.
@@ -121,7 +120,7 @@ when configured,
 observed property modification
 ([documentation](https://eslint.org/docs/latest/rules/no-param-reassign)).
 JetBrains' `AssignmentToMethodParameter` similarly reports assignment or modification
- and supplies a local-variable rewrite
+and supplies a local-variable rewrite
 ([documentation](https://www.jetbrains.com/help/inspectopedia/AssignmentToMethodParameter.html)).
 These inverse rules report positive mutation evidence rather than unresolved possibilities.
 
@@ -133,7 +132,7 @@ and report stale suppression entries for pruning
 ([documentation](https://eslint.org/docs/latest/use/suppressions)).
 If this project retains an acceptance mechanism,
 a site-specific manifest with stable fingerprints
- and stale-entry enforcement is stronger than unstructured inline prose.
+and stale-entry enforcement is stronger than unstructured inline prose.
 It is still weaker than not producing a nonactionable preference finding.
 
 ## Prototype measurement
@@ -170,11 +169,9 @@ and five collection messages.
 `opaque-effect-diagnostic.ts` selects the already-readonly wording only after its method and collection variants.
 Changing only `opaqueEffectAlreadyReadonly` would therefore leave six reports on sound-readonly inputs.
 
-The direct control at
-`package/test-fixture/oxlint-no-restricted-syntax/src/readonly-result-provenance-invalid.ts`
+The direct control at `package/test-fixture/oxlint-no-restricted-syntax/src/readonly-result-provenance-invalid.ts`
 behaved as required.
-The baseline reported both
-`handsReadonlyNamesOnward(handedNames: readonly string[])` and its mutable caller.
+The baseline reported both `handsReadonlyNamesOnward(handedNames: readonly string[])` and its mutable caller.
 The prototype silenced the readonly declaration and retained the general unresolved-effect error on
 `handsMutableNamesOnward(handedNames: string[])`.
 The mutable function's only body statement calls the readonly function,
@@ -197,7 +194,7 @@ not a cross-environment release reproduction.
 
 The four `super(..., { cause })` sites pass a primitive message and a fresh ordinary options object.
 ECMA-262 specifies that `InstallErrorCause` reads `cause` from the options object and installs the value
- as a data property on the new Error.
+as a data property on the new Error.
 It does not inspect the cause value
 ([specification](https://tc39.es/ecma262/2026/multipage/fundamental-objects.html#sec-installerrorcause)).
 
@@ -207,11 +204,9 @@ and `ownKeys`.
 `new Error('message', { cause })` triggered none of those traps and preserved cause identity.
 These calls can gain a verified intrinsic authority rather than site-specific acceptance.
 
-The local precedent is
-`doc/decision/prefer-readonly-default-library-readers.md`,
+The local precedent is `doc/decision/prefer-readonly-default-library-readers.md`,
 which admits readers under structural gates and hostile-object tests,
-and
-`doc/decision/prefer-readonly-member-channel-authority.md`,
+and `doc/decision/prefer-readonly-member-channel-authority.md`,
 which requires engine probes and positive controls for each channel claim.
 
 ### Serialization and coercion hooks
@@ -235,8 +230,7 @@ The `grade-agreement.ts` finding is a valid example of this uncertainty.
 `String(verdict)` runs inside the branch where `isGradeVerdict(verdict)` returned false,
 so `verdict` remains `unknown` and can be an object carrying conversion hooks.
 An investigation comment initially misread this as the positively narrowed branch;
-[the correction][correction]
-withdraws that claim.
+[the correction][correction] withdraws that claim.
 
 ### Host state
 
@@ -353,7 +347,7 @@ Do not say “or accept it” unless the message links to the exact acceptance m
   and warning volume can normalize ignoring output.
 
 Ranking:
- split > narrow > manifest > warning.
+split > narrow > manifest > warning.
 Splitting beats narrowing because it preserves the uncertainty audit under an sound name.
 Narrowing beats a manifest because positive evidence avoids exception debt.
 A manifest beats a blanket warning because each accepted site is explicit and can become stale.

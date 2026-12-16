@@ -64,7 +64,7 @@ type SpawnState = {
    */
   readonly cwd: string;
   /**
-   Current lifecycle state for first result forwarding.
+   Current lifecycle state for result forwarding.
    */
   readonly status: 'running' | 'stopped';
   /**

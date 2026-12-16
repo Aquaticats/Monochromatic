@@ -42,8 +42,7 @@ This is why the first real release of a new version is a deliberate act and not 
 ## The version
 
 The product has one version.
-Its single source is the `version` line of the `[package]` table in
-`package/music-player/desktop-app/Cargo.toml`.
+Its single source is the `version` line of the `[package]` table in `package/music-player/desktop-app/Cargo.toml`.
 The Android app reads it at build time:
 `versionName` is the version,
 and `versionCode` is `major * 10000 + minor * 100 + patch` (version `0.1.0` is code `100`,
@@ -77,8 +76,7 @@ and fails loudly on:
     readme,
     homepage and profiles,
     and `rust-catalog` renders the shared dependencies;
-    with both versions bumped
-    `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
+    with both versions bumped `file-enforcer write` leaves the bumps in place (it sets only the keys its rules name).
     Run `mise run sync:files` after the edit anyway,
     as for any manifest change,
     and commit whatever it rewrites.
@@ -89,18 +87,69 @@ and fails loudly on:
     Each lock file changes by exactly one line (the crate's own `version` in its `[[package]]` entry;
     checked offline on both crates,
     and `cargo metadata --locked --offline` then resolves).
-3.  Commit the four files and merge to `main`.
+3.  Move the Alpine base when Alpine has cut a newer stable release than the one it names,
+    as the owner chose on 2026-12-05 (`doc/decision/music-player-alpine.md`):
+    nothing else moves the `ARG ALPINE=` line of `package/music-player/desktop-app/Containerfile.alpine`.
+    Alpine cuts a stable branch each May and November ([Alpine release branches](https://alpinelinux.org/releases/)).
+    The first command prints the newest stable tag,
+    and the second prints the digest of its multi-arch index,
+    which goes after `@sha256:` in that line:
+
+    ```bash
+    # The newest Alpine stable tag, then the digest of its multi-arch index.
+    skopeo list-tags docker://docker.io/library/alpine | rg --only-matching '"[0-9]+\.[0-9]+\.[0-9]+"' | tr --delete '"' \
+      | sort --version-sort | tail --lines=1
+    skopeo inspect --raw docker://docker.io/library/alpine:<version> | sha256sum
+    ```
+
+    The musl archives' `INSTALL.txt` and the release notes then promise the new release by themselves,
+    read from the runtime image's `/etc/alpine-release`,
+    and the dry run proves the move on both architectures.
+4.  Commit the four files (five when the Alpine base moved) on a branch,
+    dispatch a dry run there (see "Dry run"),
+    and merge to `main` once it is green.
     A push to `main` that changes either manifest starts the workflow.
     The detect job compares the old and new version and starts the build only if the version changed.
-4.  Watch the run:
+    The dry run must build the tree the push releases:
+    when `main` has moved a lock file or `chromapm.lock.json` since the branch's dry run
+    (the daily update moves both),
+    merge `main` into the branch and dispatch the dry run again.
+    For 0.1.15 the daily update of 2026-12-04 landed on `main` after the commit that dry run 47437313512 built,
+    and moved both lock files and the Rust nightly,
+    so dry run 47441300008 built the merged tree.
+    Right before the merge,
+    the first command prints the tree the merge makes,
+    and the other two must print nothing:
+    the paths are the ones the workflow and its composite actions read
+    (`package/nested-wayland-session` is the compositor the Alpine smoke runs under),
+    and a new file name with a character Windows refuses breaks every Windows checkout.
+
+    ```bash
+    git merge-tree --write-tree origin/main <branch>
+    git diff --stat <dry-run commit> <tree> -- chromapm.lock.json chromapm.plan.jsonc .github .config \
+      package/music-player package/nested-wayland-session package/monorepo-task package/container-limit \
+      mise.toml .cargo LICENSE LICENSES rust-catalog.toml pnpm-workspace.yaml
+    git diff --name-only --diff-filter=AR <dry-run commit> <tree> | rg '[<>:"|?*]'
+    ```
+
+    Merge only while no run of this workflow is in progress,
+    and dispatch nothing while the real run waits to start:
+    the workflow's concurrency group `music-player-release` keeps one run waiting at most
+    and cancels it when another run is queued
+    (GitHub's documentation source `data/reusables/actions/actions-group-concurrency.md` in `github/docs`,
+    read on 2026-12-04).
+    A cancelled real run publishes nothing;
+    dispatch `--field dry-run=false` from `main` to make the release.
+5.  Watch the run:
     `gh run list --workflow music-player-release.yml` and `gh run watch <run id>`.
-    A full run is the desktop builds (the two Alpine builds are the slowest,
-    because they are never cached)
-    in parallel with the Android build,
+    A run on `main` is the desktop builds (the two Alpine builds are the slowest,
+    because they are never cached) in parallel with the Android build,
     then a checksum job and the release job.
-5.  Open the release page `https://github.com/Aquaticat/Monochromatic/releases/tag/music-player-v<version>`
+    A proof run of a branch starts only the jobs of the platforms it named,
+    which the first line of its `detect` job log and its summary page state.
+6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
-6.  Verify one file as a user would (see the section on verifying attestations).
+7.  Verify one file as a user would (see the section on verifying attestations).
 
 If the tag already exists when the run starts,
 the run skips the release and succeeds with a notice.
@@ -115,7 +164,7 @@ Release it by dispatching a real run from `main`,
 after a dry run has passed on `main`:
 
 ```bash
-# Rehearsal first: builds and signs everything, creates nothing.
+# Rehearsal first: builds and signs every platform's files (main always builds all of them), creates nothing.
 gh workflow run music-player-release.yml --ref main --field dry-run=true
 
 # The real release. Immutable: do this only after the dry run is green and you have read its output.
@@ -125,7 +174,7 @@ gh workflow run music-player-release.yml --ref main --field dry-run=false
 ## Dry run
 
 A dry run builds,
-packages and signs every file,
+packages and signs the files of the platforms it builds,
 runs the same checks as a real run,
 uploads the files as workflow artifacts that expire after one day,
 and prints in the `release` job log the exact `gh release create` command,
@@ -133,14 +182,70 @@ the tag,
 the asset list and the release notes it would use.
 It skips attestation and creates no tag and no release.
 
+Amended 2026-12-06:
+a dry run no longer builds every file on every dispatch.
+Its `platforms` input names the platforms to build,
+its default is `all`,
+and a dispatch from a branch builds only what it names
+unless the branch changed something every platform's build reads
+(`pnpm-lock.yaml`,
+`pnpm-workspace.yaml`,
+the root `package.json`,
+`chromapm.lock.json`,
+`rust-catalog.toml`,
+a `.cargo` setting,
+this workflow,
+a composite action under `.github/actions`,
+or anything under `package/monorepo-task`),
+which builds every platform and says in the log which file asked for it.
+The `detect` job's step "Select the platforms to build" prints the selection,
+the reason for it,
+the platforms the change reaches that the run does not build,
+and the changed paths no platform and no shared input is known to cover,
+and writes the same summary into the run's own summary page.
+The rule and both lists are in `package/monorepo-task/core-exec/src/music-player-release-selection.ts`
+and `.../music-player-release-platforms.ts`.
+Round two of the planning record is the owner's "Touched only" answer:
+`doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`.
+
 Start one with `gh workflow run music-player-release.yml --ref <branch> --field dry-run=true`
-(the workflow file must exist on `main` before `gh workflow run` can find it).
+(the workflow file must exist on `main` before `gh workflow run` can find it),
+naming the platforms a change touches:
+
+```bash
+# One platform of a branch's change, then two more.
+gh workflow run music-player-release.yml --ref <branch> --field dry-run=true --field platforms=linux-x64
+gh workflow run music-player-release.yml --ref <branch> --field dry-run=true --field platforms=android,windows-x64
+```
+
+The platform names are `android`,
+`linux-x64`,
+`linux-arm64`,
+`linux-musl-x64`,
+`linux-musl-arm64`,
+`macos-arm64`,
+`windows-x64`,
+`windows-x64-gnu` and `windows-arm64`.
+A name this workflow does not build fails the step instead of building less,
+`all` cannot be mixed with other names,
+and `checksums` and the release job accept a shortened set only on a dry run:
+the run either checks the set its platform plan promised,
+or fails.
+A real release always builds every platform,
+and one dispatched with a subset is refused.
+
 On any ref other than `main` the Android app is signed with a throwaway key made for that run,
 and the run refuses `dry-run=false`.
-On `main` a dry run signs with the real release key,
+On `main` every run builds every platform,
+because that is the tree a release publishes;
+a dry run there signs with the real release key,
 so the signing path is proven without publishing.
 
 Download a dry run's files with `gh run download <run id> --dir <new empty directory>`.
+When `gh` cannot write its temporary file under `/tmp`
+(an agent's shell printed `error initializing temporary file: open /tmp/gh-artifact.3508552663.zip: permission denied`
+on 2026-12-05),
+set `TMPDIR` to another new empty directory for that command.
 Each `asset-*` artifact becomes a subdirectory.
 
 Check the Alpine files of a dry run in a second new empty directory:
@@ -157,23 +262,23 @@ and `file` on the arm64 binary must say `ARM aarch64`.
 The job has already started both binaries with `--version` in an Alpine image that holds only the packages of
 `INSTALL.txt`.
 To repeat that by hand,
-mount the binary into `alpine:3.24`,
+mount the binary into the Alpine release its `INSTALL.txt` names,
 run the `apk add` line of `INSTALL.txt` first,
 and bound the container with `podman run --memory=2g --cpus=2 --rm`.
 
 Check the Windows files of a dry run the same way,
- in a new empty directory.
+in a new empty directory.
 The three `.exe` files print their imports in the log of the step "Package (Windows executable)",
 and the step "Check the linker rustc ran (Windows)" prints the linker program:
- `link.exe` for the two MSVC files,
+`link.exe` for the two MSVC files,
 `x86_64-w64-mingw32-gcc` (GNU ld) for `windows-x64-gnu.exe`.
 To repeat the import check on a download,
- parse the import tables with a PE reader such as the Python `pefile` package
+parse the import tables with a PE reader such as the Python `pefile` package
 in a throwaway virtual environment (`objdump -p` from mingw-w64 also works).
 The MSVC files must import no `vcruntime*` or `msvcp*` DLL;
 the GNU file imports the Windows C runtime (`api-ms-win-crt-*`) and system DLLs,
 and must import none of `libgcc_s*`,
- `libwinpthread*` and `libstdc++*`.
+`libwinpthread*` and `libstdc++*`.
 The same step prints the `subsystem` value of each file and fails unless it is 2 (Windows GUI),
 because a console-subsystem file (3) opens a console window on a double-click;
 `objdump -p` prints the same field as `Subsystem`.
@@ -201,11 +306,12 @@ Check the license notices of a dry run:
 Every release carries the license notices of everything built into its programs
 (decision:
 `doc/decision/music-player-third-party-licenses.md`).
-The `notices` job writes the desktop file with `mise run //package/music-player/desktop-app:notices`;
-the Android job writes the APK's file with `mise run //package/music-player/android-app:notices`.
-Both run locally the same way,
+The `notices` job writes the desktop file with `task-run //package/music-player/desktop-app:notices`;
+the Android job writes the APK's file with `task-run //package/music-player/android-app:notices`
+(`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
+Both run locally the same way through `mise run`,
 with network for `cargo fetch` and the repository's toolchain
-(`mise run toolchain:install` installs `cargo:cargo-about` from `toolchain.lock.json`).
+(`mise run chromapm:install` installs `cargo:cargo-about` from `chromapm.lock.json`).
 
 When one of them fails,
 nothing is released.
@@ -269,8 +375,20 @@ or the next push).
 unless the failed job had already uploaded its file:
 the upload then conflicts with the earlier one and a fresh dispatch is needed.
 
+An Alpine job (`build-desktop-musl` or `test-alpine-*`) failing while every job on the Rust nightly passes
+can be a crate whose `rust-version` is above the rustc of the Alpine image.
+`package/music-player/desktop-app/Containerfile.alpine` pins that image by digest to Alpine 3.25.0,
+whose rustc is 1.100.1
+(`apk search --exact rust` printed `rust-1.100.1-r0` in `alpine:3.25.0` on 2026-12-04T19:48:09-05:00),
+and `parlance` 0.1.2 asks for 1.96 (`package/music-player/desktop-app/Cargo.lock`).
+A crate that asks for more than the pinned rustc fails those four jobs
+until the pin moves to an Alpine stable release whose rustc is new enough,
+by the Alpine base step of "Cut a release".
+The owner chose stable releases over edge on 2026-12-05;
+`doc/decision/music-player-alpine.md` has the answers and the measurements behind them.
+
 The release job can fail after it started.
-Look at `gh release list --repo Aquaticat/Monochromatic`:
+Look at `gh release list --repo Aquaticats/Monochromatic`:
 
 - No entry,
   or a draft entry:
@@ -284,6 +402,42 @@ Look at `gh release list --repo Aquaticat/Monochromatic`:
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
 
+### Failure modes a previous run met
+
+The 0.1.14 runs met these failures that no job name explains:
+
+- A committed file whose name holds a colon cannot be checked out on Windows.
+  Dry run 47217363381 failed at checkout on evidence files with colons in their names,
+  and they were renamed in `b608c23bb7`.
+- A path past 260 characters needs `core.longpaths true` before the checkout,
+  which every Windows job sets with `git config --global core.longpaths true`.
+  The same dry run failed at checkout without it.
+- The Android job's toolchain install made GitHub lookups without a token,
+  which the anonymous rate limit refuses.
+  `f32d472df3` fixed that lookup path.
+- `bundle:macos` read no version from the manifests,
+  which `f32d472df3` fixed as well,
+  and that fix corrected the release notes' tested-platform text too.
+- A desktop deck test that fixes its window width assumes Linux font metrics and fails on Windows.
+  The deck tests now measure each arrangement's width (`817bddc8d6`).
+
+The 0.1.15 release run 47446746918 met one more on its first attempt:
+
+- `test-alpine-x86_64` stopped at the smoke's PipeWire scenario,
+  which waited 30 seconds for the log line "audio output buffer sizes".
+  The engine logs the output's buffer sizes once,
+  at its first meter report (`MeterReporter::record` in `package/music-player/desktop-app/src/audio_meter.rs`),
+  and that report held one short callback,
+  so it logged "audio output underran in the last second" with the same sizes instead,
+  and the sizes line never followed.
+  Nothing was published;
+  `gh run rerun 47446746918 --failed` passed and made the release.
+  The smoke has accepted either line since the merge `3b0269626d`,
+  whose dry run 47451018990 passed all 18 jobs.
+  What that gives up:
+  a PipeWire output whose first report underruns now passes the scenario,
+  which still requires the stream to be linked to the null sink.
+
 ## Caches
 
 The build jobs restore cargo,
@@ -296,21 +450,21 @@ against the repository's 10 GB cap.
 The two Alpine release jobs (`build-desktop-musl`) and the Windows GNU job cache no cargo registry or target directory:
 every run builds them from a clean registry and target directory
 (14 to 20 minutes for the Alpine jobs in the two dry runs measured,
- which makes them the longest jobs of a release run;
+which makes them the longest jobs of a release run;
 the Windows GNU time is in `doc/decision/music-player-releases.md`),
 and the repository's cap is not spent on them.
 The Windows GNU job caches only the MSYS2 package downloads (about 70 MB,
- key `msys2-pkg-v1-...`),
+key `msys2-pkg-v1-...`),
 under the key that the `test-windows` job of the same workflow also uses.
 The `notices` job caches only the cargo registry downloads (key `music-player-notices-v1-...`),
 because cargo-about and `cargo tree` compile nothing.
 
 ```bash
 # List the entries with their sizes.
-gh cache list --repo Aquaticat/Monochromatic --key music-player- --limit 50
+gh cache list --repo Aquaticats/Monochromatic --key music-player- --limit 50
 
 # Delete one entry, for example when it is suspected to be bad.
-gh cache delete <key> --repo Aquaticat/Monochromatic
+gh cache delete <key> --repo Aquaticats/Monochromatic
 ```
 
 To invalidate every entry at once,
@@ -324,32 +478,30 @@ Two steps of the workflow install mise with `jdx/mise-action`
 "Set up mise (skip auto-install of all tools)").
 Both set `version: 2026.10.9`.
 The pin exists because,
- without it,
- `minimum_release_age` made every job list mise releases through the GitHub API
-with the workflow token,
- and one `403 Forbidden` from that call failed the job with no retry
+without it,
+`minimum_release_age` made every job list mise releases through the GitHub API with the workflow token,
+and one `403 Forbidden` from that call failed the job with no retry
 (run 38688512043,
- attempt 1,
- two jobs;
- the rerun passed).
+attempt 1,
+two jobs;
+the rerun passed).
 With `version` set the action skips the call and ignores `minimum_release_age`,
- so the workflow does not set it.
+so the workflow does not set it.
 The evidence and the source lines are in `doc/troubleshooting/mise-action-version-ahead-of-release.md`.
 
 Who owns it:
 the maintainer who owns `.github/workflows/music-player-release.yml` (today the project owner).
 No bot bumps action inputs in this repository,
- so nothing updates the pin unless a person does.
+so nothing updates the pin unless a person does.
 An old pin keeps working as long as GitHub serves that release's assets;
 it is a maintenance item,
- not a deadline.
+not a deadline.
 
 When to update it:
 when a release run needs a newer mise (a `mise.toml` change that an older mise rejects),
 or at the latest when you next touch the workflow after a few months.
 (`mise.lock` named the tool pins here until 2026-10-26;
-the pin record moved to `toolchain.lock.json`
-with `doc/decision/mpm-toolchain-adoption.md`.)
+the pin record moved to `chromapm.lock.json` with `doc/decision/chromapm-adoption.md`.)
 
 How to update it:
 
@@ -375,7 +527,7 @@ so the key must never be lost or replaced casually.
 
 Where it lives:
 
-- Four repository secrets in `Aquaticat/Monochromatic`:
+- Four repository secrets in `Aquaticats/Monochromatic`:
   `MUSIC_PLAYER_KEYSTORE_BASE64` (the PKCS12 keystore,
   base64),
   `MUSIC_PLAYER_KEYSTORE_PASSWORD`,
@@ -418,10 +570,10 @@ create a new key:
       -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore <file> \
       -storepass:file <password file> -keypass:file <password file>
     ```
-2.  Set the four secrets with `gh secret set <name> --repo Aquaticat/Monochromatic < <file>`
+2.  Set the four secrets with `gh secret set <name> --repo Aquaticats/Monochromatic < <file>`
     (the keystore secret is the base64 of the file).
 3.  Replace `EXPECTED_ANDROID_CERT_SHA256` in the workflow with the new certificate fingerprint.
-4.  Back up the new keystore and passwords as described above.
+4.  Back up the new keystore and passwords as "The Android signing key" describes.
 5.  State in the next release's notes that the signing key changed and that the app must be reinstalled.
 
 If the key may have leaked,
@@ -444,6 +596,18 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 Dry runs are not attested.
 
+The 0.1.14 release,
+published on 2026-12-03T20:15-05:00 by run 47237815617,
+holds all twelve files and `SHA256SUMS`.
+Its Linux x64 archive passed `sha256sum --check` against that file
+and `gh attestation verify --owner Aquaticats`.
+
+The 0.1.15 release,
+published on 2026-12-04T18:58:01-05:00 by the second attempt of run 47446746918,
+holds all twelve files and `SHA256SUMS`.
+Its Linux x64 archive passed `sha256sum --check` against that file,
+and the archive and `SHA256SUMS` each passed `gh attestation verify --repo Aquaticats/Monochromatic`.
+
 ## Platforms that are not tested
 
 The project has run only the Linux x86_64 build and the Android app on emulators.
@@ -452,9 +616,10 @@ and nothing more.
 The Alpine builds are started with `--version` in an Alpine container in the release run;
 the `test-alpine` job of the same workflow (`.github/workflows/music-player-release.yml`) runs the unit tests and a
 headless window and sound check in Alpine containers on both architectures,
-on debug builds and not on the released
-files,
+on debug builds and not on the released files,
 and the release waits on it.
 No real Alpine machine has run them.
-No build has run on a real Android device.
+No released build has run on a real Android device other than the owner's Pixel 6,
+where 0.1.13 was installed while the targetSdk 37 check ran on 2026-12-02,
+and a debug build at targetSdk 37 was installed beside it on 2026-12-03.
 A bug report from one of these platforms is the first evidence about it.

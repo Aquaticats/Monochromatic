@@ -29,6 +29,23 @@ export type StoredObject = StoredObjectHead & {
 };
 
 /**
+ Error code R2 appends to `put()`'s error message when the uploaded bytes do not
+ hash to the `sha256` checksum given (BadDigest, HTTP 400).
+ */
+export const R2_BAD_DIGEST_CODE = '(10037)';
+
+/**
+ Options for one store write.
+ */
+export type ObjectStorePutOptions = {
+  /**
+   SHA-256 digest the platform checks while receiving the body; a lowercase
+   64-character hex string as the Worker passes its oid, or the raw 32 digest bytes.
+   */
+  readonly sha256?: ArrayBuffer | string;
+};
+
+/**
  Minimal key-value object store the handlers need.
 
  The method signatures mirror `R2Bucket` so the binding is assignable without
@@ -49,30 +66,40 @@ export type ObjectStore = {
   // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors Cloudflare R2Bucket.get, which resolves to null for an absent key and is bound by the platform, not constructed here
   readonly get: (key: string,) => Promise<StoredObject | null>;
   /**
-   Store `body` under `key`, replacing any previous object.
+   Store `body` under `key`, replacing any previous object; when `options.sha256`
+   is given, the platform verifies the bytes against it while receiving the body
+   and rejects a mismatch without storing anything.
    */
   readonly put: (
     key: string,
     body: ReadableStream<Uint8Array>,
+    options?: ObjectStorePutOptions,
   ) => Promise<unknown>;
 };
 
 /**
- One prepared statement of the presence index database.
+ One prepared statement of the index database.
 
- Mirrors the slice of Cloudflare's `D1PreparedStatement` the index uses, so the
- D1 binding is assignable without an adapter and unit tests can substitute an
- in-memory database.
+ Mirrors the slice of Cloudflare's `D1PreparedStatement` this package uses, so unit
+ tests substitute an in-memory database without an adapter. Rows arrive as the columns
+ returned them, and each reader checks the columns it needs.
  */
-export type PresenceIndexStatement = {
+export type IndexStatement = {
   /**
-   Attach the JSON array of oids that the statement's `?1` reads.
+   Attach the one value the statement's `?1` reads: a JSON array of oids for a
+   presence query, a client id for a clients query.
    */
-  readonly bind: (oidsJson: string,) => PresenceIndexStatement;
+  readonly bind: (value: string,) => IndexStatement;
   /**
-   Run a query and collect the `oid` column of every matching row.
+   Run a query and collect every matching row, as the columns returned them.
    */
-  readonly all: () => Promise<{ readonly results: readonly { readonly oid: string; }[]; }>;
+  readonly all: () => Promise<{ readonly results: readonly Readonly<Record<string, unknown>>[]; }>;
+  /**
+   Run a query and read its first row, as the columns returned it; `null` when it
+   matched nothing.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors Cloudflare D1PreparedStatement.first, which resolves to null for no row and is bound by the platform, not constructed here
+  readonly first: () => Promise<Readonly<Record<string, unknown>> | null>;
   /**
    Run a write.
    */
@@ -80,16 +107,17 @@ export type PresenceIndexStatement = {
 };
 
 /**
- Presence index database: Cloudflare D1 in production.
+ Index database: Cloudflare D1 in production.
 
- The index records which oids the bucket holds so a batch can learn that in one
- query instead of one `head` per object.
+ Holds two tables: `present`, which records the oids the bucket holds so a batch can
+ learn that in one query instead of one `head` per object, and `clients`, which records
+ one row per machine allowed to upload.
  */
-export type PresenceIndexDatabase = {
+export type IndexDatabase = {
   /**
    Compile one SQL statement.
    */
-  readonly prepare: (sql: string,) => PresenceIndexStatement;
+  readonly prepare: (sql: string,) => IndexStatement;
 };
 
 /**
@@ -101,13 +129,15 @@ export type WorkerEnv = {
    */
   readonly BUCKET: ObjectStore;
   /**
-   D1 presence index declared in `wrangler.toml`; absent in tests and when the
-   binding is removed, in which case every lookup falls back to the bucket.
+   D1 database declared in `wrangler.toml`; absent in tests and when the binding is
+   removed, in which case every presence lookup falls back to the bucket and no
+   per-machine write credential can be checked.
    */
-  readonly INDEX?: PresenceIndexDatabase;
+  readonly INDEX?: IndexDatabase;
   /**
-   Shared upload secret set with `wrangler secret put`; absent until it is
-   set, and every write is refused while absent.
+   Shared upload secret set with `wrangler secret put`, kept only while a machine still
+   pushes with it. Absent once every machine holds a token of its own, and absent or
+   blank refuses that way in without touching the clients table.
    */
   readonly LFS_WRITE_TOKEN?: string;
 };

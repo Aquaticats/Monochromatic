@@ -16,22 +16,19 @@ These are separate failures at different boundaries:
 
 The [diagnostic cloud job][diagnostic-job] used `gh version 2.102.0 (2026-09-30)`.
 Its retained log,
-`completed-116744386136.log:425` through `439`
-under the session's `depot-trial-2026-10-15` scratch directory,
+`completed-116744386136.log:425` through `439` under the session's `depot-trial-2026-10-15` scratch directory,
 records authenticated release listing returning `403`,
 anonymous listing returning `200`,
 anonymous tag lookup returning `200`,
 asset download returning `200`,
 and the original `gh release view` invocation still returning `release not found`.
 
-The contemporaneous Scorecard job emitted
-`RequestError [HttpError]: API rate limit exceeded for installation`.
+The contemporaneous Scorecard job emitted `RequestError [HttpError]: API rate limit exceeded for installation`.
 Its response had `x-ratelimit-limit: 5000`,
 `x-ratelimit-used: 5000`,
 `x-ratelimit-remaining: 0`,
 and `x-ratelimit-resource: core`.
-The recorded request was
-`GET /repos/Aquaticats/Monochromatic/actions/runs/38828872347/jobs?filter=latest`.
+The recorded request was `GET /repos/Aquaticats/Monochromatic/actions/runs/38828872347/jobs?filter=latest`.
 This proves exhausted installation REST quota at that time.
 It does not identify which consumers spent the quota or establish that Scorecard spent it alone.
 
@@ -52,8 +49,7 @@ the published lookup uses the REST release-by-tag route:
 publishedPath, err := safeurl.JoinPath("repos", repo.RepoOwner(), repo.RepoName(), "releases", "tags", tagName)
 ```
 
-The calls at `pkg/cmd/release/shared/fetch.go:194` and `200`
-invoke the published and draft lookups:
+The calls at `pkg/cmd/release/shared/fetch.go:194` and `200` invoke the published and draft lookups:
 
 ```go
 // pkg/cmd/release/shared/fetch.go:194, 200
@@ -92,8 +88,7 @@ return ok && httpErr.StatusCode == http.StatusNotFound
 ```
 
 After both lookups fail,
-the original selector at `pkg/cmd/release/shared/fetch.go:220`
-prefers a not-found result over the other error:
+the original selector at `pkg/cmd/release/shared/fetch.go:220` prefers a not-found result over the other error:
 
 ```go
 // pkg/cmd/release/shared/fetch.go:220, unmodified v2.102.0
@@ -131,8 +126,7 @@ This disproves the hypothesis that the original attestation evidence was lost.
 
 The verified statement identifies repository `710240121`,
 source commit `22a1ff40b3d2a0a649507d01924e26a5e2720d6f`,
-and the original signer
-`Aquaticat/Monochromatic/.github/workflows/cargo-publish.yml@refs/heads/main`.
+and the original signer `Aquaticat/Monochromatic/.github/workflows/cargo-publish.yml@refs/heads/main`.
 Its invocation was run `38410341575`,
 attempt `1`.
 The original name remains part of that signed historical identity;
@@ -148,8 +142,7 @@ The backend reason for the differing endpoint results remains unproven.
 
 - Public anonymous release-by-tag lookup,
   release-by-ID lookup,
-  and asset download returned `200` for
-  `forbidden-strings-v0.5.0`,
+  and asset download returned `200` for `forbidden-strings-v0.5.0`,
   `monochromatic-lint-v0.1.3`,
   `monochromatic-git-policy-cli-v0.1.4`,
   and `monochromatic-nested-wayland-session-v0.6.0`.
@@ -239,8 +232,7 @@ or the full upstream suite.
 
 The repository-side query repair in commit `f598404b31`
 replaces the gate's history requests with a nested GraphQL query.
-The workflow resolves its URL and requests batches of run records at
-`.github/workflows/scorecard.yml:58`:
+The workflow resolves its URL and requests batches of run records at `.github/workflows/scorecard.yml:58`:
 
 ```graphql
 # .github/workflows/scorecard.yml:58, query excerpt
@@ -249,8 +241,7 @@ resource(url: $workflowUrl) {
     runs(first: 100, after: $cursor, orderBy: {field: CREATED_AT, direction: DESC}) {
 ```
 
-The complete runnable patch is the committed
-[Scorecard workflow](../../.github/workflows/scorecard.yml).
+The complete runnable patch is the committed [Scorecard workflow](../../.github/workflows/scorecard.yml).
 Its [production gate][scorecard-repaired-job] succeeded,
 visited 972 historical runs with ten GraphQL requests and ten points,
 and emitted `no REST history requests`.
@@ -291,8 +282,7 @@ The repair therefore does not promise zero API requests for every future version
 
 ### Recover and verify the original signed attestation
 
-The original archive's SHA-256 is
-`a6e82699d8fcdd2b82af811b680a473e5068aa1b01ce53eeb415c9f5ae015116`.
+The original archive's SHA-256 is `a6e82699d8fcdd2b82af811b680a473e5068aa1b01ce53eeb415c9f5ae015116`.
 The successful recovery used this endpoint and bundle extraction:
 
 ```sh
@@ -345,8 +335,7 @@ The `.out-of-scope/` inventory was searched for GitHub CLI,
 release,
 and attestation exemptions;
 none matched this incident.
-Upstream searches covered open and closed issues and pull requests using
-`"release not found"`,
+Upstream searches covered open and closed issues and pull requests using `"release not found"`,
 `"release not found" "rate"`,
 `release "403"`,
 `"release" "rate limit"`,

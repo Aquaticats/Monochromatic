@@ -62,7 +62,7 @@ async function tempDir(
 
   return {
     path: dirPath,
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         dirPath,
         {
@@ -111,7 +111,7 @@ function envVar(
     process.env[name] = value;
 
   return {
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       if (previous === undefined) {
         Reflect.deleteProperty(
           process.env,

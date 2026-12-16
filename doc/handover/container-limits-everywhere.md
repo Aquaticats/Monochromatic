@@ -15,7 +15,7 @@ memory and process limits sized to its job,
 with the disk weight coming from one shared constant.
 Owner,
 2026-11-07,
-answering the question in `doc/handover/questions-for-the-owner.md`:
+answering the question in the questions file then (this file is its record now):
 "All of them (Recommended)":
 "every container start gets the lowest disk weight and limits sized to its job,
 through one shared constant,
@@ -61,8 +61,7 @@ each filtered for the option names.
 - `docker` run (the `pnpr-publish` workflow) accepts `--blkio-weight 10` and has no `--cgroup-conf`.
 - No Rust source in the repository starts a container.
   Command:
-  `git ls-files -z '*.rs' | xargs -0 rg -n -i 'podman|docker|blkio'`
-  found only file-type names (`dockerfile`,
+  `git ls-files -z '*.rs' | xargs -0 rg -n -i 'podman|docker|blkio'` found only file-type names (`dockerfile`,
   `docker-compose`) in the IDE's syntax tables and a language-server name list,
   and doc comments.
   So the shared constant exists for TypeScript only.
@@ -79,8 +78,7 @@ It exports `LOWEST_DISK_WEIGHT`,
 `diskWeightArguments()`,
 `containerLimitArguments()` (memory,
 CPUs,
-processes and the
-weight) and `imageBuildLimitArguments()` (memory and CFS quota only,
+processes and the weight) and `imageBuildLimitArguments()` (memory and CFS quota only,
 because the build has no weight option).
 
 Copies it replaces:
@@ -89,8 +87,7 @@ Copies it replaces:
   which `git-policy/cli`,
   `forbidden-strings/cli`,
   `forbidden-strings/core`,
-  `linter/monochromatic-lint` and the fuzz
-  sidecars reach through `runLimitArguments`.
+  `linter/monochromatic-lint` and the fuzz sidecars reach through `runLimitArguments`.
 - `package/mutation-test/cli/src/host/podman.ts` (`LOWEST_DISK_WEIGHT`).
 - `package/vm-builder/cli/src/disk-weight.ts` and the `lowest_disk_weight` variable of `package/vm-builder/cli/mise.toml`.
 - `package/ide/app/bin/container-bounds.ts` (`lowestDiskWeight`).
@@ -107,20 +104,17 @@ marked) or adopted from a documented sibling and marked "adopted".
 Process limits:
 where nothing documents a size,
 the value is `2048`,
-which is what `podman run --help` prints as the
-default,
+which is what `podman run --help` prints as the default,
 so the container's effective cap does not change and becomes explicit (marked "adopted,
 default").
 Threads count against `pids.max`,
 and browsers and package managers start many.
 
 Update 2026-11-08T17:10:51-05:00:
-every size marked "adopted" now says beside it whether the repository holds a measurement of that site's own
-workload,
+every size marked "adopted" now says beside it whether the repository holds a measurement of that site's own workload,
 because the audit of the queue
 (`queue-audit-report.md`,
-item 16)
-found that some numbers came from a sibling package's documentation.
+item 16) found that some numbers came from a sibling package's documentation.
 What was searched:
 every Markdown file under `doc/` for each site's workload name beside a peak,
 RSS,
@@ -205,10 +199,8 @@ never by gaining flags.
   `test-native-container.ts`,
   `native-planted-controls*.ts`,
   `native-test-base.ts`,
-  `native-verification-process.ts`) and
-  `package/git-policy/cli.fuzz/bin/*.ts`:
-  `runLimitArguments` and `buildLimitArguments` from
-  `mutation-test-cli-cargo-mutants`.
+  `native-verification-process.ts`) and `package/git-policy/cli.fuzz/bin/*.ts`:
+  `runLimitArguments` and `buildLimitArguments` from `mutation-test-cli-cargo-mutants`.
   Not edited by this branch (another agent owns the wrapper).
 - `package/linter/monochromatic-lint/{bin,mise.toml}`,
   `package/linter/monochromatic-lint.fuzz/bin`:
@@ -228,19 +220,16 @@ never by gaining flags.
   weight present
   (inline constants).
 - `package/vm-builder/cli` `image:check` (three `podman run`,
-  `mise.toml:20` to `22`) and the `bootc-image-builder` run's
-  weight (`src/build-and-import.ts`):
+  `mise.toml:20` to `22`) and the `bootc-image-builder` run's weight (`src/build-and-import.ts`):
   weight present.
 - `.github/workflows/pnpr-publish.yml:99` and `:178` (`docker run`):
-  `--cpus=2 --memory=2g --pids-limit=256
-  --blkio-weight=10`.
+  `--cpus=2 --memory=2g --pids-limit=256 --blkio-weight=10`.
 
 ### Containers with no limit at all
 
 - Root `mise.toml:350` (`runPlaywright`,
   behind `test:browser` and `test:e2e`):
-  `podman run --rm --security-opt
-  label=disable`.
+  `podman run --rm --security-opt label=disable`.
   Needs:
   2g,
   2 CPUs (adopted from `test-harness/core` `test:browser`;
@@ -250,8 +239,7 @@ never by gaining flags.
   unmeasured here),
   weight.
 - `package/music-player/desktop-app/mise.toml:114` and the same body in `task.ts`,
-  and
-  `package/monorepo-task/cli/src/task-script-prelude.ts:155` (the `task.ts` runtime prelude):
+  and `package/monorepo-task/cli/src/task-script-prelude.ts:155` (the `task.ts` runtime prelude):
   `containerCargo` runs with `limits: []` by default.
   Needs:
   12g,
@@ -305,8 +293,7 @@ never by gaining flags.
   while the inventory said it had them.
   The 4g is measured (2.97 GiB,
   74 percent of it,
-  on a build that reused a warm target directory) and 1024 processes
-  is still adopted,
+  on a build that reused a warm target directory) and 1024 processes is still adopted,
   though the same run reached 235 threads of it.
   The ledger test missed the file because it accepted a file that names a helper anywhere;
   since 2026-11-09T02:00:00-05:00 it reads every start the file writes,
@@ -321,8 +308,7 @@ never by gaining flags.
   the Podman default;
   unmeasured here) and the weight.
 - `package/test-harness/core-matrix/src/container.ts:391` (every matrix cell,
-  reached from `env-local-json` and the other
-  `*:test:container` tasks;
+  reached from `env-local-json` and the other `*:test:container` tasks;
   2g,
   2 CPUs,
   adopted after the unbounded 42 GB incident of 2026-10-26;
@@ -350,12 +336,10 @@ never by gaining flags.
 - `package/repository-move/cli/src/guided-cutover-stages.data.ts:597` (256m,
   1 CPU,
   64 processes,
-  shown to the owner as a
-  runbook command):
+  shown to the owner as a runbook command):
   add the weight.
 - `.github/workflows/music-player-release.yml` (`podman run` at the lines that read `--memory="$BUILD_MEMORY"`,
-  the
-  smoke test and the runtime image checks) and `.github/workflows/ide-release.yml:298` to `:308`:
+  the smoke test and the runtime image checks) and `.github/workflows/ide-release.yml:298` to `:308`:
   see the "Workflow decisions" section.
 
 ### Image builds (`podman build`, no weight option exists)
@@ -395,8 +379,7 @@ Builds get the memory and CPU bound only.
 What each one needs is a measurement of that site's own workload under its own bound,
 from a representative run and recorded beside the size with the command that produced it:
 the container cgroup's `memory.peak`,
-whether the run reached its bound (a limit hit shows in the run's own error or in `pids.current` reaching
-`pids.max`),
+whether the run reached its bound (a limit hit shows in the run's own error or in `pids.current` reaching `pids.max`),
 the elapsed time and the CPU throttling in `cpu.stat`,
 and which workload variants the run covered,
 because one short run does not establish that a bound is adequate.
@@ -404,16 +387,14 @@ because one short run does not establish that a bound is adequate.
 and rule NQH keeps the measurement at the load the host already has.
 The audit that produced this list
 (`queue-audit-report.md`,
-item 16)
-ran no container;
+item 16) ran no container;
 those runs are the separate work.
 
 - The Playwright browser run of the root `mise.toml` `runPlaywright` task,
   for the memory,
   CPU and process peaks a browser set reaches.
   Still needed:
-  the run is blocked on this host until the Playwright image and the shared pnpm store reach the
-  container;
+  the run is blocked on this host until the Playwright image and the shared pnpm store reach the container;
   `### Measured runs on this host` records what was tried.
 - The `containerCargo` cargo build of `package/music-player/desktop-app`
   (build,
@@ -556,8 +537,7 @@ and every Windows and macOS leg.
   a cell's own peak was not sampled on that run.
   Before the mount the same task failed in both combinations
   (`container:ubuntu` as `root` and as `user`,
-  runtime `node`) after 42 s
-  on 2026-11-08T19:18:31-05:00:
+  runtime `node`) after 42 s on 2026-11-08T19:18:31-05:00:
   the container's node could not resolve `p-limit`,
   imported by `/workspace/package/test-harness/core/src/describe.ts`,
   with `ERR_MODULE_NOT_FOUND`,
@@ -585,8 +565,7 @@ and every Windows and macOS leg.
   Repeating the container with the store mounted read-only by hand let Playwright start and fail all 84 tests with
   `browserType.launch: Executable doesn't exist at /ms-playwright/chromium_headless_shell-1254/...`:
   the local `monochromatic-playwright` image carried Playwright 1.63.0 while the workspace pinned 1.65.0.
-  That run peaked at 1,833,377,792 bytes (1.7 GiB) of 2 GiB with 183 threads of 2048 and 182 throttled periods of
-  268,
+  That run peaked at 1,833,377,792 bytes (1.7 GiB) of 2 GiB with 183 threads of 2048 and 182 throttled periods of 268,
   and it measured node and the harness,
   not a browser.
   Correction,
@@ -598,6 +577,26 @@ and every Windows and macOS leg.
 ## The shared pnpm store inside a container (2026-11-09)
 
 Branch `fix/container-test-runs-reach-the-shared-pnpm-store`.
+
+Note added 2026-12-06:
+the mount this branch added is necessary and was not sufficient.
+A container that mounts the checkout shallower than the host path makes each relative link land on
+`/.local/share/pnpm/store`,
+not on `$HOME/.local/share/pnpm/store` as the option paragraph below says,
+so `.github/workflows/env-local-json.yml` kept failing with `Cannot find package 'p-limit'`
+from run 42371181449 (2026-11-07) to run 47676427553 (2026-12-06).
+Note 2026-12-06T15:38:00-05:00:
+that workflow was deleted this day,
+and the job that runs this task is the `env-local-json-container` job of `.github/workflows/push-checks.yml`,
+which sets `CONTAINER_LIMIT_DISK_WEIGHT: 'off'` and runs `//package/env-local-json/core:build` then
+`//package/env-local-json/core:test:container`,
+the same two tasks.
+`pnpmStoreMountArguments()` now mounts the store below the container's root as well;
+the mechanism,
+the measurements and what remains open are in `doc/troubleshooting/pnpm-symlinked-store-path.md`,
+section A container resolves a link from where it mounts the checkout.
+The measurements recorded below were made on a worktree whose entries point at the store by absolute path,
+which is why they passed here while the runner's failed.
 
 Every container run that mounted this checkout and executed a JavaScript tool resolved nothing.
 `node_modules` holds only links into the one shared store at `${HOME}/.local/share/pnpm/store`
@@ -619,14 +618,12 @@ all broken before this branch:
 
 - `package/test-harness/core-matrix/src/container.ts`:
   every `*:test:container` matrix cell.
-  The one task in the tree that reaches the matrix today is
-  `mise run //package/env-local-json/core:test:container`.
+  The one task in the tree that reaches the matrix today is `mise run //package/env-local-json/core:test:container`.
 - `mise.toml` `run_playwright`:
   `test:browser`,
   `test:e2e`,
   `test:browser:chromium`,
-  `test:browser:firefox` and
-  `test:browser:webkit`.
+  `test:browser:firefox` and `test:browser:webkit`.
 - `package/test-harness/core/mise.toml` `test:browser`.
 - `package/upstream-fork/conf/mise.toml` `test:container`.
 - `package/upstream-fork/deepmerge-ts.fuzz/mise.toml`:
@@ -653,18 +650,15 @@ and were therefore never broken:
   and the container executes the baked copy under `/baked`,
   so its imports resolve from the image.
 - `package/browserslist/core-rust/bin/regenerate-conformance.ts`:
-  an npm install of the pinned browserslist into
-  the container's own `/work/npm`,
+  an npm install of the pinned browserslist into the container's own `/work/npm`,
   and a mount of one workspace package at its repository path.
 - `package/dependency-catalog/cli-tighten.matrix/src/matrix.unit.matrix.test.ts`:
-  a fixture that installs pnpm into a
-  tmpfs and works from a read-only copy of the checkout.
+  a fixture that installs pnpm into a tmpfs and works from a read-only copy of the checkout.
 
 Container starts that mount the checkout but run only `cargo`,
 `rustc`,
 nextest or a repository binary,
-so no
-`node_modules` is resolved inside them:
+so no `node_modules` is resolved inside them:
 `package/ide/app`,
 `package/terminal/app`,
 `package/linter/monochromatic-lint`,
@@ -674,8 +668,7 @@ so no
 `package/git-policy/cli`,
 `package/search-shadow/cli`,
 `package/config/pnpr`,
-`package/vm-builder/cli` and
-`package/forbidden-strings/cli` (its images install the built CLI).
+`package/vm-builder/cli` and `package/forbidden-strings/cli` (its images install the built CLI).
 
 ### Option chosen: mount the store read-only at the path the links name
 
@@ -700,62 +693,52 @@ A host whose home directory is not reached through a symbolic link gets one moun
 Every site also passes `--security-opt label=disable`,
 and the matrix cells drop their `:Z` mount:
 relabelling the store would rewrite a directory every worktree shares,
-and a plain read-only store mount is denied
-under an enforcing SELinux.
+and a plain read-only store mount is denied under an enforcing SELinux.
 The store is mounted read-only because pnpm,
 not the container,
 writes there,
-and a writable mount would let one
-cell rewrite a tree that every other cell,
+and a writable mount would let one cell rewrite a tree that every other cell,
 worktree and session reads.
 
 What it costs:
 one `--volume` argument per container,
 no download,
 no lockfile change,
-and exactly the dependency
-tree the lock resolved.
+and exactly the dependency tree the lock resolved.
 What it does not fix:
 the Playwright image still has to carry the browser build that matches the workspace version,
 which is a separate edit (`playwright.Dockerfile` to `v1.65.0-noble`),
-now guarded by
-`package/monorepo-task/core-exec/src/playwright-image-version.unit.test.ts`.
+now guarded by `package/monorepo-task/core-exec/src/playwright-image-version.unit.test.ts`.
 
 ### Alternative that lost: give each container its own install
 
 The option needs no host path at all,
 and the repository already runs it for other package sets:
-the mutation-test
-image installs the workspace lock during the build,
+the mutation-test image installs the workspace lock during the build,
 and the browserslist oracle runs its own npm install.
 It lost for this workspace on four counts:
 
-1. Offline is impossible for the same reason the mount exists:
-   an install inside the container cannot read the
-   store either,
-   so it needs the network on every start.
-2. The download repeats per start.
-   The shared store measures 62 GB on this host,
-   and the lock resolves the whole
-   dependency set,
-   so each of the matrix cells and each browser run would fetch it before running milliseconds of
-   tests.
-3. It writes.
-   A network install writes `node_modules` into the mounted checkout,
-   which every other cell,
-   worktree
-   and session reads,
-   or into an image layer that must be rebuilt on every lock change.
-4. It would not have fixed the browser run on its own:
-   `npx playwright` prefers the checkout's own Playwright over
-   the image's,
-   so the version in the mounted tree still decides which browsers are needed.
+1.  Offline is impossible for the same reason the mount exists:
+    an install inside the container cannot read the store either,
+    so it needs the network on every start.
+2.  The download repeats per start.
+    The shared store measures 62 GB on this host,
+    and the lock resolves the whole dependency set,
+    so each of the matrix cells and each browser run would fetch it before running milliseconds of tests.
+3.  It writes.
+    A network install writes `node_modules` into the mounted checkout,
+    which every other cell,
+    worktree
+    and session reads,
+    or into an image layer that must be rebuilt on every lock change.
+4.  It would not have fixed the browser run on its own:
+    `npx playwright` prefers the checkout's own Playwright over the image's,
+    so the version in the mounted tree still decides which browsers are needed.
 
 Not measured:
 the wall time of a network install per cell.
 Running one would download the full dependency set and rewrite a shared tree,
-so the option was rejected on the
-counts above rather than on a stopwatch.
+so the option was rejected on the counts above rather than on a stopwatch.
 
 ### Measured runs
 
@@ -771,14 +754,12 @@ counts above rather than on a stopwatch.
   2026-11-09T01:32:39Z:
   exit 0 in 23 s,
   `[PASS] container:ubuntu / root / node, container:ubuntu / user / node (21.6s)`,
-  with the reader
-  test itself at 26 ms (root) and 32 ms (user).
+  with the reader test itself at 26 ms (root) and 32 ms (user).
   The `user` cell first failed with
   `EACCES: permission denied, open '/workspace/package/test-harness/core/src/async-failure-runtime-key.ts'`:
   216 files under `package/` are mode 0600 in this worktree,
   git records only the executable bit,
-  so nothing in
-  `git status` showed it,
+  so nothing in `git status` showed it,
   and `testuser` could not read them.
   `chmod --recursive go+rX` over the worktree repaired the checkout and changed no repository file.
 - Store probe of 2026-11-09T01:46Z in `docker.io/library/node:26.12.0-trixie-slim`:
@@ -796,8 +777,7 @@ counts above rather than on a stopwatch.
   2026-11-09T01:33:44Z:
   the registry has no image for the new tag `39387e683f75dc41`,
   so the task built `playwright.Dockerfile` locally in
-  205 s into `monochromatic-playwright:39387e683f75dc41` (2.69 GB) from
-  `mcr.microsoft.com/playwright:v1.65.0-noble`,
+  205 s into `monochromatic-playwright:39387e683f75dc41` (2.69 GB) from `mcr.microsoft.com/playwright:v1.65.0-noble`,
   and named it `monochromatic-playwright:latest`.
 - `mise run test:browser`,
   2026-11-09T01:37:35Z,
@@ -868,12 +848,10 @@ and why:
 
 - The default fan-out of 16 workers runs three browsers inside a 2 GiB,
   2 CPU bound,
-  and under this host's load that
-  ends in page crashes and 30 s timeouts in firefox and webkit while chromium passes,
+  and under this host's load that ends in page crashes and 30 s timeouts in firefox and webkit while chromium passes,
   or in the whole container being killed.
   The same suite at `--workers=2` finished twice with one failure (30.4 s and 50.7 s),
-  so the bound and the worker count own these
-  failures,
+  so the bound and the worker count own these failures,
   not the mount.
   `CELL_LIMITS` and the two Playwright bounds were not re-sized by this branch.
 - Webkit's `OPFS sink, verify detects OPFS availability` fails with an origin-private file system refusal inside this
@@ -886,23 +864,19 @@ and why:
 `ide-release.yml`,
 `music-player-release.yml`,
 `playwright-image.yml`,
-`env-local-json.yml` and `pnpr-publish.yml`
-are the five workflows that start containers (the handover said two).
+`env-local-json.yml` and `pnpr-publish.yml` are the five workflows that start containers (the handover said two).
 
 Update 2026-11-08,
 after the first dry runs of the two release workflows on `main`:
 - Hosted runners refuse the disk weight.
   Run 42447009237 of `music-player-release.yml` failed in `test-alpine-x86_64` and `test-alpine-aarch64`,
-  step "Read the
-  toolchain",
+  step "Read the toolchain",
   with `crun: opening file 'io.weight' for writing: No such file or directory`:
-  the `io` controller is not
-  delegated.
+  the `io` controller is not delegated.
   `ide-release.yml`,
   `music-player-release.yml` and `env-local-json.yml` now keep `--pids-limit=1024` (or the matrix
   default) and set `CONTAINER_LIMIT_DISK_WEIGHT=off`,
-  which `package/container-limit/core` reads to leave the weight out
-  of every container a task of that job starts.
+  which `package/container-limit/core` reads to leave the weight out of every container a task of that job starts.
   The ledger test requires the switch,
   the reason and the run id in each of them.
 - `pnpr-publish.yml` keeps `docker run --blkio-weight=10`:
@@ -913,12 +887,10 @@ after the first dry runs of the two release workflows on `main`:
   `ERR_MODULE_NOT_FOUND` for `@monochromatic-dev/container-limit-core`.
   The job installs no dependencies,
   and the same script already imported `@monochromatic-dev/logger-core` by name,
-  which
-  is the next missing package (a fresh clone of `a9a3d48d53`,
+  which is the next missing package (a fresh clone of `a9a3d48d53`,
   before this branch,
   stops on it),
-  so the job was already
-  broken by the image rebuild helper (`3d01ccd564`);
+  so the job was already broken by the image rebuild helper (`3d01ccd564`);
   this branch only changed which package is named first.
   `task-cli-setup` has an `install-filter` input and the job installs `@monochromatic-dev/test-harness-core-matrix...`.
 - The `build-android` failure of that run is a `cargo binstall` timeout fetching `cargo-ndk` 4.1.2 from GitHub
@@ -945,8 +917,7 @@ kept for the record (superseded by the update dated 2026-11-08 in "Workflow deci
   not repository commands.
 - `package/git-policy/**`:
   the wrapper's runners already use the shared helpers;
-  the owner named the package as
-  being changed by two other agents.
+  the owner named the package as being changed by two other agents.
 
 ## Result (branch `feat/container-limits-everywhere`, 2026-11-08)
 
@@ -970,8 +941,7 @@ except the sites listed under "Not edited" and "Open".
   `podman` or `docker` as a program.
   It was shown to fail twice:
   a listed file with its helper name removed,
-  and a new tracked file with
-  `spawn('podman')` that is not listed.
+  and a new tracked file with `spawn('podman')` that is not listed.
 - A real `podman run` with `containerLimitArguments({ memory: '256m', cpus: 1, pidsLimit: 64 })` on `podman` 6.1.3
   printed inside the container `memory.max=268435456`,
   `pids.max=64`,
@@ -982,19 +952,15 @@ except the sites listed under "Not edited" and "Open".
   `containerImageBuild` caller reaches) succeeded with the default bound;
   the image was removed afterwards.
 - A real run of `mise run //package/music-player/desktop-app:gen:icons` (image build with the build bound,
-  then eight
-  `rsvg-convert` containers and the icon tools at 2g,
+  then eight `rsvg-convert` containers and the icon tools at 2g,
   2 CPUs,
   128 processes and the weight) ran to the end;
-  it
-  regenerated `asset/music-player.icns`,
+  it regenerated `asset/music-player.icns`,
   which was restored from `HEAD`.
 - `mise run //package/test-harness/core:test:browser` started its container with
   `--memory=2g --cpus=2 --pids-limit=2048 --blkio-weight=10 --cgroup-conf=io.weight=10`,
-  and failed inside it with
-  `Cannot find module '/.local/share/pnpm/store/v11/links/@playwright/test/...'`:
-  the worktree's `node_modules` links
-  into the global pnpm store under the home directory,
+  and failed inside it with `Cannot find module '/.local/share/pnpm/store/v11/links/@playwright/test/...'`:
+  the worktree's `node_modules` links into the global pnpm store under the home directory,
   which the container does not mount.
   The failure does not involve the limits;
   the same mount is used with or without them.
@@ -1025,8 +991,7 @@ lint and types of `mutation-test-cli-cargo-mutants`,
 Failures that this branch did not cause (rerun on the tree after `main` was merged in at 2026-11-08T04:25-05:00;
 `git diff main HEAD` over `package/mutation-test/cli-cargo-mutants/src/golden`,
 `package/linter/monochromatic-lint/bin/mutation-scopes.ts` and `package/config/pnpr/config.yaml` is empty,
-so the
-branch changes none of the inputs these tests compare):
+so the branch changes none of the inputs these tests compare):
 - `mutation-test-cli-cargo-mutants` `test:unit`:
   four product goldens (`linter-semantic`,
   `linter-reject-unknown-scope`,
@@ -1037,45 +1002,43 @@ branch changes none of the inputs these tests compare):
   The timing test `acquireCampaignLock refuses at once` measured 15268 ms against a 5000 ms bound inside the first suite
   run,
   and passed in the rerun and when `campaign-lock.unit.test.ts` ran alone:
-  a contention or ordering defect until
-  measured otherwise,
+  a contention or ordering defect until measured otherwise,
   cause not measured.
 - `config-pnpr` `test:unit`:
   three `real workspace` tests fail because the checked-in `config.yaml` lacks
   `@monochromatic-dev/repository-link-check` and `@monochromatic-dev/repository-move-cli` (171 published names,
-  file
-  holds 169);
+  file holds 169);
   `container-limit-core` is not among them.
 - `mutation-test-cli` `lint`:
   two errors and six warnings in `src/host/shards.ts`,
-  `src/host/selection.ts` and
-  `src/scratch-parent.ts`,
+  `src/host/selection.ts` and `src/scratch-parent.ts`,
   files this branch does not touch.
 - `monorepo-task-core-exec` `lint:parse` failed while `disk-weight.ts` was a deleted,
   uncommitted file;
   `lint` passes now
   that the deletion is committed.
 - `git-policy-cli` `bin/native-gate-proof.unit.test.ts`,
-  which consumes `diskWeightArguments` through the re-export
-  chain,
+  which consumes `diskWeightArguments` through the re-export chain,
   passes (read only run).
 
 ### Releases
+
+Note 2026-12-15T18:54:01-05:00:
+`toolchain.lock.json` is today `chromapm.lock.json` (renamed 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the name of its time.
 
 None is needed.
 The packages whose behaviour changed are repository task scripts and runners installed from this checkout
 (`task-run` is built from source in CI),
 not rows of `toolchain.lock.json`.
 The lock rows of crates this branch touches (`monochromatic-nested-wayland-session`,
-`monochromatic-search-shadow`)
-change only in `mise.toml`,
+`monochromatic-search-shadow`) change only in `mise.toml`,
 which the published crates do not use.
 
 ### Open
 
 - The `bootc-image-builder` run and the rootful build in `vm-builder` have the new argument lists and unit tests,
-  and
-  have not been run:
+  and have not been run:
   both need `sudo`,
   and no root step was taken.
   Owner decision needed:
@@ -1100,8 +1063,7 @@ which the published crates do not use.
   The check found no measurement of any adopted site's own workload,
   and the ledger gains one only when such a run is recorded.
   Update 2026-11-08T19:46:11-05:00:
-  the first measured pass ran four sites and its figures sit in
-  `### Measured runs on this host`.
+  the first measured pass ran four sites and its figures sit in `### Measured runs on this host`.
   Measured:
   the `containerCargo` release build of `package/music-player/desktop-app`
   (5.3 GiB of 12 GiB,

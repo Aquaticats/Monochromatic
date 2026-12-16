@@ -1,6 +1,6 @@
 /**
  Differential property tests: the fork must produce the same observable
- traces as upstream `quick-lru` 7.3.0 on the same generated workload.
+ traces as upstream `quick-lru` 8.0.0 on the same generated workload.
  
  The oracle is upstream itself: every storage, recency, expiry, eviction,
  resize, and `evict` behavior this fork claims is checked against the
@@ -54,6 +54,8 @@ const CLOCK_START = 1_700_000_000_000;
 const METHOD_MEMBERS: readonly PropertyKey[] = [
   'set',
   'get',
+  'getOrInsert',
+  'getOrInsertComputed',
   'has',
   'peek',
   'delete',

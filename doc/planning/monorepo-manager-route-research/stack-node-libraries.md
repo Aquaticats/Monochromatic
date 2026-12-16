@@ -1,5 +1,11 @@
 # Node library options for the from-scratch monorepo manager
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Outcome on 2026-09-16:
 the Node design here is out.
 The user killed the TypeScript route because Node single executables are too big;
@@ -80,8 +86,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
   (`src/watch/watch-dir.ts:231-241`),
   restarted at most 3 times 50 ms apart (`src/watch/watch-supervisor.ts:11`,
   `:16`,
-  `:236-292`)
-  (verified,
+  `:236-292`) (verified,
   source).
   Adopted in commit `90c54c3d6` (2026-06-06),
   "migrate watch loop to chokidar".
@@ -99,8 +104,7 @@ Nothing under `/var/home/user/Monochromatic` was modified
   (`src/watcher-types.ts:36-56`).
   Its atomic-save test is skipped with
   "Empirical flake rate ~20% on Linux EVEN IN ISOLATION ... chokidar occasionally reports zero events on the
-  destination path"
-  (`src/watcher.unit.test.ts:213-223`,
+  destination path" (`src/watcher.unit.test.ts:213-223`,
   verified,
   source).
 - The 2026-05 dev-server evaluation that picked chokidar compared single-directory use,
@@ -414,8 +418,7 @@ Documentation problems are collected in "Documentation problems recorded".
   `blake3@3.0.0` depends on `blake3-wasm@2.1.7` and `blake3-wasm@3.0.0` on `@c4312/blake3-internal@2.1.7`,
   and neither version was ever published
   (`pnpm add` failed with `ERR_PNPM_NO_MATCHING_VERSION`;
-  `pnpm view blake3-wasm versions time` lists only 2.1.5 and
-  3.0.0;
+  `pnpm view blake3-wasm versions time` lists only 2.1.5 and 3.0.0;
   verified,
   measured).
 
@@ -440,8 +443,7 @@ Documentation problems are collected in "Documentation problems recorded".
     open issue #1455 "Event throttling discards updates".
   - `_handleError` emits `error` except for `ENOENT` and `ENOTDIR` (`index.js:552-563`).
   - With `atomic` (default when not polling) it ignores paths matching `DOT_RE` (`index.js:15`,
-    `:658`)
-    and delays `unlink` by 100 ms (`index.js:486-500`).
+    `:658`) and delays `unlink` by 100 ms (`index.js:486-500`).
   - Overflow handling inherits libuv,
     which skips `IN_Q_OVERFLOW` (`deps/uv/src/unix/linux.c:2617-2619`,
     per the prior
@@ -537,8 +539,7 @@ the positive control on a 101-directory,
   `ready` after 1,103 and 1,145 ms,
   5,483 watches (it also watches parent directories),
   maximum delay 40 and 39 ms,
-  RSS
-  224 and 247 MiB.
+  RSS 224 and 247 MiB.
 - `watchpack`:
   no `ready` event;
   watch count stable after 563 and 579 ms,
@@ -618,8 +619,7 @@ moved in `tree/x/y`,
 wrote `tree/x/y/hidden.txt`,
 then called `getEventsSince` in the same process:
 it returned only `create .../tree`.
-`node parcel-snapshot.ts fresh` in a new process with the same snapshot returned
-`tree`,
+`node parcel-snapshot.ts fresh` in a new process with the same snapshot returned `tree`,
 `tree/x`,
 `tree/x/y`,
 and `tree/x/y/hidden.txt` (verified,
@@ -813,11 +813,9 @@ chokidar > `@parcel/watcher` > `watcher` > `node:ffi` reader > Watchman > `watch
   (verified,
   source).
 - `FreezeUnit` and `ThawUnit` reply only when the freezer operation completes,
-  and fail with
-  "Unit has a pending job",
+  and fail with "Unit has a pending job",
   "Unit is not active",
-  or "Unit is frozen by a parent slice"
-  (`src/core/dbus-unit.c:797-852`,
+  or "Unit is frozen by a parent slice" (`src/core/dbus-unit.c:797-852`,
   verified,
   source).
   `systemctl freeze` documents that a unit is thawed automatically before a job runs against it
@@ -829,9 +827,7 @@ chokidar > `@parcel/watcher` > `watcher` > `node:ffi` reader > Watchman > `watch
   ..." through `log_info` unless `--quiet` (`src/run/run.c:2843-2847`,
 - `:2259-2268`),
   expands `${VAR}` unless `--expand-environment=no` (`:2849-2866`),
-  and then `execvpe`s the command with its own
-  environment (`:2869`)
-  (verified,
+  and then `execvpe`s the command with its own environment (`:2869`) (verified,
   source).
 
 ### D-Bus library probe
@@ -841,8 +837,7 @@ verified,
 measured):
 `Properties.Get(Manager, Version)`,
 `GetUnitByPID`,
-the invalid-mode `StartTransientUnit` carrying
-`ExecStart` `a(sasb)`,
+the invalid-mode `StartTransientUnit` carrying `ExecStart` `a(sasb)`,
 `Environment` `as`,
 `MemoryMax` `t`,
 and `AddRef` `b`,
@@ -853,8 +848,7 @@ then `GetUnitByPIDFD(h)` and one more call on the same connection.
   `Version` came back undecoded as `[[{"type":"s","child":[]}],["259.8-1.fc44"]]`;
   the transient call reached systemd's mode check ("Job mode probe-invalid-mode is invalid.")
   as a plain object,
-  not an
-  `Error`;
+  not an `Error`;
   p50 0.47 and 0.50 ms,
   p90 0.57 and 0.59 ms (two runs);
   `h` failed locally with "Unknown data type format:
@@ -926,8 +920,7 @@ then `GetUnitByPIDFD(h)` and one more call on the same connection.
   `detached: true` gives it its own session,
   so Ctrl+C in the daemon's terminal reaches only the daemon.
   Node's `'pipe'` stdio is a socketpair (`deps/uv/src/unix/process.c:207`),
-  so `echo x > /dev/stdout` inside a task
-  fails:
+  so `echo x > /dev/stdout` inside a task fails:
   `spawnSync('sh', ['-c', 'echo via-dev-stdout > /dev/stdout; ...'])` printed
   `sh: line 1: /dev/stdout: No such device or address` and `/proc/self/fd/1 -> socket:[...]` (verified,
   measured).
@@ -962,8 +955,7 @@ then `GetUnitByPIDFD(h)` and one more call on the same connection.
 - `WorkingDirectory`,
   `AddRef=true`,
   and `StandardOutputFile` and `StandardErrorFile` pointing at daemon-created FIFOs or `AF_UNIX` sockets,
-  because fds
-  cannot be passed.
+  because fds cannot be passed.
 - The task is a child of the user manager:
   exit status comes from unit properties (`ExecMainStatus`,
   `Result`) or
@@ -971,8 +963,7 @@ then `GetUnitByPIDFD(h)` and one more call on the same connection.
   and the daemon must pass its entire environment explicitly.
 - A socket path breaks `/dev/stdout` reopening the same way pipes do (inference);
   a FIFO path avoids that but Node has no `mkfifo` API,
-  so it needs the `mkfifo` command or FFI (verified by absence in
-  `node:fs`,
+  so it needs the `mkfifo` command or FFI (verified by absence in `node:fs`,
   inference).
 - Not probed:
   every step creates a unit (unverified).
@@ -985,8 +976,7 @@ then `GetUnitByPIDFD(h)` and one more call on the same connection.
 - Freeze and kill through `cgroup.freeze` and `cgroup.kill` in daemon-owned cgroups (prior research).
 - Placement before exec without FFI needs a launcher that joins a cgroup and execs:
   none is installed (`cgexec` absent),
-  a Node `process.execve` launcher is Stability 1 and 42.80 to 46.19 ms (prior
-  research),
+  a Node `process.execve` launcher is Stability 1 and 42.80 to 46.19 ms (prior research),
   and a post-spawn `cgroup.procs` write lets the task fork before it moves (inference).
 - With `node:ffi` `pidfd_spawnp` and `POSIX_SPAWN_SETCGROUP` it is the fastest path (0.41 to 0.43 ms,
   prior research).
@@ -1043,8 +1033,7 @@ measured).
   Fan-out of 1,000 notifications to each of 200 clients took 3,580 and 3,613 ms.
   100,000 notifications to one client that never reads:
   343 write promises settled within 3 seconds,
-  and the heap grew
-  81 MiB.
+  and the heap grew 81 MiB.
 - `json-rpc-2.0` 1.8.0 with `readLines` and newline-delimited frames:
   the same fan-out took 992 and 912 ms.
   It has no server-side cancellation;
@@ -1160,14 +1149,12 @@ measured).
   richer errors,
   but its completion waits for stdio close,
   `cleanup` is off when detached,
-  and it adds 17 transitive
-  dependencies.
+  and it adds 17 transitive dependencies.
 - S3,
   `nano-spawn` (incumbent) or `tinyexec`:
   0 dependencies,
   but they cannot drop inherited environment variables,
-  which undermines a cache key over the declared
-  environment.
+  which undermines a cache key over the declared environment.
 
 Ranking:
 S1 > S2 > S3.
@@ -1397,8 +1384,7 @@ Claims in `stack-typescript.md` that are wrong or incomplete given these librari
     `cgroup.kill`" applies only to a daemon-owned
 7.  delegated subtree;
      with the `systemd-run --scope` fallback the scopes are systemd-owned under a slice,
-    so direct writes would bypass
-     systemd's state.
+    so direct writes would bypass systemd's state.
      The design doc's process model (`monorepo-manager-from-scratch-design.md:352-363`) assumes the delegated subtree.
 8.  `:137-140` NDJSON with `mcp-stdio` `readLines`:
     still sound,
@@ -1456,8 +1442,7 @@ each chosen by the ranking in its section.
 - `child_process`.
   Measure its per-task cost first;
   if it is too high,
-  the fast path is `node:ffi` `pidfd_spawnp` into a delegated
-  subtree,
+  the fast path is `node:ffi` `pidfd_spawnp` into a delegated subtree,
   which changes the process model to the one in the design doc.
 - Freeze,
   thaw,
@@ -1476,8 +1461,7 @@ each chosen by the ranking in its section.
   newline-delimited frames on a socket in a 0700 directory under
 - `$XDG_RUNTIME_DIR`,
   a bounded per-subscriber queue with drain-aware writes,
-  and a hand-written cancel notification backed by
-  `AbortController`.
+  and a hand-written cancel notification backed by `AbortController`.
 - Processes:
   `child_process.spawn` with an exact `env`,
   `detached: true`,
@@ -1507,8 +1491,7 @@ most severe first.
     `watcher`,
     `watchpack`,
     and `node-watch` lost 300 of 300 writes with no error,
-    and `@parcel/watcher`
-    drops the signal in C++.
+    and `@parcel/watcher` drops the signal in C++.
     The canary detects loss windows but was measured only on a fixture,
     and each detection costs a full rescan.
 3.  **The incumbent watcher is heavy and lossy at repository scale.**
@@ -1537,8 +1520,7 @@ most severe first.
     systemd leaves the freeze methods undocumented.
 8.  **Library-built RPC still needs daemon code for its hard parts.**
     `json-rpc-2.0` has no cancellation,
-    and `vscode-jsonrpc` queues writes without bound (81 MiB for 100,000
-    notifications to a paused client).
+    and `vscode-jsonrpc` queues writes without bound (81 MiB for 100,000 notifications to a paused client).
 9.  **Maintenance signals are uneven.**
     `hash-wasm` and `xxhash-wasm` were last released 2024-11-19,
     `fb-watchman` 2022-09-21,

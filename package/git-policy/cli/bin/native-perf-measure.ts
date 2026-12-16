@@ -10,14 +10,15 @@ import {
   median,
   pairedDeltas,
   pairedDeltaSummary,
+  pairedRounds,
   percentile95,
   type RoundSample,
   summary,
 } from './native-perf-statistics.ts';
 
 /**
- Which latency requirement a scenario is held to: a forwarded command by the wrapper-added p95, a commit by the maximum
- of its paired deltas against native Git. See `native-perf-judge.ts`.
+ Which latency requirement a scenario is held to: a forwarded command by the wrapper-added p95, a commit by each round's
+ added time against the larger of five seconds and twice that round's native time. See `native-perf-judge.ts`.
  */
 export type ScenarioKind = 'forwarded' | 'commit';
 
@@ -44,9 +45,14 @@ export type ScenarioReport = {
   readonly addedP95Milliseconds: number;
   /**
    Median, p95 and maximum of the wrapped sample minus the direct sample of the same round, over the rounds in which both
-   sides succeeded; the commit requirement is judged on its maximum.
+   sides succeeded; it says how the deltas are spread, and the commit requirement is judged on each round.
    */
   readonly pairedDelta: ReturnType<typeof pairedDeltaSummary>;
+  /**
+   The rounds both sides succeeded in, each with what real Git took and what the wrapper took. The commit requirement's
+   bound depends on the native time of the round it judges, so the judge reads these rather than the deltas alone.
+   */
+  readonly pairedRounds: ReturnType<typeof pairedRounds>;
   readonly rawDirect: readonly number[];
   readonly rawWrapped: readonly number[];
   readonly rawPairedDeltas: readonly number[];
@@ -281,6 +287,10 @@ export function scenarioReport({
     addedMedianMilliseconds: median(wrappedMilliseconds) - median(directMilliseconds),
     addedP95Milliseconds: percentile95(wrappedMilliseconds) - percentile95(directMilliseconds),
     pairedDelta: pairedDeltaSummary(deltas),
+    pairedRounds: pairedRounds({
+      direct,
+      wrapped,
+    }),
     rawDirect: directMilliseconds,
     rawWrapped: wrappedMilliseconds,
     rawPairedDeltas: deltas,
@@ -336,13 +346,13 @@ export async function measure(setting: Readonly<ScenarioSetting>): Promise<Scena
   }
   // A scenario with no round that has both sides has nothing to judge; its failures are already reported.
   /**
-   Wrapped minus direct for every round in which both sides succeeded.
+   The rounds in which both sides succeeded, which is what a scenario is judged on.
    */
-  const pairedRounds = pairedDeltas({
+  const paired = pairedRounds({
     direct,
     wrapped: wrappedSamples,
   });
-  if (pairedRounds.length === 0) {
+  if (paired.length === 0) {
     return { failures, };
   }
   return {

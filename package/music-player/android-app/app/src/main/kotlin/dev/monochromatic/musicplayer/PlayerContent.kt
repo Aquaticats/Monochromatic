@@ -140,9 +140,12 @@ import androidx.compose.ui.unit.dp
 // import type { PlayerContentModel } from "dev.monochromatic.musicplayer/core/PlayerContentModel";
 // ```
 import androidx.compose.ui.platform.LocalDensity
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.PlayerContentModel
+import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
+import dev.monochromatic.musicplayer.core.tabletopDodgeBand
 
 // What:     `private const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f` is the width below which the
 //           cover layout draws.
@@ -221,19 +224,39 @@ data class PlayerContentActions(
 // ```ts
 // const isCoverLayout = (widthDp: number): boolean => widthDp < 600;
 // ```
-/** Whether a width in density-independent pixels is narrow enough for the folded cover layout. */
+/**
+ * Whether a width in density-independent pixels is narrow enough for the folded cover layout.
+ *
+ * @param widthDp available width in density-independent pixels.
+ * @returns true when the width is below [COVER_LAYOUT_MAX_WIDTH_DP].
+ */
 internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX_WIDTH_DP
 
 // What:     `fun playerContent(...)` draws the production player screen for the given model and picker state.
 // Why:      The screen is stateless: the caller owns the picker and the controller, so the same function serves
-//           the production activity and the debug host.
+//           the production activity and the debug host. It also carries the two fold readings: the crease width of the
+//           unfolded screen (D110, E2) and the hinge band of tabletop posture, which every text surface hops its text
+//           out of (E3).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function playerContent(props: { model: PlayerContentModel; pickerOpen: boolean; actions: PlayerContentActions;
-//   modifier?: Modifier }): UIElement;
+//   modifier?: Modifier; onDeckHeight?: (height: number) => void }): UIElement;
 // ```
-/** Draws the production player screen, choosing the cover or unfolded layout from the available width. */
+/**
+ * Draws the production player screen, choosing the cover or unfolded layout from the available width.
+ *
+ * @param model folder rail, track list, and transport deck state the screen draws.
+ * @param pickerOpen whether the cover shows the folder picker instead of the track list; the unfolded layout
+ *     ignores it.
+ * @param actions callbacks the screen's controls invoke.
+ * @param modifier modifier applied to the root box of the screen.
+ * @param creaseWidthPx width of the window's vertical crease in physical pixels, or null when it has none (D110).
+ * @param tabletopBandPx hinge band of tabletop posture in window pixels, or null when the device is not half-opened
+ *     (E3). It is widened here to D110's crease floor, so no surface below sees a band thinner than the floor.
+ * @param onDeckHeight receives the transport deck's measured height in dp, which the caller needs to float the
+ *     feedback overlay above the deck (D29).
+ */
 @Composable
 fun playerContent(
     model: PlayerContentModel,
@@ -241,6 +264,8 @@ fun playerContent(
     actions: PlayerContentActions,
     modifier: Modifier = Modifier,
     creaseWidthPx: Float? = null,
+    tabletopBandPx: TabletopBand? = null,
+    onDeckHeight: (Dp) -> Unit = { },
 ) {
     /** Whether the system is in dark mode, which selects the true-black canvas and the black seams. */
     val dark: Boolean = isSystemInDarkTheme()
@@ -248,12 +273,31 @@ fun playerContent(
     val canvas: Color = canvasColor(dark = dark)
     // Text and icons that set no color of their own read LocalContentColor, which is black unless a Surface or
     // Scaffold provides one; the screen paints its own canvas, so it provides the theme's on-surface color itself.
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+    // The hinge band is provided beside it, widened once to the least band text keeps out of (E2, D110), so every text
+    // surface of the window finds the same band without a new parameter (E3).
+    CompositionLocalProvider(
+        LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+        LocalTabletopBand provides tabletopBandPx?.let { band ->
+            tabletopDodgeBand(band = band, floorPx = CREASE_FLOOR_WIDTH_PX)
+        },
+    ) {
         BoxWithConstraints(modifier = modifier.fillMaxSize().background(color = canvas)) {
             if (isCoverLayout(maxWidth.value)) {
-                coverLayout(model = model, pickerOpen = pickerOpen, actions = actions, dark = dark)
+                coverLayout(
+                    model = model,
+                    pickerOpen = pickerOpen,
+                    actions = actions,
+                    dark = dark,
+                    onDeckHeight = onDeckHeight,
+                )
             } else {
-                unfoldedLayout(model = model, actions = actions, canvas = canvas, creaseWidthPx = creaseWidthPx)
+                unfoldedLayout(
+                    model = model,
+                    actions = actions,
+                    canvas = canvas,
+                    creaseWidthPx = creaseWidthPx,
+                    onDeckHeight = onDeckHeight,
+                )
             }
         }
     }
@@ -264,17 +308,26 @@ fun playerContent(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function CoverLayout(props: { model; pickerOpen; actions; dark }): UIElement {
+// function CoverLayout(props: { model; pickerOpen; actions; dark; onDeckHeight }): UIElement {
 //   return <Column>{topRow}{pickerOpen ? picker : list}{seam}{deck}</Column>;
 // }
 // ```
-/** Draws the folded cover layout as one column of top row, folder picker or track list, seam, and transport deck. */
+/**
+ * Draws the folded cover layout as one column of top row, folder picker or track list, seam, and transport deck.
+ *
+ * @param model folder rail, track list, and transport deck state the cover draws.
+ * @param pickerOpen whether the folder picker replaces the track list.
+ * @param actions callbacks the cover's controls invoke.
+ * @param dark whether the dark theme is in effect, which picks the black seams.
+ * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
+ */
 @Composable
 private fun coverLayout(
     model: PlayerContentModel,
     pickerOpen: Boolean,
     actions: PlayerContentActions,
     dark: Boolean,
+    onDeckHeight: (Dp) -> Unit,
 ) {
     BackHandler(enabled = pickerOpen) { actions.onToggleFolderPicker() }
     /** Seam color for the dark or light theme. */
@@ -304,7 +357,19 @@ private fun coverLayout(
             )
         }
         seamLine(color = seam)
-        transportDeck(model = model.deck, actions = actions.deck)
+        // What:     `modifier = Modifier.reportsDeckHeight(...)` measures the deck the overlay clears.
+        // Why:      The deck owns the page's bottom edge here, so its own height is the distance the messages lift
+        //           (D29).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // <Deck ref={(deck) => onDeckHeight(deck.measuredHeight)} />
+        // ```
+        transportDeck(
+            model = model.deck,
+            actions = actions.deck,
+            modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight),
+        )
     }
 }
 
@@ -313,7 +378,7 @@ private fun coverLayout(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function UnfoldedLayout(props: { model; actions; dark }): UIElement {
+// function UnfoldedLayout(props: { model; actions; dark; onDeckHeight }): UIElement {
 //   return <Row><Column weight={1}>{foldersHeader}{rail}{seam}{deck}</Column>
 //     <Column weight={1}>{trackHeader}{list}</Column></Row>;
 // }
@@ -323,6 +388,13 @@ private fun coverLayout(
  *
  * Each pane provides the crease clearance of its own edge (E2, D110), so the text of the left pane ends before the
  * crease band and the text of the right pane starts after it, while backgrounds and containers span the band.
+ *
+ * @param model folder rail, track list, and transport deck state the panes draw.
+ * @param actions callbacks the panes' controls invoke.
+ * @param canvas background color painted in the gap between the left pane's folders and deck.
+ * @param creaseWidthPx width of the window's vertical crease in physical pixels as the platform reports it, or
+ *     null when the window has none; the body divides it by the display density to get the clearance in dp (D110).
+ * @param onDeckHeight receives the transport deck's measured height in dp, which the overlay floats above (D29).
  */
 @Composable
 private fun unfoldedLayout(
@@ -330,6 +402,7 @@ private fun unfoldedLayout(
     actions: PlayerContentActions,
     canvas: Color,
     creaseWidthPx: Float?,
+    onDeckHeight: (Dp) -> Unit,
 ) {
     /** Physical pixels per dp, which converts the physical crease clearance to dp. */
     val density: Float = LocalDensity.current.density
@@ -349,7 +422,11 @@ private fun unfoldedLayout(
                         .height(SECTION_GAP)
                         .background(color = canvas),
                 )
-                transportDeck(model = model.deck, actions = actions.deck)
+                transportDeck(
+                    model = model.deck,
+                    actions = actions.deck,
+                    modifier = Modifier.reportsDeckHeight(onHeight = onDeckHeight),
+                )
             }
         }
         paneClearanceProvider(clearance = rightPaneClearance(creaseWidthPx = creaseWidthPx, density = density)) {
@@ -378,7 +455,11 @@ private fun unfoldedLayout(
 //   return <Box width="100%" height="1dp" background={color} />;
 // }
 // ```
-/** Draws one horizontal seam across the full width. */
+/**
+ * Draws one horizontal seam across the full width.
+ *
+ * @param color fill color of the seam.
+ */
 @Composable
 private fun seamLine(color: Color) {
     Box(
@@ -397,7 +478,12 @@ private fun seamLine(color: Color) {
 // ```ts
 // const canvasColor = (dark: boolean): Color => (dark ? TRUE_BLACK : scheme.surfaceContainerLowest);
 // ```
-/** Returns the true-black canvas in dark mode and the flat Material container in light mode. */
+/**
+ * Returns the true-black canvas in dark mode and the flat Material container in light mode.
+ *
+ * @param dark whether the dark theme is in effect.
+ * @returns the color painted behind every pane.
+ */
 @Composable
 internal fun canvasColor(dark: Boolean): Color {
     if (dark) {
@@ -413,7 +499,12 @@ internal fun canvasColor(dark: Boolean): Color {
 // ```ts
 // const seamColor = (dark: boolean): Color => (dark ? TRUE_BLACK : scheme.outlineVariant);
 // ```
-/** Returns the outline-variant hairline in light mode and the true-black seam in dark mode. */
+/**
+ * Returns the outline-variant hairline in light mode and the true-black seam in dark mode.
+ *
+ * @param dark whether the dark theme is in effect.
+ * @returns the color of the cover's horizontal seams.
+ */
 @Composable
 private fun seamColor(dark: Boolean): Color {
     if (dark) {

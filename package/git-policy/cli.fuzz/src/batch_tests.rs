@@ -2,8 +2,7 @@
 //!  Controls proving the reply generator reaches every outcome and the invariants hold on fixed hard cases.
 //! Why:
 //!  An invariant that is never reached proves nothing;
-//!  these controls count the
-//!      outcomes the generator produces and run the same checks the fuzz target runs.
+//!  these controls count the outcomes the generator produces and run the same checks the fuzz target runs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,12 +11,23 @@
 
 /// Import the generators and invariants under control.
 use super::{
-    Expectation, GENERATED_SHAPES, GeneratedReply, check_batch_reply, check_batch_reply_within,
-    check_generated_reply, generated_reply, object_of, read_within, render_found,
+    Expectation,
+    GENERATED_SHAPES,
+    GeneratedReply,
+    check_batch_reply,
+    check_batch_reply_within,
+    check_generated_reply,
+    generated_reply,
+    object_of,
+    read_within,
+    render_found,
     request_and_stream,
 };
-use git_policy_cli::candidate_batch::{BatchReply, ObjectKind};
-use git_policy_cli::candidate_error::CandidateFailure;
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_a_cat_file_batch_reply::{
+    BatchReply,
+    ObjectKind,
+};
+use git_policy_cli::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateFailure;
 
 /// Raw bytes split at the first line feed only;
 ///  the rest reaches the reader unchanged.

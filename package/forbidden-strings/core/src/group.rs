@@ -2,15 +2,11 @@
 //!
 //! What:
 //!  the seedless (literal-free) rules run against every line,
-//!  so [`group_seedless`]
-//! collapses them from N separate DFA passes into a few combined union DFAs.
+//!  so [`group_seedless`] collapses them from N separate DFA passes into a few combined union DFAs.
 //!  Why:
-//!  one
-//! O(1)-per-byte pass over a union covers many rules at once;
-//!  growing a group rule by
-//! rule lets the smart `alt` constructor share structure across members,
-//!  so compatible
-//! rules fold together while the per-group state cap keeps the explosive ones apart.
+//!  one O(1)-per-byte pass over a union covers many rules at once;
+//!  growing a group rule by rule lets the smart `alt` constructor share structure across members,
+//!  so compatible rules fold together while the per-group state cap keeps the explosive ones apart.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,8 +17,7 @@
 ///     Imports the node algebra combined into each group.
 /// Why:
 ///      The code below uses `Node` directly;
-///  importing from `crate/ast/node` keeps each call
-///          site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/node` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,53 +30,56 @@ use crate::ast::node::Node;
 /// Why:
 ///      The code below uses `alt`,
 ///  `concat` directly;
-///  importing from `crate/ast/smart` keeps
-///          each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/ast/smart` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { alt, concat } from "crate/ast/smart";
 /// ```
-use crate::ast::smart::{alt, concat};
+use crate::ast::smart::{
+    alt,
+    concat,
+};
 
 /// What:
 ///     Imports the DFA builder and minimizer for each group.
 /// Why:
 ///      The code below uses `build_dfa_within`,
 ///  `minimize` directly;
-///  importing from
-///          `crate/dfa` keeps each call site focused on the matcher logic instead of the full
-///          Rust path.
+///  importing from `crate/dfa` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { build_dfa_within, minimize } from "crate/dfa";
 /// ```
-use crate::dfa::{build_dfa_within, minimize};
+use crate::dfa::{
+    build_dfa_within,
+    minimize,
+};
 
 /// What:
 ///     Imports the engine wrapper each group DFA becomes.
 /// Why:
 ///      The code below uses `Engine`,
 ///  `EngineKind` directly;
-///  importing from `crate/engine`
-///          keeps each call site focused on the matcher logic instead of the full Rust path.
+///  importing from `crate/engine` keeps each call site focused on the matcher logic instead of the full Rust path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Engine, EngineKind } from "crate/engine";
 /// ```
-use crate::engine::{Engine, EngineKind};
+use crate::engine::{
+    Engine,
+    EngineKind,
+};
 
 /// Largest combined DFA a group of seedless rules may form.
 ///
 /// What:
 ///  a state ceiling on a group's union DFA;
-///  a trial union exceeding it starts a
-/// new group instead.
+///  a trial union exceeding it starts a new group instead.
 ///  Why:
-///  combining literal-free rules into one pass is the
-/// throughput lever,
+///  combining literal-free rules into one pass is the throughput lever,
 ///  but `{n,m}` overlap blowup must cap,
 ///  so explosive rules separate.
 ///
@@ -94,8 +92,7 @@ const GROUP_DFA_CAP: usize = 6_000;
 /// Wraps a node with the `Σ*` prefix for unanchored substring search.
 ///
 /// What:
-///  prefixes `Top` so a nullable residual at any boundary means a substring
-/// matched.
+///  prefixes `Top` so a nullable residual at any boundary means a substring matched.
 ///  Why:
 ///  every group DFA matches anywhere in the line.
 ///
@@ -106,7 +103,7 @@ const GROUP_DFA_CAP: usize = 6_000;
 /// }
 /// ```
 fn search_wrap(node: Node) -> Node {
-    return concat(vec![Node::Top, node])
+    return concat(vec![Node::Top, node]);
 }
 
 /// The table engine of a built automaton after minimization,
@@ -121,8 +118,7 @@ fn minimized_engine(dfa: crate::dfa::table::Dfa) -> Engine {
 /// What:
 ///  determinizes the search-wrapped node under the cap and minimizes it.
 ///  Why:
-///  a
-/// node that exceeds the cap is rejected so the caller can keep it separate.
+///  a node that exceeds the cap is rejected so the caller can keep it separate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +129,7 @@ fn minimized_engine(dfa: crate::dfa::table::Dfa) -> Engine {
 fn group_engine(node: Node) -> Option<Engine> {
     return build_dfa_within(search_wrap(node), GROUP_DFA_CAP)
         .ok()
-        .map(minimized_engine)
+        .map(minimized_engine);
 }
 
 /// One candidate union group:
@@ -143,10 +139,8 @@ fn group_engine(node: Node) -> Option<Engine> {
 /// What:
 ///  keeps the merged union the cap measures and the members it merged.
 ///  Why:
-///  a
-/// group the cap rejects must hand each member back to its own engine,
-///  so the members
-/// are needed exactly when the union is unusable.
+///  a group the cap rejects must hand each member back to its own engine,
+///  so the members are needed exactly when the union is unusable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,10 +153,8 @@ struct Group {
     ///     The alternation of the group's members.
     /// Why:
     ///      `union` stores the alternation of the group's members,
-    ///  the node whose DFA the
-    ///          state cap bounds,
-    ///  so the grouping code reads that precomputed state by name
-    ///          instead of recomputing or passing it separately.
+    ///  the node whose DFA the state cap bounds,
+    ///  so the grouping code reads that precomputed state by name instead of recomputing or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -173,10 +165,8 @@ struct Group {
     ///     Indices in the input node list of the rules this group merged.
     /// Why:
     ///      `members` stores indices in the input node list of the rules this group merged,
-    ///  so a
-    ///          union the cap rejects can be replaced rule by rule instead of dropped,
-    ///  so
-    ///          the grouping code reads that precomputed state by name instead of recomputing
+    ///  so a union the cap rejects can be replaced rule by rule instead of dropped,
+    ///  so the grouping code reads that precomputed state by name instead of recomputing
     ///          or passing it separately.
     ///
     /// In TS you'd write (pseudocode):
@@ -189,16 +179,12 @@ struct Group {
 /// Folds each rule into the first group whose grown union still fits the cap.
 ///
 /// What:
-///  tries appending the rule to each existing group union and keeps the first
-/// union that builds under the cap;
+///  tries appending the rule to each existing group union and keeps the first union that builds under the cap;
 ///  otherwise the rule opens a new group.
 ///  Why:
-///  growing
-/// a group lets `alt` share structure across members,
-///  so far more rules combine than a
-/// pairwise test would admit,
-///  and each group keeps its members so the cap can never lose
-/// one.
+///  growing a group lets `alt` share structure across members,
+///  so far more rules combine than a pairwise test would admit,
+///  and each group keeps its members so the cap can never lose one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,9 +203,12 @@ fn grow_groups(nodes: &[Node]) -> Vec<Group> {
                 continue 'rule;
             }
         }
-        groups.push(Group { union: node.clone(), members: vec![index] });
+        groups.push(Group {
+            union: node.clone(),
+            members: vec![index],
+        });
     }
-    return groups
+    return groups;
 }
 
 /// Combines literal-free rule nodes into as few union DFAs as the cap allows.
@@ -227,16 +216,12 @@ fn grow_groups(nodes: &[Node]) -> Vec<Group> {
 /// What:
 ///  greedily grows groups,
 ///  then builds one Table engine per group,
-///  falling back to
-/// each member's own engine for a union the cap rejects.
+///  falling back to each member's own engine for a union the cap rejects.
 ///  Why:
-///  the
-/// literal-free rules dominate per-line cost,
-///  so fewer passes over them is the main
-/// throughput lever,
+///  the literal-free rules dominate per-line cost,
+///  so fewer passes over them is the main throughput lever,
 ///  and the cap is a throughput budget,
-///  so exceeding it may cost an extra
-/// pass but never the rule's coverage.
+///  so exceeding it may cost an extra pass but never the rule's coverage.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -254,7 +239,10 @@ fn grow_groups(nodes: &[Node]) -> Vec<Group> {
 /// let engines = group_seedless(&nodes, &[&per_rule[0]]);
 /// assert_eq!(engines.len(), 1);
 /// ```
-pub(crate) fn group_seedless(nodes: &[Node], per_rule: &[&Engine]) -> Vec<Engine> {
+pub(crate) fn group_seedless(
+    nodes: &[Node],
+    per_rule: &[&Engine],
+) -> Vec<Engine> {
     let mut engines: Vec<Engine> = Vec::new();
     for group in grow_groups(nodes) {
         match group_engine(group.union) {
@@ -271,15 +259,14 @@ pub(crate) fn group_seedless(nodes: &[Node], per_rule: &[&Engine]) -> Vec<Engine
             }
         }
     }
-    return engines
+    return engines;
 }
 
 /// What:
 ///     Unit tests for seedless-rule grouping,
 ///  in a sidecar (max-lines exempt).
 /// Why:
-///      The package keeps that concept in a separate Rust file so this module can refer to
-///          it by name.
+///      The package keeps that concept in a separate Rust file so this module can refer to it by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

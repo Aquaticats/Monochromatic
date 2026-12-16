@@ -15,8 +15,13 @@ The dsh equivalent is `doc/agent/drive-dsh-as-a-subagent.md`.
 
 ```sh
 # run from the directory that becomes the working folder
-pi --mode rpc --provider synthetic --model 'hf:deepseek-ai/DeepSeek-V4.1-Flash-1017'
+pi --mode rpc --provider <provider> --model '<model id>'
 ```
+
+The models this repository's runs use,
+and the words for both options,
+are in `package/pi-shared/model-pool/src/models-the-pi-pools-run.ts`.
+The runs of 2026-11-07 recorded here used `synthetic` with `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`.
 
 None of `--no-session`,
 `--thinking`,
@@ -25,8 +30,7 @@ Pi saves the session by default and the owner keeps that on purpose,
 so the run can be read back or resumed with `--session <path|id>`.
 Most runs recorded in this doc also passed `--no-session` (no session file),
 `--thinking xhigh`,
-and `--tools read,bash`
-to keep each experiment small and repeatable;
+and `--tools read,bash` to keep each experiment small and repeatable;
 the client script below passes them for that reason.
 Drop them for real work.
 Pi reads JSONL commands from stdin and writes JSONL records to stdout,
@@ -272,14 +276,12 @@ and none appeared in any run.
 The dialog methods `select`,
 `confirm`,
 `input`,
-and `editor`
-"block until the client sends back an `extension_ui_response`" with the matching `id`.
+and `editor` "block until the client sends back an `extension_ui_response`" with the matching `id`.
 The fire-and-forget methods `notify`,
 `setStatus`,
 `setWidget`,
 `setTitle`,
-and `set_editor_text`
-expect no response.
+and `set_editor_text` expect no response.
 If a dialog carries a `timeout` field,
 the agent side auto-resolves with a default value when it expires.
 
@@ -318,8 +320,7 @@ A static search of their sources for calls to the UI context found these.
   inside its `/radius` command when the action is `force` or `prefer` and no provider id is given.
   `@charmland/pi-hyper-provider` runs `ctx.ui.select("Hyper status settings", ...)` in a loop
   and then `ctx.ui.confirm("Save Hyper status settings?")`
-  (`src/credits.ts` lines 324 and 355)
-  inside its `/hyper-status` command (`src/index.ts` line 199).
+  (`src/credits.ts` lines 324 and 355) inside its `/hyper-status` command (`src/index.ts` line 199).
   Neither fires by itself.
   Both need a `prompt` whose message starts with the command,
   and extension commands execute immediately even while a run is streaming.
@@ -331,8 +332,7 @@ A static search of their sources for calls to the UI context found these.
   `pi-processes`,
   and the `pi-synthetic-provider` commands only use `ui.custom`.
   The repository's `goal` plugin
-  (tested under RPC in `doc/agent/pi-goal-extension-driven-through-rpc.md`)
-  also uses it for a manual review dialog,
+  (tested under RPC in `doc/agent/pi-goal-extension-driven-through-rpc.md`) also uses it for a manual review dialog,
   and returns `review_unavailable` before reaching it when `context.mode !== 'tui'`
   (`package/pi-plugin/goal/src/review-unavailable.ts` line 20).
   The `ask-user-question` plugin works only in interactive TUI mode and answers RPC with an unavailable-tool error
@@ -381,8 +381,9 @@ Six rows matched `deepseek-v4.1-flash`:
 - `openrouter` / `deepseek/deepseek-v4.1-flash-1017`.
 - `synthetic` / `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017`.
 
-The owner prefers the `-1017` variants,
+The owner preferred the `-1017` variants then,
 and the run used the `synthetic` one.
+Since 2026-12-15 the pools run the 1214 checkpoint where a provider names one.
 Its `get_state` showed a context window of 524288,
 an output limit of 65536,
 and listed cost fields of 0.6 for input,
@@ -425,8 +426,7 @@ then,
 if that fails,
 splits at the last colon
 ([`lastIndexOf(":")`, lines 121 to 126][resolver-source],
-and lines 207 to 213)
-and accepts the suffix only when it is a valid thinking level.
+and lines 207 to 213) and accepts the suffix only when it is a valid thinking level.
 Startup was tested without a prompt,
 so no model call was made,
 with extensions on:
@@ -494,8 +494,7 @@ A folder with a project `.pi/settings.json`
 `themes`,
 `SYSTEM.md`,
 `APPEND_SYSTEM.md`,
-or an `.agents/skills` folder in it or an ancestor)
-needs a trust decision.
+or an `.agents/skills` folder in it or an ancestor) needs a trust decision.
 In RPC mode Pi does not ask.
 Its trust context returns `undefined` from `select` and `false` from `confirm` unless the mode is interactive
 ([`packages/coding-agent/src/cli/project-trust.ts` lines 11 to 30][trust-source]),
@@ -527,16 +526,14 @@ and was discarded.
 
 ### The readiness check: right about two providers, one open discrepancy
 
-`pi auth check --provider <p> --model <m> --json --no-refresh` prints `status` and `provider`
-without a credential.
+`pi auth check --provider <p> --model <m> --json --no-refresh` prints `status` and `provider` without a credential.
 The code is [`packages/coding-agent/src/cli/auth-check.ts` lines 22 to 53][auth-check-source].
 It builds a model runtime over an in-memory models store with network access off (lines 66 to 73),
 returns `invalid` with reason `invalid_state` if that runtime has any error or `checkAuth` throws,
 and returns `not_ready` with reason `credentials_not_configured` if `checkAuth` finds nothing.
 It does not load extensions.
 Credentials come from `~/.pi/agent/auth.json`
-(`packages/coding-agent/src/core/auth-storage.ts`)
-or a provider's environment variable.
+(`packages/coding-agent/src/core/auth-storage.ts`) or a provider's environment variable.
 
 Over one session its answers changed for two providers,
 and the cause was a credential change,

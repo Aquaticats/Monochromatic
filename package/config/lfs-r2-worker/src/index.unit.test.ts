@@ -4,7 +4,9 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core';
+import { createHash, } from 'node:crypto';
+
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,
@@ -12,6 +14,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  type ClientRow,
+  createMemoryClientsIndex,
   createMemoryObjectStore,
   handleRequest,
   type MemoryObjectStore,
@@ -26,6 +30,7 @@ import {
   OBJECT_BAD_REQUEST,
   OBJECT_NOT_FOUND,
   OBJECT_UNAUTHORIZED,
+  WRITE_SCOPE,
 } from '@monochromatic-dev/config-lfs-r2-worker';
 
 /**
@@ -102,6 +107,19 @@ async function send({
   readonly env?: WorkerEnv;
 },): Promise<Response> {
   return await handleRequest({ request: new Request(`${ORIGIN}${path}`, init,), env, l, },);
+}
+
+/**
+ Compute the lowercase hex sha256 oid of some object bytes.
+
+ @param bytes - object bytes to digest
+
+ @returns 64-character lowercase hex oid
+ */
+function oidOf(bytes: Uint8Array,): string {
+  return createHash('sha256',)
+    .update(bytes,)
+    .digest('hex',);
 }
 
 /**
@@ -364,15 +382,124 @@ await describe({
              */
             const uploaded = new TextEncoder().encode('new bytes',);
             /**
+             oid the uploaded bytes hash to.
+             */
+            const oid = oidOf(uploaded,);
+            /**
              Response for the authorized PUT.
+             */
+            const response = await send({
+              path: `/${oid}`,
+              init: { method: 'PUT', body: uploaded, headers: { Authorization: AUTHORIZATION, }, },
+              env,
+            },);
+            expect(response.status,).toBe(200,);
+            expect(await response.text(),).toBe('',);
+            expect(store.objects.get(oid,),).toEqual(uploaded,);
+            /**
+             Response serving the stored object.
+             */
+            const served = await send({ path: `/${oid}`, env, },);
+            expect(served.status,).toBe(200,);
+            expect(
+              new Uint8Array(await served.arrayBuffer(),),
+            ).toEqual(uploaded,);
+          },
+        },),
+        it({
+          name: 'rejects a body whose sha256 differs from the oid and stores nothing',
+          fn: async () => {
+            const { store, env, } = fresh();
+            /**
+             Bytes that do not hash to {@link ABSENT_OID}.
+             */
+            const uploaded = new TextEncoder().encode('wrong bytes',);
+            /**
+             Response for the mismatched PUT.
              */
             const response = await send({
               path: `/${ABSENT_OID}`,
               init: { method: 'PUT', body: uploaded, headers: { Authorization: AUTHORIZATION, }, },
               env,
             },);
+            expect(response.status,).toBe(OBJECT_BAD_REQUEST,);
+            expect(store.objects.has(ABSENT_OID,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'leaves an existing object unchanged when the body does not match its oid',
+          fn: async () => {
+            const { store, env, } = fresh();
+            /**
+             Bytes whose sha256 is not {@link PRESENT_OID}.
+             */
+            const replacement = new TextEncoder().encode('replacement bytes',);
+            /**
+             Response for the mismatched PUT over the present object.
+             */
+            const response = await send({
+              path: `/${PRESENT_OID}`,
+              init: { method: 'PUT', body: replacement, headers: { Authorization: AUTHORIZATION, }, },
+              env,
+            },);
+            expect(response.status,).toBe(OBJECT_BAD_REQUEST,);
+            expect(store.objects.get(PRESENT_OID,),).toEqual(PRESENT_BYTES,);
+          },
+        },),
+        it({
+          name: "stores a PUT authorized by this machine's own client token",
+          fn: async () => {
+            /**
+             Token this machine's clients row is written for.
+             */
+            const clientToken = 'a1b2c3d4e5f6'.repeat(5,).slice(0, 64,);
+            /**
+             Row the clients table holds for this machine.
+             */
+            const row: ClientRow = {
+              id: 'this-machine-a3f19c4d',
+              label: 'this machine',
+              scope: WRITE_SCOPE,
+              hash: createHash('sha256',)
+                .update(clientToken,)
+                .digest('hex',),
+              created: '2026-11-29T00:00:00Z',
+              expires: null,
+              revoked: null,
+            };
+            /**
+             Env with no shared secret and this machine's row.
+             */
+            const { store, env: bare, } = fresh();
+            /**
+             The env's fields without the shared secret, which the change-over removes.
+             */
+            const { LFS_WRITE_TOKEN: _unusedSecret, ...withoutSecret } = bare;
+            /**
+             Bytes uploaded.
+             */
+            const uploaded = new TextEncoder().encode('client token bytes',);
+            /**
+             oid the uploaded bytes hash to.
+             */
+            const oid = oidOf(uploaded,);
+            /**
+             Response for the PUT.
+             */
+            const response = await send({
+              path: `/${oid}`,
+              init: {
+                method: 'PUT',
+                body: uploaded,
+                headers: { Authorization: `Basic ${btoa(`${row.id}:${clientToken}`,)}`, },
+              },
+              env: {
+                ...withoutSecret,
+                INDEX: createMemoryClientsIndex({ rows: [row,], },),
+              },
+            },);
             expect(response.status,).toBe(200,);
-            expect(store.objects.get(ABSENT_OID,),).toEqual(uploaded,);
+            expect(store.objects.get(oid,),).toEqual(uploaded,);
           },
         },),
         it({
@@ -389,6 +516,40 @@ await describe({
             },);
             expect(response.status,).toBe(OBJECT_BAD_REQUEST,);
             expect(store.objects.has(ABSENT_OID,),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: createMemoryObjectStore.name,
+      children: [
+        it({
+          name: 'verifies a raw 32-byte sha256 digest as well as a hex oid',
+          fn: async () => {
+            const store = createMemoryObjectStore();
+            /**
+             Object bytes to store.
+             */
+            const bytes = new TextEncoder().encode('raw digest bytes',);
+            /**
+             Raw sha256 digest of those bytes.
+             */
+            const digest = new Uint8Array(
+              createHash('sha256',)
+                .update(bytes,)
+                .digest(),
+            ).buffer;
+            await store.put(
+              'raw-digest',
+              new ReadableStream({
+                start(controller,): void {
+                  controller.enqueue(bytes,);
+                  controller.close();
+                },
+              },),
+              { sha256: digest, },
+            );
+            expect(store.objects.get('raw-digest',),).toEqual(bytes,);
           },
         },),
       ],

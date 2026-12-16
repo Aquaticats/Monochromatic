@@ -1,0 +1,4 @@
+logger internal error: file sink (entry 3) verification had not answered within 5000ms; the probe is still running, so this sink simply receives nothing yet and the records logged meanwhile are kept for it. Logging continues through the remaining sinks. Pass a larger verifyTimeoutMs to createLogger if a slow but working probe is expected.
+mvm: Command exited with status 255: scp -i /home/user/.local/share/mvm/ovh/id_ed25519 -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no -o LogLevel=ERROR -o ConnectTimeout=10 <round folder>/keep/logs/inside-standing-run2/step-21-guest-facts.log.step.sh ubuntu@<address>:/mnt/shared/step-21-guest-facts.log.step.sh
+ssh: connect to host <address> port 22: Connection timed out
+scp: Connection closed

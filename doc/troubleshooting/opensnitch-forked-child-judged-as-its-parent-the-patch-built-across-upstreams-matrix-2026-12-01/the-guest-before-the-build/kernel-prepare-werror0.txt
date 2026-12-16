@@ -1,0 +1,17 @@
+  CALL    scripts/checksyscalls.sh
+  CALL    scripts/atomic/check-atomics.sh
+  DESCEND objtool
+gcc   -o /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/fixdep /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/fixdep-in.o
+[...]
+gcc /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/objtool-in.o -lelf /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a   -o /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/objtool
+  DESCEND bpf/resolve_btfids
+libbpf.c: In function ‘resolve_full_path’:
+libbpf.c:10687:35: error: assignment discards ‘const’ qualifier from pointer target type [-Werror=discarded-qualifiers]
+10687 |                         next_path = strchr(s, ':');
+      |                                   ^
+cc1: all warnings being treated as errors
+make[4]: *** [/home/ubuntu/xp/kern/host/linux-6.0/tools/build/Makefile.build:97: /home/ubuntu/xp/kern/host/linux-6.0/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf.o] Error 1
+make[3]: *** [Makefile:157: /home/ubuntu/xp/kern/host/linux-6.0/tools/bpf/resolve_btfids/libbpf/staticobjs/libbpf-in.o] Error 2
+make[2]: *** [Makefile:55: /home/ubuntu/xp/kern/host/linux-6.0/tools/bpf/resolve_btfids//libbpf/libbpf.a] Error 2
+make[1]: *** [Makefile:76: bpf/resolve_btfids] Error 2
+make: *** [Makefile:1348: tools/bpf/resolve_btfids] Error 2

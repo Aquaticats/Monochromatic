@@ -27,8 +27,7 @@ The page read is part of the read of `XingZ6017` (SETTLED in 268.7 min),
 made at 04:07 UTC on 2026-10-22 on tip `2a336603bf38a6a53aeb4f3e70f0a3447acf5487`.
 This build predates commit `e336d8efc7` (first-content window of 180 s,
 notes passed to the polish judges and writers;
-ledger B804 to B807)
-and commit `f829fc31b6` (composite by line difference;
+ledger B804 to B807) and commit `f829fc31b6` (composite by line difference;
 ledger B803),
 which landed after the run started.
 The lost claims behind departures D05,
@@ -274,8 +273,7 @@ W is model wording with no code cause.
 - D06,
   slice 45 (422):
   "Once you're clad in radiance,
-  I'll go anywhere with you" for 煌めきを纏ったら どこまでも君と。
-  The subject of 纏ったら is the singer.
+  I'll go anywhere with you" for 煌めきを纏ったら どこまでも君と。 The subject of 纏ったら is the singer.
   The archive was worse ("I will always be with you,
   sir").
   Class W.
@@ -355,8 +353,7 @@ W is model wording with no code cause.
   100,
   101,
   104,
-  109, 112)
-  have no dash in the source slice at that place
+  109, 112) have no dash in the source slice at that place
   (slices 5 and 52 were checked against the source:
   no pause there).
   The prior reads found 3.
@@ -378,8 +375,7 @@ W is model wording with no code cause.
   `quote-style-unify.ts` (page-check,
   line 505) is the pass that logs `quote-style-unified`;
   its header says it acts on slices no lane rewrote,
-  and the lane text gets its curly marks from `restoreTypography`
-  at another stage.
+  and the lane text gets its curly marks from `restoreTypography` at another stage.
   The read did not trace where each of the 65 conversions happened,
   so whether this is a logging policy
   (conversions made by a stage that does not log) or an unlogged rewrite is open.

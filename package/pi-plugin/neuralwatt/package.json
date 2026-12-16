@@ -1,4 +1,5 @@
 {
+  "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/pi-plugin-neuralwatt",
   "description": "NeuralWatt provider for pi: serves the checked-in model listing as the baseline catalog, refreshes it from the live listing at session start, and resolves the API key from pi's credential, the encrypted env store, then the environment",
   "type": "module",
@@ -6,7 +7,7 @@
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aquaticat/Monochromatic.git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/pi-plugin/neuralwatt"
   },
   "exports": {
@@ -17,7 +18,9 @@
     "./ts": "./src/index.ts"
   },
   "pi": {
-    "extensions": ["./dist/final/node/index.mjs"]
+    "extensions": [
+      "./dist/final/node/index.mjs"
+    ]
   },
   "files": [
     "dist/final",
@@ -32,14 +35,17 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
-    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
+    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
+    "@monochromatic-dev/pi-shared-model-pool": "workspace:*"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-coding-agent": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/pi-shared-extension-verification": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
-  }
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/pi-plugin/neuralwatt"
 }

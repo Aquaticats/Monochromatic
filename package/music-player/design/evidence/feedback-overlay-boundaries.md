@@ -12,8 +12,7 @@ track viewport and playback deck must not resize when feedback appears,
 expires or is dismissed.
 
 D8's no-app-confirmation treatment does not bypass Android consent.
-D9's vanished-row removal and count-collapsed failures remain distinct from
-successful trash.
+D9's vanished-row removal and count-collapsed failures remain distinct from successful trash.
 D29 supplies content-width,
 left-aligned overlay placement with a 16dp owner separation.
 Its former error-bar layout owner is superseded.
@@ -29,20 +28,15 @@ IME or TalkBack experiment is performed.
 
 ## Native source and artifact
 
-The owned debug branch retains the accepted shared player renderer and its
-E2 information-only inset route.
+The owned debug branch retains the accepted shared player renderer and its E2 information-only inset route.
 The isolated `LightFeedbackActivity` has no production activity lifecycle.
 The merged manifest disables `MainActivity`,
-`PlaybackService` and `PeakSweepService` and removes automatic WorkManager
-initialization.
+`PlaybackService` and `PeakSweepService` and removes automatic WorkManager initialization.
 Production source remains separate from this debug work.
 
-The current E2 overlay artifact is bound to prototype commit
-`743c5b378c6333f75857a3d5b7c87e4c284b53c5`
-and APK SHA-256
-`2b556131d86e39acb8ebcf194f39da9ed8e36e2f146a86ab4fb971f4c8f06480`.
-The earlier fixed-pane overlay artifact and layout-reserving bar cohorts
-are not accepted evidence for this artifact.
+The current E2 overlay artifact is bound to prototype commit `743c5b378c6333f75857a3d5b7c87e4c284b53c5`
+and APK SHA-256 `2b556131d86e39acb8ebcf194f39da9ed8e36e2f146a86ab4fb971f4c8f06480`.
+The earlier fixed-pane overlay artifact and layout-reserving bar cohorts are not accepted evidence for this artifact.
 
 `LightFeedbackStudy` puts snackbar hosts in a sibling overlay,
 not in Scaffold's `bottomBar` or player content measurement.
@@ -66,16 +60,14 @@ The fixture distinguishes:
   retaining rows and displaying no success.
 - A long multiline diagnostic with non-ASCII text and a distinctive tail.
 
-An accepted or finished Android request is not automatically per-item
-verified success.
+An accepted or finished Android request is not automatically per-item verified success.
 The [storage result source audit](../../../../doc/troubleshooting/android-trash-request-outcome-boundary.md)
 records the deciding SDK and comparable-provider boundary.
 A restore-handle premise is not proof that actual recovery succeeds.
 
 The pure outcome report contains 16 passing cases;
 the message-fit report contains nine.
-Fresh third-line and overflow guard-removal controls fail the intended
-message tests,
+Fresh third-line and overflow guard-removal controls fail the intended message tests,
 followed by exact source restoration and the complete package unit task.
 These tests do not evaluate native text layout or a provider.
 
@@ -91,8 +83,7 @@ recreation before being called expiry evidence.
 Static acquisition uses an explicit,
 false-default `hold-for-capture` flag.
 A held image proves neither automatic expiry nor successful activation.
-The review must label these images as held poses and keep native lifecycle
-results separate.
+The review must label these images as held poses and keep native lifecycle results separate.
 
 The error message is measured at its actual constrained text width.
 If it would exceed two lines or overflow,
@@ -108,8 +99,7 @@ The final evidence set distinguishes:
 
 - Native layout rectangles from glyph bounds and accessibility acceptance.
 - Same-scene before/after geometry from comparisons that also change rows.
-- Unchanged application pixels from independently animated Android
-  status/navigation regions.
+- Unchanged application pixels from independently animated Android status/navigation regions.
 - Notification/shadow exclusions from ordinary player content.
 - Native timeout,
   manual dismissal,
@@ -117,13 +107,11 @@ The final evidence set distinguishes:
 - A full multiline log read-back from a matching prefix or final marker alone.
 - The exact new artifact from earlier bar or fixed-pane captures.
 
-Changed-geometry controls reject a shifted viewport before unchanged-player
-results are accepted.
+Changed-geometry controls reject a shifted viewport before unchanged-player results are accepted.
 The [offline viewer](../questions/feedback-overlay.html) contains 48
 inspected held poses with exact panel/scene/theme/font combinations,
 image digests and fresh acquisition assertions.
-[Its witness manifest](../questions/evidence/feedback-overlay-witnesses.json)
-records measured crop origins,
+[Its witness manifest](../questions/evidence/feedback-overlay-witnesses.json) records measured crop origins,
 application roots,
 physical dimensions,
 image fingerprint and actual renderer/library environment.
@@ -138,14 +126,11 @@ validation and consumer tests passed,
 including a changed-inset positive fixture,
 invalid crop/provenance negatives,
 fresh exact-cohort/hold mutants and restored positives.
-[Consumer verification](../questions/evidence/feedback-overlay-review-verification.json)
-records that check.
-Offline Chromium checks decoded and opened every image and exercised
-availability controls,
+[Consumer verification](../questions/evidence/feedback-overlay-review-verification.json) records that check.
+Offline Chromium checks decoded and opened every image and exercised availability controls,
 optional empty/blank observations,
 inert adversarial notes,
-stale-reply invalidation and representative modal zoom/pan/reset/focus in
-four viewport/theme contexts.
+stale-reply invalidation and representative modal zoom/pan/reset/focus in four viewport/theme contexts.
 Closed-page axe checks reported no violations or incomplete results,
 and no browser console errors were observed.
 This is not Firefox ESR140,
@@ -162,8 +147,7 @@ exposing a render node did not make the llvmpipe run hardware-rendered.
 retains each owning visit's actual adapter output.
 The cover lifecycle group's raw records inherited a stale SwiftShader field;
 the published group uses its matching owner's measured LLVM20 adapter.
-The final held poses and separate Undo Close checks have a separately
-verified LLVM20 owner.
+The final held poses and separate Undo Close checks have a separately verified LLVM20 owner.
 All expiry logs contain exactly one activity creation and study entry;
 duplicated-initialization controls are rejected.
 Manual Undo Close passed every panel/theme/font context,
@@ -206,7 +190,5 @@ The final visit restored and exactly read back the recorded original fields,
 then requested graceful shutdown.
 Its owner exited `0`,
 and matching QEMU and native/browser containers were verified absent.
-Separate base-state/override configuration equality is not claimed unless
-it was independently recorded and compared.
-Browser verification runs in an owned 2 GiB/2 CPU container and closes its
-browser at completion.
+Separate base-state/override configuration equality is not claimed unless it was independently recorded and compared.
+Browser verification runs in an owned 2 GiB/2 CPU container and closes its browser at completion.

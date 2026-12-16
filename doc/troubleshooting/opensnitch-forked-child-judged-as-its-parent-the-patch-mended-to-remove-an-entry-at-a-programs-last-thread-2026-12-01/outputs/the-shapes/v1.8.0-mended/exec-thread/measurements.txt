@@ -1,0 +1,13 @@
+=== arm v1.8.0-mended, shape exec-thread, at 2026-12-01T18:24:02+0000
+gate folder /root/threadtable/gates/v1.8.0-mended-exec-thread-4
+table: lru_hash max_entries=1024
+probe: probe pid 74218 mode exec-from-a-thread
+table before go-1: entries=3 key=(group 0, thread 74218)
+probe: thread execs /root/threadtable/probe/bin/connects-once
+probe: target pid 74218 argv0 /root/threadtable/probe/bin/connects-once
+table after the exec from a thread: entries=3 key=(group 0, thread 74218)
+probe: connect-1 ok
+table after connect-1: entries=3 key=(group 0, thread 74218)
+probe: target ending
+probe exit status: 0
+table after the process ended: entries=2

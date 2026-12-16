@@ -17,7 +17,7 @@ export type MatrixOptions = {
   /**
    Files to execute inside each environment.
    Self-executing scripts run with the selected runtime.
-   Defaults to discovering `*.unit.matrix.test.ts` in the calling package.
+   Defaults to discovering `*.unit.matrix.test.ts` recursively below the current directory.
    */
   readonly files?: readonly string[];
 
@@ -62,8 +62,8 @@ export type MatrixOptions = {
   readonly exclude?: readonly ExcludeEntry[];
 
   /**
-   Maximum number of combinations to run concurrently.
-   Defaults to `4`. Set to `1` for sequential execution.
+   Maximum number of combinations to run concurrently within one file's suite.
+   Defaults to `4`. Set to `1` to run each file's combinations sequentially.
    */
   readonly concurrency?: number;
 };
@@ -71,7 +71,7 @@ export type MatrixOptions = {
 /**
  User context inside a container.
  - `'root'`: run as root (uid 0)
- - `'user'`: create a non-root user (uid 1000) with passwordless sudo
+ - `'user'`: create a non-root user named `testuser` with passwordless sudo
  */
 export type UserContext = 'root' | 'user';
 
@@ -79,7 +79,7 @@ export type UserContext = 'root' | 'user';
  JS runtime to install and execute test files with.
  - `'bun'`: installed via `curl -fsSL https://bun.sh/install | bash`
  - `'deno'`: installed via `curl -fsSL https://deno.land/install.sh | sh`
- - `'node'`: the release `toolchain.lock.json` pins, fetched and SHA-256
+ - `'node'`: the release `chromapm.lock.json` pins, fetched and SHA-256
    checked against that lock and extracted under `$HOME/node` at run time
  */
 export type Runtime = 'bun' | 'deno' | 'node';

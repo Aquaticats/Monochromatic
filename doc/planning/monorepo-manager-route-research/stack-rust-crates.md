@@ -1,5 +1,11 @@
 # Rust crate survey for the from-scratch monorepo manager
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Outcome on 2026-09-16:
 the option this survey served,
 a Rust core with TypeScript file-enforcer children,
@@ -10,8 +16,7 @@ see "Current stack direction" in `doc/planning/monorepo-manager-from-scratch-des
 Research date:
 2026-09-16.
 Scope:
-library-level redo of the Rust daemon core research in
-`doc/planning/monorepo-manager-route-research/stack-rust.md`,
+library-level redo of the Rust daemon core research in `doc/planning/monorepo-manager-route-research/stack-rust.md`,
 for the option "Rust daemon core with the TypeScript file-enforcer run as Node child processes"
 in `doc/planning/monorepo-manager-from-scratch-design.md`.
 Nothing under `/var/home/user/Monochromatic` was modified.
@@ -70,8 +75,7 @@ Measured with `rg --glob 'Cargo.toml'` and the lockfiles of the two `zbus` users
 - `zbus`:
    `package/nested-wayland-session/cli/Cargo.toml:72` (`5.19.0`,
   blocking API,
-  default features)
-   and `package/music-player/desktop-app/Cargo.toml:155` (`5`,
+  default features) and `package/music-player/desktop-app/Cargo.toml:155` (`5`,
   default features,
   locked `5.16.0`).
 - `tokio`:
@@ -317,8 +321,7 @@ or a service
 `cgroup.freeze`,
 `cgroup.kill`,
 `FreezeUnit`,
-and `KillUnit`)
-was forbidden by the caller.
+and `KillUnit`) was forbidden by the caller.
 
 ## C1 per-task cgroup placement, freeze, and kill
 
@@ -341,8 +344,7 @@ was forbidden by the caller.
   `SD/src/core/unit.c:6474-6488`,
   verified).
   It refuses while the unit has a pending job,
-  "Unit has a pending job"
-   (`SD/src/core/unit.c:6500-6501`;
+  "Unit has a pending job" (`SD/src/core/unit.c:6500-6501`;
   `SD/src/core/dbus-unit.c:824`,
   verified).
 - For transient services,
@@ -432,8 +434,7 @@ was forbidden by the caller.
   - Documentation problems:
     docs.rs 42.12% documented;
     method docs restate the name,
-    for example "FreezeUnit method"
-     (verified).
+    for example "FreezeUnit method" (verified).
 - `unitbus` 0.1.7 (2026-01-23):
    system bus only (`SRC/unitbus-0.1.7/src/bus.rs:48-55`;
   README "over the **system D-Bus**",
@@ -560,8 +561,7 @@ was forbidden by the caller.
     - `suspend` writes `cgroup.freeze` and returns without waiting for `frozen 1` (`src/sys/linux.rs:2171-2185`,
        verified).
     - Resource limits need "this process at the *real* cgroup root",
-      "not under any systemd session/scope/service"
-       (`src/limits.rs:33-52`,
+      "not under any systemd session/scope/service" (`src/limits.rs:33-52`,
       verified),
       because the crate enables controllers in its own occupied cgroup.
   - Documentation:
@@ -664,8 +664,7 @@ was forbidden by the caller.
 #### C1-A: cgroupfs under a delegated cgroup plus a safe re-exec launcher
 
 - Spawn:
-   `tokio::process::Command::new("/proc/self/exe")` with
-   `["__launch", "<task cgroup>/cgroup.procs", "--", argv...]`,
+   `tokio::process::Command::new("/proc/self/exe")` with `["__launch", "<task cgroup>/cgroup.procs", "--", argv...]`,
    `process_group(0)`,
   `stdin(Stdio::null())`,
   piped `stdout` and `stderr`.
@@ -687,8 +686,7 @@ was forbidden by the caller.
    kill with `cgroup.kill` then await `populated 0` and `rmdir`.
 - Delegation:
    either the user starts the daemon with `systemd-run --user --scope -p Delegate=yes`,
-   or the daemon calls `StartTransientUnit` once at startup with `PIDs=[0]` and `Delegate=yes`
-   through `zbus_systemd`,
+   or the daemon calls `StartTransientUnit` once at startup with `PIDs=[0]` and `Delegate=yes` through `zbus_systemd`,
   as `systemd-run --scope` does for itself.
   The self-delegation path is unverified by experiment.
 - Evidence:
@@ -721,8 +719,7 @@ was forbidden by the caller.
   but with `stdin` as a pipe from the daemon;
    the launcher blocks reading one byte.
 - The daemon opens a pidfd for the child (`rustix::process::pidfd_open`),
-   calls `StartTransientUnit` for `<tool>-task-<id>.scope` with mode `fail` and properties
-   `PIDFDs=[pidfd]`,
+   calls `StartTransientUnit` for `<tool>-task-<id>.scope` with mode `fail` and properties `PIDFDs=[pidfd]`,
    `MemoryMax`,
    `CPUQuotaPerSecUSec`,
    `TasksMax`,
@@ -772,8 +769,7 @@ was forbidden by the caller.
    `WorkingDirectory`,
    `StandardInputFileDescriptor`,
    `StandardOutputFileDescriptor`,
-   and `StandardErrorFileDescriptor`
-   passed as file descriptors from `std::io::pipe`,
+   and `StandardErrorFileDescriptor` passed as file descriptors from `std::io::pipe`,
    limits,
   `AddRef=true`,
   `BindsTo=` the daemon's unit.
@@ -955,8 +951,7 @@ C1-A > C1-B > C1-C > C1-D > C1-E > C1-F > C1-G > C1-H > C1-I.
      both pages give `sudo sysctl -p` after setting a value (verified;
     persistence semantics from recall);
      the example comment "All files and directories at that path and // below will be monitored" remains on 8.2.0
-     (verified)
-     while nested creations are missed.
+     (verified) while nested creations are missed.
 - `notify-debouncer-mini` 0.7.0 (2025-08-03),
   incumbent:
    MIT OR Apache-2.0;
@@ -1353,8 +1348,7 @@ C2-A > C2-B > C2-C > C2-D > C2-E > C2-F > C2-G.
     lacks a semicolon after `let api = Api {}`,
      and calls `axum::Server::bind` (`README.md:12-14`,
     `:33`,
-    `:39`)
-     while the crate depends on `axum 0.8.1`,
+    `:39`) while the crate depends on `axum 0.8.1`,
     which exports `serve` and no `Server` (`SRC/axum-0.8.1/src/lib.rs:447`,
      `:476`),
     verified.
@@ -1514,8 +1508,7 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
   5 and 1 releases;
   4 and 9 packages;
    safe `flag::register_conditional_shutdown` and `register_conditional_default`,
-  documented for "double CTRL+C"
-   (`SRC/signal-hook-0.4.4/src/flag.rs:166-230`,
+  documented for "double CTRL+C" (`SRC/signal-hook-0.4.4/src/flag.rs:166-230`,
   verified);
    docs.rs 98.92% documented.
 - `async-signal` 0.2.14 (2026-04-07,
@@ -1601,8 +1594,7 @@ C3-A > C3-B > C3-C > C3-D > `tower-lsp-server` > `ajj` > `karyon_jsonrpc` >
   - Documentation problems:
      `subvolume_create` says "Requires `CAP_SYS_ADMIN`" (`src/subvolume.rs:200-204`),
      while the kernel says "Subvolume creation is not restricted,
-    but snapshots are limited to own subvolumes only"
-     (`KB:1203-1207`);
+    but snapshots are limited to own subvolumes only" (`KB:1203-1207`);
      `subvolume_delete` says the same (`src/subvolume.rs:232`),
      while unprivileged deletion is allowed with `user_subvol_rm_allowed` (`KB:2383-2398`),
     verified.

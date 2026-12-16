@@ -8,10 +8,8 @@
 //!  `.svn`,
 //!  `.jj`,
 //!  or `.helix`.
-//!  The
-//! application sets the working directory to the project root at startup;
-//!  this module never
-//! changes it.
+//!  The application sets the working directory to the project root at startup;
+//!  this module never changes it.
 //!  It asks Helix's own public functions what they will compute and refuses every
 //! answer that is not inside the project,
 //!  so a server is never started on an enclosing tree.
@@ -27,15 +25,17 @@ use helix_core::syntax::config::LanguageConfiguration;
 /// ```ts
 /// import { realpathSync } from 'node:fs';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Why no server may be started for a file.
 ///  An `enum` with data is a tagged union.
 /// Why:
 ///  A wrong working directory is a wiring fault of the application;
-///  an enclosing root is a
-///      property of the project.
+///  an enclosing root is a property of the project.
 ///  The reader reports them differently.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,10 +65,8 @@ pub(super) enum RootRefusal {
 ///  The application uses the resolved (canonical) path;
 ///  Helix uses the working directory
 ///      as the shell spelled it,
-///  which differs when the project is reached through a symbolic
-///      link (for example `/home` linking to `/var/home`).
-///  Paths handed to Helix must use
-///      Helix's spelling,
+///  which differs when the project is reached through a symbolic link (for example `/home` linking to `/var/home`).
+///  Paths handed to Helix must use Helix's spelling,
 ///  or Helix concludes the file is outside its workspace.
 ///
 /// In TS you'd write (pseudocode):
@@ -90,8 +88,7 @@ impl RootView {
     ///  Derive Helix's spelling of the project root from Helix's own workspace lookup.
     ///       `Result<Self, RootRefusal>` is the view (`Ok`) or the refusal (`Err`).
     /// Why:
-    ///  `helix_core::find_workspace` is exactly what `helix_lsp` consults when it starts a
-    ///      server,
+    ///  `helix_core::find_workspace` is exactly what `helix_lsp` consults when it starts a server,
     ///  so this view cannot disagree with it.
     ///
     /// In TS you'd write (pseudocode):
@@ -149,7 +146,10 @@ impl RootView {
     }
 
     /// True when the resolved location of `path` is the project root or below it.
-    pub(super) fn contains(&self, path: &Path) -> bool {
+    pub(super) fn contains(
+        &self,
+        path: &Path,
+    ) -> bool {
         // `is_ok_and` is true only when resolution succeeded and the closure accepts the result.
         return match std::fs::canonicalize(path) {
             Ok(resolved) => resolved.starts_with(&self.canonical),
@@ -167,7 +167,10 @@ impl RootView {
     /// ```ts
     /// toHelix(path: string): string
     /// ```
-    pub(super) fn to_helix(&self, path: &Path) -> PathBuf {
+    pub(super) fn to_helix(
+        &self,
+        path: &Path,
+    ) -> PathBuf {
         return match path.strip_prefix(&self.canonical) {
             Ok(below) => self.helix.join(below),
             Err(_) => path.to_path_buf(),

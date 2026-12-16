@@ -95,16 +95,14 @@ including the two user rule changes received mid-task:
   pass.
   README:
   each `drkns.yml` "unit" declares `dependencies`,
-  and `drkns run` runs steps with dependency-aware caching
-  across units.
+  and `drkns run` runs steps with dependency-aware caching across units.
 - G2:
   pass,
   MIT.
 - G3:
   exit (coverage).
   README (<https://github.com/frantzmiccoli/drkns#readme>) has `drkns.yml` fields (a) and a CLI command list (b),
-  but no
-  extension or plugin mechanism (c).
+  but no extension or plugin mechanism (c).
 - G4:
   (g) `drkns generate` renders a CI config from a `.drknsgeneration/*.template.*` file (README "Parallel CI
 - generation").
@@ -151,8 +149,7 @@ including the two user rule changes received mid-task:
   pass.
   <https://pnpm.io/cli/recursive>:
   with `--sort` (default) "commands follow the workspace dependency graph.
-  Recursive
-  `run` also applies relationships from the `tasks` setting."
+  Recursive `run` also applies relationships from the `tasks` setting."
 - G2:
   pass,
   MIT.
@@ -227,10 +224,8 @@ including the two user rule changes received mid-task:
   exit (confusion).
   <https://yarnpkg.com/advanced/plugin-tutorial>,
   section "Official hooks":
-  "Our new website doesn't support generating
-  the hook list yet;
-  sorry :("
-  The plugin hook reference is missing from the plugin guide,
+  "Our new website doesn't support generating the hook list yet;
+  sorry :(" The plugin hook reference is missing from the plugin guide,
   and the page links nowhere else for it.
   Config reference <https://yarnpkg.com/configuration/yarnrc> and CLI reference exist.
 - G4:
@@ -256,8 +251,7 @@ including the two user rule changes received mid-task:
   exit (category mismatch).
   README:
   "Builder takes your `npm` tasks and makes them composable",
-  using "archetypes" to share `package.json`
-  scripts across many similar repositories.
+  using "archetypes" to share `package.json` scripts across many similar repositories.
   It runs tasks within one project and has no workspace or relationship model.
 - Final:
   exit at G1 (shared npm-script runner).
@@ -279,8 +273,7 @@ including the two user rule changes received mid-task:
   relationships are used only by `lank link` (to delete cross-project `node_modules` copies).
   `lank exec` "runs the same command in all linked projects",
   filtered by tags or module names,
-  with no dependency
-  ordering.
+  with no dependency ordering.
 - Final:
   exit at G1 (multi-repo linker plus flat exec).
 
@@ -306,8 +299,7 @@ including the two user rule changes received mid-task:
 - G3:
   exit (coverage).
   The README (<https://github.com/hfour/wsrun#readme>) is the only doc:
-  it has CLI flags (b) but no configuration file
-  reference (a) and no extension mechanism (c).
+  it has CLI flags (b) but no configuration file reference (a) and no extension mechanism (c).
 - G4:
   no native watch;
   runs package `watch` scripts with `--done-criteria`.
@@ -332,8 +324,7 @@ including the two user rule changes received mid-task:
 - G1:
   pass.
   <https://viteplus.dev/guide/run> documents `vp run -r` in dependency order and `-t` transitive runs;
-  the tasks config
-  reference is <https://viteplus.dev/config/run>.
+  the tasks config reference is <https://viteplus.dev/config/run>.
 - G2:
   pass,
   MIT.
@@ -376,8 +367,7 @@ including the two user rule changes received mid-task:
   truncated and contradictory summary).
   <https://visulima.com/docs/packages/vis/configuration>,
   "Plugins",
-  presents "Available hooks" as a table of 7 hooks
-  with no link to a complete list.
+  presents "Available hooks" as a table of 7 hooks with no link to a complete list.
   <https://visulima.com/docs/packages/vis/guides/plugins> documents 13,
   adding `task:stdout`,
   `task:stderr`,
@@ -391,8 +381,7 @@ including the two user rule changes received mid-task:
   `packages/tooling/vis/docs/guides/caching.mdx` exists in the repository,
   but
   <https://visulima.com/docs/packages/vis/guides/caching> returns HTTP 404 "Page not found",
-  and without JavaScript the
-  sidebar exists only as hydration data (8 anchor links in the served HTML).
+  and without JavaScript the sidebar exists only as hydration data (8 anchor links in the served HTML).
 - G4:
   (d) `vis run --watch` reruns on file change and documents its watch scope and backends
 - (<https://visulima.com/docs/packages/vis/commands/run>,
@@ -425,8 +414,7 @@ including the two user rule changes received mid-task:
 - G1:
   pass (evaluated on the pacwich continuation).
   <https://pacwich.dev/concepts/affected> runs scripts on affected workspaces,
-  where "if a workspace dependency is
-  affected for any reason,
+  where "if a workspace dependency is affected for any reason,
   its dependents are also considered affected".
   Script order itself is alphanumeric or manual `order` values (<https://pacwich.dev/concepts/script-execution-order/>).
 - G2:
@@ -521,20 +509,17 @@ including the two user rule changes received mid-task:
   The README says only "Manage complex workspaces with ease" and lists esbuild,
   mocha,
   and tsc extensions;
-  it documents
-  no cross-package task running.
+  it documents no cross-package task running.
 - G2:
   pass,
   MIT.
 - G3:
   exit (coverage).
   The repository docs are the root README (1.6 KB) plus per-extension readmes (`packages/*/readme.md`),
-  with no
-  configuration reference,
+  with no configuration reference,
   no CLI reference,
   and no extension authoring guide,
-  although the README says it "Allows to
-  customize your own scripts".
+  although the README says it "Allows to customize your own scripts".
 - Final:
   exit at G3 (docs are a feature blurb).
 
@@ -582,8 +567,7 @@ including the two user rule changes received mid-task:
   From the root,
   `nmr test` runs "`root:test`,
   then `-R test`";
-  `packages/nmr/docs/reporting.md` describes "packages
-  running concurrently under `pnpm --recursive`".
+  `packages/nmr/docs/reporting.md` describes "packages running concurrently under `pnpm --recursive`".
   Cross-package ordering is pnpm's,
   not nmr's own.
 - Final:
@@ -661,8 +645,7 @@ including the two user rule changes received mid-task:
   The README is a TODO checklist plus contributor notes:
   no configuration reference,
   no CLI reference,
-  no extension
-  mechanism.
+  no extension mechanism.
 - Final:
   exit at G3.
 
@@ -735,8 +718,7 @@ including the two user rule changes received mid-task:
 - G1:
   exit (category mismatch).
   README:
-  define shared script bodies under `rss` in the root `package.json` and call `rss` from each package's own
-  script;
+  define shared script bodies under `rss` in the root `package.json` and call `rss` from each package's own script;
   it runs one package's task and does not run across packages.
 - Final:
   exit at G1.
@@ -794,8 +776,7 @@ including the two user rule changes received mid-task:
   `PLUGINS.md`:
   the `exec` plugin runs commands "one by one,
   enter each package directory";
-  relationships are used only
-  by `link`.
+  relationships are used only by `link`.
   Also seen:
   the Plugin API sections "Each Handler" and "Changed Packages" say "Wait just a while longer for this to be
   documented" and point to source.
@@ -846,8 +827,7 @@ including the two user rule changes received mid-task:
   Repository docs `docs/cli.md`,
   `docs/cli/*.md`,
   and `docs/api.md` cover the CLI and a programmatic API,
-  with
-  configuration keys inside `docs/api.md`.
+  with configuration keys inside `docs/api.md`.
   No plugin or extension mechanism is documented,
   only pre/post script hooks (c).
 - Final:
@@ -872,8 +852,7 @@ including the two user rule changes received mid-task:
   `get`,
   `remove`,
   and `check` (dependency version management);
-  it has no
-  task running.
+  it has no task running.
 - Final:
   exit at G1.
 
@@ -892,8 +871,7 @@ including the two user rule changes received mid-task:
   pass.
   `build-and-install/impl/README.md`:
   "builds a dependency graph between them,
-  and executes lifecycle phases in a
-  deterministic,
+  and executes lifecycle phases in a deterministic,
   dependency-aware order."
 - G2:
   pass,
@@ -904,13 +882,11 @@ including the two user rule changes received mid-task:
   No README data found!".
   The package README's "Extensibility" section only says BAI "is designed to be extended via:
   custom unit types,
-  custom
-  phases,
+  custom phases,
   custom unit discovery rules",
   with no mechanism documented.
   "CLI-driven execution" gives only "Common capabilities include" without a complete reference,
-  and there is no
-  configuration reference.
+  and there is no configuration reference.
 - Final:
   exit at G3.
 
@@ -977,8 +953,7 @@ including the two user rule changes received mid-task:
 - G1:
   exit (category mismatch).
   Tarball README:
-  "执行 project.tiny 快捷指令的小型命令行工具" (small CLI running `project.tiny` shortcuts) plus git hooks and
-  template creation;
+  "执行 project.tiny 快捷指令的小型命令行工具" (small CLI running `project.tiny` shortcuts) plus git hooks and template creation;
   it has no workspace model.
 - Final:
   exit at G1.
@@ -998,8 +973,7 @@ including the two user rule changes received mid-task:
   exit (category mismatch).
   README:
   "hierarchical verification runner" over tasks in one `verify.config.ts`;
-  its only monorepo mention is `.bin`
-  lookup.
+  its only monorepo mention is `.bin` lookup.
 - Final:
   exit at G1.
 
@@ -1042,8 +1016,7 @@ including the two user rule changes received mid-task:
   exit (category mismatch).
   Tarball README:
   "Runtime script orchestrator ... a comment-friendly replacement for `package.json#scripts`";
-  it has
-  no project graph.
+  it has no project graph.
 - Final:
   exit at G1.
 
@@ -1120,8 +1093,7 @@ including the two user rule changes received mid-task:
   "集成了一些 monorepo 的操作" (integrates some monorepo operations) plus bundled commitizen,
   eslint,
   prettier,
-  and
-  rollup presets;
+  and rollup presets;
   it documents no cross-project task running.
   The homepage <https://qiao-project.vincentqiao.com/#/> returned HTTP 200 with a 1,936-byte JavaScript shell containing
   30 characters of text.
@@ -1145,8 +1117,7 @@ including the two user rule changes received mid-task:
   "Discover,
   validate,
   and execute TypeScript scripts with Zod-powered arguments";
-  `lauf run` runs one named
-  script,
+  `lauf run` runs one named script,
   with no relationship-aware cross-package runs.
 - Final:
   exit at G1.
@@ -1194,8 +1165,7 @@ including the two user rule changes received mid-task:
   exit (category mismatch).
   README:
   `mondo install` "will connect all used repositories";
-  neither the README nor `docs/gettingstarted.md`
-  documents running tasks.
+  neither the README nor `docs/gettingstarted.md` documents running tasks.
 - Final:
   exit at G1 (multi-repo linker).
 
@@ -1246,8 +1216,7 @@ including the two user rule changes received mid-task:
 - G3:
   exit (coverage).
   The README is CLI help output only:
-  no configuration reference and no extension mechanism (starter templates via
-  `@starters/core` are scaffolding,
+  no configuration reference and no extension mechanism (starter templates via `@starters/core` are scaffolding,
   not titan extensions).
 - Final:
   exit at G3.
@@ -1337,8 +1306,7 @@ including the two user rule changes received mid-task:
   There is no plugin or extension mechanism:
   the only "Extension seams"
   (<https://latticeandcompany.github.io/lattice/docs/architecture>) are contributor instructions to edit source,
-  for
-  example "Add a DriverSpec to the DRIVERS array in lattice-workspace" (c).
+  for example "Add a DriverSpec to the DRIVERS array in lattice-workspace" (c).
 - G4:
   (e)(f) the desktop app links the engine in-process ("The engine is linked into the app";
 - <https://latticeandcompany.github.io/lattice/docs/desktop-app>),
@@ -1370,8 +1338,7 @@ including the two user rule changes received mid-task:
   official docs site unreachable).
   The README links "Documentation" to <https://monopkg.beerush.io>,
   which is also the repository homepage;
-  curl returned
-  "Could not resolve host:
+  curl returned "Could not resolve host:
   monopkg.beerush.io".
 - Final:
   exit at G3.
@@ -1394,8 +1361,7 @@ including the two user rule changes received mid-task:
   firmware,
   electronics,
   mechanical,
-  simulation and
-  content";
+  simulation and content";
   `fid derive` generates artifacts from declared facts.
   It is not a workspace-of-projects task orchestrator.
 - Final:
@@ -1419,8 +1385,7 @@ including the two user rule changes received mid-task:
   "every build step lands in one dependency graph,
   cached by its inputs";
   targets declare dependencies,
-  with
-  plugin rules (`plugin @fabr-build/js`).
+  with plugin rules (`plugin @fabr-build/js`).
 - G2:
   pass,
   GPL-3.0-or-later.
@@ -1432,8 +1397,7 @@ including the two user rule changes received mid-task:
   resolves to 67.205.27.5;
   an IPv4 retry also timed out).
   WebFetch from another network did load the page,
-  so this looks like network-level blocking of this client or a
-  routing problem,
+  so this looks like network-level blocking of this client or a routing problem,
   not an outage.
   This exit is weaker than the others;
   see the report notes.
@@ -1458,8 +1422,7 @@ including the two user rule changes received mid-task:
   It is not a task graph:
   no caching,
   no topological ordering,
-  no
-  remote execution."
+  no remote execution."
 - Final:
   exit at G1.
 
@@ -1478,8 +1441,7 @@ including the two user rule changes received mid-task:
   exit (add-on or wrapper of other managers).
   README:
   "A tool for managing a monorepo via Lerna and Yarn workspaces",
-  and "Some of the commands in this utility
-  will merely be aliases to other commands".
+  and "Some of the commands in this utility will merely be aliases to other commands".
 - G4:
   (d) `uno watch` runs a script in modified packages.
 - Final:
@@ -1550,8 +1512,7 @@ including the two user rule changes received mid-task:
   README (plus Chinese README,
   `DESIGN.md`,
   `docs/release.md`) mentions `monox.toml` without a field reference,
-  and
-  there is no extension mechanism;
+  and there is no extension mechanism;
   a grep for plugin,
   extens,
   or hook found none.
@@ -1580,11 +1541,9 @@ including the two user rule changes received mid-task:
   exit (confusion).
   README "Configuration" gives only an example:
   the `hooks.cache.read` comment says "return a CacheRow",
-  and
-  `write(hash, ctx)` takes a `ctx`,
+  and `write(hash, ctx)` takes a `ctx`,
   but neither `CacheRow` nor `ctx` is documented,
-  so their shape must be read from
-  source.
+  so their shape must be read from source.
   There is no complete configuration field reference.
 - G4:
   README "Future Plans:
@@ -1637,8 +1596,7 @@ including the two user rule changes received mid-task:
   exit (coverage).
   README only:
   flags documented (b),
-  but no configuration file reference (only `.bmwignore` and `BMW_CACHE_DIR`) and no
-  extension mechanism (c).
+  but no configuration file reference (only `.bmwignore` and `BMW_CACHE_DIR`) and no extension mechanism (c).
 - G4:
   (d) `bmw run build --watch` "re-runs the plan" on change,
   with changes coalesced (README "Watch mode").
@@ -1747,8 +1705,7 @@ including the two user rule changes received mid-task:
   `refresh`,
   `watch`,
   and `upgrade`;
-  `watch` updates linked
-  packages,
+  `watch` updates linked packages,
   and nothing runs tasks across projects.
 - Final:
   exit at G1.
@@ -1799,8 +1756,7 @@ including the two user rule changes received mid-task:
   exit (confusion).
   README "run a script":
   "Mono also provides the ```--no-wait``` flag to run scripts ."
-  (the sentence stops without
-  saying what the flag does).
+  (the sentence stops without saying what the flag does).
   The "exit code" and "package managers" sections repeat an unrelated `mono <package> <script> -- <args>` example.
   A resolver extension (`mono.config.js`) is documented.
 - Final:
@@ -1850,8 +1806,7 @@ including the two user rule changes received mid-task:
   pass.
   README:
   `execution-order` "generates execution order in which projects should be run",
-  and `run` runs per project
-  with dependencies.
+  and `run` runs per project with dependencies.
 - G2:
   pass.
 - G3:
@@ -1928,8 +1883,7 @@ including the two user rule changes received mid-task:
   exit (category mismatch).
   README:
   "dependency order in configuration file is user's responsibility";
-  `yamat run` "will execute `npm test` on
-  each package,
+  `yamat run` "will execute `npm test` on each package,
   serially" in configured order.
 - Final:
   exit at G1.

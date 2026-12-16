@@ -25,8 +25,7 @@ It changes no production code,
 stores no template and changes no row of the player.
 It is not a parser,
 and it authorizes no production implementation.
-The [planning note](../../../../doc/planning/music-player-template-editor.md)
-holds the KWGT observations,
+The [planning note](../../../../doc/planning/music-player-template-editor.md) holds the KWGT observations,
 the proposal,
 the first look at a first build,
 the pinned layouts that D91 rejected with what they measured,
@@ -39,8 +38,7 @@ its last field takes anything the human would change.
 
 ## What the app has today
 
-Read from production source on 2026-10-05 and recorded in the planning note under
-`What the app has today`:
+Read from production source on 2026-10-05 and recorded in the planning note under `What the app has today`:
 a track is a URI and a display path,
 no tag is read,
 a duration is known for the playing track only,

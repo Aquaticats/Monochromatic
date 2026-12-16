@@ -1,12 +1,10 @@
 //! A press on the minimap,
 //! mapped through the layout the window has when it lands,
-//! and aimed again once the
-//!  layout changes while nothing else has moved the view.
+//! and aimed again once the layout changes while nothing else has moved the view.
 //!
 //! A press means "the place the minimap shows here".
 //!  The window knows that place only through its layout,
-//! and the layout is not final for a while after the
-//!  press:
+//! and the layout is not final for a while after the press:
 //! the hints of lines that were never asked about arrive later and take rows.
 //!  The press is therefore kept as the pointer's place on the track (layout-independent) together with what it
 //!  left behind (the scroll offset,
@@ -19,13 +17,22 @@
 use crate::native::input::pointer_position;
 /// The state the press reads and changes,
 /// and the stamp of the text it was mapped on.
-use crate::native::{State, annotate::displayed, rows};
+use crate::native::{
+    State,
+    annotate::displayed,
+    rows,
+};
 /// Reading position sides.
 use ide_app::document::ReadingAffinity;
 /// The stamp naming the displayed text.
 use ide_app::language::identity::DocumentStamp;
 /// The geometry of the minimap and the map of a position across it to the text's width.
-use ide_app::minimap::{Geometry, Target, text_span, text_x};
+use ide_app::minimap::{
+    Geometry,
+    Target,
+    text_span,
+    text_x,
+};
 /// One code row,
 /// the unit of the vertical mapping.
 use ide_app::row_map::CODE_ROW;
@@ -153,7 +160,10 @@ pub(in crate::native) fn remember(
 /// ```ts
 /// function share(geometry: Geometry, offset: number): number;
 /// ```
-pub(in crate::native) fn share(geometry: &Geometry, offset: f32) -> f32 {
+pub(in crate::native) fn share(
+    geometry: &Geometry,
+    offset: f32,
+) -> f32 {
     let range = geometry.max_offset();
     if range <= 0.0 {
         return 0.0;
@@ -163,7 +173,11 @@ pub(in crate::native) fn share(geometry: &Geometry, offset: f32) -> f32 {
 
 /// What the state holds now,
 /// given the scroll `offset` and the sizes of the `view`.
-fn left_by(current: &State, offset: f32, view: (f32, f32)) -> Left {
+fn left_by(
+    current: &State,
+    offset: f32,
+    view: (f32, f32),
+) -> Left {
     let position = current.document.position();
     return Left {
         offset,
@@ -178,8 +192,7 @@ fn left_by(current: &State, offset: f32, view: (f32, f32)) -> Left {
 /// Why:
 ///  Every scroll the window itself makes,
 /// and every scroll the reader makes,
-/// passes through the view's one
-///  placement:
+/// passes through the view's one placement:
 /// a wheel step,
 /// a key,
 /// a drag,
@@ -191,7 +204,10 @@ fn left_by(current: &State, offset: f32, view: (f32, f32)) -> Left {
 /// ```ts
 /// function forgetUnless(state: State, offset: number): void;
 /// ```
-pub(in crate::native) fn forget_unless(current: &mut State, offset: f32) {
+pub(in crate::native) fn forget_unless(
+    current: &mut State,
+    offset: f32,
+) {
     if let Some(aim) = current.minimap.aim
         && aim.left.offset != offset
     {
@@ -271,8 +287,7 @@ pub(in crate::native) fn map(
 ///  A drag that the press started and the pointer has not yet moved follows the new offset.
 /// Why:
 ///  The hints of the first answer after a press on a far place are in the layout when the press is mapped,
-/// and
-///  those of the next answer are not:
+/// and those of the next answer are not:
 /// the press lands where the incomplete layout puts it,
 ///  and the same press lands elsewhere a moment later.
 ///

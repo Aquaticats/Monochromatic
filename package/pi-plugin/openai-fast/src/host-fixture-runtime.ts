@@ -122,6 +122,10 @@ export async function fixtureRuntime({
   ),);
   /**
    Settings disable unrelated background work without changing fast defaults.
+   Nothing here keeps install telemetry off: pi 1.7.0 removed the reporting and
+   its `enableInstallTelemetry` setting together
+   (`doc/troubleshooting/pi-0-87-extension-api-breakage.md`, "Pi 1.7.0 removed
+   install telemetry").
    */
   const settings = SettingsManager.inMemory({
     defaultProvider: CODEX_PROVIDER,
@@ -136,7 +140,6 @@ export async function fixtureRuntime({
     },
     cacheWarming: 'off',
     enableAnalytics: false,
-    enableInstallTelemetry: false,
   },);
   return {
     credentials,

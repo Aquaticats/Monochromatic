@@ -19,7 +19,7 @@ A music-player instance ran within the repository's isolated
 `monochromatic-nested-wayland-session` compositor at 1280 by 800.
 The embedded server at `http://127.0.0.1:9316/mcp` returned a PNG content item,
 not an MCP error,
- for `take_screenshot`.
+for `take_screenshot`.
 
 ImageMagick measured that decoded PNG as follows:
 
@@ -31,8 +31,7 @@ The nested compositor's framebuffer screenshot of the same window was visibly po
 and measured 710 distinct colors.
 MCP `get_element_tree` also reported the expected 1280 by 800 root and loaded music rows.
 
-The same application and fixture under `SLINT_BACKEND=headless` produced a non-black
-480 by 600 MCP screenshot.
+The same application and fixture under `SLINT_BACKEND=headless` produced a non-black 480 by 600 MCP screenshot.
 That separates the failure from MCP HTTP transport,
 base64 decoding,
 and PNG encoding.
@@ -143,18 +142,14 @@ Version evidence:
 
 - Slint source clone:
    `slint-ui/slint` tag `v1.17.0`,
-   commit
-  `fdde7a535305d2ab2d4072dee637bad186a49723`.
+   commit `fdde7a535305d2ab2d4072dee637bad186a49723`.
 - Music player lockfile:
    FemtoVG 0.25.1,
-   crates.io checksum
-  `f43d05da42e81724c16d34a150fb7fda53d3f786e5a94673ee526ff8602f6a`.
+   crates.io checksum `f43d05da42e81724c16d34a150fb7fda53d3f786e5a94673ee526ff8602f6a`.
 - Host capture:
-   the repository's `monochromatic-nested-wayland-session`
-  with a 1280 by 800 private Wayland output.
+   the repository's `monochromatic-nested-wayland-session` with a 1280 by 800 private Wayland output.
 
-The retained harness starts the isolated compositor through
-`mise run //package/nested-wayland-session/cli:run`,
+The retained harness starts the isolated compositor through `mise run //package/nested-wayland-session/cli:run`,
 uses its socket `screenshot` request for the actual GPU framebuffer,
 and drives the app's local MCP endpoint through raw JSON-RPC.
 The debug music-player binary had first been built by

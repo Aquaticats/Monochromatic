@@ -6,9 +6,7 @@ unmasking readonly-preference offers for mutable tuples inside readonly containe
 
 Moving the workspace from `typescript@7.0.2` to `typescript@7.1.0-beta` turned one
 `prefer-readonly-parameter-type` fixture from fully silent into exactly one offer.
-For
-`package/test-fixture/oxlint-no-restricted-syntax/src/readonly-tuple-exposure-invalid.ts`
-the rule began reporting:
+For `package/test-fixture/oxlint-no-restricted-syntax/src/readonly-tuple-exposure-invalid.ts` the rule began reporting:
 
 ```text
 Parameter "rows" can be deeply readonly: `[number]` uses a mutable tuple.
@@ -49,8 +47,7 @@ so a mutable element tuple cannot surface as a cause and no preference offer can
 ### The predicate is version-stable; the representative the API hands out is not
 
 `microsoft/typescript-go`'s tuple predicate is identical at tag `typescript/v7.0.2`
-(commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`)
-and on `main` (checked 2026-10-20):
+(commit `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`) and on `main` (checked 2026-10-20):
 
 ```go
 // internal/checker/checker.go:23397 (typescript/v7.0.2)
@@ -77,8 +74,7 @@ Measured,
 not inferred:
 the same fixture source,
 the same built plugin logic,
-and the same lint invocation produce full silence on 7.0.2 and exactly this one offer on
-7.1.0-beta.
+and the same lint invocation produce full silence on 7.0.2 and exactly this one offer on 7.1.0-beta.
 The offer's span lands on `readStoredPair`'s `rows` parameter
 (asserted by exact source offset in
 `package/oxlint-plugin/prefer-readonly-parameter-type/src/prefer-readonly-parameter-type.unit.test.ts`,
@@ -123,8 +119,7 @@ Working catalog,
   attributed by span to its `rows` parameter;
 - both writers stay silent with the same attribution pin,
   because `pair[0] = 'rewritten'` reached through `rows.values()` mutates `rows`;
-- the tuple element the classifier now walks reports as `[number]`-shaped mutable tuple state in the
-  diagnostic text.
+- the tuple element the classifier now walks reports as `[number]`-shaped mutable tuple state in the diagnostic text.
 
 ## Verified workarounds
 
@@ -192,8 +187,7 @@ No draft issue or comment is kept.
     nothing needs fixing.
 3.  Are they supporting this use case?
     Yes;
-    the predicate and the tuple reference API are the documented shape of tuple types in the 7.1
-    API surface.
+    the predicate and the tuple reference API are the documented shape of tuple types in the 7.1 API surface.
 4.  Would the repo welcome our contribution?
     Not evaluated,
     because nothing is proposed and opening an external issue needs the user's authorization.

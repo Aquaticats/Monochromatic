@@ -1,7 +1,7 @@
 // What:     `package dev.monochromatic.musicplayer` declares the namespace this file's
 //           declarations belong to. This file is compiled with the app's main source set and
 //           provides the native true-peak measurement entry point.
-// Why:      Keeps `measureTrackPeak` in the same package as the shared sweep code that calls it
+// Why:      Keeps `warmTrack` in the same package as the shared sweep code that calls it
 //           and the `NativeBridge` it decodes through.
 //
 // In TS you'd write (pseudocode):
@@ -53,7 +53,7 @@ import android.os.Process
 
 // What:     `import java.io.FileNotFoundException` brings in the JDK exception thrown when a file
 //           or provider stream cannot be opened.
-// Why:      `measureTruePeakBlocking` throws it when the content resolver returns no descriptor.
+// Why:      `warmTrackBlocking` throws it when the content resolver returns no descriptor.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -94,8 +94,8 @@ import kotlinx.coroutines.asCoroutineDispatcher
 // What:     `import kotlinx.coroutines.withContext` brings in `withContext(dispatcher) { ... }`,
 //           which runs the block ON that dispatcher's thread and SUSPENDS until it finishes,
 //           returning the block's value (await-style, unlike fire-and-forget `launch`).
-// Why:      `measureTrackPeak` wraps the blocking native measure in
-//           `withContext(sweepDecodeDispatcher) { ... }` so it runs on the low-priority thread.
+// Why:      `warmTrack` wraps the blocking native warming call in
+//           `withContext(dispatcher) { ... }` so it runs on the chosen dispatcher.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -107,8 +107,8 @@ import kotlinx.coroutines.withContext
 // File summary (folds in the old KDoc's domain content)
 // =============================================================================
 //
-// This file is the app's offline true-peak MEASURER for the background sweep. It decodes the
-// track NATIVELY with symphonia/libopus via `NativeBridge.nativeMeasureTruePeak`, matching the
+// This file is the app's offline true-peak MEASURER for the background sweep. It warms the
+// track NATIVELY with symphonia/libopus via `NativeBridge.nativeWarmTrack`, matching the
 // production playback engine's decoder stack.
 //
 // It owns `sweepDecodeDispatcher`: ONE low-priority (nice 19) daemon thread the sweep decodes
@@ -118,10 +118,10 @@ import kotlinx.coroutines.withContext
 // suffices because the sweep measures one track at a time; a daemon never holds the process
 // open.
 //
-// `measureTrackPeak` (the sweep entry point) routes onto that low-priority dispatcher;
-// `measureTruePeakBlocking` does the actual open-and-measure on whatever thread calls it, so
-// the dispatcher choice lives with each caller (the foreground engine calls it on its own
-// default background thread).
+// `warmTrack` (the sweep entry point) routes onto `sweepDecodeDispatcher` by default;
+// `warmTrackBlocking` does the actual open-and-warm on whatever thread calls it, so
+// the dispatcher choice lives with each caller (the foreground sweep passes
+// `foregroundSweepDispatcher`).
 
 // What:     `private val sweepDecodeDispatcher: CoroutineDispatcher = Executors.newSingleThreadExecutor { ...
 //           }.asCoroutineDispatcher()`
@@ -220,19 +220,21 @@ internal val foregroundSweepDispatcher: CoroutineDispatcher =
         ).apply { isDaemon = true }
     }.asCoroutineDispatcher()
 
-// What:     `suspend fun measureTrackPeak(context: Context, uri: Uri): Float = withContext(sweepDecodeDispatcher) {
-//           measureTruePeakBlocking(context, uri) }`
+// What:     `suspend fun warmTrack(context: Context, uri: Uri, fingerprint: Long, dispatcher:
+//           CoroutineDispatcher = sweepDecodeDispatcher): Float = withContext(dispatcher) {
+//           warmTrackBlocking(context, uri, fingerprint) }`
 //           declares a top-level SUSPEND function with an EXPRESSION BODY whose value is the
-//           `withContext(...)` call: it runs `measureTruePeakBlocking(context, uri)` on the
-//           low-priority sweep thread and awaits the result.
-// Why:      The sweep's entry point; it always routes the (blocking) native measure onto
-//           `sweepDecodeDispatcher`. Returns the measured true peak (linear), `0.0` for a
-//           zero-channel stream.
+//           `withContext(...)` call: it runs `warmTrackBlocking(context, uri, fingerprint)` on the
+//           chosen dispatcher (default `sweepDecodeDispatcher`) and awaits the result.
+// Why:      The sweep's entry point; it routes the (blocking) native warming call onto the
+//           dispatcher the caller chose and returns the resolved gain (the native side full-scans
+//           to an exact decision and caches it, skipping already-exact tracks).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// async function measureTrackPeak(context: Context, uri: Uri): Promise<number> {
-//   return await runOn(sweepDecodeDispatcher, () => measureTruePeakBlocking(context, uri));
+// async function warmTrack(context: Context, uri: Uri, fingerprint: bigint,
+//                          dispatcher = sweepDecodeDispatcher): Promise<number> {
+//   return await runOn(dispatcher, () => warmTrackBlocking(context, uri, fingerprint));
 // }
 // ```
 /**

@@ -1,0 +1,24 @@
+SETUP_START 2026-11-30T23:29:46+00:00
+os: Ubuntu 26.04 LTS
+User sessions running outdated binaries:
+ ubuntu @ user manager: (sd-pam)[2291]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+polkitd: 127-2ubuntu1.1
+polkit-version: pkaction version 127
+systemd: systemd 259 (259.5-0ubuntu3)
+kernel: 7.0.0-28-generic
+apparmor-enabled: Y
+polkitd-binary: /usr/lib/polkit-1/polkitd
+policy-files: 24
+action-ids: 216
+rules-dirs: /etc/polkit-1/rules.d /usr/share/polkit-1/rules.d 
+rules-now: /etc/polkit-1/rules.d:  /usr/share/polkit-1/rules.d: 10-systemd-logind-root-ignore-inhibitors.rules 10-systemd-logind-root-ignore-inhibitors.rules.example 49-ubuntu-admin.rules 50-default.rules empower.rules org.freedesktop.bolt.rules org.freedesktop.fwupd.rules org.freedesktop.packagekit.rules systemd-networkd.rules 
+local-polkitd: ls: cannot access '/etc/apparmor.d/local/polkitd': No such file or directory
+sh-path-tunable: grep: /etc/apparmor.d/tunables/multiarch.d/path/core: No such file or directory 
+bash: /usr/bin/bash dash: /usr/bin/dash sh: /usr/bin/dash
+sessions: 10 1000 ubuntu -     2289 manager -    no -|24 1000 ubuntu -     3061 user    -    no -|27 1000 ubuntu seat0 5410 user    tty1 no -|
+console-session: none
+user-dir: # This is private data. Do not parse.|NAME=ubuntu|STATE=active|STOPPING=no|GC_MODE=pin|RUNTIME=/run/user/1000|DISPLAY=27|REALTIME=1796081300533535|MONOTONIC=311930194|SESSIONS=27 24 10|SEATS=seat0|ACTIVE_SESSIONS=27 24 10|ONLINE_SESSIONS=27 10|ACTIVE_SEATS=seat0|ONLINE_SEATS=seat0|
+SETUP_DONE 2026-11-30T23:30:11+00:00
+SETUP_EXIT 0

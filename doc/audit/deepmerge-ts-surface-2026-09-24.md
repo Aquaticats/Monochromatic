@@ -7,18 +7,18 @@
 
 Unsearched-surfaces workstream of the method audit
 (`doc/handover/deepmerge-ts-hardening.md`,
- section `Method audit`).
+section `Method audit`).
 Every earlier layer checked runtime values or result types under one tsconfig;
 this pass searched deepmerge-ts 8.0.2 for defects on the surfaces none of them reached:
 upstream's documentation,
- compiler variation,
- type-checker cost,
- packaging,
- and other runtimes.
+compiler variation,
+type-checker cost,
+packaging,
+and other runtimes.
 Each check has a positive control that shows it can fail (`Controls`).
 
 Target:
- the npm release 8.0.2,
+the npm release 8.0.2,
 with docs read at upstream `main` `17fc99cb`,
 whose `src/` and `README.md` are checksum-identical to the JSR release `@rebeccastevens/deepmerge` 8.0.2
 (compared against `https://jsr.io/@rebeccastevens/deepmerge/8.0.2_meta.json`).
@@ -98,8 +98,7 @@ console.log(merge({ d: new Date(0) }, { d: new Date(1) }));
    `getObjectType` (`src/utils.ts`) tests `instanceof Set` and `instanceof Map`.
 - A value typed `ReadonlySet<T>` or `ReadonlyMap<K, V>` that is not an instance
    (a read-only view,
-   or a collection class from an observable or immutable library)
-   is typed as a merged `Set<A | B>` or `Map<K, A | B>`,
+   or a collection class from an observable or immutable library) is typed as a merged `Set<A | B>` or `Map<K, A | B>`,
    while the runtime keeps the last value by reference,
    so `add` and `set` type-check and throw.
 
@@ -167,8 +166,8 @@ const merged = deepmerge({ a: 1, list: [1] }, ...rest);
 ### Docs errors: snippets the declarations reject
 
 Each fails identically on TypeScript 4.7.4,
- 6.0.2,
- and 7.0.2 with `--strict --skipLibCheck false`:
+6.0.2,
+and 7.0.2 with `--strict --skipLibCheck false`:
 
 - `docs/deepmergeCustom.md` dates example and "Customizing the Meta Data" example write `DeepMergeLeaf<Ts>`;
    the declaration requires three type arguments (TS2314).
@@ -187,8 +186,7 @@ Each fails identically on TypeScript 4.7.4,
 
 ### Docs errors: statements the build contradicts
 
-- `src/deepmerge.ts` `deepmergeCustom` TSDoc example says
-   "Merge arrays by concatenation instead of last-wins";
+- `src/deepmerge.ts` `deepmergeCustom` TSDoc example says "Merge arrays by concatenation instead of last-wins";
    the default `mergeArrays` already concatenates,
    so the example changes nothing.
 - `objectHasProperty` "Returns whether the given object has the given property";
@@ -278,8 +276,7 @@ Each fails identically on TypeScript 4.7.4,
    `dist/index.d.cts` is byte-identical to `dist/index.d.mts`.
 - `engines: >=16.9.0`:
    the builds use `Object.hasOwn` and `Array.prototype.at` (both in Node 16.9);
-   an ESM and a CJS smoke run of all eight entry points and the utilities
-   print identical output on Node 16.9.0,
+   an ESM and a CJS smoke run of all eight entry points and the utilities print identical output on Node 16.9.0,
    18,
    20,
    22.19,
@@ -348,7 +345,7 @@ In `package/module/deepmerge-ts.fuzz/src/`:
    `surface-embargo.local.unit.test.ts`.
 
 Reproduction,
- from the package directory,
+from the package directory,
 with this repo mounted read-only at its host path and `dist/surface` writable:
 
 ```sh
@@ -371,8 +368,7 @@ $DENO_RUN src/surface-runtime.ts $DENO_RUN
    capped tasks `surface:install`,
    `surface:types`,
    `surface:cost`,
-   and `surface:runtime` (Bun and Deno)
-   wrapping the reproduction commands,
+   and `surface:runtime` (Bun and Deno) wrapping the reproduction commands,
    with the repo mounted read-only and `dist/surface` writable.
 - `README.md`:
    a "What is checked" entry for the `surface-*` files and a command block for the tasks.

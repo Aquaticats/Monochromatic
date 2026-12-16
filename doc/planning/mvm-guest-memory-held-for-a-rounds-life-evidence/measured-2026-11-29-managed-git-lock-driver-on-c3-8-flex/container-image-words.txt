@@ -1,0 +1,12 @@
+# the shared image this round's outside route uses, read from podman's own store at 2026-11-29T21:13:42-05:00
+# the tag stood when this round first looked for it, so no image-build step is this round's and none is timed
+# podman images --format
+localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29 3.83 GB 20 minutes ago
+
+# podman history --no-trunc, which is what the image carries
+ID CREATED CREATED BY SIZE COMMENT
+0ab8930c46ce50fbc319e6c004593f87a3906413e58bee92c0fc1ad93c196b93 19 minutes ago /bin/sh -c curl --fail --location --retry 2 --max-time 300 --output /root/rustup-init https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init && printf '%s %s\n' b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55 /root/rustup-init | sha256sum --check --strict - && chmod +x /root/rustup-init && /root/rustup-init --yes --profile minimal --default-toolchain 1.100.0 && rm --force /root/rustup-init && /root/.cargo/bin/cargo --version && ls -l /root/.cargo/bin && zig version && cargo zigbuild --help | head --lines=2 650MB 
+f49ed0eb17ec1cdc99ac04ad34b79c54d92ac110dd371360c135ccc315606ed0 27 minutes ago /bin/sh -c pacman -Syu --noconfirm --needed base-devel binutils file jq zig cargo-zigbuild && pacman -Scc --noconfirm 1.95GB FROM docker.io/cachyos/cachyos-v4:latest
+f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41 5 hours ago CMD ["/usr/bin/bash"] 0B buildkit.dockerfile.v0
+<missing> 5 hours ago COPY / / # buildkit 1.24GB buildkit.dockerfile.v0
+<missing> 5 hours ago LABEL org.opencontainers.image.description=CachyOS - Arch-based distribution offering an easy installation, several customizations, and unique performance optimization. - v4 optimized Packages 0B buildkit.dockerfile.v0

@@ -2,16 +2,13 @@
 //!
 //! The cache store now lives in a Turso-backed actor (`peakcache_service.rs`)
 //! reached through the synchronous `CacheHandle` (`peakcache_handle.rs`);
-//!  this root
-//! keeps only the storage-independent pieces:
-//!  `fingerprint` (the opaque cache key)
-//! and `db_path` (the one place that decides where the database file lives).
+//!  this root keeps only the storage-independent pieces:
+//!  `fingerprint` (the opaque cache key) and `db_path` (the one place that decides where the database file lives).
 //! Privacy is unchanged:
 //!  a fingerprint is a one-way hash of (path,
 //!  size,
 //!  mtime),
-//!  so
-//! only `fingerprint -> peak` rows ever hit disk,
+//!  so only `fingerprint -> peak` rows ever hit disk,
 //!  never a filename,
 //!  path,
 //!  or tag.
@@ -27,7 +24,10 @@
 /// ```ts
 /// // both are just `string` in TS
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///      `use std::time::UNIX_EPOCH;`.
@@ -45,8 +45,7 @@ use std::time::UNIX_EPOCH;
 ///      `use crate::identity;` imports the shared identity-strings module
 ///           (reads stay qualified as `identity::config_dir`).
 /// Why:
-///       `db_path` builds the config dir from the same reverse-DNS triple the
-///           session uses,
+///       `db_path` builds the config dir from the same reverse-DNS triple the session uses,
 ///  so the cache and session share a directory.
 ///
 /// In TS you'd write (pseudocode):
@@ -57,17 +56,14 @@ use crate::identity;
 
 /// What:
 ///      `use truepeak_core::{CacheIdentity, default_policy, track_fingerprint};`.
-///  The four-part
-///           cache identity type,
+///  The four-part cache identity type,
 ///  the one shipped policy,
 ///  and the shared fingerprint function,
-///  from the
-///           shared crate.
+///  from the shared crate.
 /// Why:
 ///       `cache_identity` pairs the shared policy's `policy_id`/`meter_id`/`schema`
 ///           with the desktop's `decoder_stack_id`,
-///  so a cache row is reused only when the
-///           whole measurement environment matches.
+///  so a cache row is reused only when the whole measurement environment matches.
 ///  `fingerprint` hands its three inputs to `track_fingerprint`,
 ///           so desktop and Android share one hash and one byte layout.
 ///
@@ -75,7 +71,11 @@ use crate::identity;
 /// ```ts
 /// import { CacheIdentity, defaultPolicy, trackFingerprint } from "truepeak-core";
 /// ```
-use truepeak_core::{CacheIdentity, default_policy, track_fingerprint};
+use truepeak_core::{
+    CacheIdentity,
+    default_policy,
+    track_fingerprint,
+};
 
 /// What:
 ///      `#[path = "peakcache_service.rs"] mod service;`.
@@ -111,8 +111,7 @@ mod handle;
 
 /// What:
 ///      `pub(crate) use handle::CacheHandle;`.
-///  Re-export the handle type at the
-///           `peakcache` path.
+///  Re-export the handle type at the `peakcache` path.
 /// Why:
 ///       Callers say `peakcache::CacheHandle`,
 ///  unaware of the submodule split.
@@ -125,24 +124,20 @@ pub(crate) use handle::CacheHandle;
 
 /// What:
 ///      `pub(crate) fn fingerprint(path: &Path) -> Option<u64>`.
-///  Build the opaque
-///           cache key for a file from its path,
+///  Build the opaque cache key for a file from its path,
 ///  size,
 ///  and modified-time.
 ///  Returns `None`
 ///           if the file cannot be stat'd.
-///  `pub(crate)` for the controller and background
-///           worker.
-///  The value is the shared `track_fingerprint` output (XXH3-64 over a
-///           domain-tagged,
+///  `pub(crate)` for the controller and background worker.
+///  The value is the shared `track_fingerprint` output (XXH3-64 over a domain-tagged,
 ///  length-prefixed layout),
 ///  since the shared `DecisionCache` keys on a `u64`
 ///           (stored as a bijective `i64` bit-cast),
 ///  not a hex string.
 /// Why:
 ///       Identify a track without storing anything identifying;
-///  size+mtime make the key
-///           change when the file is replaced or edited in place.
+///  size+mtime make the key change when the file is replaced or edited in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,19 +192,16 @@ pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
     // ```ts
     // return trackFingerprint(pathText, meta.size, mtimeNanos);
     // ```
-    return Some(track_fingerprint(&path_text, meta.len(), mtime_nanos))
+    return Some(track_fingerprint(&path_text, meta.len(), mtime_nanos));
 }
 
 /// What:
 ///      `const DECODER_STACK_DESCRIPTION: &str = "...";`.
-///  A stable text description of
-///           the desktop decode stack that produces the PCM the meter reads.
+///  A stable text description of the desktop decode stack that produces the PCM the meter reads.
 /// Why:
 ///       Its hash is the `decoder_stack_id`;
-///  editing this string when the decoder stack
-///           changes (a Symphonia or libopus bump,
-///  an f32 conversion change) re-keys the
-///           cache,
+///  editing this string when the decoder stack changes (a Symphonia or libopus bump,
+///  an f32 conversion change) re-keys the cache,
 ///  so decisions measured under a different decoder are never reused.
 ///
 /// In TS you'd write (pseudocode):
@@ -220,14 +212,12 @@ const DECODER_STACK_DESCRIPTION: &str = "desktop:symphonia-0.6+opus-rev-5598766+
 
 /// What:
 ///      `fn decoder_stack_id() -> u64`.
-///  Hash the decoder-stack description into a stable
-///           id with the shared crate's `stack_id`.
+///  Hash the decoder-stack description into a stable id with the shared crate's `stack_id`.
 ///  Module-private.
 /// Why:
 ///       The platform owns its description;
 ///  the shared crate owns the derivation,
-///  the
-///           same FNV every other identity id uses.
+///  the same FNV every other identity id uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,22 +231,19 @@ fn decoder_stack_id() -> u64 {
     // ```ts
     // return stackId(DECODER_STACK_DESCRIPTION);
     // ```
-    return truepeak_core::stack_id(DECODER_STACK_DESCRIPTION)
+    return truepeak_core::stack_id(DECODER_STACK_DESCRIPTION);
 }
 
 /// What:
 ///      `pub(crate) fn cache_identity() -> CacheIdentity`.
-///  The full four-part identity a
-///           desktop cache row must match:
+///  The full four-part identity a desktop cache row must match:
 ///  the shipped policy's id and meter id,
-///  the desktop
-///           decoder id,
+///  the desktop decoder id,
 ///  and the schema version.
 ///  `pub(crate)` for the cache actor.
 /// Why:
 ///       The actor keys every `get`/`put`/`exact_fingerprints` on this identity,
-///  so a
-///           policy,
+///  so a policy,
 ///  meter,
 ///  decoder,
 ///  or schema change transparently starts a fresh cache.
@@ -274,28 +261,23 @@ pub(crate) fn cache_identity() -> CacheIdentity {
     // ```ts
     // return defaultPolicy().cacheIdentity(decoderStackId());
     // ```
-    return default_policy().cache_identity(decoder_stack_id())
+    return default_policy().cache_identity(decoder_stack_id());
 }
 
 /// What:
 ///      `fn db_path() -> Option<PathBuf>`.
-///  The on-disk location of the decision
-///           database,
+///  The on-disk location of the decision database,
 ///  or `None` if no config directory is available.
 ///  Module-private.
 /// Why:
-///       One place decides where the cache lives (the same `identity::config_dir` the
-///           session file uses,
+///       One place decides where the cache lives (the same `identity::config_dir` the session file uses,
 ///  so they never drift apart).
 /// Gotcha:
 ///    The filename is `decisions.db`,
 ///  NOT the legacy `peaks.db`:
-///  the shared cache
-///           uses a different schema (a `decisions` table keyed by the identity tuple),
-///  and
-///           the plan says not to import legacy raw-peak rows,
-///  so a fresh file starts the
-///           new policy from an empty cache and leaves any old `peaks.db` orphaned.
+///  the shared cache uses a different schema (a `decisions` table keyed by the identity tuple),
+///  and the plan says not to import legacy raw-peak rows,
+///  so a fresh file starts the new policy from an empty cache and leaves any old `peaks.db` orphaned.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,7 +298,7 @@ fn db_path() -> Option<PathBuf> {
     // return dir ? join(dir, "decisions.db") : null;
     // ```
     let dir = identity::config_dir()?;
-    return Some(dir.join("decisions.db"))
+    return Some(dir.join("decisions.db"));
 }
 
 /// What:

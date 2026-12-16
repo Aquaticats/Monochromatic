@@ -13,9 +13,7 @@ Task 19's temporal/participant context is now in progress before the full Mio re
 
 The compiled stage retains the useful `Translation:` label,
 then asks both existing naturalness responsibilities about that exact block.
-All fourteen usable replies in
-`~/temp/agent/archive-brief-integrated-20260910/report.json`
-produce false findings:
+All fourteen usable replies in `~/temp/agent/archive-brief-integrated-20260910/report.json` produce false findings:
 most call it missing or empty translation content,
 while one criticizes a Chinese heading outside the candidate.
 The artifact is not missing the following English transcript.
@@ -47,8 +45,7 @@ asserts its preceding node is the expected label,
 and uses that node's parser offsets.
 It does not split at the first arbitrary text match.
 
-Production already has `UnclaimedTargetBlock.startOffset` and `endOffset`
-in `corpus-run/archive-block-repair.ts`.
+Production already has `UnclaimedTargetBlock.startOffset` and `endOffset` in `corpus-run/archive-block-repair.ts`.
 Any remedy must carry positional context from that ownership boundary,
 not guess which identical label was meant inside `runArchiveBlockReviewStage`.
 The current caller supplies the original archive snapshot to the review stage;
@@ -73,8 +70,7 @@ Ranked hypotheses:
   If both fail,
   inspect the actual replies before changing the source view or adding another treatment.
 
-`~/temp/agent/probe-archive-audit-context-20260910.mjs`
-uses frozen `ba01babda`.
+`~/temp/agent/probe-archive-audit-context-20260910.mjs` uses frozen `ba01babda`.
 It captures the original asked seats for both audit responsibilities,
 not a favorable subset of responses.
 Their wider quorum basis remains eleven;
@@ -120,8 +116,7 @@ but the treatment groups mostly time out and do not establish a remedy.
 Do not credit these timeouts to provider capacity or interpret the partial groups as a comparison.
 
 The log is `~/temp/agent/archive-audit-context-probe-20260910.log`.
-Its report remains at
-`~/temp/agent/archive-audit-context-probe-20260910/report.json`.
+Its report remains at `~/temp/agent/archive-audit-context-probe-20260910/report.json`.
 The spend helper records 0.00337427 USD on Bedrock
 and 0.00089276 USD of abandoned OpenRouter estimates.
 Failed or cancelled usage not reported there is not claimed free.
@@ -135,11 +130,9 @@ only uncompleted requests may be purchased again.
 ## Completed corrected run
 
 `proc_724d` completed `translation-repair-archive-audit-context-probe-20260910-r2` in 463 seconds.
-The corrected offline plan passed and is saved at
-`~/temp/agent/archive-audit-context-plan-20260910-r2.out`.
+The corrected offline plan passed and is saved at `~/temp/agent/archive-audit-context-plan-20260910-r2.out`.
 The log is `~/temp/agent/archive-audit-context-probe-20260910-r2.log`.
-The report is
-`~/temp/agent/archive-audit-context-probe-20260910-r2/report.json`.
+The report is `~/temp/agent/archive-audit-context-probe-20260910-r2/report.json`.
 
 Actual results:
 

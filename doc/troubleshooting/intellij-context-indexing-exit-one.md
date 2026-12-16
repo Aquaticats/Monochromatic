@@ -1,5 +1,13 @@
 # JetBrains Context 263.7307.101 reports indexing exit code 1 in IntelliJ IDEA 263.7307.112
 
+Note 2026-12-15T18:59:01-05:00:
+the lock file and the task this record names have today's names:
+`chromapm.lock.json` for `toolchain.lock.json`,
+and `mise run chromapm:update:global` for `mise run toolchain:update:global`
+(renamed 2026-12-14 in `f6f0e0ef8b`).
+The quoted command output,
+the path in the home folder and the commands recorded as run keep the names they had.
+
 ## Symptom
 
 Investigated on 2026-11-02 after repeated notifications:
@@ -59,8 +67,7 @@ The notification comes from this plugin's CLI integration.
 This evidence does not establish a failure of IntelliJ's ordinary project indexes.
 
 The plugin bytecode was inspected with `javap`.
-`EmbarkCliIndexingClient.indexingFailureMessage` contains distinct messages for recognized
-authentication failure,
+`EmbarkCliIndexingClient.indexingFailureMessage` contains distinct messages for recognized authentication failure,
 missing index,
 and generic failure:
 
@@ -76,8 +83,7 @@ and `login`.
 These are installed-bytecode observations,
 not a source-level diagnosis of the private CLI implementation.
 
-The public `JetBrains/context` repository was cloned at
-`b691e901d262b1041531be70c60f1a10f3f8adec`.
+The public `JetBrains/context` repository was cloned at `b691e901d262b1041531be70c60f1a10f3f8adec`.
 Its `README.md:7` explicitly says the CLI is developed in a private repository.
 The clone contains public integration assets rather than the CLI implementation.
 
@@ -104,8 +110,7 @@ Successful probes:
   `jbcontext status --help`,
   `jbcontext login --help`,
   and `jbcontext upgrade --help` exit successfully.
-- `jbcontext upgrade --check` reports
-  `already on the latest version (channel: stable)`.
+- `jbcontext upgrade --check` reports `already on the latest version (channel: stable)`.
 
 Failing probe:
 
@@ -189,8 +194,7 @@ upgrade the global lock with `mise run toolchain:update:global`
 ```
 
 The message is wrapped here;
-the captured exception is `java.nio.file.FileSystemException` at
-`GitLogUtils.resolveGitRepoRoot(GitLogUtils.kt:51)`.
+the captured exception is `java.nio.file.FileSystemException` at `GitLogUtils.resolveGitRepoRoot(GitLogUtils.kt:51)`.
 The warning and the real path both appear inside the path passed to `UnixPath.toRealPath`.
 This is a distinct failure revealed after the agreement gate was cleared.
 
@@ -208,8 +212,8 @@ The next invocation of the same global Git wrapper returned the repository path 
 The update used the existing repository runner through a private Mise task:
 
 ```toml
-# Private diagnostic mise.toml; run from its directory with mise run toolchain:update:global.
-[tasks."toolchain:update:global"]
+# Private diagnostic mise.toml; run from its directory with mise run chromapm:update:global.
+[tasks."chromapm:update:global"]
 dir = "<Monochromatic checkout>"
 run = "node package/monorepo-task/core-exec/dist/final/node/mpm-shadow.mjs update --global cargo:monochromatic-git-policy-cli"
 ```
@@ -285,8 +289,7 @@ Acceptance persistence and clean global Git output are verified.
 The IDE-started index processed `1968 / 1968` file clusters at `23:36:58`.
 The subsequent status response exited 0,
 reported `Status retrieved successfully`,
-and listed the `CodeBlocks` snapshot for revision
-`00a25d82652d0632c0cb771e304a63948e4b319b` with 1968 clusters.
+and listed the `CodeBlocks` snapshot for revision `00a25d82652d0632c0cb771e304a63948e4b319b` with 1968 clusters.
 
 This search also exited 0 using the restored launcher without any acceptance override:
 

@@ -1,0 +1,32 @@
+===== probe-fast-import-with-a-missing-blob-2026-12-08.log (kept by the read-only round; copied by the coordinating session) =====
+the blob is 459bb10b47f343afe765c37e16e4f20574626bed
+no store holds it, because hash-object ran without --write; cat-file -e answers: missing
+
+the stream:
+commit refs/heads/main
+mark :1
+committer probe <probe@example.invalid> 1796706764 -0500
+data 4
+more
+from 3ba9dc1e6febf53b241a1cb42344d895e603200a
+M 100644 459bb10b47f343afe765c37e16e4f20574626bed a.txt
+
+
+fast-import says:
+fast-import exited nonzero
+its standard error:
+fatal: blob not found: M 100644 459bb10b47f343afe765c37e16e4f20574626bed a.txt
+fast-import: dumping crash report to .git/fast_import_crash_2679555
+the branch before the import was 3ba9dc1e6febf53b241a1cb42344d895e603200a and now names: 3ba9dc1e6febf53b241a1cb42344d895e603200a
+the tip subject: base
+the tree it holds:
+100644 blob df967b96a579e45a18b8251732d16804b2e56a55	a.txt
+100644 blob 2fa992c0b8b5c6acd2bdd4fa31de29d29799bdd5	keep.txt
+reading the file the tree names: base
+read
+cat-file standard error:
+
+crash reports in the git directory:
+fast_import_crash_2679555
+
+git fsck:

@@ -11,8 +11,8 @@ The extension adds one hidden custom message before every agent turn:
 ## Pi dependency trust
 
 PJW:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## Installation
@@ -37,17 +37,17 @@ A normal prompt then receives hidden context for the current local hour and minu
 
 The extension subscribes to pi's `before_agent_start` event.
 For each agent turn,
- it returns a hidden custom message with `customType: "current-time-context"`.
+it returns a hidden custom message with `customType: "current-time-context"`.
 
 `display: false` keeps the message out of the visible transcript UI.
 Pi still includes hidden custom messages in LLM context,
- so the model can use local wall-clock time.
+so the model can use local wall-clock time.
 
 Local wall-clock time is used because the agent answers in the user's active working context.
 The payload includes only hour and minute,
- with no seconds,
- date,
- or timezone.
+with no seconds,
+date,
+or timezone.
 That keeps the context coarse and avoids unrelated temporal detail.
 
 ## Validation

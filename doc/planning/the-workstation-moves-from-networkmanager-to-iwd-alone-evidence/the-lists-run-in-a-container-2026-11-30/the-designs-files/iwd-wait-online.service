@@ -1,0 +1,18 @@
+# /etc/systemd/system/iwd-wait-online.service
+[Unit]
+Description=Wait for iwd's link and IPv4 route before network-online.target
+# The same ordering NetworkManager-wait-online.service carries, so the four units behind the target start
+# after the link exists, not before it.  There is no Wants=iwd.service here: a unit that wants iwd starts
+# iwd, and the way back disables this unit precisely so that no boot starts iwd after iwd was stopped.
+After=iwd.service
+Before=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/iwd-alone/wait-online
+RemainAfterExit=yes
+# The script's own bound is 90 s; this ends the unit if the script itself wedges.
+TimeoutStartSec=120
+
+[Install]
+WantedBy=network-online.target

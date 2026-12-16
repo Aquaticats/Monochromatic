@@ -1,0 +1,6 @@
+PRETTY_NAME=Ubuntu 24.04.4 LTS
+VERSION_ID=24.04
+6.8.0-136-generic
+2
+MemTotal:        7937936 kB
+pushed /home/user/temp/agent/guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/sampler.sh -> /mnt/shared/sampler.sh in VM yc-os2

@@ -39,14 +39,12 @@ The callers and data flow are:
   choices and model name.
   The HTTP request adds the bearer header and JSON content type.
 - `package/git-policy/cli/src/native/standards_review/standards_review_run.rs:312` delivers the rendered entry.
-  The default destination is
-  `<common Git directory>/monochromatic-git-policy-cli/standards-review-shadow.md`.
+  The default destination is `<common Git directory>/monochromatic-git-policy-cli/standards-review-shadow.md`.
   `SHADOW_REVIEW_LOG` can explicitly replace that path.
 
 No real model endpoint was contacted.
 No credential was read.
-The controls supplied invented bearer text directly in `ReviewOptions` and used
-`standards_review_mock.rs` on loopback.
+The controls supplied invented bearer text directly in `ReviewOptions` and used `standards_review_mock.rs` on loopback.
 All fixture files,
 including the invented outside-repository file,
 were inside this audit worktree.
@@ -79,8 +77,7 @@ worktree and push behavior.
 The earlier policy-platform record is superseded where that rewrite removes executable configuration.
 Neither record authorizes sending unrelated files to a review endpoint.
 
-The relevant later owner decision is recorded in
-`doc/handover/cli-git-rust-implementation.md:6444`:
+The relevant later owner decision is recorded in `doc/handover/cli-git-rust-implementation.md:6444`:
 "Silence plus a ceiling (Recommended)" for non-Git tools,
 including standards review.
 The owner subsequently chose "5x (Recommended)" for the measured ceilings at line 6479.
@@ -314,8 +311,7 @@ Commit subjects containing another object's prefix can supply the same false tok
 A logged gateway failure also names its own commit,
 so the same check does not distinguish that failure from a usable verdict on a later attempt.
 
-This touches the owner's "never discard user data"
-and normal operation with "a process killed at any instruction":
+This touches the owner's "never discard user data" and normal operation with "a process killed at any instruction":
 there is no proof of complete delivery before recovery suppresses the remaining review text.
 `O_APPEND` protects a write's file position;
 it does not make `write_all` and a process lifetime an indivisible entry transaction.
@@ -431,8 +427,7 @@ Distinguish a section that is truly hunkless from failure to match a section kno
 
 The temporary controls ran through the package's nextest task,
 not a rewritten implementation.
-The control sources are retained without committing them in
-`package/git-policy/cli/target/standards-review-audit/`.
+The control sources are retained without committing them in `package/git-policy/cli/target/standards-review-audit/`.
 Their temporary registration in `standards_review_run_tests.rs` was removed,
 and `git diff --exit-code -- package/git-policy/cli` confirmed the crate returned to its original tracked state.
 The initial run reported:
@@ -491,8 +486,7 @@ AUDIT transport: case=non-utf8-body explicit_failure_entry=true
 
 The command exited `0`,
 with a 300-second deadline and the audit-control cgroup limits.
-The output included the actual tests
-`a_silent_server_ends_after_the_quiet_window`,
+The output included the actual tests `a_silent_server_ends_after_the_quiet_window`,
 `a_reply_that_keeps_arriving_is_ended_at_the_ceiling`,
 `a_reply_that_keeps_arriving_is_never_cut_off`,
 `a_stalled_log_blocks_later_reviews_without_piling_threads_and_the_item_is_reviewed_again_after`,
@@ -509,8 +503,7 @@ Starting 11 tests across 1 binary (5082 tests skipped)
 Summary [   8.836s] 11 tests run: 11 passed, 5082 skipped
 ```
 
-The output named
-`the_network_client_is_reachable_only_from_the_service_run`,
+The output named `the_network_client_is_reachable_only_from_the_service_run`,
 `the_real_scan_reads_exactly_the_files_the_module_tree_reaches`,
 and the planted-import positive control.
 The command used `CPUQuota=200%`,
@@ -524,8 +517,7 @@ It used the audit-control cgroup limits and a 600-second deadline.
 
 The document validation commands are
 `mise run //:format:monochromatic-lint -- doc/planning/cli-git-standards-review-route-findings-on-main.md`,
-then
-`mise run //:lint:monochromatic-lint -- doc/planning/cli-git-standards-review-route-findings-on-main.md`.
+then `mise run //:lint:monochromatic-lint -- doc/planning/cli-git-standards-review-route-findings-on-main.md`.
 Both Markdown commands completed with exit `0` and no lint diagnostics.
 Rendered inspection checked Pandoc's GFM-to-HTML output in the ignored audit-output directory:
 finding headings,

@@ -99,8 +99,7 @@ named after the other provider,
 DELIBERATELY.
 `benchmark.ts` branches on `error instanceof SyntheticHttpError` (renamed `ProviderHttpError` on 2026-10-19)
 to read a status off a failed call,
-and a fresh class here would make that site blind
-to exactly the provider added to survive the other one's exhaustion.
+and a fresh class here would make that site blind to exactly the provider added to survive the other one's exhaustion.
 The name is wrong and the behaviour is right;
 renaming it is held with the `SyntheticClient` rename
 (`SyntheticClient` was renamed `ModelClient` on 2026-10-19).
@@ -128,8 +127,7 @@ the cooldown is one-directional and can only hold a provider out.
 A budget refusal marks that provider and asks the other one,
 exactly once.
 A failure that is NOT about budget is re-raised untouched,
-because spending the second provider's money on someone else's fault
-hides the fault and pays for it twice.
+because spending the second provider's money on someone else's fault hides the fault and pays for it twice.
 Both 429 and 402 count as budget refusals:
 a subscription reports exhaustion as a rate limit and a balance reports it as payment due.
 

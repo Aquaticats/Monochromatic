@@ -1,0 +1,2 @@
+696 /mnt/shared/yd-l1-memory.log
+MemAvailable:   15386628 kB SwapTotal:             0 kB SwapFree:              0 kB AnonPages:         59764 kB 

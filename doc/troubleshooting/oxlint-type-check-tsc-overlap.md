@@ -1,5 +1,11 @@
 # Oxlint 1.74.0 and 1.81.0 package lint reports TypeScript diagnostics but does not cover every `tsc` input
 
+Note 2026-12-15T21:24:00-05:00:
+`mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
+with the static environment moved to `.config/mise/conf.d/20-env.toml`.
+Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+edit `mise.toml` directly today.
+
 > Scratch-path note:
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
@@ -19,8 +25,7 @@ typescript(TS1109): Expression expected.
 typescript(TS2322): Type 'number' is not assignable to type 'string'.
 ```
 
-The `typescript(TS...)` label makes the command look like ordinary type-aware linting has started replacing
-`tsc`.
+The `typescript(TS...)` label makes the command look like ordinary type-aware linting has started replacing `tsc`.
 That reading is incomplete.
 The repository has separately enabled Oxlint's experimental type-check mode.
 Its per-file syntactic and semantic diagnostics are restricted to files Oxlint selected for linting,
@@ -31,7 +36,7 @@ while configuration and program-creation diagnostics follow a separate path.
 The behavior has four steps.
 
 First,
- the shared repository config enables type-aware lint rules and compiler diagnostics.
+the shared repository config enables type-aware lint rules and compiler diagnostics.
 `package/config/oxlint/src/config-base.ts:28-35` contains:
 
 ```ts
@@ -44,7 +49,7 @@ options: {
 ```
 
 Second,
- the package task delegates to Oxlint without repeating those config options on the CLI.
+the package task delegates to Oxlint without repeating those config options on the CLI.
 The source task template at `mise.no-env.toml:589-596`,
 `task_templates.lint:oxlint`,
 contains:
@@ -63,8 +68,7 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', [])
 `typeAware: true` and `typeCheck: true` are different controls.
 The former enables rules that need type information.
 The latter asks the TypeScript Go backend to return compiler diagnostics.
-Git history shows that commit `df8948e6b0eb96a5c540ddca17dd25e36490df0a` enabled these stricter options on
-2026-05-18.
+Git history shows that commit `df8948e6b0eb96a5c540ddca17dd25e36490df0a` enabled these stricter options on 2026-05-18.
 Commit `fce6c5b81` removed the redundant CLI flag on 2026-09-06.
 
 The capability is newer than Oxlint's original syntax linting.
@@ -73,10 +77,10 @@ The `apps/oxlint/CHANGELOG.md:685-690` entry for Oxlint `1.51.0` records that `t
 2026-03-02.
 
 Third,
- Oxlint combines the CLI and config settings before constructing the type-aware runner.
+Oxlint combines the CLI and config settings before constructing the type-aware runner.
 The Oxlint `1.74.0` source at commit `2d4e8d20644e0e7446f0a381894b45ea339a0625`,
 `apps/oxlint/src/lint.rs:377-381`,
- contains:
+contains:
 
 ```rust
 let type_aware =
@@ -97,7 +101,7 @@ let lint_runner = match LintRunner::builder(options, linter)
 ```
 
 Fourth,
- Oxlint sends the type-check choice and the selected lint paths to `tsgolint`.
+Oxlint sends the type-check choice and the selected lint paths to `tsgolint`.
 `crates/oxc_linter/src/tsgolint.rs:605-614` contains:
 
 ```rust
@@ -127,7 +131,7 @@ semanticDiagnosticsByFile := program.GetSemanticDiagnosticsWithoutNoEmitFilterin
 
 This path produces the `typescript(TS1109)` label.
 It is a TypeScript compiler diagnostic returned through Oxlint,
- not an Oxlint rule named `TS1109`.
+not an Oxlint rule named `TS1109`.
 
 The important scope boundary is the `files` collection.
 `internal/linter/linter.go:121-132` intersects the TypeScript program with the paths Oxlint supplied:
@@ -164,10 +168,8 @@ if len(program_diagnostics) > 0 && !suppressProgramDiagnostics {
 ```
 
 That distinction matters in this repository.
-The TypeScript config includes `src/**/*.ts` at
-`package/config/typescript/tsconfig.options.json:2-6`,
- while Oxlint ignores generated TypeScript files at
-`package/config/oxlint/src/config-base.ts:84-89`:
+The TypeScript config includes `src/**/*.ts` at `package/config/typescript/tsconfig.options.json:2-6`,
+while Oxlint ignores generated TypeScript files at `package/config/oxlint/src/config-base.ts:84-89`:
 
 ```ts
 '**/*.astro',
@@ -178,8 +180,7 @@ The TypeScript config includes `src/**/*.ts` at
 '**/*.generated.ts',
 ```
 
-A compiler error in one of those ignored `.ts` files can still be found by `lint:types` and missed by
-`lint:oxlint`.
+A compiler error in one of those ignored `.ts` files can still be found by `lint:types` and missed by `lint:oxlint`.
 
 The existing TypeScript task also has a different execution contract from upstream's `tsc --noEmit` replacement
 example.
@@ -204,12 +205,10 @@ Versions under test on 2026-07-16:
 
 - `oxlint@1.74.0`,
    release tag `apps_v1.74.0`,
-   commit
-  `2d4e8d20644e0e7446f0a381894b45ea339a0625`.
+   commit `2d4e8d20644e0e7446f0a381894b45ea339a0625`.
 - `oxlint-tsgolint@0.24.0`,
    release tag `v0.24.0`,
-   commit
-  `5a37e8902f65440900be1436b814919fcdb4e3d4`.
+   commit `5a37e8902f65440900be1436b814919fcdb4e3d4`.
 - `typescript@7.0.2`.
 
 A follow-up positive-control probe on 2026-09-06 used `oxlint@1.81.0`.
@@ -330,14 +329,14 @@ Working catalog:
   This proves `--type-aware` alone is not a compiler-check replacement.
 
 Failing catalog,
- semantic diagnostics:
+semantic diagnostics:
 
 ```text
 semantic.ts:1:14: error typescript(TS2322): Type 'number' is not assignable to type 'string'.
 ```
 
 Failing catalog,
- syntactic diagnostics:
+syntactic diagnostics:
 
 ```text
 syntax.ts:1:23: error: Unexpected token
@@ -405,8 +404,8 @@ It also retains the repository's established `--build` wrapper behavior while Ox
 experimental.
 
 Tradeoff:
- ordinary lint-selected `.ts` files are checked twice,
- once through `tsgolint` and once through `tsc`.
+ordinary lint-selected `.ts` files are checked twice,
+once through `tsgolint` and once through `tsc`.
 
 ### Use `lint:oxlint` compiler diagnostics for early feedback
 
@@ -437,8 +436,7 @@ a separate `tsc` run is unnecessary when Oxlint performs the same checks,
 but remains necessary when a monorepo relies on emitted output.
 
 Tradeoff:
-proving parity requires a repository-wide configuration audit and differential regression fixtures for ignored
-inputs,
+proving parity requires a repository-wide configuration audit and differential regression fixtures for ignored inputs,
 nonstandard inputs,
 compiler options,
 project references,
@@ -467,43 +465,36 @@ including the monorepo emit caveat.
 1.  **Is it really upstream's fault?
     ** No.
     Oxlint intentionally type-checks the files selected for linting,
-     and its documented replacement example is
-    `tsc --noEmit` over the same intended source surface.
+     and its documented replacement example is `tsc --noEmit` over the same intended source surface.
     This repository has a broader TypeScript include surface than its Oxlint surface.
 2.  **Can upstream fix it?
     ** There is no demonstrated upstream defect to fix.
     Oxlint could add a whole-project diagnostic mode,
-     but that would be a separate feature rather than a correction
-    to the observed behavior.
+     but that would be a separate feature rather than a correction to the observed behavior.
 3.  **Are they supporting this use case?
     ** Yes,
      with boundaries.
     The type-aware guide supports replacing a separate `tsc --noEmit` step,
-     and the collaborator answer says emit
-    users must retain `tsc`.
+     and the collaborator answer says emit users must retain `tsc`.
 4.  **Would the repository welcome a contribution?
     ** Yes,
      conditionally.
     Oxc's `CONTRIBUTING.md:12-21` welcomes reviewed and tested AI-assisted work when AI use is disclosed,
-     and its
-    [PR policy][oxc pr policy] asks contributors to open a discussion before architectural changes.
+     and its [PR policy][oxc pr policy] asks contributors to open a discussion before architectural changes.
     No contribution is justified without an upstream defect or missing documented case.
 5.  **Will they likely fix it?
     ** Not applicable.
     The current behavior matches the selected-file architecture,
-     and the existing discussion treats replacement as
-    configuration-dependent.
+     and the existing discussion treats replacement as configuration-dependent.
 6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** No upstream patch was attempted because
-    constraint 1 fails.
+    ** No upstream patch was attempted because constraint 1 fails.
     The disposable harness instead proves the downstream scope mismatch.
 
 ### Upstream filing artifact
 
 Nothing to add.
 The existing discussion already answers the general question,
-and this repository-specific ignore mismatch does
-not belong in an upstream issue or comment.
+and this repository-specific ignore mismatch does not belong in an upstream issue or comment.
 
 [discussion 19571]: https://github.com/oxc-project/oxc/discussions/19571
 [oxlint type-aware guide]: https://oxc.rs/docs/guide/usage/linter/type-aware.html

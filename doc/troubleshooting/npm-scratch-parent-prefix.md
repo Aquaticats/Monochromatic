@@ -3,8 +3,7 @@
 ## Symptom
 
 On 2026-10-16,
-`npm install @monochromatic-dev/fs-path-core@0.2.0` ran from a new scratch child directory
-without `package.json`.
+`npm install @monochromatic-dev/fs-path-core@0.2.0` ran from a new scratch child directory without `package.json`.
 npm printed `added 1 package, and removed 120 packages`.
 It installed into the parent scratch directory,
 created parent `package.json` and `package-lock.json`,
@@ -17,8 +16,7 @@ A later explicit read of the fixture's own installed manifest failed with `ENOEN
 
 ## Root cause
 
-Installed npm 11.20.0 contains the deciding code in
-`node_modules/@npmcli/config/lib/index.js:696`,
+Installed npm 11.20.0 contains the deciding code in `node_modules/@npmcli/config/lib/index.js:696`,
 inside `loadLocalPrefix()`.
 It honors an explicit CLI prefix first,
 then walks ancestors from the working directory.
@@ -33,8 +31,7 @@ if (!this.localPrefix && (hasPackageJson || await dirExists(p, 'node_modules')))
 }
 ```
 
-The npm debug log independently recorded
-`no package.json at prefix`
+The npm debug log independently recorded `no package.json at prefix`
 and the parent scratch path.
 Changing only the shell working directory did not constrain npm's installation root.
 

@@ -26,8 +26,7 @@ With node-releases 2.0.62 the same query selects one pre-release and nothing els
 {"query":"last 1 node major versions","result":["node 27.0.0-alpha.0.0.0"]}
 ```
 
-The whole repository resolution (`.browserslistrc.resolved.local.json`) then ends in
-`node 27.0.0-alpha.0.0.0`,
+The whole repository resolution (`.browserslistrc.resolved.local.json`) then ends in `node 27.0.0-alpha.0.0.0`,
 and the Node.js target it names is an unreleased alpha.
 
 Other Node.js queries read the same list and change too
@@ -55,8 +54,7 @@ and `browserslist` treats every record of `envs.json` as a release.
 
 ### Step 1: nodejs.org lists the pre-release
 
-`https://nodejs.org/dist/index.json` (878 entries when read on 2026-10-30)
-lists `v27.0.0-alpha.0.0.0` first,
+`https://nodejs.org/dist/index.json` (878 entries when read on 2026-10-30) lists `v27.0.0-alpha.0.0.0` first,
 dated 2026-10-29.
 It is the only entry with a pre-release part.
 
@@ -288,14 +286,12 @@ the other accepted exception).
 ### Drop pre-release Node.js versions before evaluating the query (used here)
 
 `package/browserslist/core-rust/src/select.rs`
-(`has_prerelease` and `last_node_major`)
-removes every version with a dash,
+(`has_prerelease` and `last_node_major`) removes every version with a dash,
 after removing any `+build` suffix,
 from the list before the major-version walk.
 Verified by the unit tests in `select_tests.rs`
 and by the conformance exception above:
-with node-releases 2.0.62 the repository's `.browserslistrc` resolves to
-`and_chr 156`,
+with node-releases 2.0.62 the repository's `.browserslistrc` resolves to `and_chr 156`,
 `and_ff 159`,
 `android 156`,
 `chrome 156`,
@@ -419,8 +415,7 @@ The soft part:
 neither project states that pre-releases are excluded or included,
 so a maintainer could call the alpha intended.
 Browserslist shares the fault:
-it documents the result as "releases" ([README.md:246-247][bl-readme-node])
-and assumes every record is one (Step 3).
+it documents the result as "releases" ([README.md:246-247][bl-readme-node]) and assumes every record is one (Step 3).
 This is behavior,
 not wording and not an architectural restriction.
 

@@ -8,8 +8,7 @@ left the tree on 2026-10-19 in `ff55ced353`.
 
 During the Pi judgment lifecycle TypeScript extraction,
 the package's `format:oxlint` task changed the original aggregate failure from
-`new AggregateError([error, retentionError], message)`
-to a constructor call with `{ cause: retentionError }`.
+`new AggregateError([error, retentionError], message)` to a constructor call with `{ cause: retentionError }`.
 Both original errors were already retained in the ordered `errors` array.
 The autofix added an own `cause` property that the original native failure did not have.
 
@@ -44,8 +43,7 @@ let Some(options_argument_index) = error_options_argument_index(callee, self.ctx
 };
 ```
 
-The dispatcher at `preserve_caught_error.rs:212`
-recognizes global `Error`,
+The dispatcher at `preserve_caught_error.rs:212` recognizes global `Error`,
 `TypeError`,
 and `AggregateError`.
 The aggregate uses argument index two:
@@ -74,14 +72,12 @@ fix.push(
 );
 ```
 
-The configurable fields at `preserve_caught_error.rs:43`
-contain only `require_catch_parameter`.
+The configurable fields at `preserve_caught_error.rs:43` contain only `require_catch_parameter`.
 There is no aggregate-array alternative in those options.
 
 ## Verification
 
-The disposable probe is
-`${HOME}/temp/agent/pi-tool-call-scope-20261014/probe-preserve-error.ts`.
+The disposable probe is `${HOME}/temp/agent/pi-tool-call-scope-20261014/probe-preserve-error.ts`.
 It writes independent fixtures and a rule-only configuration under `preserve-error-probe/`,
 runs installed Oxlint before and after `--fix`,
 then imports each version under a distinct module URL.
@@ -126,8 +122,7 @@ export function combine(first, second) {
 }
 ```
 
-The separate explicit-cause fixture constructs
-`new AggregateError([first, caught], 'both', { cause: caught })`.
+The separate explicit-cause fixture constructs `new AggregateError([first, caught], 'both', { cause: caught })`.
 It passes the rule but already has the changed error shape.
 
 `${HOME}/temp/agent/pi-preserve-caught-error-probe-20261015.log`
@@ -158,8 +153,7 @@ and preserves the original aggregate message and ordered `errors` array.
 
 `package/pi-plugin/auto-mode/native/contract/collector/program-rule-batch-sdk-copy-v2/input/judgment-assessment.ts`
 was removed on 2026-10-19 in `ff55ced353` (refactor(pi-plugin-auto-mode):
-retire unapproved native
-Pi build);
+retire unapproved native Pi build);
 no file in the working tree carries it now.
 
 The behavioral patch is:
@@ -180,8 +174,7 @@ or suppression changed.
 
 ## What does not work
 
-- Keeping direct aggregate construction in the catch and rerunning `--fix`
-  adds the cause property again.
+- Keeping direct aggregate construction in the catch and rerunning `--fix` adds the cause property again.
 - Accepting that autofix preserves both errors but changes the original public error shape.
   It is not a behavior-preserving formatting change.
 - Assuming `errors` satisfies this rule's cause requirement is incorrect.

@@ -1,0 +1,8 @@
+bins-started 2026-11-30T04:14:27+00:00
+bins-ended 2026-11-30T04:18:33+00:00
+binary-ended 2026-11-30T04:19:05+00:00
+build-ended 2026-11-30T04:22:59+00:00
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/git-policy-cli-doctor-route/package/git-policy/cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3m 54s
+  Executable unittests src/native/lib.rs (target/debug/build/monochromatic-git-policy-cli/44fe808e7474f110/out/git_policy_cli-44fe808e7474f110)
+DONE=0

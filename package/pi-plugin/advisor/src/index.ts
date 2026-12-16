@@ -69,7 +69,7 @@ const l = tagged({
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- { "packages": ["./packages/pi-plugin/advisor"] }
+ { "packages": ["./package/pi-plugin/advisor"] }
  ```
  */
 export default async function advisor(
@@ -412,6 +412,20 @@ export { prepareAdvisorArguments, } from '@monochromatic-dev/agent-harness-share
  @internal
  */
 export { runAdvisor, } from './tool.ts';
+
+/**
+ Internal pi run-context adapter exported for built-artifact verification.
+ 
+ @internal
+ */
+export { toAdvisorRunContext, } from './run-context.ts';
+
+/**
+ Internal pi run-context source type exported for built-artifact verification.
+ 
+ @internal
+ */
+export type { PiAdvisorRunContextSource, } from './run-context.ts';
 
 /**
  Internal Advisor data types exported for built-artifact verification.

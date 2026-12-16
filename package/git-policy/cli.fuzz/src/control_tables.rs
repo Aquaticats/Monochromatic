@@ -3,8 +3,7 @@
 //! Why:
 //!  Keeping the spellings apart from the logic lets each list be reviewed on its own.
 //!      Control spellings are restated here instead of imported,
-//!  so a spelling dropped
-//!      from the subject's table shows up as a control that is no longer removed.
+//!  so a spelling dropped from the subject's table shows up as a control that is no longer removed.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,8 +16,7 @@
 ///       `#[cfg(test)]` compiles the list only for the generator controls.
 /// Why:
 ///   The generator controls compare this list with what the subject recognizes;
-///  the
-///       fuzz targets need only the generator table.
+///  the fuzz targets need only the generator table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,6 +28,7 @@ pub(crate) const WRAPPER_SPELLINGS: &[&[u8]] = &[
     b"--no-enforce-require-root",
     b"--no-enforce-linked-worktree-only",
     b"--no-enforce-branch-worktree-only",
+    b"--no-enforce-name-description",
     b"--no-enforce-add-explicit",
     b"--no-enforce-final-newline",
     b"--no-enforce-markdown/autofix",
@@ -49,12 +48,12 @@ pub(crate) const WRAPPER_SPELLINGS: &[&[u8]] = &[
 ///  Git options,
 ///  separators,
 ///  values and every wrapper spelling,
-///  plus
-///       near-misses of the spellings and bytes that are not UTF-8.
+///  plus near-misses of the spellings and bytes that are not UTF-8,
+///  the forms that end the operation a conflict stopped,
+///  and the writes of the settings every worktree shares.
 /// Why:
 ///   One byte of fuzz input selects one token,
-///  so short inputs already place a
-///       control before a command,
+///  so short inputs already place a control before a command,
 ///  after a value option,
 ///  or behind a separator.
 ///
@@ -95,6 +94,7 @@ pub(crate) const CONTROL_TOKENS: &[&[u8]] = &[
     b"--no-enforce-require-root",
     b"--no-enforce-linked-worktree-only",
     b"--no-enforce-branch-worktree-only",
+    b"--no-enforce-name-description",
     b"--no-enforce-add-explicit",
     b"--no-enforce-final-newline",
     b"--no-enforce-markdown/autofix",
@@ -148,6 +148,20 @@ pub(crate) const CONTROL_TOKENS: &[&[u8]] = &[
     b"--no-such-option",
     b"-nq",
     b"--message=--no-enforce-only",
+    // The words of the forms that end the operation a conflict stopped, and the tokens that make one:
+    //  without them the generator spells no abort and no skip, so the answers those forms read are never asked.
+    b"merge",
+    b"rebase",
+    b"cherry-pick",
+    b"revert",
+    b"am",
+    b"--abort",
+    b"--skip",
+    // The two writes of the settings every worktree shares, one per command word that makes one:
+    //  `git remote set-url` and a key under `remote.` in `git config`.
+    b"remote",
+    b"set-url",
+    b"remote.origin.url",
     // Positional words, including the worktree and stash subcommands.
     b".",
     b"file",

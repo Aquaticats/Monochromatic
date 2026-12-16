@@ -1,7 +1,7 @@
 /**
  The assistant's earlier stops in the current turn, read from the transcript.
 
- On a repeated stop (a stop after the hook already blocked this turn) Luna is given
+ On a repeated stop (a stop after the hook already blocked this turn) Jev is given
  what the agent said at the earlier stops, so it can tell a wait the agent already
  explained from a new one. Only text-only assistant records count as stops; a record
  that issued a tool call was the agent working, not stopping.
@@ -12,6 +12,7 @@
 import type { TranscriptRecord, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import {
   isHumanTurnRecord,
+  mentionsTurnBoundary,
   parseRecord,
   UNPARSABLE,
 } from './continuation-depth.ts';
@@ -105,7 +106,7 @@ function earlierStopTexts(
     // Only an assistant record or a human turn can change the answer, so other lines are never parsed.
     if ((line === '')
       || ((!line.includes('"type":"assistant"',))
-        && (!line.includes('"kind":"human"',)))) {
+        && (!mentionsTurnBoundary(line,)))) {
       continue;
     }
     /**

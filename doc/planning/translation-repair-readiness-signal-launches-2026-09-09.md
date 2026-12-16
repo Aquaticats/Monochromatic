@@ -235,8 +235,7 @@ and both passes finished on Bedrock alone.
 The second `noname` confirmed the twenty-third class at the pairing
 (`contested target (target 0: source 1 outvotes source 0, 7 to 3)`,
 the heading a slice of its own,
-admitted as absent)
-and still shipped without it:
+admitted as absent) and still shipped without it:
 both reachable translators rendered `## Introduction`,
 every judge who voted chose it,
 and the winner drew 1.5 against the minimum of 2.
@@ -336,5 +335,4 @@ not only invoices.
 The cost levers remain in place.
 Readiness remains unproven:
 local guards are not a published page,
-and the next pass must carry both the picture-support fix and the structural-withdrawal fix before the
-queue advances.
+and the next pass must carry both the picture-support fix and the structural-withdrawal fix before the queue advances.

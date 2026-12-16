@@ -313,8 +313,7 @@ Candidate L cannot enter live calibration until:
 
 ### Candidate L prototype result
 
-Candidate L completed structural prototyping at
-`9b8c25089d8d70e1be5c5daab774646cb1373c85`.
+Candidate L completed structural prototyping at `9b8c25089d8d70e1be5c5daab774646cb1373c85`.
 The implementation commits are:
 
 - `97cc07e38`,
@@ -328,16 +327,13 @@ The implementation commits are:
 - `9b8c25089`,
   the no-verifier-plan boundary guard found by GFP.
 
-The final rebuilt artifact digest is
-`3b885ae2f760b72477931ab0183e73b17fc8e2f4187a296e688ce9fb41cbc0bb`.
+The final rebuilt artifact digest is `3b885ae2f760b72477931ab0183e73b17fc8e2f4187a296e688ce9fb41cbc0bb`.
 Targeted type-aware lint reported zero warnings and zero errors,
 types passed,
 and full `buildAndTest` reported 879 prefix-counted passing suites and zero failing suites.
 
-The final GFP harness is
-`/var/home/user/temp/agent/gfp-candidate-l-20260901.py`,
-with SHA-256
-`55b86b58e681a455a580ef1a3505b0110b696bcb0c94e117d4e72afd0857a3ee`.
+The final GFP harness is `/var/home/user/temp/agent/gfp-candidate-l-20260901.py`,
+with SHA-256 `55b86b58e681a455a580ef1a3505b0110b696bcb0c94e117d4e72afd0857a3ee`.
 It proved these mutations against the committed baseline,
 restoring and rebuilding after each:
 
@@ -366,10 +362,8 @@ restoring and rebuilding after each:
 
 The one authorized pinned-Carena calibration used harness SHA-256
 `6d050811e82a3156e1da5a0524b0bdb6a595d27fbfb814296ed854168b85a0fc`,
-manifest digest
-`14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`,
-and output root
-`/var/home/user/temp/agent/prototype-Carena-L-lean-realization-20260901`.
+manifest digest `14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`,
+and output root `/var/home/user/temp/agent/prototype-Carena-L-lean-realization-20260901`.
 No reasoning,
 thinking,
 effort,
@@ -403,8 +397,7 @@ and reproduced the persisted result.
 
 The launch harness then rejected its own post-run accounting because its audit layer still derived and persisted the
 stale `review-unit-verifier-` prefix into metadata-only exchange rows,
-while Candidate L runtime node records correctly use
-`lean-realization-verifier-`.
+while Candidate L runtime node records correctly use `lean-realization-verifier-`.
 This happened after the graph and zero-call restart completed.
 It changed no provider dispatch,
 request,
@@ -415,8 +408,7 @@ or runtime record.
 A no-network post-audit mapped that metadata prefix,
 proved five dispatched plus three skipped terminal nodes,
 recursively verified private modes,
-and retained summary SHA-256
-`55deaafeb67a22a11a0e07ed512efe54e37d306e3ecead39cd303e09e1f3c8c0`.
+and retained summary SHA-256 `55deaafeb67a22a11a0e07ed512efe54e37d306e3ecead39cd303e09e1f3c8c0`.
 
 Complete source,
 archive,
@@ -427,8 +419,7 @@ the narrator claims that the narrator climbed and became stuck,
 while source authority says the narrator concealed Carena's suicidal intent by saying Carena climbed out of curiosity.
 Candidate line 19 also attaches hanging up and enjoying medication-induced calm to the narrator,
 while source authority assigns both actions to Carena.
-The private complete-page review SHA-256 is
-`384961fe9174ff451b80ba66bed4e77d69377c35afc0e524b9aa3494e4efe7bd`.
+The private complete-page review SHA-256 is `384961fe9174ff451b80ba66bed4e77d69377c35afc0e524b9aa3494e4efe7bd`.
 The memorial illustration is coherent with the page and introduced no conflicting evidence.
 
 Candidate L is rejected for production.

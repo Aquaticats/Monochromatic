@@ -17,9 +17,11 @@ for a project whose tools come from mise.
 ## Root cause
 
 Established by probes with mise 2026.10.0 (`linux-x64`,
-2026-10-02) on the user's host.
-The mise source was not read,
-so the explanation of each probe below is the observed behavior only.
+2026-10-02) on the user's host,
+and by reading the mise source at tag `v2026.10.0`
+(commit `bc11f90c74eba23bf0d7350efb540e62fb7d9ffd`) on 2026-12-15.
+The probe entries state what was observed;
+the source citations state what the tagged code does.
 
 - Shims:
   `readlink --canonicalize ~/.local/share/mise/shims/taplo` prints `~/.local/bin/mise`.
@@ -48,8 +50,7 @@ so the explanation of each probe below is the observed behavior only.
 - Trust:
   a configuration with `[env]`,
   `[hooks]` or `[settings]` is refused until trusted:
-  exit status 1 and
-  ``mise ERROR Config files in /path/mise.toml are not trusted.``
+  exit status 1 and ``mise ERROR Config files in /path/mise.toml are not trusted.``
   followed by ``Trust them with `mise trust`. See https://mise.jdx.dev/cli/trust.html for more information.``
   A configuration with only `[tools]`,
   in a folder that is not trusted
@@ -65,12 +66,10 @@ so the explanation of each probe below is the observed behavior only.
   `lockfile` and `offline`.
 - Installing:
   in a disposable `MISE_DATA_DIR`,
-  `mise exec -- true` with auto install on
-  exited 1 (it tried to fetch);
+  `mise exec -- true` with auto install on exited 1 (it tried to fetch);
   with `MISE_AUTO_INSTALL=false` it exited 0.
   With `MISE_AUTO_INSTALL=false`,
-  a listed tool that is not installed gives exit 0 and the warning
-  `mise WARN  missing: taplo@0.9.0` on standard error.
+  a listed tool that is not installed gives exit 0 and the warning `mise WARN  missing: taplo@0.9.0` on standard error.
 - A sandboxed mise cannot record the configuration:
   it prints
   `mise WARN  tracking config: failed to ln -sf ...` because the sandbox keeps `~/.local/state/mise` read-only.
@@ -78,14 +77,32 @@ so the explanation of each probe below is the observed behavior only.
   (`~/.local/state/mise/trusted-configs/ide-mise-servers-proj-a-...`,
   `-proj-b-...`,
   `-proj-c-...`).
-  Why the records appeared,
-  and why one of them is for a folder whose path was not in that variable,
-  was not determined.
+  The tagged source writes those records in `trust()` (`src/config/config_file/mod.rs:871-880`)
+  when a command that implicitly trusts its active config runs:
+  `Commands::implicitly_trusts_active_config` (`src/cli/mod.rs:471-477`) lists `Daemons(starts)`,
+  `Exec`,
+  `Install`,
+  `Run` and `Watch`,
+  and a naked task invocation adds the same flag (`src/cli/mod.rs:1086-1091`).
+  `trust_check` (`src/config/config_file/mod.rs:551-558`) then calls `trust(&config_root)`
+  whenever the config is not ignored,
+  and that condition is true even when `is_path_trusted(path)` already matched the variable.
+  `trust_active_config` (`src/config/config_file/mod.rs:512-534`) also trusts every active non-global config root
+  that `is_trusted(&config_root)` does not report as trusted.
+  A folder listed in `trusted_config_paths` therefore still gets a persisted record,
+  and an active project root outside the variable gets one from the same implicit-trust path.
+  The probe log kept neither the variable's value nor each command line,
+  so the extra folder's path and the failing match cannot be reconstructed.
   The trust page (<https://mise.jdx.dev/cli/trust.html>,
   fetched 2026-10-14) says commands that run project code,
   such as `mise run` and `mise install`,
   "trust their active config automatically";
-  whether `config ls` or `bin-paths` do the same was not determined.
+  `config ls` and `bin-paths` are absent from the implicit list,
+  so they do not auto-trust.
+  They do load a trusted configuration and evaluate its `[env]` template:
+  `parse_template` calls `trust_check` and registers `exec()`
+  (`src/config/env_directive/mod.rs:1010-1028`),
+  whose command runs through `tera_exec` (`crates/mise-util/src/tera.rs:1599`).
   Removing the three links restored the refusal for the folder with `[env]`.
   The sandboxed run in the IDE cannot write that directory,
   so it cannot trust anything.
@@ -113,8 +130,7 @@ host load average about 60 to 80:
 - The IDE's resolution (three commands,
   sandboxed,
   on the language thread):
-  179 to 639 ms over four runs of
-  `inspect:language-mise` (179,
+  179 to 639 ms over four runs of `inspect:language-mise` (179,
   479,
   545,
   639),
@@ -122,9 +138,7 @@ host load average about 60 to 80:
 
 `inspect:language-mise` (`package/ide/app/bin/inspect-language-mise.mjs`,
 now `inspect-language-mise.ts`,
-renamed 2026-10-22)
-passed 43 of 43 checks
-with the launcher's `PATH`:
+renamed 2026-10-22) passed 43 of 43 checks with the launcher's `PATH`:
 `bash-language-server` answered a hover (`Function: **greet**`),
 `taplo` and `marksman` started,
 and `marksman` answered a hover on a wiki link;

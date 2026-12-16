@@ -2,16 +2,13 @@
 //!
 //! What:
 //! `project_soon` projects the library screen at once when the last projection was long enough ago,
-//! and
-//! otherwise schedules one projection for the end of the interval,
+//! and otherwise schedules one projection for the end of the interval,
 //! however many calls arrive in between.
 //! Why:
 //! the analysis sweep reports its measures in chunks of 128 tracks;
-//! at one million tracks that is thousands of
-//! reports,
+//! at one million tracks that is thousands of reports,
 //! and a projection per report would keep the event loop busy for the whole sweep.
-//! A few projections per second
-//! show the same rows.
+//! A few projections per second show the same rows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,11 +18,18 @@
 /// Imports the cell that holds the time of the last projection.
 use std::cell::Cell;
 /// Imports the duration and instant types that space the projections.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the component handle,
 /// the timer and its mode that run the delayed projection.
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{
+    ComponentHandle,
+    Timer,
+    TimerMode,
+};
 
 /// Imports the window that is projected.
 use crate::AppWindow;
@@ -98,7 +102,10 @@ pub(crate) fn project_soon(app: &AppWindow) {
             if PENDING.replace(true) {
                 return;
             }
-            tracing::debug!(wait_ms = (at - now).as_millis(), "projection delayed to the end of the interval");
+            tracing::debug!(
+                wait_ms = (at - now).as_millis(),
+                "projection delayed to the end of the interval"
+            );
             let weak = app.as_weak();
             delayed_timer().start(TimerMode::SingleShot, at - now, move || {
                 PENDING.set(false);

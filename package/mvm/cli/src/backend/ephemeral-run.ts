@@ -5,6 +5,10 @@
  guaranteeing teardown on SIGINT/SIGTERM and scope exit. Parameterised over a
  backend's create/clone/destroy/exec so both the libvirt `run` and the
  Hetzner backend share one teardown-correct implementation.
+
+ A teardown that cannot confirm the machine gone says so on standard error, in a
+ sentence naming the machine and the two commands that end it, and its caller is
+ told the machine may still stand rather than a status that reads as success.
  
  @module
  */
@@ -13,8 +17,24 @@ import { randomBytes, } from 'node:crypto';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { ExecResult, } from '../exec.ts';
-import type { Backend, } from './types.ts';
+import { machineMayStillStandSentence, } from '../machine-may-still-stand.ts';
+import type {
+  Backend,
+  BackendKind,
+  CreatedMachine,
+  RunOutcome,
+} from './types.ts';
+import {
+  describeSizeRequest,
+  isEmptySizeRequest,
+  NO_NUMBER,
+  sizeRequest,
+  type SizeRequest,
+} from './size-request.ts';
+import {
+  type NetworkMode,
+  refuseNetworkNoneOnAClone,
+} from '../network-mode.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -32,19 +52,59 @@ const l = tagged({ tag: 'mvm', },);
 const NAME_RANDOM_BYTES = 4;
 
 /**
- Subset of {@link Backend} operations an ephemeral run needs.
+ Subset of {@link Backend} operations an ephemeral run needs, together with the
+ kind of backend they reach.
  Passing only these avoids a circular import between `run.ts` and the libvirt
  backend object that aggregates `run` itself.
  
  @example
  ```ts
- const ops: EphemeralOps = { clone, create, destroy, exec };
+ const ops: EphemeralOps = { kind: 'libvirt', clone, create, destroy, exec };
  ```
  */
 export type EphemeralOps = Pick<
   Backend,
   'clone' | 'create' | 'destroy' | 'exec'
-  >;
+  > & {
+    /**
+     Backend the operations reach, which a sentence naming a command a person can
+     type needs: `mvm` refuses a command that names no backend.
+     */
+    readonly kind: BackendKind;
+  };
+
+/**
+ Clones the source machine and answers with no size line, because a clone keeps
+ its source's own size and made no size choice of its own.
+ 
+ @param name - name the clone is given
+ 
+ @param ops - backend operations the clone runs through
+ 
+ @param source - machine to clone
+ 
+ @returns the size line of a clone, which is empty
+ 
+ @example
+ ```ts
+ const created = await cloneKeepingSourceSize({ name: 'ephemeral-1', ops, source: 'base-01' });
+ ```
+ */
+async function cloneKeepingSourceSize({
+  name,
+  ops,
+  source,
+}: {
+  readonly name: string;
+  readonly ops: Pick<EphemeralOps, 'clone'>;
+  readonly source: string;
+},): Promise<CreatedMachine> {
+  await ops.clone({
+    destination: name,
+    source,
+  },);
+  return { sizeLine: '', };
+}
 
 /**
  Generates a unique ephemeral VM name using a random hex suffix.
@@ -66,37 +126,106 @@ function generateEphemeralName(): string {
 }
 
 /**
+ Removes the listeners an ephemeral run registered for the two signals an
+ interruption arrives as.
+
+ It stands at module level because it closes over nothing: the listener it
+ removes is the caller's.
+
+ @param listener - handler one run registered for both signals
+ */
+function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
+  process.removeListener(
+    'SIGINT',
+    listener,
+  );
+  process.removeListener(
+    'SIGTERM',
+    listener,
+  );
+}
+
+/**
  Creates an ephemeral VM, executes a command inside it, and destroys the VM.
  When `from` is provided, the VM is cloned from that source; otherwise a fresh
  VM is created. Registers SIGINT/SIGTERM handlers and an `await using` guard so
  the VM is destroyed even on interruption or thrown errors.
- 
- @param command - shell command to run inside the VM
+
+ An interruption destroys the VM once and then ends the process the way the
+ signal asks: the handlers are gone before the signal is re-raised, so the
+ process keeps the signal's default action instead of re-entering its own
+ listener.
  
  @param from - source VM to clone from (fresh VM when omitted)
  
+ @param memoryGiB - least memory the fresh VM must have, in gibibytes; a clone
+ keeps the source's size, so a floor beside `from` is refused
+ 
+ @param network - whether the guest gets a network device: `user` for QEMU
+ user-mode networking, or `none` for a guest with no network device at all; a
+ clone's definition takes the user-mode interface every guest got before the
+ switch, so `none` beside `from` is refused
+ 
  @param ops - backend create/clone/destroy/exec used to provision and run
  
- @returns captured stdout, stderr, and exit code from the command
+ @param vcpus - fewest virtual CPUs the fresh VM must have; a clone keeps the
+ source's size, so a floor beside `from` is refused
+
+ @param words - words the caller gave, which become the line the guest's shell reads
  
- @throws Error when VM creation, command execution, or cleanup fails
+ @returns captured stdout, stderr, and exit code from the command, and whether the
+ machine it ran in is confirmed gone
+
+ @throws Error when a floor is asked beside a source machine to clone, which
+ boots its source's size, when no network device is asked beside one, or when VM
+ creation or the command's execution fails
  
  @example
  ```ts
- const result = await ephemeralRun({ command: 'uname -a', ops: libvirtOps });
+ const result = await ephemeralRun({ words: ['uname -a'], ops: libvirtOps });
  ```
  */
 export async function ephemeralRun(
   {
-    command,
     from,
+    memoryGiB,
+    network,
     ops,
+    vcpus,
+    words,
   }: {
-    readonly command: string;
     readonly from?: string;
+    readonly memoryGiB?: number;
+    readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
+    readonly vcpus?: number;
+    readonly words: readonly string[];
   },
-): Promise<ExecResult> {
+): Promise<RunOutcome> {
+  /**
+   The floors this call set, empty when it set none.
+   */
+  const request: SizeRequest = sizeRequest({
+    memoryGiB: memoryGiB ?? NO_NUMBER,
+    vcpus: vcpus ?? NO_NUMBER,
+  },);
+  if ((from !== undefined) && (!isEmptySizeRequest({ request, },))) {
+    // A clone boots its source's own size, so a floor cannot be honoured by one.
+    // Dropping it quietly would give the caller a machine smaller than it asked for,
+    // which is the failure `mvm create --from` refuses; this path refuses it too.
+    throw new Error(
+      `a machine cloned from ${from} keeps ${from}'s own size, so ${describeSizeRequest({ request, },)} cannot be honoured with a clone: drop the source machine, or drop the size and clone as the source is`,
+    );
+  }
+  // A clone's definition is built from its source's disk and image and takes the
+  // user-mode network device every guest got before the switch existed, so the
+  // switch is refused beside `from` rather than dropped, as the floors are.
+  if (from !== undefined) {
+    refuseNetworkNoneOnAClone({
+      ...(network === undefined ? {} : { network, }),
+      source: from,
+    },);
+  }
   /**
    Logger scoped to this run so VM lifecycle steps log under the right name.
    */
@@ -114,12 +243,31 @@ export async function ephemeralRun(
   );
 
   /**
-   Destroys the ephemeral VM, logging but not re-throwing errors.
+   The one teardown of this run, kept in an object so the guard, the signal
+   handler and the run's own answer reach the same promise, and so that answer can
+   say whether the machine is confirmed gone. `started` is absent until a caller
+   asks, and `failure` is absent until a destroy failed.
+   */
+  const teardown: {
+    started?: Promise<void>;
+    failure?: unknown;
+  } = {};
+
+  /**
+   Destroys the ephemeral VM, saying on standard error when it could not confirm
+   the machine gone, and never re-throwing.
+
+   The machine may still stand after a destroy that failed, and a rented one that
+   stands still bills, so the sentence names the label the provider knows and the
+   two commands that end the machine. It goes to standard error rather than to the
+   log, because a caller may be reading the guest's own output on standard output,
+   and the guard's teardown, the signal handler's teardown and the run's own one
+   all reach this same call.
    */
   async function cleanup(): Promise<void> {
     rl.info(`destroying ephemeral VM ${name}`,);
     try {
-      await ops.destroy({ name, },);
+      await ops.destroy({ word: name, },);
     }
     catch (err: unknown) {
       rl.info(
@@ -127,26 +275,54 @@ export async function ephemeralRun(
           caughtValueText(err,)
         }`,
       );
+      // Exact terminal output: a machine that may still stand is what a person has
+      // to act on, and the exit status below is what a script reads.
+      process.stderr
+        .write(`${
+          machineMayStillStandSentence({
+            kind: ops.kind,
+            name,
+          },)
+        }\n`,);
+      teardown.failure = err;
     }
   }
 
   /**
-   Signal handler that runs cleanup then re-raises the signal.
-   
+   Starts this run's one teardown, or answers the one already running.
+
+   An interrupted run takes its machine down twice unless both callers share one
+   teardown: the signal handler starts it while `ephemeralRun` is still pending,
+   and the guard's `asyncDispose` runs it again on the way out.
+   */
+  function teardownOnce(): Promise<void> {
+    teardown.started ??= cleanup();
+    return teardown.started;
+  }
+
+  /**
+   Signal handler that takes this run's machine down and ends the process.
+
+   The listeners go before the teardown, and both of them: this run is the only
+   thing in the process that speaks for SIGINT and SIGTERM, so with them gone
+   the re-raised signal keeps the default action and ends the process, which is
+   the status a shell and a manager read as an interrupted program. A handler
+   that re-raised with these listeners still attached re-entered itself, ran the
+   teardown again, and never let the process die.
+
+   A second signal during the teardown needs no handler at all: with none left
+   attached it ends the process at once, which is what a person pressing Ctrl+C
+   twice is asking for, and it leaves the destroy already asked for in flight.
+
    @param signal - signal name (`SIGINT` or `SIGTERM`)
    */
   function onSignal(signal: NodeJS.Signals,): void {
     rl.info(`received ${signal}, cleaning up...`,);
-    void (async function cleanupAndReraise(): Promise<void> {
-      try {
-        await cleanup();
-      }
-      catch (error) {
-        if (!(Error.isError(error,)))
-          throw error;
-
-        // cleanup() already logs errors internally
-      }
+    detachSignals(onSignal,);
+    void (async function cleanUpThenReraise(): Promise<void> {
+      // `cleanup` logs its own failures and never rejects, so this wait ends with
+      // the machine's fate settled either way, and the signal is re-raised after it.
+      await teardownOnce();
       process.kill(
         process.pid,
         signal,
@@ -168,31 +344,45 @@ export async function ephemeralRun(
    */
   await using _guard = {
     async [Symbol.asyncDispose](): Promise<void> {
-      process.removeListener(
-        'SIGINT',
-        onSignal,
-      );
-      process.removeListener(
-        'SIGTERM',
-        onSignal,
-      );
-      await cleanup();
+      detachSignals(onSignal,);
+      await teardownOnce();
     },
   };
 
-  await (from !== undefined
-    ? ops.clone({
-      destination: name,
-      source: from,
+  /**
+   What making the machine answered, which names the size it was made with. A
+   clone keeps its source's size and made no size choice of its own, so it names
+   none. No override flag is passed either: the command this helper serves is
+   `run`, which parses no option that names a size outright, so its refusals name
+   only the environment variable.
+   */
+  const created: CreatedMachine = (from === undefined)
+    ? await ops.create({
+      name,
+      ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      ...(network === undefined ? {} : { network, }),
+      ...((vcpus === undefined) ? {} : { vcpus, }),
     },)
-    : ops.create({ name, },));
+    : await cloneKeepingSourceSize({
+      name,
+      ops,
+      source: from,
+    },);
 
   /**
    Captured stdio and exit code from the guest command; returned to the caller.
    */
   const result = await ops.exec({
-    command,
     name,
+    words,
   },);
-  return result;
+  // The teardown runs here rather than only at scope exit, so this answer can say
+  // whether the machine is confirmed gone. The guard's disposal answers the same
+  // promise, so the machine is destroyed once and the sentence is said once.
+  await teardownOnce();
+  return {
+    created,
+    machineGone: teardown.failure === undefined,
+    result,
+  };
 }

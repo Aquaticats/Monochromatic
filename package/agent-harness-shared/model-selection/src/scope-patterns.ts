@@ -45,7 +45,7 @@ export function resolveModelPatterns<TModel extends ModelIdentity,>(
   /**
    Accumulated unique matches across patterns.
    */
-  const accumulator: ScopedModel<TModel>[] = [];
+  let accumulator: ScopedModel<TModel>[] = [];
   for (const pattern of patterns) {
     /**
      Models matched by current pattern.
@@ -60,14 +60,12 @@ export function resolveModelPatterns<TModel extends ModelIdentity,>(
         availableModels,
       },);
     /**
-     Updated accumulator with new unique matches appended.
+     Next accumulator with new unique matches appended.
      */
-    const next = appendUniqueMatches({
+    accumulator = appendUniqueMatches({
       accumulator,
       matches,
     },);
-    accumulator.length = 0;
-    accumulator.push(...next,);
   }
   return accumulator;
 }
@@ -197,15 +195,15 @@ function resolveLiteralPattern<TModel extends ModelIdentity,>(
 /**
  Append matches that have not appeared earlier in scope order.
  
- `@earendil-works/pi-ai` implements `modelsAreEqual` as provider and id equality.
- Verified in `/tmp/pi-mono-pi-ai-audit/packages/ai/src/models.ts`, lines 86 to 93,
- for pi-ai source cloned from `earendil-works/pi-mono` on 2026-05-27.
+ `@earendil-works/pi-ai` `modelsAreEqual` compares model type, id, and provider.
+ `ModelIdentity` carries only provider and id,
+ so `modelsHaveSameCanonicalIdentity` compares those two fields.
  
  @param accumulator - scoped model accumulator
  
  @param matches - matches from current pattern
  
- @returns same accumulator with new unique matches appended
+ @returns new array with the accumulator entries followed by new unique matches
  */
 function appendUniqueMatches<TModel extends ModelIdentity,>(
   {
@@ -234,7 +232,7 @@ function appendUniqueMatches<TModel extends ModelIdentity,>(
 }
 
 /**
- Compare models using pi-ai's documented equality semantics.
+ Compare models by provider and id, the identity fields `ModelIdentity` carries.
  
  @param left - first model identity
  

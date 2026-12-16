@@ -22,8 +22,10 @@ const SHA_LENGTH = 40;
  */
 const SHA_DIGITS = '0123456789abcdef';
 /**
- Package roots of the toml-edit workflow: what its pull-request trigger lists, used when the calling workflow supplies no
- list of its own.
+ Package roots of the toml-edit workflow: what its pull-request trigger listed, used when the calling workflow supplies no
+ list of its own. The workflow, `.github/workflows/toml-edit-fuzz.yml`, was deleted on 2026-12-06 when
+ `.github/workflows/push-checks.yml` replaced it, and no workflow calls this program today
+ (doc/decision/toml-edit-ci-scope.md, its amendment of that day).
  */
 const TOML_EDIT_PACKAGE_PREFIXES: readonly string[] = [
   'package/toml-edit/core/',

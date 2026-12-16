@@ -1,0 +1,14 @@
+arm	run	size	jobs	step	start	end	seconds	read-from
+outside-standing	1b	b3-8-flex	4	source-snapshot	2026-11-29T21:23:15-05:00	2026-11-29T21:23:45-05:00	30.000	host-clock
+outside-standing	1b	b3-8-flex	4	wait-for-slot	2026-11-29T21:23:45-05:00	2026-11-29T21:29:03-05:00	318.000	host-clock
+outside-standing	1b	b3-8-flex	4	create	2026-11-29T21:29:04-05:00	2026-11-29T21:31:50-05:00	166.000	host-clock
+outside-standing	1b	b3-8-flex	4	guest-facts	2026-11-29T21:31:50-05:00	2026-11-29T21:32:04-05:00	14.000	host-clock
+outside-standing	1b	b3-8-flex	4	sampler-push	2026-11-29T21:32:04-05:00	2026-11-29T21:32:15-05:00	11.000	host-clock
+outside-standing	1b	b3-8-flex	4	sampler-start	2026-11-29T21:32:15-05:00	2026-11-29T21:32:24-05:00	9.000	host-clock
+outside-standing	1b	b3-8-flex	4	prepare	2026-11-29T21:32:24-05:00	2026-11-29T21:46:04-05:00	820.000	host-clock
+outside-standing	1b	b3-8-flex	4	openzfs-version	2026-11-29T21:46:04-05:00	2026-11-29T21:46:20-05:00	16.000	host-clock
+outside-standing	1b	b3-8-flex	4	source-push	2026-11-29T21:46:20-05:00	2026-11-29T21:46:41-05:00	21.000	host-clock
+outside-standing	1b	b3-8-flex	4	container-build	2026-11-29T21:29:03-05:00	2026-11-29T21:52:23-05:00	1400.000	host-clock
+outside-standing	1b	b3-8-flex	4	artifacts-push	2026-11-29T21:52:23-05:00	2026-11-29T21:52:48-05:00	25.000	host-clock
+outside-standing	1b	b3-8-flex	4	arm-script-push	2026-11-29T21:52:48-05:00	2026-11-29T21:53:02-05:00	14.000	host-clock
+outside-standing	1b	b3-8-flex	4	arms	2026-11-29T21:53:03-05:00	2026-11-29T21:53:44-05:00	41.000	host-clock

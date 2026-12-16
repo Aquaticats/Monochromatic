@@ -1,7 +1,13 @@
 # Comment-preserving JSONC, TOML, and XML edits in Rust
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Merged into "Managed file editing" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17,
- where the user later dropped the untouched-bytes and CRLF rules defined here.
+where the user later dropped the untouched-bytes and CRLF rules defined here.
 Later troubleshooting docs corrected these readings,
 listed under "Research notes" in that design section:
 `jsonc-parser` defaults are a loose set rather than JSON5,
@@ -63,8 +69,7 @@ and the Biome JSON crates need three exact pins rather than seven.
 - Disclosure:
    `gh api` calls (repository metadata,
    IntelliJ source files,
-   `tombi` releases)
-   and `gh repo clone` used the machine's existing `gh` authentication,
+   `tombi` releases) and `gh repo clone` used the machine's existing `gh` authentication,
    as the repository's `CLN` rule and the caller's clone instruction prescribe;
    no name or email address was sent in any request made by this research.
 - Deviation:
@@ -184,8 +189,7 @@ and the Biome JSON crates need three exact pins rather than seven.
      and `index.ts` exports).
 - JSON and JSONC (Verified):
   - file-enforcer uses strict `JSON.parse` and `JSON.stringify(value, null, 2)` (`FE/pipeline/json.ts:118`,
-     `:139`)
-     for LSP4IJ embedded JSON and whole generated files.
+     `:139`) for LSP4IJ embedded JSON and whole generated files.
   - `module-jsonc-edit` has no production consumer:
      `rg` for `module-jsonc-edit` outside `node_modules` and `dist` found only its sidecars,
      documentation,
@@ -206,7 +210,7 @@ and the Biome JSON crates need three exact pins rather than seven.
 ### Incumbent guarantees
 
 TOML,
- from `module-toml-edit` and file-enforcer tests (Verified):
+from `module-toml-edit` and file-enforcer tests (Verified):
 
 - Unedited documents round-trip byte for byte (`TE/fixtures.unit.test.ts:75` over 91 fixtures),
    except that CRLF becomes LF (`package/toml-edit/core/README.md:39-46`).
@@ -241,7 +245,7 @@ TOML,
    `:41`).
 
 JSONC,
- from `module-jsonc-edit` (Verified):
+from `module-jsonc-edit` (Verified):
 
 - The write model is canonical,
    not splice:
@@ -267,7 +271,7 @@ JSONC,
    `:57`).
 
 XML,
- from file-enforcer (Verified):
+from file-enforcer (Verified):
 
 - Entries and options are found by decoded attribute values regardless of quote style,
    spacing,
@@ -472,8 +476,7 @@ Verified by the harness (`PR/scores.md`) unless marked:
      76 of 91 valid;
      fails the TOML 1.1 fixtures (`inline-table-sample01-1.1`,
      `string-sample01-1.1-basic-strings`,
-     five `toml10-invalid-toml11-valid-*`)
-     and several date and exponent fixtures;
+     five `toml10-invalid-toml11-valid-*`) and several date and exponent fixtures;
      107 of 108 invalid rejected.
 - `tombi-parser` at commit `12c3b5b` (path dependency on the clone):
    parser only,
@@ -552,8 +555,7 @@ Verified by the harness (`PR/scores.md`) unless marked:
      missing:
      `is_trivia`",
      and after pinning `biome_parser` and `biome_rowan`,
-     `biome_json_parser` 0.5.7 failed with
-     "non-exhaustive patterns:
+     `biome_json_parser` 0.5.7 failed with "non-exhaustive patterns:
      `biome_unicode_table::Dispatch::DOL` not covered".
     It compiled only after `cargo update ... --precise 0.5.7` for `biome_parser`,
      `biome_rowan`,
@@ -630,8 +632,7 @@ Verified by the harness (`PR/scores.md`) unless marked:
      #xD,
      #xA,
      #x9),
-     append a space character (#x20) to the normalized value"
-     (fetched `https://www.w3.org/TR/xml/`),
+     append a space character (#x20) to the normalized value" (fetched `https://www.w3.org/TR/xml/`),
      and `quick-xml` documents the same translation for `\n` and `\t`
      (`REG/quick-xml-0.42.0/src/events/attributes.rs:95-101`).
   - `x09`:
@@ -696,7 +697,7 @@ All four leading crates are pure Rust and built statically without a C compiler 
    `quick-xml` and `roxmltree` declare `#![forbid(unsafe_code)]` (`src/lib.rs:47` and `src/lib.rs:17`).
 
 Stripped release sizes in bytes,
- and the increase over a baseline that reads a file and prints it (Verified by `ls -l` under `TGT/size/`):
+and the increase over a baseline that reads a file and prints it (Verified by `ls -l` under `TGT/size/`):
 
 - `x86_64-unknown-linux-musl`:
    baseline 300,920;
@@ -860,8 +861,7 @@ Repository Rust incumbents (Verified by `rg` over tracked `Cargo.toml` and `Carg
    in `5bc05682ec`:
    the only direct `toml` dependency today is `package/ide/app/Cargo.toml:70`
    (`toml = ">=1.2.1"` from `rust-catalog.toml:112`),
-   and `rowan` 0.15.18 now arrives through `ra_ap_syntax` in
-   `package/linter/monochromatic-lint/Cargo.lock`.
+   and `rowan` 0.15.18 now arrives through `ra_ap_syntax` in `package/linter/monochromatic-lint/Cargo.lock`.
 
 ## TOML options
 
@@ -1259,7 +1259,7 @@ Repository Rust incumbents (Verified by `rg` over tracked `Cargo.toml` and `Carg
 ## Rankings
 
 Separate rankings,
- because each format is an independent choice (rule `QSP`).
+because each format is an independent choice (rule `QSP`).
 
 ### TOML
 
@@ -1354,8 +1354,7 @@ X1 > X2 > X3 > `twig-doc` > `uppsala` > `xmloxide` > X4 > X5 > X6.
 
 - `toml_edit`:
    the `Table::insert` doc comment says only "Inserts a key-value pair into the map."
-   (`REG/toml_edit-0.25.15+spec-1.1.0/src/table.rs:428`)
-   while the occupied branch resets key formatting;
+   (`REG/toml_edit-0.25.15+spec-1.1.0/src/table.rs:428`) while the occupied branch resets key formatting;
    whether docs mention the `Item::None` placeholder from `get_mut` was not checked.
 - `jsonc-parser`:
    the crate description is "JSONC parser."

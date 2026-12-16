@@ -496,8 +496,7 @@ and the entry should have been declined:
 its note says the whole page is an English original;
 see "The twenty-second class"),
 the twenty-second class fixed (`7bcea2dc4`,
-the archive-original recognizer reads the English wording of a whole-page note)
-and the fifth `gqt` declined in 146 ms,
+the archive-original recognizer reads the English wording of a whole-page note) and the fifth `gqt` declined in 146 ms,
 and three passes running on `7bcea2dc4` since 09:50 UTC
 (the fifth `Mio`,
 the second `hulicaijia`,
@@ -542,8 +541,7 @@ and was refused at the publisher by `directory-id-name`,
 because the pinyin of 椛笙 is the directory id:
 the eleventh class,
 a second design question,
-answered by the owner at 11:30 UTC with the pinyin check and the alias exemption and landed in
-`912dbe2dc`.
+answered by the owner at 11:30 UTC with the pinyin check and the alias exemption and landed in `912dbe2dc`.
 Hyper has 1275 credits,
 about one pass of this size.
 When a pass runs next it is read by the seven steps in the 2026-09-04 snapshot,

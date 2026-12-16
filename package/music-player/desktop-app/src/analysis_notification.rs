@@ -6,8 +6,7 @@
 //! `AnalysisNotifier` is the handle the app keeps.
 //! `report`,
 //! `fail` and `shutdown` only post a message to a dedicated thread,
-//! so a slow or wedged bus can never block
-//! the UI thread or the analysis workers.
+//! so a slow or wedged bus can never block the UI thread or the analysis workers.
 //! That thread owns the D-Bus connection and the state machine from `analysis_notification_logic`,
 //!  and carries out what the machine returns with the calls in `analysis_notification_wire`.
 //!
@@ -16,17 +15,14 @@
 //!   the title,
 //!   the count as the info line,
 //!   a determinate bar,
-//!   and a native Pause
-//!   button because the job is suspendable (never killable:
+//!   and a native Pause button because the job is suspendable (never killable:
 //!   D84 makes analysis non-optional).
 //! - Elsewhere it is one freedesktop notification replaced in place,
-//!   with the `value` hint as the bar and Pause as an
-//!   action button.
+//!   with the `value` hint as the bar and Pause as an action button.
 //! - If neither answers,
 //!   one warning is logged,
 //!   the analysis runs without an indicator,
-//!   and the bus is not tried
-//!   again for the rest of the run.
+//!   and the bus is not tried again for the rest of the run.
 //!
 //! Pause requests from the indicator are passed to `NotifierConfig::on_pause` on the notifier thread;
 //! the callback must return quickly (set a flag and unpark a worker,
@@ -36,10 +32,16 @@
 /// Imports the channel module whose `channel` function creates the worker's input queue,
 /// and the sender that the handle posts through.
 #[cfg(target_os = "linux")]
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{
+    self,
+    Sender,
+};
 /// Imports the shared ownership and lock types that let every clone of the notifier reach one worker.
 #[cfg(target_os = "linux")]
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Imports the handle through which the last notifier clone joins the worker thread.
 #[cfg(target_os = "linux")]
 use std::thread::JoinHandle;
@@ -54,7 +56,10 @@ use zbus::Connection;
 /// Imports the thread's input type and state,
 /// which the handle posts to and starts.
 #[cfg(target_os = "linux")]
-use crate::analysis_notification_worker::{Input, Worker};
+use crate::analysis_notification_worker::{
+    Input,
+    Worker,
+};
 
 /// What:
 /// `METHOD_TIMEOUT` bounds every call that waits for a reply.
@@ -68,8 +73,7 @@ pub(crate) const METHOD_TIMEOUT: Duration = Duration::from_secs(3);
 /// `Identity` names the app to the desktop.
 /// Why:
 /// the header of a Plasma job and the sender of a notification show the app's name and icon;
-/// the desktop entry
-/// is the `.desktop` file name without its suffix,
+/// the desktop entry is the `.desktop` file name without its suffix,
 /// and the name and icon fill in when that file is not installed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Identity {
@@ -110,7 +114,11 @@ impl NotifierConfig {
     /// Why:
     /// this is what the app passes;
     /// the bus address comes from the environment as for every D-Bus client.
-    pub fn session(identity: Identity, suspendable: bool, on_pause: Box<dyn Fn(bool) + Send + 'static>) -> NotifierConfig {
+    pub fn session(
+        identity: Identity,
+        suspendable: bool,
+        on_pause: Box<dyn Fn(bool) + Send + 'static>,
+    ) -> NotifierConfig {
         return NotifierConfig {
             identity,
             suspendable,
@@ -209,7 +217,10 @@ impl AnalysisNotifier {
     /// Why:
     /// a stopped thread is not an error for the caller;
     /// the analysis simply has no indicator.
-    fn post(&self, input: Input) {
+    fn post(
+        &self,
+        input: Input,
+    ) {
         if self.shared.sender.send(input).is_err() {
             tracing::debug!("analysis notifier input dropped: the thread has stopped");
         }
@@ -222,15 +233,25 @@ impl AnalysisNotifier {
     /// Why:
     /// this is called from the engine's update path for every report,
     /// so it only posts a message.
-    pub fn report(&self, done: usize, total: usize) {
-        self.post(Input::Progress { done, total });
+    pub fn report(
+        &self,
+        done: usize,
+        total: usize,
+    ) {
+        self.post(Input::Progress {
+            done,
+            total,
+        });
     }
 
     /// What:
     /// `fail` ends the indicator with an engine failure message.
     /// Why:
     /// the user is told why the analysis stopped.
-    pub fn fail(&self, message: &str) {
+    pub fn fail(
+        &self,
+        message: &str,
+    ) {
         self.post(Input::Fail(message.to_string()));
     }
 
@@ -261,8 +282,7 @@ impl AnalysisNotifier {
 /// `AnalysisNotifier` off Linux is a handle that does nothing.
 /// Why:
 /// macOS and Windows get an indicator through their own notification APIs in a later step (D107),
-/// and the app
-/// code that holds the handle stays the same on every platform.
+/// and the app code that holds the handle stays the same on every platform.
 #[cfg(not(target_os = "linux"))]
 #[derive(Clone)]
 pub struct AnalysisNotifier;
@@ -282,13 +302,22 @@ impl AnalysisNotifier {
     /// `report` does nothing.
     /// Why:
     /// there is no indicator off Linux yet.
-    pub fn report(&self, _done: usize, _total: usize) {}
+    pub fn report(
+        &self,
+        _done: usize,
+        _total: usize,
+    ) {
+    }
 
     /// What:
     /// `fail` does nothing.
     /// Why:
     /// there is no indicator off Linux yet.
-    pub fn fail(&self, _message: &str) {}
+    pub fn fail(
+        &self,
+        _message: &str,
+    ) {
+    }
 
     /// What:
     /// `shutdown` does nothing.

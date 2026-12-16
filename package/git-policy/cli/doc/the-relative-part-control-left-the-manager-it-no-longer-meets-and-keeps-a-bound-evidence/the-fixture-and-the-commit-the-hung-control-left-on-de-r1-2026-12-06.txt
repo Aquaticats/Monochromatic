@@ -1,0 +1,65 @@
+===== the fixture
+total 4
+drwxr-xr-x 1 ubuntu ubuntu  72 Dec  6 14:26 .
+drwxr-xr-x 1 ubuntu ubuntu  96 Dec  6 14:26 ..
+drwxr-xr-x 1 ubuntu ubuntu   6 Dec  6 14:26 bin
+drwxr-xr-x 1 ubuntu ubuntu  24 Dec  6 14:26 home
+drwxr-xr-x 1 ubuntu ubuntu   8 Dec  6 14:26 journal
+drwxr-xr-x 1 ubuntu ubuntu  18 Dec  6 14:26 repo
+-rw-r--r-- 1 ubuntu ubuntu 219 Dec  6 14:26 service.log
+drwxr-xr-x 1 ubuntu ubuntu  56 Dec  6 14:26 wrapper
+
+===== the commit of the fixture's repository
+82a3f992f819e02f27fe6fd4cfcd0c88f169c058 through a long runtime directory
+53296a71143150793375d69e19907c2f713cc240 base
+9bb7f7b9c2c408d05bc0e093a2735365a76fb33d initial
+-- the healthy repo's own heads:
+3
+-- the edit the control makes is still waiting:
+0000000   b   a   s   e  \n   m   o   r   e  \n
+0000012
+
+===== the holder of the spelling
+total 12
+drwxr-xr-x 3 ubuntu ubuntu 4096 Dec  6 14:26 .
+drwxr-xr-x 4 ubuntu ubuntu 4096 Dec  6 14:26 ..
+drwx------ 4 ubuntu ubuntu 4096 Dec  6 14:26 name
+-- the directory the spelling steps back over:
+total 16
+drwx------ 4 ubuntu ubuntu 4096 Dec  6 14:26 .
+drwxr-xr-x 3 ubuntu ubuntu 4096 Dec  6 14:26 ..
+drwx------ 2 ubuntu ubuntu 4096 Dec  6 14:26 missing
+drwx------ 3 ubuntu ubuntu 4096 Dec  6 14:26 run
+-- the place the spelling names:
+/home/ubuntu/temp/agent/relative-part-22936/name/run
+ls: cannot access '/home/ubuntu/temp/agent/relative-part-22936/run': No such file or directory
+
+===== what the command's own service wrote where it serves
+total 0
+drwxr-xr-x 1 ubuntu ubuntu 14 Dec  6 14:26 .
+drwxr-xr-x 1 ubuntu ubuntu 56 Dec  6 14:26 ..
+drwxr-xr-x 1 ubuntu ubuntu 64 Dec  6 14:26 service
+total 4
+drwxr-xr-x 1 ubuntu ubuntu  64 Dec  6 14:26 .
+drwxr-xr-x 1 ubuntu ubuntu  14 Dec  6 14:26 ..
+drwxr-xr-x 1 ubuntu ubuntu 104 Dec  6 14:26 <masked 32-hex>
+
+===== the stand-in bus, and whether a client ever queued on it
+u_dgr UNCONN 0      0                                                                                                             * 36919            * 0    users:(("monochromatic-g",pid=22957,fd=3))
+u_str LISTEN 0      4096                                                                  /home/ubuntu/temp/agent/rtd4317e/rt-0/bus 35568            * 0    users:(("native_binary-c",pid=22936,fd=3))
+u_str LISTEN 0      4096   /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock 36922            * 0    users:(("monochromatic-g",pid=22957,fd=6))
+u_dgr UNCONN 0      0                                                                                                             * 37966            * 0    users:(("monochromatic-g",pid=22983,fd=3))
+u_str LISTEN 0      4096                       @monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex> 37969            * 0    users:(("monochromatic-g",pid=22983,fd=6))
+-- /proc/net/unix rows for this fixture's directories and names:
+0000000000000000: 00000002 00000000 00010000 0001 01 35568 /home/ubuntu/temp/agent/rtd4317e/rt-0/bus
+0000000000000000: 00000002 00000000 00010000 0001 01 36922 /home/ubuntu/temp/agent/rtd4317e/rt-1/monochromatic-git-policy-cli/<masked 32-hex>.sock
+0000000000000000: 00000002 00000000 00010000 0001 01 37969 @monochromatic-git-policy-cli/1000/cc1f9823c5c84ce6/<masked 32-hex>
+
+===== the threads of the test binary again, one line each
+tid 22936 comm=native_binary-c wchan=futex_wait_queue state=S
+tid 22937 comm=long_runtime_di wchan=futex_wait_queue state=S
+tid 22941 comm=binary-supervis wchan=hrtimer_nanosleep state=S
+tid 22954 comm=long_runtime_di wchan=__skb_wait_for_more_packets state=S
+tid 22955 comm=long_runtime_di wchan=pipe_read state=S
+tid 22956 comm=long_runtime_di wchan=futex_wait_queue state=S
+PROBE2-DONE

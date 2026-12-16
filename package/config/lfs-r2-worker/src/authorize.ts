@@ -1,5 +1,15 @@
 /**
- Upload authorization: git-lfs sends the write token as HTTP Basic auth.
+ Write authorization: git-lfs sends a machine's own token, or the shared secret that
+ secret is replacing, as HTTP Basic auth.
+
+ Two ways in stand side by side while the change-over runs. A password equal to the
+ `LFS_WRITE_TOKEN` secret is accepted as the shared way in, and a Basic user name equal
+ to a `clients` row's id with that row's token as the password is accepted as the
+ per-machine way in. Once every machine holds a token, the shared secret is removed and
+ only the second way stands. Reads are anonymous and are not authorized here.
+
+ A refusal answers the same `401` whatever failed; the log line names the check, and no
+ log line, error or response ever carries a password or the secret.
 
  @module
  */
@@ -9,69 +19,245 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 
-import type { WorkerEnv, } from './store.ts';
+import {
+  type ClientLookup,
+  findClient,
+} from './clients.ts';
+import {
+  type BasicCredentialResult,
+  checkClientRow,
+  constantTimeEqual,
+  parseBasicCredential,
+} from './client-tokens.ts';
+import type {
+  IndexDatabase,
+  WorkerEnv,
+} from './store.ts';
 
 /**
- Scheme prefix of an HTTP Basic `Authorization` header.
+ Parameters for {@link sharedSecretDecision}.
  */
-const BASIC_PREFIX = 'Basic ';
+type SharedSecretDecisionParams = {
+  /**
+   Password half of the request's Basic credential.
+   */
+  readonly password: string;
+  /**
+   Configured shared secret; absent once the change-over completes.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- an unset Worker secret arrives as undefined, and this function's answer is what tells the two states apart
+  readonly secret: string | undefined;
+};
 
 /**
- Parameters for {@link basicPasswordMatches}.
+ How the request stands against the shared secret.
+ - `absent`: no secret is configured, so the per-machine path is the only one left.
+ - `blank`: a secret was stored empty, which refuses that way in rather than matching
+   an empty password.
+ - `match`: the password is the secret.
+ - `mismatch`: a secret is configured and the password is not it.
  */
-type BasicPasswordMatchesParams = {
+export type SharedSecretDecision = 'absent' | 'blank' | 'match' | 'mismatch';
+
+/**
+ Compare the presented password against the configured shared secret.
+
+ @param password - password half of the request's Basic credential
+
+ @param secret - configured shared secret
+
+ @returns how the request stands against the shared secret
+
+ @example
+ ```ts
+ sharedSecretDecision({ password: 's3cr3t', secret: 's3cr3t' }) === 'match';
+ ```
+ */
+function sharedSecretDecision({
+  password,
+  secret,
+}: SharedSecretDecisionParams,): SharedSecretDecision {
+  if (secret === undefined) {
+    return 'absent';
+  }
+  if (secret.trim() === '') {
+    return 'blank';
+  }
+  return constantTimeEqual({
+    left: password,
+    right: secret,
+  },)
+    ? 'match'
+    : 'mismatch';
+}
+
+/**
+ Parameters for {@link perMachineDecision}.
+ */
+type PerMachineDecisionParams = {
   /**
-   Base64 credential following the `Basic ` prefix.
+   Worker env carrying the clients database binding.
    */
-  readonly encoded: string;
+  readonly env: WorkerEnv;
   /**
-   Configured upload secret.
+   User name half of the request's Basic credential, which is a client id.
    */
-  readonly token: string;
+  readonly username: string;
   /**
-   Logger for the decode outcome.
+   Password half of the request's Basic credential, which is the client's token.
+   */
+  readonly password: string;
+  /**
+   Logger for the per-machine decision.
    */
   readonly l: Logger;
 };
 
 /**
- Whether the password half of a Basic credential equals the token.
+ Decide whether a client row authorizes the presented password.
 
- @param encoded - base64 credential following the `Basic ` prefix
+ @param env - Worker env carrying the clients database binding
 
- @param token - configured upload secret
+ @param username - user name half of the request's Basic credential
 
- @param l - logger for the decode outcome
+ @param password - password half of the request's Basic credential
 
- @returns `true` when the decoded password equals `token`; `false` for a
-   mismatch or a credential that is not valid base64
+ @param l - logger for the per-machine decision
+
+ @returns `true` when a clients row authorizes a write with this password
+
+ @example
+ ```ts
+ await perMachineDecision({ env, username: 'this-machine', password, l });
+ ```
  */
-function basicPasswordMatches({
-  encoded,
-  token,
+async function perMachineDecision({
+  env,
+  username,
+  password,
   l,
-}: BasicPasswordMatchesParams,): boolean {
+}: PerMachineDecisionParams,): Promise<boolean> {
   /**
    Logger tagged with this function's name.
    */
-  const bl = tagged({
-    tag: basicPasswordMatches.name,
+  const pl = tagged({
+    tag: perMachineDecision.name,
     l,
   },);
+  if (username === '') {
+    pl.warn('the Basic user name is empty, so there is no client id to look up; refusing the write',);
+    return false;
+  }
+  if (password === '') {
+    pl.warn('the Basic password is empty; refusing the write',);
+    return false;
+  }
+  /**
+   Clients table binding; absent in tests and when the binding is removed.
+   */
+  const database = env.INDEX;
+  if (database === undefined) {
+    pl.error('INDEX is not bound, so the clients table cannot be read; refusing the write',);
+    return false;
+  }
+  /**
+   What the table answered for the id, or why it could not be asked.
+   */
+  const lookup = await clientLookup({
+    database,
+    id: username,
+    l: pl,
+  },);
+  if (lookup.kind === 'unreadable') {
+    return false;
+  }
+  if (lookup.kind === 'none') {
+    pl.warn(`unknown client id ${username}; refusing the write`,);
+    return false;
+  }
+  /**
+   What the four checks of this row found.
+   */
+  const verdict = await checkClientRow({
+    row: lookup.row,
+    password,
+    nowMs: Date.now(),
+  },);
+  if (!verdict.allowed) {
+    pl.warn(`client ${lookup.row
+      .id} refused: ${verdict.failures
+        .join(', ',)}`,);
+    return false;
+  }
+  pl.info(`client ${lookup.row
+    .id} authorized for ${lookup.row
+      .scope}`,);
+  return true;
+}
+
+/**
+ Parameters for {@link clientLookup}.
+ */
+type ClientLookupParams = {
+  /**
+   Clients table binding.
+   */
+  readonly database: IndexDatabase;
+  /**
+   Client id from the Basic user name.
+   */
+  readonly id: string;
+  /**
+   Logger for a failed query.
+   */
+  readonly l: Logger;
+};
+
+/**
+ What the clients query found, or that it could not answer.
+
+ `unreadable` is separate from `none` because a database that could not be asked must not
+ read as an unknown client in the log.
+ */
+type ClientLookupOutcome =
+  | ClientLookup
+    | {
+      /**
+       Discriminant: the query threw, and the reason is logged.
+       */
+      readonly kind: 'unreadable';
+    };
+
+/**
+ Ask the clients table for one id, turning a failed query into a logged refusal.
+
+ @param database - clients table binding
+
+ @param id - client id from the Basic user name
+
+ @param l - logger for a failed query
+
+ @returns the row, that there is none, or that the table could not be read
+
+ @example
+ ```ts
+ await clientLookup({ database: env.INDEX, id: 'this-machine', l });
+ ```
+ */
+async function clientLookup({
+  database,
+  id,
+  l,
+}: ClientLookupParams,): Promise<ClientLookupOutcome> {
   try {
-    /**
-     Decoded `user:password` pair.
-     */
-    const decoded = atob(encoded,);
-    /**
-     Password after the first colon; the username is free-form.
-     */
-    const password = decoded.slice(decoded.indexOf(':',) + 1,);
-    return password === token;
+    return await findClient({
+      database,
+      id,
+    },);
   }
   catch (error) {
-    bl.warn(`malformed Basic credentials rejected: ${String(error,)}`,);
-    return false;
+    l.error(`clients table lookup failed for ${id}: ${String(error,)}; refusing the write`,);
+    return { kind: 'unreadable', };
   }
 }
 
@@ -84,7 +270,7 @@ export type AuthorizedParams = {
    */
   readonly request: Request;
   /**
-   Worker env carrying the `LFS_WRITE_TOKEN` upload secret.
+   Worker env carrying the clients database binding and the shared secret.
    */
   readonly env: WorkerEnv;
   /**
@@ -94,18 +280,21 @@ export type AuthorizedParams = {
 };
 
 /**
- Whether the request carries the upload token.
+ Whether the request may write objects.
 
- Only the password half of the Basic credential is compared against the
- secret, so the username is free-form; git-lfs sends the user name and password that
- its Git credential helper returns for the Worker host.
+ The shared secret is tried first because it costs one comparison and no query; a
+ machine token then costs one lookup by primary key and one digest, which the platform
+ answers without counting the wait against the request's CPU time
+ (`https://developers.cloudflare.com/workers/platform/limits/`, "CPU time", read
+ 2026-11-29).
 
- A secret that is absent or blank refuses every write, because comparing
- against a blank value would accept a blank password.
+ An absent or blank shared secret refuses only that way in: the per-machine path still
+ decides, which is what lets the secret be removed before the Worker is redeployed
+ without one.
 
  @param request - inbound request whose `Authorization` header is inspected
 
- @param env - Worker env carrying the `LFS_WRITE_TOKEN` upload secret
+ @param env - Worker env carrying the clients database binding and the shared secret
 
  @param l - logger for the authorization decision
 
@@ -113,14 +302,14 @@ export type AuthorizedParams = {
 
  @example
  ```ts
- authorized({ request, env: { BUCKET, LFS_WRITE_TOKEN: 's3cr3t' }, l });
+ await authorized({ request, env, l });
  ```
  */
-export function authorized({
+export async function authorized({
   request,
   env,
   l,
-}: AuthorizedParams,): boolean {
+}: AuthorizedParams,): Promise<boolean> {
   /**
    Logger tagged with this function's name.
    */
@@ -129,39 +318,69 @@ export function authorized({
     l,
   },);
   /**
-   Configured upload secret; absent on a fresh deploy until `wrangler secret put` runs.
-   `wrangler secret put` also stores a blank value without complaint when its stdin
-   yields nothing, so a blank secret is refused here rather than compared against:
-   an equality check would accept a request whose Basic password is blank too.
-   See `doc/troubleshooting/wrangler-secret-put-empty-stdin.md`.
+   The request's Basic credential, or why it carried none.
    */
-  const token = env.LFS_WRITE_TOKEN;
-  if ((token === undefined) || (token.trim() === '')) {
-    al.warn('LFS_WRITE_TOKEN is unset or blank; refusing the write',);
+  const credential: BasicCredentialResult = parseBasicCredential({
+    header: request.headers
+      .get('Authorization',),
+  },);
+  if (credential.kind !== 'credential') {
+    al.warn(`refusing the write: ${describeMissingCredential({ kind: credential.kind, },)}`,);
     return false;
   }
   /**
-   Raw `Authorization` header; an absent header reads as empty, which fails the prefix check.
+   How the password stands against the shared secret.
    */
-  const header = request.headers
-    .has('Authorization',)
-    ? String(request.headers
-      .get('Authorization',),)
-    : '';
-  if (!header.startsWith(BASIC_PREFIX,)) {
-    al.warn('no Basic credentials on the request; refusing the write',);
-    return false;
+  const shared = sharedSecretDecision({
+    password: credential.password,
+    secret: env.LFS_WRITE_TOKEN,
+  },);
+  if (shared === 'match') {
+    al.info('the shared upload secret was accepted; the clients table was not consulted',);
+    return true;
   }
-  /**
-   Outcome of the comparison, logged so refused writes are traceable.
-   */
-  const matches = basicPasswordMatches({
-    encoded: header.slice(BASIC_PREFIX.length,),
-    token,
+  if (shared === 'blank') {
+    al.warn('LFS_WRITE_TOKEN is blank; refusing that way in',);
+  }
+  if (shared === 'mismatch') {
+    al.debug('the password is not the shared upload secret; trying the clients table',);
+  }
+  return await perMachineDecision({
+    env,
+    username: credential.username,
+    password: credential.password,
     l: al,
   },);
-  if (!matches) {
-    al.warn('upload token mismatch; refusing the write',);
+}
+
+/**
+ Parameters for {@link describeMissingCredential}.
+ */
+type DescribeMissingCredentialParams = {
+  /**
+   Why no Basic credential was decoded.
+   */
+  readonly kind: Exclude<BasicCredentialResult['kind'], 'credential'>;
+};
+
+/**
+ Say why a request carried no Basic credential, naming nothing the caller sent.
+
+ @param kind - why no Basic credential was decoded
+
+ @returns a phrase for the log line
+
+ @example
+ ```ts
+ describeMissingCredential({ kind: 'absent' }); // 'no Authorization header was sent'
+ ```
+ */
+function describeMissingCredential({ kind, }: DescribeMissingCredentialParams,): string {
+  if (kind === 'absent') {
+    return 'no Authorization header was sent';
   }
-  return matches;
+  if (kind === 'other-scheme') {
+    return 'the Authorization header does not carry the Basic scheme';
+  }
+  return 'the Basic credential is not valid base64';
 }

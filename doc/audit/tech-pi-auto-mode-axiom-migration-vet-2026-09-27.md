@@ -32,7 +32,7 @@
    no finalist ranking or adoption is selected.
 
 Fingerprint input,
- with sorted keys and set-valued arrays:
+with sorted keys and set-valued arrays:
 
 ```json
 {
@@ -241,8 +241,7 @@ and `36bb87b` retain source,
 controls/freeze,
 raw results,
 and verified summary.
-Result SHA-256 is
-`b5e4de5972b5f9368feb801216d6fbde4b5f4fd74e113fc4d6a021eb6c0f1025`.
+Result SHA-256 is `b5e4de5972b5f9368feb801216d6fbde4b5f4fd74e113fc4d6a021eb6c0f1025`.
 Usage was 64,053 input and 246 output tokens.
 
 The planned batch is finished.
@@ -329,8 +328,7 @@ No complete live guard or fallback workflow was exercised.
 Manual fallback remains permitted by the user;
 it is not a measured deployment result or grounds for rejecting every Laya runtime.
 The probability values do not establish a cause or a fine-tuning remedy.
-Verified configuration distinguishes the unused `choice:11+` warning
-from the selected Noul temperatures;
+Verified configuration distinguishes the unused `choice:11+` warning from the selected Noul temperatures;
 no value was changed or fitted.
 
 The bounded published-Noul baseline is #6.
@@ -349,8 +347,7 @@ The current notebook's preprocessing/grouping findings remain material;
 its fit/serve temperature intervals and FP16-training/BF16-serving difference also need qualification.
 Published native representation alternatives remain separate from a training intervention.
 
-README-linked stuntd 0.1.1 source at
-`102a63116ef597231e3b2aa1455dea583e099cc0`
+README-linked stuntd 0.1.1 source at `102a63116ef597231e3b2aa1455dea583e099cc0`
 was inspected only as a Laya head-training precedent,
 not promoted as another assessor or selected dependency.
 Its provider-answer distillation workflow is not authorized here,
@@ -384,8 +381,7 @@ Preflight record:
 `8d0705e`.
 No model import or forward occurred during those helper checks.
 The twelve-trial sequential native-choice batch `proc_45e5` completed.
-Raw result `09555a4` retains SHA-256
-`0bf8adc3b90e8e9eb0ea7fef0d5e7b9c8ace6382ff8b526745320095de37ee3b`.
+Raw result `09555a4` retains SHA-256 `0bf8adc3b90e8e9eb0ea7fef0d5e7b9c8ace6382ff8b526745320095de37ee3b`.
 Verifier `proc_7fd1` checked source/current-policy identity,
 references,
 true-slot extraction,
@@ -480,8 +476,7 @@ Public source-build documentation points to the inspected Azure pipeline tree;
 its Linux and 1ES template chain remains under review.
 The inspected Linux CPU recipe uses an Azure-hosted base tag and authenticated package feeds.
 An initial anonymous manifest lookup returned a registry challenge;
-`proc_43ea` then followed the documented anonymous bearer flow and the token endpoint returned
-401 `UNAUTHORIZED`.
+`proc_43ea` then followed the documented anonymous bearer flow and the token endpoint returned 401 `UNAUTHORIZED`.
 No user credentials,
 refresh-token request,
 image-layer download,
@@ -489,8 +484,7 @@ or binary execution occurred.
 These incomplete routes do not prove all build provenance unavailable.
 
 The pinned ONNX Script compatibility facade resolves `check_model` to a documented no-op.
-The [checker-boundary note](../troubleshooting/onnxscript-export-checker-boundary.md)
-traces the callable,
+The [checker-boundary note](../troubleshooting/onnxscript-export-checker-boundary.md) traces the callable,
 records independent toy checker controls,
 and distinguishes remaining facade/parity cases.
 PyTorch's successful checker-status branch is not independently verified structural validity
@@ -510,8 +504,7 @@ A separate guard-model-free frontend canary is frozen under private `export-cana
 Its five-wheel profile excludes ORT,
 flatbuffers,
 and native protobuf.
-Build `proc_2888` staged the five packages in image
-`67e3fbe2fe272445ac3503daf9b606bcfb2215d286df77da3cf6103571a01fb8`.
+Build `proc_2888` staged the five packages in image `67e3fbe2fe272445ac3503daf9b606bcfb2215d286df77da3cf6103571a01fb8`.
 Original/omitted guard controls passed as `proc_b473`.
 Canary `proc_dfe2` passed imports,
 valid/invalid explicit ONNX checker controls,
@@ -573,8 +566,7 @@ only logs and already copied host bytes survive.
 Guard-model-free capture controls `proc_68ff` retained a valid direct dynamic range through ONNX conversion,
 rejected a conflicting direct range after a fixed-shape positive control,
 and observed the combined ONNX wrapper return a fixed-length graph despite `fallback=False`.
-Source and qualification limits are in the
-[shape-contract note](../troubleshooting/pytorch-onnx-shape-refinement.md).
+Source and qualification limits are in the [shape-contract note](../troubleshooting/pytorch-onnx-shape-refinement.md).
 Private evidence checkpoints are `19702d3`,
 `393aa5e`,
 and `d53a844`.
@@ -583,8 +575,7 @@ No Laya import or checkpoint export occurred in those copy/shape controls;
 the later real-tokenizer controls and checkpoint attempt have separate evidence.
 
 Task #33 corrected a separate owned-hook process-event gap.
-Synthetic probe `proc_c2b6` confirmed the archived hook did not match
-`os.fork`,
+Synthetic probe `proc_c2b6` confirmed the archived hook did not match `os.fork`,
 `os.forkpty`,
 `os.posix_spawn`,
 or `pty.spawn`.
@@ -713,8 +704,7 @@ the tag alone is not complete build-input evidence.
 The ORT release tag is lightweight,
 and GitHub reports a valid signature on the source commit,
 not on a consumer binary build.
-The [artifact-attribution trace](../troubleshooting/onnxruntime-artifact-attribution.md)
-records source excerpts,
+The [artifact-attribution trace](../troubleshooting/onnxruntime-artifact-attribution.md) records source excerpts,
 observations,
 and review corrections.
 SLSA is not the only possible attribution mechanism,
@@ -781,9 +771,7 @@ The inspectable local client used to reach it is a separate component and base c
 Overlays include incumbent replacement,
 high-trust client execution,
 and sensitive data.
-The authorized route remains
-`https://api.llmgateway.io/v1/systemone`
-with `typesafe/jev-1.13.0`.
+The authorized route remains `https://api.llmgateway.io/v1/systemone` with `typesafe/jev-1.13.0`.
 OpenRouter is secondary;
 the new private-input authorization is not silently extended to it or another provider.
 
@@ -811,8 +799,7 @@ an occurrence question,
 or a final-action question.
 The actual sender uses the tested serializer;
 fixture/wire checks and four isolated guard omissions passed as `proc_5ea7`.
-Result `71999e7` retains SHA-256
-`feaefa79220c71e878491f6fbb7108e54ed3564f7ae8f576d0ae01a9eabd2320`.
+Result `71999e7` retains SHA-256 `feaefa79220c71e878491f6fbb7108e54ed3564f7ae8f576d0ae01a9eabd2320`.
 Verification `proc_768d` reconstructed every request/state hash
 and checked current complete policy,
 source identities,

@@ -1,0 +1,20 @@
+# The copy beside the page is the review, once whitespace is read as one space
+
+The review was written in the scratch folder
+`/home/user/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/review.md`,
+which expires a day after its last change.
+It is kept beside the page as
+`gate-read-of-2026-12-01-a-second-pass-read.md`.
+Only its line breaks moved, where this repository linter asks.
+
+This script wrote the line below: `review.md` and the copy, each with every run of whitespace read as one space,
+compared byte for byte.
+
+```text
+review characters with whitespace collapsed: 52244
+copy characters with whitespace collapsed: 52244
+the two are equal: True
+```
+
+The script that printed it is three lines of `python3` and nothing of it is kept:
+the comparison is `re.sub(r"\s+", " ", text).strip()` on both files, compared with `==`.

@@ -54,6 +54,17 @@ const val TEMPLATE_LIBRARY_NOTE: String = "From your library."
 /** Note drawn under the preview while the typed template does not apply. */
 const val TEMPLATE_KEPT_NOTE: String = "Rows keep the last valid template."
 
+// What:     `const val TEMPLATE_FIELD_NO_VALUE_TEXT: String` is what the field list says for an empty field.
+// Why:      D137 makes that line say the example track has no such value, because "No value yet" read as a value
+//           still loading.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEMPLATE_FIELD_NO_VALUE_TEXT = "None for this track";
+// ```
+/** Line the field list shows for a field the example track has no value for (D137). */
+const val TEMPLATE_FIELD_NO_VALUE_TEXT: String = "None for this track"
+
 // What:     `val TEMPLATE_SAMPLE_TRACKS: List<PlayingTrackFields>` holds the stand-in tracks.
 // Why:      D95 uses sample values only while the open library holds no track, and these two show
 //           an analysed file and one not yet analysed.

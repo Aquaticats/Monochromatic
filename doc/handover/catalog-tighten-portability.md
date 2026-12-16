@@ -38,31 +38,27 @@ and the planned shape of the deliverable.
 ## Status
 
 pnpm phase complete;
- paused as planned.
+paused as planned.
 The #258 three defects and the #195 hardening are fixed,
- linted,
- type-checked,
- unit-tested,
- and
-verified end-to-end on the real repo (38 entries tighten,
- minimal single-quoted diff).
- Reading uses
-the `yaml` library;
- resolution reads on-disk install state only (node_modules linkers plus a pnp
-reader),
- never the lockfile.
- The `catalog-tighten.matrix` sidecar runs all six layout combinations
+linted,
+type-checked,
+unit-tested,
+and verified end-to-end on the real repo (38 entries tighten,
+minimal single-quoted diff).
+Reading uses the `yaml` library;
+resolution reads on-disk install state only (node_modules linkers plus a pnp reader),
+never the lockfile.
+The `catalog-tighten.matrix` sidecar runs all six layout combinations
 in containers and passes (isolated and hoisted with hoist on/off,
- pnp,
- and the stale-orphan
-regression).
- All work is committed and pushed to `main`.
+pnp,
+and the stale-orphan regression).
+All work is committed and pushed to `main`.
 
 The four deferred-manager issues are filed:
- Bun (#260),
- Yarn Berry (#261),
- Deno (#262),
- vlt (#263).
+Bun (#260),
+Yarn Berry (#261),
+Deno (#262),
+vlt (#263).
 The catalog reader consolidation (#264) is now complete;
 next sessions pick up the manager-specific issues.
 
@@ -77,56 +73,44 @@ next sessions pick up the manager-specific issues.
    Bun-store scan removed;
   surgical single-quote-preserving write-back;
    no-install guard;
-   clear error on a missing
-  `pnpm-workspace.yaml`;
+   clear error on a missing `pnpm-workspace.yaml`;
    README rewrite;
    host unit tests.
 - Done:
    pnpm pnp reader (`version-pnp.ts`,
    via the `.pnp.cjs` Yarn-style API).
    Note:
-   default pnpm pnp
-  is a hybrid that also keeps per-importer `node_modules` symlinks,
-   so the node_modules walk-up
-  resolves it.
-   With `symlink: false` (pnpm's recommended pnp config) the symlinks are gone and it is a
-  true no-node_modules layout,
+   default pnpm pnp is a hybrid that also keeps per-importer `node_modules` symlinks,
+   so the node_modules walk-up resolves it.
+   With `symlink: false` (pnpm's recommended pnp config) the symlinks are gone and it is a true no-node_modules layout,
    where the `.pnp.cjs` reader is the only resolution path;
-   that scenario
-  exercises `version-pnp.ts` through the matrix.
+   that scenario exercises `version-pnp.ts` through the matrix.
 - Done:
-   effective `modulesDir` support via `pnpm config get modules-dir` (covers cli/env/workspace/
-  global config).
+   effective `modulesDir` support via `pnpm config get modules-dir` (covers cli/env/workspace/ global config).
    `virtualStoreDir`,
    `enableGlobalVirtualStore`,
    and `storeDir` need no code:
-   the
-  resolver follows the active symlink wherever the store moved,
+   the resolver follows the active symlink wherever the store moved,
    including the global store.
-   All four
-  verified in the matrix.
+   All four verified in the matrix.
 - Done:
    the `catalog-tighten.matrix` sidecar,
    now 20 containerised scenarios:
    five layouts,
-   two
-  pnp `symlink: false` shapes,
+   two pnp `symlink: false` shapes,
    four store-settings,
    stale-orphan,
-   and eight missing-X robustness
-  cases (missing lockfile / store / some-node_modules / pnpm / default-pnp .
+   and eight missing-X robustness cases (missing lockfile / store / some-node_modules / pnpm / default-pnp .
   `pnp.cjs` still tighten;
   missing virtual store and symlink-off .
   `pnp.cjs` -> MISS;
-   missing all node_modules / missing
-  workspace yaml -> clean error).
+   missing all node_modules / missing workspace yaml -> clean error).
 - Filed as issues:
    Bun (#260),
    Yarn Berry (#261),
    Deno (#262),
    vlt (#263),
-   and the deps-cube reader
-  consolidation (#264).
+   and the deps-cube reader consolidation (#264).
 
 ## The two issues
 
@@ -140,7 +124,7 @@ next sessions pick up the manager-specific issues.
 ## Diagnosis (broader than the issues stated)
 
 #258 is three defects,
- not one:
+not one:
 
 1.  Parse (`package/module/pnpm-workspace-catalog/src/parse.ts`):
     the shared YAML parser handles single quotes,
@@ -177,8 +161,7 @@ next sessions pick up the manager-specific issues.
    61 already tight,
    35 not found.
 - The remaining 35 are consumed only by `package-paused/**` packages (not installed,
-   no active symlink)
-  or are transitive-only.
+   no active symlink) or are transitive-only.
   Neither should be tightened:
    there is no active installed version to tighten a floor against.
 
@@ -247,14 +230,13 @@ next sessions pick up the manager-specific issues.
    Yarn Berry,
    Deno,
    and vlt,
-   open one self-contained GitHub issue per manager
-  carrying the source-format and layout findings below as its spec,
+   open one self-contained GitHub issue per manager carrying the source-format and layout findings below as its spec,
    instead of implementing.
 
 ## Catalog support across managers (mid-2026, source-verified)
 
 Reference protocol `catalog:` / `catalog:<name>` is uniform;
- the install layout is not.
+the install layout is not.
 
 - pnpm (9.5+,
    GA):
@@ -288,7 +270,7 @@ Reference protocol `catalog:` / `catalog:<name>` is uniform;
    no catalogs.
 
 The layouts that break any `node_modules`-reading strategy:
- Yarn Berry PnP and Deno `none`.
+Yarn Berry PnP and Deno `none`.
 
 ## E2e test infrastructure
 
@@ -331,8 +313,7 @@ The layouts that break any `node_modules`-reading strategy:
 - Required correctness scenario:
    seed a higher-version stale orphan into `node_modules/.pnpm`
   (simulating a post-downgrade leftover,
-   per `doc/troubleshooting/pnpm-modules-cache.md`)
-  and assert the resolver tightens to the active lower version,
+   per `doc/troubleshooting/pnpm-modules-cache.md`) and assert the resolver tightens to the active lower version,
    never the orphan.
 - `packageImportMethod` is not an axis:
    it changes how files are placed,
@@ -346,8 +327,7 @@ The layouts that break any `node_modules`-reading strategy:
 - Commit slicing for the pnpm work (committing to `main`,
    eagerly).
 - `catalog-tighten` remains default-catalog-only;
-   `deps-cube` explicitly opts into named
-  catalogs through the shared raw-entry flattener.
+   `deps-cube` explicitly opts into named catalogs through the shared raw-entry flattener.
 
 ## Key files
 

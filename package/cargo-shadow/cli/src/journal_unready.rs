@@ -4,8 +4,7 @@
 //! Why:
 //! Round 6 (fifth review 5b2 1 to 4):
 //! a survivor holds back every recovery and every new transaction,
-//! an unreadable record is
-//! uncertainty,
+//! an unreadable record is uncertainty,
 //! and a journal without a ready record is removed only when every payload is redundant and the live files are durable.
 //! Split out of `journal_recover.rs`,
 //! which holds the recovery of ready journals.
@@ -25,19 +24,34 @@ use std::fs;
 use std::io;
 
 /// Imports `std::path::{Path, PathBuf}` for this file.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the journal file names and the durability barrier for this file.
-use crate::journal::{ACKNOWLEDGED_FILE, ACKNOWLEDGED_HEADER, make_durable, sync_directory};
+use crate::journal::{
+    ACKNOWLEDGED_FILE,
+    ACKNOWLEDGED_HEADER,
+    make_durable,
+    sync_directory,
+};
 
 /// Imports `crate::journal_transaction::finish_journal` for this file.
 use crate::journal_transaction::finish_journal;
 
 /// Imports the assessment of one journal's records for this file.
-use crate::journal_unready_assessment::{Finding, assess};
+use crate::journal_unready_assessment::{
+    Finding,
+    assess,
+};
 
 /// The verdict on a journal that has no ready record (split out of the journal unready module).
-pub(crate) use crate::journal_unready_verdict::{is_allocatable_process_id, sync_opened, unready_verdict};
+pub(crate) use crate::journal_unready_verdict::{
+    is_allocatable_process_id,
+    sync_opened,
+    unready_verdict,
+};
 
 /// The test hook that runs between the queries of a check and its judgement of unsettled scopes (split out of the
 /// journal unready module).
@@ -51,30 +65,46 @@ pub(crate) use crate::journal_unready_assessment::after_query_for_test;
 /// Why:
 /// Deleting a durable copy while its live equal is still in the page cache could lose both in a power cut (round 6,
 /// 5b2 4).
+/// Each live file goes to the barrier as the path it is,
+/// so a manifest whose name is not UTF-8 is synced itself and never through text that stands for that name (issue 6550).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function recoverUnready(root: string, directory: string, messages: string[]): void
 /// ```
-pub(crate) fn recover_unready(root: &Path, directory: &Path, messages: &mut Vec<String>, mandatory: &mut bool) {
-    let live_files: Vec<String> = match unready_verdict(root, directory) {
+pub(crate) fn recover_unready(
+    root: &Path,
+    directory: &Path,
+    messages: &mut Vec<String>,
+    mandatory: &mut bool,
+) {
+    let live_files: Vec<PathBuf> = match unready_verdict(root, directory) {
         Ok(found) => found,
         Err(reason) => {
-            messages.push(format!("{}: a journal without a ready record was kept: {reason}", directory.display()));
+            messages.push(format!(
+                "{}: a journal without a ready record was kept: {reason}",
+                directory.display()
+            ));
             return;
         }
     };
     for live in &live_files {
+        // What: `live.as_path()` lends the path as one slice-free `Path`, which the barrier takes.
+        // Why: the barrier opens this very file, so its bytes are the ones the journal is redundant against.
+        let barrier: &Path = live.as_path();
         #[cfg(test)]
-        let outcome: io::Result<()> = if crate::failpoints::fires(crate::failpoints::Point::RecoverDurability) {
-            Err(io::Error::other("injected recovery durability failure"))
-        } else {
-            make_durable(Path::new(live))
-        };
+        let outcome: io::Result<()> =
+            if crate::failpoints::fires(crate::failpoints::Point::RecoverDurability) {
+                Err(io::Error::other("injected recovery durability failure"))
+            } else {
+                make_durable(barrier)
+            };
         #[cfg(not(test))]
-        let outcome: io::Result<()> = make_durable(Path::new(live));
+        let outcome: io::Result<()> = make_durable(barrier);
         if let Err(error) = outcome {
-            messages.push(format!("{}: a journal without a ready record was kept because {live} could not be made durable ({error})", directory.display()));
+            // What: `live.display()` writes the path so a person can read it, replacing any byte that is not text.
+            // Why: the message names the file whose barrier failed, and the journal it kept.
+            messages.push(format!("{}: a journal without a ready record was kept because {} could not be made durable ({error})", directory.display(), barrier.display()));
             *mandatory = true;
             return;
         }
@@ -118,22 +148,24 @@ pub(crate) fn is_acknowledged(directory: &Path) -> bool {
     // Each barrier is the real operation, and a test replaces its result, so a failure takes the path of a failure of the kernel
     // (sixth pass, group 13).
     #[cfg(test)]
-    let file_durable: bool = if crate::failpoints::fires(crate::failpoints::Point::AcknowledgementFileSync) {
-        false
-    } else {
-        fs::File::open(&file).and_then(sync_opened).is_ok()
-    };
+    let file_durable: bool =
+        if crate::failpoints::fires(crate::failpoints::Point::AcknowledgementFileSync) {
+            false
+        } else {
+            fs::File::open(&file).and_then(sync_opened).is_ok()
+        };
     #[cfg(not(test))]
     let file_durable: bool = fs::File::open(&file).and_then(sync_opened).is_ok();
     if !file_durable {
         return false;
     }
     #[cfg(test)]
-    let directory_durable: bool = if crate::failpoints::fires(crate::failpoints::Point::AcknowledgementDirectorySync) {
-        false
-    } else {
-        sync_directory(directory).is_ok()
-    };
+    let directory_durable: bool =
+        if crate::failpoints::fires(crate::failpoints::Point::AcknowledgementDirectorySync) {
+            false
+        } else {
+            sync_directory(directory).is_ok()
+        };
     #[cfg(not(test))]
     let directory_durable: bool = sync_directory(directory).is_ok();
     return directory_durable;
@@ -148,8 +180,7 @@ pub(crate) fn is_acknowledged(directory: &Path) -> bool {
 /// Any other uncertainty about the containment (a weaker-path run,
 /// a missing,
 /// unreadable or damaged record,
-/// a recorded scope that
-/// cannot be examined,
+/// a recorded scope that cannot be examined,
 /// another mount view) blocks until a person acknowledges the journal
 /// (`cargo-shadow acknowledge`),
 /// who thereby asserts that every process or worker of the run has stopped.

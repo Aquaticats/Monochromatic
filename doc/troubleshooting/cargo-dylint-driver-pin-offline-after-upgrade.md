@@ -9,6 +9,14 @@ The OpenSnitch rule that blocks nightly `cargo` network access is a different ca
 (`cargo-nightly-1-101-cannot-reach-crates-io.md`);
 the prefetch advice in `dylint-library-tests-and-shared-build-dir.md` is the same mechanism seen from the other side.
 
+Note 2026-12-15T18:54:01-05:00:
+the toolchain files and tasks were renamed on 2026-12-14 in `f6f0e0ef8b`:
+`toolchain.lock.json` is today `chromapm.lock.json`,
+`toolchain:sync` did the work `chromapm:install` does today,
+`toolchain:status` did the work `chromapm:list` does today,
+and `toolchain:update` is today `chromapm:update`.
+This record keeps the names of its time.
+
 Note 2026-11-09T16:38:44-05:00:
 `package/file-enforcer/core/src/toolchain/plan.tools.data.ts` left the tree on 2026-10-31 in `e7b5130459`.
 
@@ -96,8 +104,7 @@ A failure to run the existing driver also counts as outdated (`#L109-L112`,
 `Ok(true)` after a warning).
 The three drivers on this host (`nightly-2026-10-18-...`,
 `nightly-2026-10-19-...`,
-`nightly-...`)
-all embed `dylint_driver-6.2.0`,
+`nightly-...`) all embed `dylint_driver-6.2.0`,
 so after the upgrade to 6.3.0 each of them is rebuilt on its next use.
 The call site is `dylint/src/lib.rs:346` (`let driver = driver_builder::get(opts, toolchain)?;` in `check_or_fix`),
 which runs for every `cargo dylint` check.
@@ -109,8 +116,7 @@ which passes it to the `cargo build` of the throwaway crate.
 The host registry has `dylint-6.2.0`,
 `dylint_driver-6.2.0`,
 `dylint_internal-6.2.0`,
-`dylint_linting-6.2.0` and
-`dylint_testing-6.2.0` (all downloaded 2026-10-18) and nothing newer.
+`dylint_linting-6.2.0` and `dylint_testing-6.2.0` (all downloaded 2026-10-18) and nothing newer.
 The sparse-index entry `~/.cargo/registry/index/index.crates.io-1949cf8c6b5b557f/.cache/dy/li/dylint_driver`
 was last written 2026-10-18 and its last version is 6.2.0,
 hence "candidate versions found which didn't match:
@@ -123,8 +129,7 @@ so a registry refreshed on 2026-10-18 cannot know any of them.
 ### Why this surfaces as a failure and not as the documented skip
 
 The linter's contract (`package/linter/monochromatic-lint/README.md`,
-"The linter never fetches") is that a cold cache
-skips the package with the command that fills it.
+"The linter never fetches") is that a cold cache skips the package with the command that fills it.
 The readiness probes do that for the linted package only:
 `dependencies_missing` (`closure_cargo.rs:215`) runs `cargo metadata --offline --locked` on the package's manifest,
 and `dylint_available` runs `cargo dylint --version`.
@@ -133,6 +138,9 @@ so the gap bypasses the skip and the first `run_dylint` call turns it into `core
 (`closure_step.rs`,
 `check_package`,
 the `!run.success` branch).
+The split of 2026-11-27 moved `check_package` to `package/linter/monochromatic-lint/src/closure_step_package.rs`
+with the other per-package steps;
+`closure_step.rs` keeps the selection of which packages run.
 The README of `package/linter/monochromatic-lint-closure` says the driver cache lives in `~/.dylint_drivers`
 and the planning notes record "the first-build cost and its network use were not measured"
 (`doc/planning/closure-lint-everywhere.md:760`):
@@ -154,8 +162,7 @@ The mtime of `~/.cargo/bin/cargo-dylint` (2026-10-28 10:21 EDT) precedes the 6.3
 so it is most likely the build time kept from the archive and does not date the install;
 the install happened after `d7ee4ac109` and before the first report.
 The upstream pin logic is identical in `v6.2.0`,
-`v6.3.0` and `v6.3.2` (`cmp` of `driver_builder.rs` between 6.2.0 and
-6.3.2 is empty),
+`v6.3.0` and `v6.3.2` (`cmp` of `driver_builder.rs` between 6.2.0 and 6.3.2 is empty),
 so every future `cargo-dylint` bump repeats this until the driver is rebuilt once with network access.
 
 ### The intermittency, as far as it was measured
@@ -187,8 +194,7 @@ Versions under test:
 upstream tag `v6.3.0` = `39f72bb3b6c5baf402ae0ae865852d11868a5a0c`;
 toolchain `nightly-2026-10-30-x86_64-unknown-linux-gnu` selected through `RUSTUP_TOOLCHAIN`
 (cargo-dylint strips that variable for the driver build,
-so the driver directory was
-`nightly-x86_64-unknown-linux-gnu`,
+so the driver directory was `nightly-x86_64-unknown-linux-gnu`,
 the rustup default,
 in every arm);
 the lint library `package/linter/monochromatic-lint-closure` and the crate `package/xml-edit/core-rust`,
@@ -302,8 +308,7 @@ $ env --unset=CARGO_NET_OFFLINE cargo dylint --path package/linter/monochromatic
 
 It refreshes the sparse index,
 downloads the 6.3.0 crates of `dylint_driver`,
-builds
-`~/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver` and checks the crate.
+builds `~/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver` and checks the crate.
 A cargo whose executable path has no OpenSnitch allow rule hits the block described in
 `cargo-nightly-1-101-cannot-reach-crates-io.md`,
 so use a toolchain `cargo` that has one.
@@ -311,14 +316,14 @@ Tradeoffs:
 it writes the real `~/.cargo/registry` and `~/.dylint_drivers`,
 so it needs the owner's go-ahead here;
 it warms the version of the installed `cargo-dylint` (6.3.0 today),
-so after `mise run toolchain:sync` installs 6.3.1
+so after `mise run chromapm:install` installs 6.3.1
 the pin becomes `=6.3.1` and the failure returns until the same step runs again;
 and the registry part is shared by every toolchain directory while the driver part is per toolchain directory,
 so a changed rustup default needs only an offline rebuild once the registry is warm (arm E).
 
 ### Converge the host to the lock first, then warm (recommended order)
 
-`mise run toolchain:sync` installs `cargo-dylint` and `dylint-link` 6.3.1 (the drift in the root cause section),
+`mise run chromapm:install` installs `cargo-dylint` and `dylint-link` 6.3.1 (the drift in the root cause section),
 and the warm step then targets 6.3.1.
 Installing tools is the owner's decision;
 this investigation did not run any installer.
@@ -378,8 +383,7 @@ the durable repair is B.
 - B,
   make `monochromatic-lint` treat a missing or outdated driver as a skip.
   A probe before `run_dylint` would compare the version printed by `cargo dylint --version` with the driver
-  (or run `cargo metadata --offline` on a scratch manifest that pins `dylint_driver = "=<version>"`)
-  and,
+  (or run `cargo metadata --offline` on a scratch manifest that pins `dylint_driver = "=<version>"`) and,
   on a cold cache,
   push `skip_message(...)` naming the warm command,
   as `dependencies_missing` does.
@@ -403,8 +407,7 @@ the durable repair is B.
   sync would need network and write `~/.cargo` and `~/.dylint_drivers`,
   which it does not touch today.
 - D,
-  replace `request: { track: 'latest' }` for the two Dylint tools with an exact request in
-  `plan.tools.data.ts`,
+  replace `request: { track: 'latest' }` for the two Dylint tools with an exact request in `plan.tools.data.ts`,
   then regenerate `toolchain.lock.json` through the repository flow.
   Pros:
   bumps become deliberate.
@@ -418,8 +421,7 @@ move the branch pins up to the newest releases,
 monochromatic-lint 0.4.0 to 0.5.0 among them) on 2026-11-01) and is not in the working tree.
 
 Every option that runs `mise run toolchain:sync`,
-`toolchain:update` or writes `~/.cargo` or `~/.dylint_drivers` needs
-the owner's approval.
+`toolchain:update` or writes `~/.cargo` or `~/.dylint_drivers` needs the owner's approval.
 A and the warm part of the recommended order change no repository file;
 B,
 C and D change the files named in each.
@@ -428,6 +430,10 @@ C and D change the files named in each.
 
 `monochromatic-lint` now probes the driver before the first package of each library
 (`package/linter/monochromatic-lint/src/closure_driver.rs`).
+The probe reads and the machine facts it reads moved to
+`package/linter/monochromatic-lint/src/closure_driver_probe.rs` on 2026-11-27,
+with the split under the 300-code-line budget;
+`closure_driver.rs` keeps the verdict one library gets from them.
 It mirrors `driver_builder.rs`:
 the toolchain is the first word of `rustup show active-toolchain` in the library directory,
 the driver is `<DYLINT_DRIVER_PATH or ~/.dylint_drivers>/<toolchain>/dylint-driver`,
@@ -440,8 +446,7 @@ and the exit status is unaffected,
 as for a cold package cache.
 A check that cannot be made (an unreadable `cargo dylint --version`,
 no `rustup`,
-no known driver directory)
-skips nothing and is noted under `--debug`.
+no known driver directory) skips nothing and is noted under `--debug`.
 The README of the linter (section "Machine requirements and skips") describes the same behavior.
 
 Evidence on this host on 2026-10-30,
@@ -450,26 +455,21 @@ the default toolchain driver had meanwhile been rebuilt as 6.3.1 (22:45 EDT) and
 so the host's own state no longer reproduces the failure and the real run passes with no output.
 Pointing `DYLINT_DRIVER_PATH` at an empty directory (same registry,
 `cargo-dylint` 6.3.0,
-pin `=6.3.0`) reproduces the
-original condition,
+pin `=6.3.0`) reproduces the original condition,
 and the run prints the skip message and exits 0.
 
 ## What does not work
 
 - Concurrent runs racing on the driver directory:
-  upstream pull request
-  [trailofbits/dylint#2155][flock] ("`flock` Dylint drivers directory when installing drivers",
-  opened 2026-10-31 UTC
-  by the maintainer,
+  upstream pull request [trailofbits/dylint#2155][flock] ("`flock` Dylint drivers directory when installing drivers",
+  opened 2026-10-31 UTC by the maintainer,
   open) concerns racing installs,
   while this error is a resolution failure in a fresh temporary directory before any install.
 - A per-worktree cause:
   the driver cache and registry are per user,
-  and the linter binary and `cargo-dylint` are
-  shared through symlinks.
+  and the linter binary and `cargo-dylint` are shared through symlinks.
 - A package-level `cargo fetch --locked`:
-  it fills the package's dependencies and not those of the throwaway
-  driver crate,
+  it fills the package's dependencies and not those of the throwaway driver crate,
   so `dependencies_missing` passes and the failure remains.
 - Syncing the host to 6.3.1 alone:
   it changes the pin to `=6.3.1`,
@@ -480,8 +480,7 @@ and the run prints the skip message and exits 0.
   `rustc 1.101.0-nightly (19833af72 2026-10-20)`),
   not the locked `nightly-2026-10-30`.
   This differs from the lock but does not produce the version error:
-  drivers for all three toolchain directories
-  are 6.2.0 and outdated alike.
+  drivers for all three toolchain directories are 6.2.0 and outdated alike.
 
 ## Upstream filing decision
 
@@ -493,16 +492,14 @@ Checked on 2026-10-30.
   so no exemption applies.
 - Constraint 1 (really upstream's fault) fails.
   The exact pin keeps the driver in step with the binary on purpose,
-  and upstream's README recommends caching
-  `~/.dylint_drivers/` between runs.
+  and upstream's README recommends caching `~/.dylint_drivers/` between runs.
   The offline policy and the missing probe are this repository's.
 - Duplicate search:
   `gh search issues --repo trailofbits/dylint` for `offline driver`,
   `driver build network`,
   `=version dylint_driver` and `dylint_drivers outdated` returned no results;
   `gh search prs ... driver_builder` returned the merged #1298 only;
-  open pull requests matching `driver` are #2155 (see the excluded causes)
-  and #1985 (embedded source paths),
+  open pull requests matching `driver` are #2155 (see the excluded causes) and #1985 (embedded source paths),
   neither related.
 - Work in progress:
   the latest commit touching `dylint/src/driver_builder.rs` is `968fda312` (2026-09-18).

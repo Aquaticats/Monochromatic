@@ -6,8 +6,7 @@ The screening was read-only:
 no candidate tool was installed or run.
 Metadata comes from `gh api repos/<owner>/<repo>`,
 its releases and tags,
-and the npm or crates.io registries where
-GitHub has no releases.
+and the npm or crates.io registries where GitHub has no releases.
 
 ## Rules applied
 
@@ -16,8 +15,7 @@ GitHub has no releases.
   cross-project references) to drive what it runs.
   A task runner that has only a task graph inside one file,
   or that only fans a command out over directories,
-  is a
-  category mismatch.
+  is a category mismatch.
 - The coordinator relayed two G3 rule changes from the user mid-run.
   Both are applied to every candidate here,
   including those screened before the changes arrived.
@@ -51,8 +49,7 @@ GitHub has no releases.
   category mismatch.
   The README calls it "a task runner and supervisor tool" with "process supervision in a project level",
   subacts,
-  regex
-  act names and includes.
+  regex act names and includes.
   It has no model of projects or the relationships between them.
   Its daemon mode (`act run -d`,
   `act list`,
@@ -79,8 +76,7 @@ GitHub has no releases.
 - G1:
   monorepo manager.
   The README says it "Builds and validates dependency relationships between packages",
-  "Executes tasks in correct
-  topological order",
+  "Executes tasks in correct topological order",
   and has `--affected`.
 - G2:
   pass (MIT `LICENSE`).
@@ -147,8 +143,7 @@ GitHub has no releases.
   category mismatch.
   The README says it "discovers packages in a polyglot monorepo and runs the same script across them".
   Its Roadmap still lists "Model package dependencies and execution order",
-  so it does not use relationships between
-  projects.
+  so it does not use relationships between projects.
 - G2:
   not assessed.
 - G3:
@@ -283,8 +278,7 @@ GitHub has no releases.
   exit on coverage and confusion.
   - (b) No CLI reference in the official docs.
     Man pages ship only inside release archives,
-    and the command surface exists only as the test fixture
-    `crates/frostbuild-cli/tests/cli-surface.txt`.
+    and the command surface exists only as the test fixture `crates/frostbuild-cli/tests/cli-surface.txt`.
   - (c) No extension or plugin doc.
     `docs/10_language_adapters.md` is the manifest-level `kind = "command"` target and is filed under "Research and
     design studies".
@@ -320,8 +314,7 @@ GitHub has no releases.
   category mismatch.
   It is a "workflow manager for Go monorepos":
   scaffolding plus `gox build` and `gox test`,
-  which run `go test ./...`
-  "recursively across all workspace apps and libs".
+  which run `go test ./...` "recursively across all workspace apps and libs".
   `gox.yaml` lists apps and libs,
   but no relationships between projects drive execution.
 - G2:
@@ -357,8 +350,7 @@ GitHub has no releases.
     but neither option is documented;
     they exist only in `lib/blitz/mix_workspace/impact.ex`.
     `run_many!/3` has no `@doc`,
-    and the `--explain` flag of `mix blitz.workspace.impact` appears only in the source
-    `OptionParser`.
+    and the `--explain` flag of `mix blitz.workspace.impact` appears only in the source `OptionParser`.
 - G4:
   none of (d),
   (e),
@@ -597,16 +589,14 @@ GitHub has no releases.
   category mismatch.
   The README says "Alba is a task runner.
   Build files are described by a Beamfile,
-  and a beam is the unit of work… with
-  optional dependencies on other beams".
+  and a beam is the unit of work… with optional dependencies on other beams".
   Its graph is beams in one Beamfile project,
   with no workspace of packages.
   Watch mode exists,
   but its only output is a JSON event stream on stdout,
   with no RPC,
   IPC or HTTP,
-  so it is not a
-  component.
+  so it is not a component.
 - G2:
   not assessed.
 - G3:
@@ -630,8 +620,7 @@ GitHub has no releases.
 - G1:
   monorepo manager.
   The README says "Tasks can depend on artifacts and tasks from other projects in the workspace,
-  allowing for the
-  creation of a full-workspace task dependency graph".
+  allowing for the creation of a full-workspace task dependency graph".
 - G2:
   pass (GPL-3.0 `COPYING`).
 - G3:
@@ -801,8 +790,7 @@ GitHub has no releases.
   `--watch` exists (<https://taskfile.dev/docs/reference/cli>),
   but there is no RPC,
   IPC or HTTP interface,
-  so it is not
-  a component.
+  so it is not a component.
 - G2:
   not assessed.
 - G3:
@@ -825,8 +813,7 @@ GitHub has no releases.
   monorepo manager.
   <https://pnpm.io/workspace-task-orchestration>:
   "`pnpm -r run <script>` schedules a graph of workspace tasks",
-  with
-  `^build` dependencies on workspace dependencies,
+  with `^build` dependencies on workspace dependencies,
   and `pnpm pipeline` runs affected projects plus their dependents.
 - G2:
   pass.
@@ -845,13 +832,11 @@ GitHub has no releases.
     - finish".
       <https://pnpm.io/workspace-task-orchestration> says "After a task fails,
       tasks that depend on it are skipped.
-      With
-      `--no-bail`,
+      With `--no-bail`,
       independent ready tasks continue to run".
     - Recursive-run options are split with no single place to look.
       `--resume-from` is documented only on the orchestration page,
-      while the `pnpm -r` options page sits under the
-      "Misc."
+      while the `pnpm -r` options page sits under the "Misc."
       CLI category.
 - G4:
   - (d) No native file-watch re-run.
@@ -936,16 +921,14 @@ GitHub has no releases.
     Its "Manual Pages" section offers only the external freedesktop.org "Directives" and "Index" lists.
     Its groups mix unrelated kinds of page;
     for example,
-    "Concepts" lists "Porting systemd To New Distributions" and
-    "Safely Building Images".
+    "Concepts" lists "Porting systemd To New Distributions" and "Safely Building Images".
   - Bot block:
     `curl … https://www.freedesktop.org/software/systemd/man/latest/` returned HTTP 418,
   - `<title>Checking you are not a bot</title>`,
     with a meta-refresh `challenge/meta-refresh/verify-challenge` redirect.
     `systemd.path.html`,
     `org.freedesktop.systemd1.html`,
-    `systemctl.html` and `user@.service.html` returned the same
-    418 challenge.
+    `systemctl.html` and `user@.service.html` returned the same 418 challenge.
 - G4:
   not assessed,
   because the manual pages could not be read.
@@ -962,8 +945,7 @@ GitHub has no releases.
   archived:
   no.
   Status checks and PR comments need an `ASPECT_API_TOKEN` linked to the hosted Aspect Workflows apps;
-  the CLI itself
-  is open.
+  the CLI itself is open.
 - G1:
   monorepo manager,
   layered on Bazel.
@@ -989,8 +971,7 @@ GitHub has no releases.
       …).
       <https://aspect.build/docs/axl/builtins>,
       titled "Builtins",
-      shows only "module base64 module hash module time"
-      with no summaries,
+      shows only "module base64 module hash module time" with no summaries,
       so a reader cannot tell where builtins are documented.
     - The docs index that every page points readers to (<https://aspect.build/llms.txt>,
       "Use this file to discover all
@@ -1026,8 +1007,7 @@ GitHub has no releases.
   monorepo manager.
   <https://microsoft.github.io/lage/docs/reference/cli/>:
   "Runs a set of commands in a target graph.
-  The targets are
-  defined by packages and their scripts",
+  The targets are defined by packages and their scripts",
   with dependency and dependent scoping.
 - G2:
   pass (MIT).

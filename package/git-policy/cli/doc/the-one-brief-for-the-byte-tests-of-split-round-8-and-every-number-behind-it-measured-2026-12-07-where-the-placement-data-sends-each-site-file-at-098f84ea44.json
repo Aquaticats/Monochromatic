@@ -1,0 +1,650 @@
+{
+ "native/candidate/blob_batch.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "blob_batch"
+  ],
+  "how": "decided row"
+ },
+ "native/candidate/candidate_attribute.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "files_marked_not_text"
+  ],
+  "how": "placement row"
+ },
+ "native/candidate/candidate_batch.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "reading_a_cat_file_batch_reply"
+  ],
+  "how": "placement row"
+ },
+ "native/candidate/candidate_prediction_tests.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "candidate_prediction_tests"
+  ],
+  "how": "split rule"
+ },
+ "native/candidate/candidate_record.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "reading_diff_records"
+  ],
+  "how": "placement row"
+ },
+ "native/candidate/candidate_stage.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "reading_stage_records"
+  ],
+  "how": "placement row"
+ },
+ "native/candidate/candidate_store_commit_listings.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "listings_of_one_commits_tree"
+  ],
+  "how": "placement row"
+ },
+ "native/candidate/candidate_tree.rs": {
+  "row": [
+   "cli",
+   "reading_the_bytes_a_commit_would_save",
+   "reading_tree_listings"
+  ],
+  "how": "placement row"
+ },
+ "native/command/command_clean_nested_repositories.rs": {
+  "row": [
+   "cli",
+   "what_each_git_command_accepts",
+   "command_clean_nested_repositories"
+  ],
+  "how": "placement row"
+ },
+ "native/command/rule_branch_worktree.rs": {
+  "row": [
+   "cli",
+   "rules_about_where_a_command_may_run",
+   "rule_branch_worktree_only"
+  ],
+  "how": "placement row"
+ },
+ "native/command/rule_worktree_dirty.rs": {
+  "row": [
+   "cli",
+   "rules_about_where_a_command_may_run",
+   "does_this_worktree_hold_uncommitted_state"
+  ],
+  "how": "placement row"
+ },
+ "native/commit/commit_index_listings.rs": {
+  "row": [
+   "cli",
+   "the_commit_command",
+   "commit_index_listings"
+  ],
+  "how": "split rule"
+ },
+ "native/commit/commit_named_ignored_files.rs": {
+  "row": [
+   "cli",
+   "the_commit_command",
+   "commit_named_ignored_files"
+  ],
+  "how": "placement row"
+ },
+ "native/commit/commit_staged_additions.rs": {
+  "row": [
+   "cli",
+   "the_commit_command",
+   "commit_staged_additions"
+  ],
+  "how": "placement row"
+ },
+ "native/commit/commit_staged_deletions.rs": {
+  "row": [
+   "cli",
+   "the_commit_command",
+   "commit_staged_deletions"
+  ],
+  "how": "placement row"
+ },
+ "native/commit/commit_worktree_records.rs": {
+  "row": [
+   "cli",
+   "the_commit_command",
+   "commit_worktree_records"
+  ],
+  "how": "placement row"
+ },
+ "native/config/config_rules_file.rs": {
+  "row": [
+   "cli",
+   "the_settings_file_cli_git_config_jsonc",
+   "the_rules_file_option"
+  ],
+  "how": "placement row"
+ },
+ "native/config/config_snapshot.rs": {
+  "row": [
+   "cli",
+   "git_settings_read_once",
+   "one_read_of_all_git_settings"
+  ],
+  "how": "placement row"
+ },
+ "native/conflict/autostash_carry.rs": {
+  "row": [
+   "cli",
+   "saving_copies_of_what_a_command_would_throw_away",
+   "autostash_carry"
+  ],
+  "how": "placement row"
+ },
+ "native/conflict/conflict_markers.rs": {
+  "row": [
+   "cli",
+   "saving_copies_of_what_a_command_would_throw_away",
+   "conflict_markers"
+  ],
+  "how": "placement row"
+ },
+ "native/conflict/conflict_side_guard.rs": {
+  "row": [
+   "cli",
+   "saving_copies_of_what_a_command_would_throw_away",
+   "conflict_side_guard"
+  ],
+  "how": "placement row"
+ },
+ "native/dependent_version/policy_added_path.rs": {
+  "row": [
+   "cli",
+   "running_policies_and_settling_their_corrections",
+   "may_a_fix_change_an_unselected_file"
+  ],
+  "how": "placement row"
+ },
+ "native/foundation/the_lines_of_a_log_compared_and_appended.rs": {
+  "row": [
+   "cli",
+   "names_this_release_and_the_one_before",
+   "the_lines_of_a_log_compared_and_appended"
+  ],
+  "how": "decided row"
+ },
+ "native/health/doctor_fsmonitor.rs": {
+  "row": [
+   "cli",
+   "checking_that_your_setup_works",
+   "doctor_fsmonitor"
+  ],
+  "how": "placement row"
+ },
+ "native/index/index_byte_search.rs": {
+  "row": [
+   "cli",
+   "reading_and_writing_the_index_file_of_git",
+   "finding_bytes_in_a_slice"
+  ],
+  "how": "placement row"
+ },
+ "native/invocation/alias_value.rs": {
+  "row": [
+   "cli",
+   "what_happens_when_you_type_a_command",
+   "alias_value"
+  ],
+  "how": "placement row"
+ },
+ "native/landing/owed_index_entries.rs": {
+  "row": [
+   "cli",
+   "landing_commits",
+   "owed_index_entries"
+  ],
+  "how": "placement row"
+ },
+ "native/lfs/lfs_object_plan.rs": {
+  "row": [
+   "cli",
+   "uploading_large_files",
+   "exact_large_files_a_push_introduces"
+  ],
+  "how": "placement row"
+ },
+ "native/lfs/lfs_output_mask.rs": {
+  "row": [
+   "cli",
+   "lines_about_worktrees_and_large_files",
+   "hiding_passwords_in_urls"
+  ],
+  "how": "placement row"
+ },
+ "native/lfs/lfs_pointer.rs": {
+  "row": [
+   "cli",
+   "uploading_large_files",
+   "is_a_blob_a_large_file_pointer"
+  ],
+  "how": "placement row"
+ },
+ "native/lfs/lfs_pointer_scan_object_reads.rs": {
+  "row": [
+   "cli",
+   "uploading_large_files",
+   "lfs_pointer_scan_object_reads"
+  ],
+  "how": "split rule"
+ },
+ "native/markdown/markdown_exclude.rs": {
+  "row": [
+   "cli",
+   "fixing_markdown_in_process",
+   "markdown_exclude"
+  ],
+  "how": "placement row"
+ },
+ "native/merge/merge_isolation_carry_objects.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "merge_isolation_carry_objects"
+  ],
+  "how": "split rule"
+ },
+ "native/merge/merge_isolation_carry_reads.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "merge_isolation_carry_reads"
+  ],
+  "how": "placement row"
+ },
+ "native/merge/merge_isolation_changes.rs": {
+  "row": [
+   "cli",
+   "recovering_a_merge_that_was_cut_short",
+   "merge_isolation_changes"
+  ],
+  "how": "placement row"
+ },
+ "native/merge/merge_isolation_git_reads.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "merge_isolation_git_reads"
+  ],
+  "how": "placement row"
+ },
+ "native/merge/merge_isolation_marks_the_status_hides.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "merge_isolation_marks_the_status_hides"
+  ],
+  "how": "placement row"
+ },
+ "native/merge/merge_isolation_open_merge.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "merge_isolation_open_merge"
+  ],
+  "how": "split rule"
+ },
+ "native/merge/merge_second_pass_conflicts.rs": {
+  "row": [
+   "cli",
+   "rerunning_a_merge_word_by_word",
+   "merge_second_pass_conflicts"
+  ],
+  "how": "placement row"
+ },
+ "native/merge/merge_second_pass_finish_words.rs": {
+  "row": [
+   "cli",
+   "rerunning_a_merge_word_by_word",
+   "merge_second_pass_finish_words"
+  ],
+  "how": "split rule"
+ },
+ "native/merge/pull_isolation_merge_stated.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "pull_isolation_merge_stated"
+  ],
+  "how": "split rule"
+ },
+ "native/merge/pull_untracked_paths_in_the_way.rs": {
+  "row": [
+   "cli",
+   "merging_without_touching_your_files",
+   "pull_untracked_paths_in_the_way"
+  ],
+  "how": "placement row"
+ },
+ "native/policy/policy_catalog_specifiers.rs": {
+  "row": [
+   "cli",
+   "the_built_in_policies",
+   "policy_catalog_specifiers"
+  ],
+  "how": "placement row"
+ },
+ "native/policy/policy_final_newline.rs": {
+  "row": [
+   "cli",
+   "the_built_in_policies",
+   "policy_final_newline"
+  ],
+  "how": "placement row"
+ },
+ "native/process/holder_identity_parts_and_the_readers_own_facts.rs": {
+  "row": [
+   "starting-and-watching-programs",
+   "which_programs_are_running_and_since_when",
+   "holder_identity_parts_and_the_readers_own_facts"
+  ],
+  "how": "decided row"
+ },
+ "native/push/auto_push_dirty_paths.rs": {
+  "row": [
+   "cli",
+   "pushing_what_the_commit_service_saved",
+   "paths_a_dirty_worktree_holds"
+  ],
+  "how": "placement row"
+ },
+ "native/push/bounded_push_output.rs": {
+  "row": [
+   "cli",
+   "running_git_push_until_it_ends_or_stalls",
+   "bounded_push_output"
+  ],
+  "how": "split rule"
+ },
+ "native/repo_read/object_abbreviation_byte_and_prefix_checks.rs": {
+  "row": [
+   "cli",
+   "reading_saved_commits_and_files",
+   "byte_and_prefix_checks_for_short_names"
+  ],
+  "how": "placement row"
+ },
+ "native/repo_read/repo_read_diff.rs": {
+  "row": [
+   "cli",
+   "reading_saved_commits_and_files",
+   "difference_of_two_trees"
+  ],
+  "how": "placement row"
+ },
+ "native/repo_read/repo_read_main_worktree.rs": {
+  "row": [
+   "cli",
+   "reading_saved_commits_and_files",
+   "repo_read_main_worktree"
+  ],
+  "how": "placement row"
+ },
+ "native/repo_read/repo_read_query_refs.rs": {
+  "row": [
+   "cli",
+   "answering_questions_without_starting_git",
+   "reference_and_configuration_answers"
+  ],
+  "how": "placement row"
+ },
+ "native/repo_read/repository_facts_abort_discard_query_arguments_and_readings.rs": {
+  "row": [
+   "cli",
+   "running_policies_and_settling_their_corrections",
+   "repository_facts_abort_discard_query_arguments_and_readings"
+  ],
+  "how": "split rule"
+ },
+ "native/repo_read/repository_facts_staged_entries.rs": {
+  "row": [
+   "cli",
+   "running_policies_and_settling_their_corrections",
+   "repository_facts_staged_entries"
+  ],
+  "how": "placement row"
+ },
+ "native/repo_read/repository_facts_the_marks_the_index_hides.rs": {
+  "row": [
+   "cli",
+   "running_policies_and_settling_their_corrections",
+   "repository_facts_the_marks_the_index_hides"
+  ],
+  "how": "split rule"
+ },
+ "native/repo_read/repository_location.rs": {
+  "row": [
+   "cli",
+   "what_the_wrapper_asks_git_about_a_repository",
+   "asking_git_where_the_repository_is"
+  ],
+  "how": "placement row"
+ },
+ "native/repo_read/the_answers_about_commits_trees_and_objects.rs": {
+  "row": [
+   "cli",
+   "answering_questions_without_starting_git",
+   "the_answers_about_commits_trees_and_objects"
+  ],
+  "how": "decided row"
+ },
+ "native/repo_read/the_fields_and_subject_of_a_commit.rs": {
+  "row": [
+   "cli",
+   "reading_saved_commits_and_files",
+   "the_fields_and_subject_of_a_commit"
+  ],
+  "how": "decided row"
+ },
+ "native/service/service_warm_request.rs": {
+  "row": [
+   "cli",
+   "the_service_program",
+   "service_warm_request"
+  ],
+  "how": "placement row"
+ },
+ "native/shadow/replay_patch.rs": {
+  "row": [
+   "cli",
+   "replaying_changes_onto_new_commits",
+   "replay_patch"
+  ],
+  "how": "placement row"
+ },
+ "native/shadow/replay_shared_paths.rs": {
+  "row": [
+   "cli",
+   "replaying_changes_onto_new_commits",
+   "replay_shared_paths"
+  ],
+  "how": "placement row"
+ },
+ "native/shadow/shadow_config.rs": {
+  "row": [
+   "cli",
+   "the_hidden_second_git_folder",
+   "shadow_config"
+  ],
+  "how": "placement row"
+ },
+ "native/shadow/shadow_refs.rs": {
+  "row": [
+   "cli",
+   "the_hidden_second_git_folder",
+   "shadow_refs"
+  ],
+  "how": "placement row"
+ },
+ "native/standards_review/standards_review_append.rs": {
+  "row": [
+   "cli",
+   "reviewing_landed_commits_against_standards",
+   "standards_review_append"
+  ],
+  "how": "one target"
+ },
+ "native/standards_review/standards_review_patch.rs": {
+  "row": [
+   "cli",
+   "reviewing_landed_commits_against_standards",
+   "changed_line_spans_of_a_file"
+  ],
+  "how": "placement row"
+ },
+ "native/standards_review/standards_review_source.rs": {
+  "row": [
+   "cli",
+   "reviewing_landed_commits_against_standards",
+   "git_reads_of_a_review"
+  ],
+  "how": "placement row"
+ },
+ "native/subvolume/fs_mount_options.rs": {
+  "row": [
+   "linux-file-and-disk-calls",
+   "which_disk_a_folder_is_on",
+   "mounted_disks_and_their_options"
+  ],
+  "how": "placement row"
+ },
+ "native/transaction/the_git_facts_a_package_repair_is_given.rs": {
+  "row": [
+   "cli",
+   "repairs_the_service_runs_for_a_new_worktree",
+   "the_git_facts_a_package_repair_is_given"
+  ],
+  "how": "decided row"
+ },
+ "native/worktree/worktree_add_plan_path_questions.rs": {
+  "row": [
+   "safe-file-saving",
+   "saving_files_so_a_crash_leaves_no_half_file",
+   "questions_about_a_path_or_a_byte"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_attributes.rs": {
+  "row": [
+   "cli",
+   "is_the_worktree_clean",
+   "worktree_attributes"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_audit.rs": {
+  "row": [
+   "cli",
+   "making_a_worktree_quickly",
+   "worktree_audit"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_branch_reflog.rs": {
+  "row": [
+   "cli",
+   "making_a_worktree_quickly",
+   "worktree_branch_reflog"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_clean_untracked_scan.rs": {
+  "row": [
+   "cli",
+   "is_the_worktree_clean",
+   "worktree_clean_untracked_scan"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_dirty_restore_stage_git_questions.rs": {
+  "row": [
+   "cli",
+   "making_a_worktree_quickly",
+   "worktree_dirty_restore_stage_git_questions"
+  ],
+  "how": "split rule"
+ },
+ "native/worktree/worktree_identity.rs": {
+  "row": [
+   "cli",
+   "what_the_wrapper_asks_git_about_a_repository",
+   "asking_git_which_worktree_this_is"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_removal_interrupted_destroy.rs": {
+  "row": [
+   "cli",
+   "removing_a_linked_worktree",
+   "worktree_removal_interrupted_destroy"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_removal_leaving_that_outlives_its_record.rs": {
+  "row": [
+   "cli",
+   "removing_a_linked_worktree",
+   "worktree_removal_leaving_that_outlives_its_record"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree/worktree_snapshot_source_changed_paths.rs": {
+  "row": [
+   "cli",
+   "the_snapshots_a_removal_takes_before_it_goes",
+   "worktree_snapshot_source_changed_paths"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree_clone_add_route/add_source_the_restore_cannot_prove.rs": {
+  "row": [
+   "cli",
+   "making_a_clone_of_a_worktree_with_zfs",
+   "add_source_the_restore_cannot_prove"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree_copying/worktree_copy_install_log.rs": {
+  "row": [
+   "cli",
+   "copying_ignored_files_into_a_stage",
+   "worktree_copy_install_log"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree_copying/worktree_copy_registry.rs": {
+  "row": [
+   "cli",
+   "copying_ignored_files_into_a_stage",
+   "worktree_copy_registry"
+  ],
+  "how": "placement row"
+ },
+ "native/worktree_copying/worktree_copy_selection.rs": {
+  "row": [
+   "cli",
+   "copying_ignored_files_into_a_stage",
+   "worktree_copy_selection"
+  ],
+  "how": "placement row"
+ }
+}

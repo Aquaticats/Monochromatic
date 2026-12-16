@@ -1,0 +1,34 @@
+Setting up swapspace version 1, size = 6 GiB (6442446848 bytes)
+no label, UUID=<uuid>
+LOST-EVENT build-started=2026-11-30T03:18:44+00:00
+LOST-EVENT build-ended=2026-11-30T03:44:00+00:00
+LOST-EVENT build-status=0
+LOST-EVENT sampler AnonPages-peak-kB=7297152 MemAvailable-min-kB=182668 SwapFree-min-kB=6136428 SwapTotal-kB=6291452 samples=754
+   Compiling ordered-stream v0.2.0
+   Compiling zcheapstr v1.4.0
+   Compiling uuid v1.29.3
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling adler2 v2.0.1
+   Compiling endi v1.1.1
+   Compiling hex v0.4.3
+   Compiling zbus v6.5.0
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/opt/lost-events/crate/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/opt/lost-<base64>-lint)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/opt/lost-events/crate/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.4
+   Compiling similar v3.2.1
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.57 (/opt/lost-events/crate/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 25m 15s
+LOST-EVENT target-dir=unset
+LOST-EVENT target-holds=CACHEDIR.TAG
+release
+tmp
+LOST-EVENT driver-find-answer=nothing
+LOST-EVENT found-at=target/release/build/monochromatic-git-policy-cli/ba177ddc9a1d9acc/out/native_binary-ba177ddc9a1d9acc
+LOST-EVENT build-binary=target/release/build/monochromatic-git-policy-cli/ba177ddc9a1d9acc/out/native_binary-ba177ddc9a1d9acc
+DONE=0

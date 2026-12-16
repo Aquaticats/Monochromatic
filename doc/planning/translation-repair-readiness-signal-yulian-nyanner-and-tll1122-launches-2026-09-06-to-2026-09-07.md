@@ -90,8 +90,7 @@ The page repairs the archive in four places the reading could name
 (the `desc`,
 a lyric syllable,
 a school year,
-a dropped attribution)
-and carries both `PhotoScroll` shapes intact.
+a dropped attribution) and carries both `PhotoScroll` shapes intact.
 
 WHAT IT FOUND:
 the sixth class,
@@ -199,8 +198,7 @@ What would move the belief:
 read clean including the component line and the count of straight quotes after a letter;
 then `TLL1122`,
 the first read page with a footnote,
-which the shape census of 2026-09-07 in the planning log names as the largest shape no read page has
-carried;
+which the shape census of 2026-09-07 in the planning log names as the largest shape no read page has carried;
 then `Arita`.
 
 ## What the page on the class-eight build showed (2026-09-07, 00:12 UTC)

@@ -205,8 +205,7 @@ Catalog that fails:
     ignoring letter case and `_` versus `-`),
     whose failure then names the reasons binstall printed and the ways forward;
     third-party crates keep the fallback,
-    because `mpm-shadow` must still be able to compile a tool this repository
-    does not control when no archive fits.
+    because `mpm-shadow` must still be able to compile a tool this repository does not control when no archive fits.
 3.  Raise `BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT`.
     Tradeoff:
     the install waits through the rate-limit reset,
@@ -216,8 +215,7 @@ Catalog that fails:
 `package/file-enforcer/core/src/toolchain/mpm-manifest.ts` was removed on 2026-10-31 in `e7b5130459`
 (feat(*):
 delete the TypeScript file-enforcer and file-enforcer.config.ts;
-pnpr names its own
-generator);
+pnpr names its own generator);
 no file in the working tree carries it now.
 
 ## What does not work
@@ -251,14 +249,12 @@ no file in the working tree carries it now.
     The research pass found no `CONTRIBUTING.md`,
     issue template,
     pull request template,
-    code of conduct or
-    AI-assistance rule,
+    code of conduct or AI-assistance rule,
     and `README.md` invites contributions in general terms.
 5.  Will they likely fix it?
     No signal either way.
     Open issue `cargo-bins/cargo-binstall#1560` ("feature:
-    Improve retrying logic") says binstall
-    "often fails in our very own CI and fallback to cargo-install".
+    Improve retrying logic") says binstall "often fails in our very own CI and fallback to cargo-install".
     Closed `#2705` is a malformed `GITHUB_TOKEN` silently disabling resolution and falling back to compiling.
     The research pass read only the openings of `#1560`,
     `#2705`,

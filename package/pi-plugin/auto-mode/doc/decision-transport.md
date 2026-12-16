@@ -1,5 +1,12 @@
 # Decision transport
 
+Note 2026-12-15T21:20:30-05:00:
+this document describes the native implementation retired on 2026-10-19 (`build-lifecycle.md`);
+the package has no `native/` directory,
+`src/index.ts` is an export-free placeholder,
+and `mise.toml` defines no `test:native:*` task.
+The historical source paths live in the pre-rebuild worktree named in the README.
+
 ## Responsibility and callers
 
 `src/assessment-sender.ts` is the transport interface used by the native host.
@@ -83,13 +90,11 @@ and leaves retry ownership with the existing judgment.
 
 ## Verification
 
-- `mise run //package/pi-plugin/auto-mode:test:assessment-transport`
-  covers bytes,
+- `mise run //package/pi-plugin/auto-mode:test:assessment-transport` covers bytes,
   credential isolation,
   cancellation,
   and failure sanitization.
-- `mise run //package/pi-plugin/auto-mode:test:decision-wire`
-  covers conversion and complete response attribution.
+- `mise run //package/pi-plugin/auto-mode:test:decision-wire` covers conversion and complete response attribution.
 - `mise run //package/pi-plugin/auto-mode:test:assessment-bundles`
   covers provider partitions and shared physical-call accounting.
 - `mise run //package/pi-plugin/auto-mode:test:native:decision-fallback`

@@ -225,8 +225,7 @@ External documentation tools still need their own registration.
     custom block and modifier tags.
     Custom content grammars are not represented by the current tag definition API.
 4.  **Would the repository welcome this contribution?
-    ** The inspected tag has a code of conduct but no
-    `CONTRIBUTING.md`,
+    ** The inspected tag has a code of conduct but no `CONTRIBUTING.md`,
     issue template,
     pull-request template,
     or AI-assistance policy.

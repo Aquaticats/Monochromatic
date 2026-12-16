@@ -1,0 +1,12 @@
+=== arm v1.8.0-mended, shape thread, at 2026-12-01T18:23:30+0000
+gate folder /root/threadtable/gates/v1.8.0-mended-thread-5
+table: lru_hash max_entries=1024
+probe: probe pid 74097 mode thread
+table before go-1: entries=3 key=(group 0, thread 74097)
+probe: connect-1 failed: errno 103 (Software caused connection abort)
+probe: second-thread exited
+table after the thread stage: entries=3 key=(group 0, thread 74097)
+probe: connect-2 failed: errno 103 (Software caused connection abort)
+table after connect-2: entries=3 key=(group 0, thread 74097)
+probe exit status: 0
+table after the process ended: entries=2

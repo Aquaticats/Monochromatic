@@ -1,0 +1,14 @@
+# /etc/systemd/system/iwd-alone-copies.path
+[Unit]
+Description=Refresh the way back's package copies after a transaction that may have moved them
+
+[Path]
+# PathExists fires when the path unit starts, so a refresh that failed while the network was down is tried
+# again after a boot; the refresh removes the marker only when it has finished its work.  PathModified fires
+# when a transaction writes the marker.
+PathExists=/var/lib/iwd-alone/copies-wanted
+PathModified=/var/lib/iwd-alone/copies-wanted
+Unit=iwd-alone-copies.service
+
+[Install]
+WantedBy=paths.target

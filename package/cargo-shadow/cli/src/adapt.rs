@@ -2,8 +2,7 @@
 //! Three tiny named conversions that error mappers and time arithmetic reuse across the crate.
 //! Why:
 //! A named function is passed where a closure that only calls one method used to sit (`.map_err(text_of)`),
-//! which keeps the call
-//! sites short and satisfies the repository linter's `rust/avoidable-closure` rule.
+//! which keeps the call sites short and satisfies the repository linter's `rust/avoidable-closure` rule.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -103,7 +102,10 @@ pub fn millis_of(elapsed: Duration) -> i64 {
 /// ```ts
 /// export const positionOfText = (texts: string[], wanted: string) => { const at = texts.indexOf(wanted); return at === -1 ? undefined : at; };
 /// ```
-pub fn position_of_text(texts: &[String], wanted: &str) -> Option<usize> {
+pub fn position_of_text(
+    texts: &[String],
+    wanted: &str,
+) -> Option<usize> {
     for (index, text) in texts.iter().enumerate() {
         if text == wanted {
             return Some(index);
@@ -114,8 +116,7 @@ pub fn position_of_text(texts: &[String], wanted: &str) -> Option<usize> {
 
 /// What:
 /// `pub fn contains_text(texts: &[String], wanted: &str) -> bool` tells whether any text equals `wanted`,
-/// without copying
-/// `wanted` into a `String`.
+/// without copying `wanted` into a `String`.
 /// Why:
 /// Version selectors list exact versions,
 /// and a locked version is compared against them as plain text.
@@ -124,6 +125,9 @@ pub fn position_of_text(texts: &[String], wanted: &str) -> Option<usize> {
 /// ```ts
 /// export const containsText = (texts: string[], wanted: string) => texts.includes(wanted);
 /// ```
-pub fn contains_text(texts: &[String], wanted: &str) -> bool {
+pub fn contains_text(
+    texts: &[String],
+    wanted: &str,
+) -> bool {
     return position_of_text(texts, wanted).is_some();
 }

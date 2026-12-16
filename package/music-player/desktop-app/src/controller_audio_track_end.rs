@@ -19,7 +19,10 @@
 //! ```
 
 /// Imports the duration and instant types that time the drain hold and the idle park.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the ring buffer trait that reads how many samples the output has not taken yet.
 use ringbuf::traits::Observer;
@@ -42,7 +45,6 @@ use crate::playback::frames_to_secs;
 /// Imports the conversion from samples to frames.
 use crate::playback_clock::frames_of_samples;
 
-
 /// What:
 ///      `impl Controller { ... }`.
 ///  The end-of-track half of the audio behaviour (a THIRD inherent `impl` block for `Controller`,
@@ -58,8 +60,7 @@ impl Controller {
     /// What:
     ///      `fn on_track_end(&mut self)`.
     ///  Natural end of the current track:
-    ///  advance the
-    ///           queue (natural end,
+    ///  advance the queue (natural end,
     ///  so repeat-one replays) and load,
     ///  or stop.
     /// Why:
@@ -112,7 +113,7 @@ impl Controller {
             Some(producer) => producer.occupied_len(),
             None => 0,
         };
-        return frames_of_samples(queued_samples, channels)
+        return frames_of_samples(queued_samples, channels);
     }
 
     /// What:
@@ -134,7 +135,7 @@ impl Controller {
             Some(spec) => spec.rate,
             None => 0,
         };
-        return self.clock.audible_secs(self.ring_queued_frames(), rate)
+        return self.clock.audible_secs(self.ring_queued_frames(), rate);
     }
 
     /// What:
@@ -147,23 +148,25 @@ impl Controller {
     /// ```ts
     /// recordPushed(samplesPushed: number): void { this.clock.recordPushed(framesOfSamples(samplesPushed, channels)); }
     /// ```
-    pub(crate) fn record_pushed(&mut self, samples_pushed: usize) {
+    pub(crate) fn record_pushed(
+        &mut self,
+        samples_pushed: usize,
+    ) {
         let channels = match self.spec.as_ref() {
             Some(spec) => spec.channels,
             None => 0,
         };
-        self.clock.record_pushed(frames_of_samples(samples_pushed, channels));
+        self.clock
+            .record_pushed(frames_of_samples(samples_pushed, channels));
     }
 
     /// What:
     ///      `fn begin_track_end(&mut self)`.
     ///  The decoder reached the end of the track.
     ///  When the next track can follow in the same output stream,
-    /// open it now and keep pushing its frames behind
-    ///  the old track's;
+    /// open it now and keep pushing its frames behind the old track's;
     ///  otherwise stop decoding and let the ring play out,
-    /// and `tick_playback` starts the next track after the
-    ///  last frame was consumed.
+    /// and `tick_playback` starts the next track after the last frame was consumed.
     /// Why:
     ///       Starting the next track by rebuilding the output now discards up to one second of the old track's
     ///  unplayed tail,
@@ -191,8 +194,7 @@ impl Controller {
     /// What:
     ///      `fn stage_next_track(&mut self) -> bool`.
     ///  Open the track the queue will play next and,
-    /// when it has the same sample rate and channel count as the
-    ///  current one,
+    /// when it has the same sample rate and channel count as the current one,
     /// make it the decoder's source so its frames follow the current track's in the same ring.
     ///  Returns whether the next track was staged.
     ///  The queue itself does not move until the output consumes the last frame of the current track.
@@ -246,8 +248,12 @@ impl Controller {
             queued_frames = self.ring_queued_frames(),
             "the next track follows in the same stream"
         );
-        self.staged = Some(StagedTrack { path, spec, previous_spec });
-        return true
+        self.staged = Some(StagedTrack {
+            path,
+            spec,
+            previous_spec,
+        });
+        return true;
     }
 
     /// What:
@@ -255,8 +261,7 @@ impl Controller {
     ///  The output consumed the last frame of the old track and the staged track is audible now:
     ///  move the queue onto it and announce it.
     ///  If the queue no longer names the staged file (the play mode,
-    /// the page or the folder changed in the last
-    ///  second),
+    /// the page or the folder changed in the last second),
     /// reload whatever the queue points at instead.
     ///  Returns whether it did anything.
     /// Why:
@@ -286,14 +291,13 @@ impl Controller {
         tracing::info!(path = %staged.path.display(), "the next track is audible now");
         self.clock.cross_boundary();
         self.emit_now_playing(&staged.path, staged.spec.duration_secs);
-        return true
+        return true;
     }
 
     /// What:
     ///      `fn return_to_audible_track(&mut self) -> bool`.
     ///  Undo staging:
-    /// reopen the track the listener still hears (the queue never left it) and make it the
-    ///  decoder's source again.
+    /// reopen the track the listener still hears (the queue never left it) and make it the decoder's source again.
     ///  Returns whether the audible track is the source now (true when nothing was staged).
     /// Why:
     ///       A seek in the last second of a track applies to the track on the seek bar,
@@ -323,7 +327,7 @@ impl Controller {
         self.prepare_peak_for_path(&path);
         self.source = Some(source);
         self.spec = Some(staged.previous_spec);
-        return true
+        return true;
     }
 
     /// What:
@@ -342,7 +346,7 @@ impl Controller {
         return match self.staged.as_ref() {
             Some(staged) => Some(staged.previous_spec),
             None => self.spec,
-        }
+        };
     }
 
     /// What:
@@ -367,7 +371,10 @@ impl Controller {
             Some(spec) => spec.rate,
             None => 0,
         };
-        return Duration::from_secs_f64(frames_to_secs(crate::output::FILL_FRAMES_FLOOR as u64, rate))
+        return Duration::from_secs_f64(frames_to_secs(
+            crate::output::FILL_FRAMES_FLOOR as u64,
+            rate,
+        ));
     }
 
     /// What:
@@ -384,11 +391,14 @@ impl Controller {
     /// ```ts
     /// idleParkTimeout(fallback: number): number { ... }
     /// ```
-    pub(crate) fn idle_park_timeout(&self, fallback: Duration) -> Duration {
+    pub(crate) fn idle_park_timeout(
+        &self,
+        fallback: Duration,
+    ) -> Duration {
         return match self.clock.drain_wait(Instant::now(), self.drain_hold()) {
             Some(left) => left.max(Duration::from_millis(1)).min(fallback),
             None => fallback,
-        }
+        };
     }
 
     /// What:
@@ -431,6 +441,6 @@ impl Controller {
         tracing::info!("the last frame of the track was consumed; starting the next track");
         self.clock.finish_drain();
         self.on_track_end();
-        return true
+        return true;
     }
 }

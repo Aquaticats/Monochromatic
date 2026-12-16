@@ -1,0 +1,5 @@
+/out/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/837dc0f349e2c654/out/monochromatic_git_policy_cli-837dc0f349e2c654 7342088 f38927b012fee39bec24314e4588334ceb0c465a15776deeb8f4321d346f646d
+/out/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/ada64d57b95dedac/out/native_candidates-ada64d57b95dedac 94830040 c81bba29cba42027eb24f1b1c952351bc6a99536402ebb3eb2c11de7480264b2
+/out/target/x86_64-unknown-linux-gnu/debug/monochromatic-git-policy-cli 165103040 c6d0eb624748e569a514ca03a8894cfaf01999dc6e1c48d331ffe83460275690
+/out/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/a09f1262fadb84c6/out/native_binary-a09f1262fadb84c6 128999072 0220bca2945b7ed9eb938593f4288a8157558b9c95c038d9557971e155183875
+/out/target/x86_64-unknown-linux-gnu/debug/build/monochromatic-git-policy-cli/1020dd645bf7db9d/out/git_policy_cli-1020dd645bf7db9d 346832736 4046c805658590c5b61f894304c244373f9daa86c72d5988517530331b9e2e18

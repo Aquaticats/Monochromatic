@@ -81,6 +81,12 @@ const val SEARCH_UNAVAILABLE_TITLE: String = "Search is unavailable"
 /** Supporting line under the unavailable headline, stating only the known fact (D71). */
 const val SEARCH_UNAVAILABLE_DETAIL: String = "The current library can't be searched right now."
 
+/** Headline while the library is still being scanned and nothing has matched yet (D69, D111). */
+const val SEARCH_SCANNING_TITLE: String = "Still looking through your library"
+
+/** Supporting line under the scanning headline: the list fills in by itself, so no retry is needed (D111). */
+const val SEARCH_SCANNING_DETAIL: String = "Results appear here as more music is found."
+
 // What:     `const val SEARCH_EMPTY_INVENTORY_TITLE: String` headlines a usable source that holds no tracks.
 // Why:      A confirmed empty inventory is distinct from a finished no-match (D69), so it is not worded as one.
 //
@@ -88,12 +94,6 @@ const val SEARCH_UNAVAILABLE_DETAIL: String = "The current library can't be sear
 // ```ts
 // export const SEARCH_EMPTY_INVENTORY_TITLE = "No music found in your audio library.";
 // ```
-/** Headline while the library is still being scanned and nothing has matched yet (D69, D111). */
-const val SEARCH_SCANNING_TITLE: String = "Still looking through your library"
-
-/** Supporting line under the scanning headline: the list fills in by itself, so no retry is needed (D111). */
-const val SEARCH_SCANNING_DETAIL: String = "Results appear here as more music is found."
-
 /** Headline for a confirmed empty searchable inventory (D69). */
 const val SEARCH_EMPTY_INVENTORY_TITLE: String = "No music found in your audio library."
 

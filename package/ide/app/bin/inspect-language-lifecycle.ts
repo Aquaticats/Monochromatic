@@ -15,6 +15,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { isBareShutdownError, isMootErrorAnswer, isServerStandardErrorEnd, isServerStandardErrorLine, levelOf, withoutColourSequences } from './language-log-records.ts';
+import { isProcessNumberName } from './process-number-name.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
 const store = resolve('../../../node_modules/.pnpm');
@@ -88,24 +90,22 @@ const surviving = (recorded: ProcessInfo[]): ProcessInfo[] => {
   return recorded.filter(item => now.some(current => current.pid === item.pid && current.start === item.start));
 };
 // Processes carrying the session marker in their environment, or working inside the fixture.
-const marked = (marker: string): string[] => readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
+const marked = (marker: string): string[] => readdirSync('/proc').filter(name => isProcessNumberName(name)).flatMap(pid => {
   let found = false;
   try { found = readFileSync(join('/proc', pid, 'environ'), 'latin1').includes('IDE_LANGUAGE_SESSION=' + marker); } catch { /* another user's process, or it ended */ }
   try { found ||= readlinkSync(join('/proc', pid, 'cwd')).startsWith(base); } catch { /* as above */ }
   try { return found ? [pid + ' ' + readFileSync(join('/proc', pid, 'comm'), 'utf8').trim()] : []; } catch { return []; }
 });
 // One record of the application log per line; ANSI color sequences removed.
-const logRecords = (text: string): string[] => text.replaceAll(/\u001b\[[0-9;]*m/g, '').split('\n').filter(Boolean);
-const levelOf = (line: string): string | undefined => /^\S+\s+(TRACE|DEBUG|INFO|WARN|ERROR)\s/.exec(line)?.[1];
-// Text a process prints when it reports its own shutdown as a failure. It is a bare shutdown error
-// when it reaches the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
-const bareShutdownError = /context canceled|StreamClosed|broken pipe/i;
+const logRecords = (text: string): string[] => withoutColourSequences(text).split('\n').filter(Boolean);
+// A phrase a process prints when it reports its own shutdown as a failure is a bare shutdown error when it reaches
+// the log at WARN or ERROR, or outside any record; below WARN it is labelled for what it is.
 const bareLevels = new Set<string | undefined>(['WARN', 'ERROR', undefined]);
 // The three helix-lsp record shapes for a healthy server, worded as helix-lsp words them.
-const helixShapes: [string, RegExp][] = [
-  ['server standard error line', /helix_lsp::transport: \S+ err <- ".*"$/],
-  ['end of server standard error', /helix_lsp::transport: \S+ err: <- StreamClosed$/],
-  ['moot error answer', /helix_lsp::transport: \S+ <- ServerError\(-3280[01]\): /],
+const helixShapes: [string, (line: string) => boolean][] = [
+  ['server standard error line', isServerStandardErrorLine],
+  ['end of server standard error', isServerStandardErrorEnd],
+  ['moot error answer', isMootErrorAnswer],
 ];
 const tomlTable = (variables: Record<string, string>): string => '{ ' + Object.entries(variables).map(([name, value]) => name + ' = ' + JSON.stringify(value)).join(', ') + ' }';
 // endregion
@@ -168,9 +168,9 @@ for (const item of cases) {
   const hoverText = events.flatMap(event => (event.reply ? [event.reply.outcome.text ?? ''] : [])).join('\n');
   const lines = logRecords(run.stderr ?? '');
   const errors = lines.filter(line => levelOf(line) === 'ERROR');
-  const bare = lines.filter(line => bareShutdownError.test(line) && bareLevels.has(levelOf(line)));
+  const bare = lines.filter(line => isBareShutdownError(line) && bareLevels.has(levelOf(line)));
   // Each re-labelled record with its level; one at WARN or ERROR fails, as any ERROR record does.
-  const relabelled = lines.flatMap(line => helixShapes.filter(([, pattern]) => pattern.test(line)).map(([shape]) => ({ shape, level: levelOf(line), line })));
+  const relabelled = lines.flatMap(line => helixShapes.filter(([, matches]) => matches(line)).map(([shape]) => ({ shape, level: levelOf(line), line })));
   const loud = relabelled.filter(entry => !(['INFO', 'DEBUG'] as (string | undefined)[]).includes(entry.level));
   const shapes = Object.fromEntries(helixShapes.map(([shape]) => [shape, relabelled.filter(entry => entry.shape === shape).map(entry => entry.level)]));
   const state = join(base, 'app-cache', 'monochromatic-ide', 'language');

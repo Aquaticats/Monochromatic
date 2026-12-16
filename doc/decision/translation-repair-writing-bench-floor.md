@@ -1,7 +1,6 @@
 # Translation repair: a pass with no reachable writer stops INCOMPLETE
 
-Superseded in part on 2026-10-25 by
-`package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
+Superseded in part on 2026-10-25 by `package/translation-repair/doc/design-commitments-votes-repairs-and-run-offs.md`:
 the contest no longer asks a minimum ballot weight,
 and two answering judges decide whatever their weight.
 
@@ -41,10 +40,8 @@ and the page went to `fixed/` as `SETTLED`,
 told apart from the sixth pass's whole-bench page
 (fourteen changed slices,
 three consolidated,
-both footnotes)
-only in the findings.
-Read in
-[`translation-repair-openrouter-2026-09-03.md`](../planning/translation-repair-openrouter-2026-09-03.md)
+both footnotes) only in the findings.
+Read in [`translation-repair-openrouter-2026-09-03.md`](../planning/translation-repair-openrouter-2026-09-03.md)
 under "The eighth pass settles in 4.4 minutes".
 
 ## The options put to the owner
@@ -98,7 +95,6 @@ The owner chose the first option on 2026-09-08.
     (the owner's rule against magic numbers keeps a threshold out;
     the 402 body names what the balance can afford).
 -   Whether a pass that loses its writing benches inside a phase
-    (the sixth pass lost Hyper two minutes into consolidation)
-    stops at the next chunk or finishes the phase;
+    (the sixth pass lost Hyper two minutes into consolidation) stops at the next chunk or finishes the phase;
     the sixth pass finished its consolidation on the judges that remained,
     and that reading is recorded under the thirteenth class.

@@ -7,8 +7,8 @@
 #### JavaScript Performance
 
 **Status**:
- High priority,
- user experience
+High priority,
+user experience
 
 - [ ] Profile JavaScript execution times for critical paths
 - [ ] Optimize function call overhead in hot paths
@@ -20,16 +20,14 @@
 #### Logging performance
 
 **Status**:
- Migration rejected after source inspection and a bounded level comparison.
- The logger constructs the same record for `trace` and `debug`,
- and the
- console sink suppresses both levels when verbose output is off.
- The only production function-entry trace is `parseCss`;
- changing its level
- would discard a diagnostic stack in verbose console output without a
- demonstrated suppressed-console speedup.
- See [logging performance findings](../troubleshooting/performance.logging.md)
- for the reproduction and limits of the measurement.
+Migration rejected after source inspection and a bounded level comparison.
+The logger constructs the same record for `trace` and `debug`,
+and the console sink suppresses both levels when verbose output is off.
+The only production function-entry trace is `parseCss`;
+changing its level would discard a diagnostic stack in verbose console output without a
+demonstrated suppressed-console speedup.
+See [logging performance findings](../troubleshooting/performance.logging.md)
+for the reproduction and limits of the measurement.
 
 - [ ] Assess conditional logging guards for production builds separately;
   eager message formatting remains even when console output is suppressed.
@@ -37,8 +35,8 @@
 #### Memory Management
 
 **Status**:
- High priority,
- resource efficiency
+High priority,
+resource efficiency
 
 - [ ] Profile memory usage patterns across applications
 - [ ] Identify and fix memory leaks in long-running processes
@@ -50,8 +48,8 @@
 #### Async Performance
 
 **Status**:
- High priority,
- responsiveness
+High priority,
+responsiveness
 
 - [ ] Optimize Promise usage and async patterns
 - [ ] Implement efficient async iteration

@@ -1,23 +1,22 @@
 # Private npm registry for unpolished packages
 
 Status:
- grilling in progress (started 2026-09-14);
- nothing implemented.
+grilling in progress (started 2026-09-14);
+nothing implemented.
 Owner decisions are recorded here as they land;
- this file is canonical for the effort.
+this file is canonical for the effort.
 
 ## Goal
 
 Publish `@monochromatic-dev/oxlint-plugin-tsdoc`,
- `@monochromatic-dev/config-typescript`,
- and `@monochromatic-dev/or-throw-core`
- somewhere another owner project can install them with pnpm.
+`@monochromatic-dev/config-typescript`,
+and `@monochromatic-dev/or-throw-core` somewhere another owner project can install them with pnpm.
 The owner judges them below public-release quality.
 The Hetzner server managed by Coolify is available but not a constraint.
 
 Scope widened by the owner on 2026-09-14:
- the registry immediately reflects every change of every workspace package,
- not only those three.
+the registry immediately reflects every change of every workspace package,
+not only those three.
 
 ## Measured facts (2026-09-14)
 
@@ -249,8 +248,7 @@ Scope widened by the owner on 2026-09-14:
 - Server-side steps:
    the owner performs the Njalla A record,
     Coolify resource,
-    and Caddy site block
-   from a runbook at `doc/runbook/deploy-pnpr-registry.md`;
+    and Caddy site block from a runbook at `doc/runbook/deploy-pnpr-registry.md`;
    no host,
     Coolify,
     or DNS credentials are shared with agents
@@ -281,8 +279,7 @@ Scope widened by the owner on 2026-09-14:
    not the Garage S3 store on the same host,
    which would add a dependency without adding durability.
 - The publish job's version-missing check reads anonymously,
-   because a pnpr workload credential "cannot read packages"
-   (<https://pnpm.io/pnpr/oidc>).
+   because a pnpr workload credential "cannot read packages" (<https://pnpm.io/pnpr/oidc>).
 - Scoped publish through Caddy is verified at implementation time,
    since the encoded slash in `PUT /@scope%2fname` must reach pnpr intact.
 - The publish workflow is its own file,
@@ -354,10 +351,10 @@ Scope widened by the owner on 2026-09-14:
 ## Registry candidates (research 2026-09-14)
 
 Settled gates:
- anonymous read,
- npmjs proxy for the scope,
- no new spend,
- reachable from GitHub-hosted runners.
+anonymous read,
+npmjs proxy for the scope,
+no new spend,
+reachable from GitHub-hosted runners.
 
 ### Pass the gates
 
@@ -458,11 +455,9 @@ Settled gates:
    (<https://pnpm.io/pnpr/configuration>).
 - Storage is authoritative and needs a durable volume;
    the upstream cache is disposable.
-- Nothing in the npmjs `@monochromatic-dev` org depends on the upstream except
-   `mcp-nvim` (`0.1.0`,
+- Nothing in the npmjs `@monochromatic-dev` org depends on the upstream except `mcp-nvim` (`0.1.0`,
     source directory `packages-deprecated/mcp/nvim`,
-    not a workspace package)
-   and npmjs-only historical versions of `module-logger` and `module-fs-path`.
+    not a workspace package) and npmjs-only historical versions of `module-logger` and `module-fs-path`.
 
 - Source check at pnpm `main` `f38f11e` (sparse clone in `~/temp/agent/pnpm-pnpr-20260914`):
    `pnpr/crates/pnpr/src/server/oidc.rs` lines 133 to 142 reject any OIDC workload package that is not an exact name:
@@ -477,8 +472,7 @@ Settled gates:
    ) {
    ```
 
-   and `check_workload_request` (lines 147 to 167)
-   allows only `PUT` to `{base}/~{registry}/{package}`
+   and `check_workload_request` (lines 147 to 167) allows only `PUT` to `{base}/~{registry}/{package}`
    after percent-decoding the path.
    So the OIDC trust config must list all publishable package names,
    and publishes target the named-registry path `/~<registry>/`.
@@ -486,7 +480,7 @@ Settled gates:
 ### Package shapes (measured 2026-09-14)
 
 Script `build-shape.ts` in the session scratchpad,
- over the 143 packages in the set:
+over the 143 packages in the set:
 
 - 93 export or bin into `dist/` (92 have a `build` task).
 - 31 have other entry points (JSON configs,
@@ -535,6 +529,6 @@ The owner confirmed shared understanding on 2026-09-14;
 the accepted design moves to `doc/decision/private-npm-registry.md`.
 
 Context recorded while the proxy was reconsidered:
- the Coolify host is about 116 ms RTT from the owner's clients (`doc/handover/garage-file-sync.md`),
- and pnpr docs describe only a packument TTL (`--packument-ttl-secs`),
- with no npm upstream cache eviction found in `pnpr/crates/pnpr/README.md` or `pnpr/npm/pnpr/README.md`.
+the Coolify host is about 116 ms RTT from the owner's clients (`doc/handover/garage-file-sync.md`),
+and pnpr docs describe only a packument TTL (`--packument-ttl-secs`),
+with no npm upstream cache eviction found in `pnpr/crates/pnpr/README.md` or `pnpr/npm/pnpr/README.md`.

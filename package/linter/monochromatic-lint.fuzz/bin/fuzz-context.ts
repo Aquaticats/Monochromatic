@@ -23,11 +23,12 @@ import {
   copyNextest,
   nextestCopyLines,
 } from '../../../git-policy/cli/bin/native-nextest-snapshot.ts';
-import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
 import {
-  baseImage,
-  FuzzVerificationError,
-} from './fuzz-constants.ts';
+  baseImageInstructions,
+  refusePinnedContainerfile,
+} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
+import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
+import { FuzzVerificationError } from './fuzz-constants.ts';
 
 /**
  A package whose inputs the build context carries.
@@ -339,6 +340,10 @@ async function vendorDependencies(context: string): Promise<void> {
 /**
  Containerfile of the instrumented build image.
 
+ The base is the CachyOS image the resolver names on its latest tag, so the file names it through the `CACHYOS_IMAGE`
+ argument. That image already carries gcc, g++ and make, which the instrumented build compiles and links with, so the
+ build installs nothing and stays offline.
+
  @returns the text of the Containerfile
 
  @example
@@ -346,10 +351,16 @@ async function vendorDependencies(context: string): Promise<void> {
  const text = buildContainerfile();
  ```
  */
-function buildContainerfile(): string {
+export function buildContainerfile(): string {
   return [
-    '# Same installed Rust runtime image as the subject container tests; compiler is a separate read-only input.',
-    `FROM ${baseImage}`,
+    '# The base is the CachyOS image the resolver names on its latest tag; compiler is a separate read-only input.',
+    ...baseImageInstructions(),
+    '# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and',
+    '# build.std("c++17")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld.',
+    '# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz',
+    '# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.',
+    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
+    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
     'COPY package /work/package',
     'COPY vendor /work/vendor',
     'COPY .cargo /work/.cargo',
@@ -359,8 +370,6 @@ function buildContainerfile(): string {
     'WORKDIR /work/package/linter/monochromatic-lint.fuzz',
     // The optimized HIR ASAN build was SIGKILLed under the 2 GiB cap with two compiler jobs.
     'ENV CARGO_BUILD_JOBS=1 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0',
-    'ENV PATH="/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"',
-    'ENV RUSTC="/toolchain/bin/rustc" RUSTDOC="/toolchain/bin/rustdoc"',
     '',
   ].join('\n');
 }
@@ -399,11 +408,19 @@ export async function prepareBuildContext({
     ),
   );
   await copyNextest({ context });
+  /**
+   The Containerfile text, checked against the record's base rule before podman reads it.
+   */
+  const text = buildContainerfile();
+  refusePinnedContainerfile({
+    containerfile: 'Containerfile',
+    text,
+  });
   await writeFile(
     join(
       context,
       'Containerfile',
     ),
-    buildContainerfile(),
+    text,
   );
 }

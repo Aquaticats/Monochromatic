@@ -29,8 +29,7 @@ The target branch is `translation-repair-rebased`.
 
 The first merge refuses to overwrite the uncommitted `mise.lock`.
 The user explicitly authorizes temporarily preserving it and reconciling conflicts.
-Its original SHA-256 is
-`1059ba85f2498ac4d67f51bf11292d86b66c6f037082076814ad5bb7b1939432`.
+Its original SHA-256 is `1059ba85f2498ac4d67f51bf11292d86b66c6f037082076814ad5bb7b1939432`.
 Private backup `main-merge-lockfile-VyH4kO` under agent scratch contains exact bytes and the original patch.
 Stash `7a55f12e9d76bfd9998f07cda9512180fb79e9aa` contains the same bytes
 and has the repair starting commit as its first parent.
@@ -40,8 +39,7 @@ so the local changes do not enter that commit.
 
 ## Verified merge scope
 
-The shared Git resolver reconciliation and post-merge repair lint work are complete
-within the recorded checks.
+The shared Git resolver reconciliation and post-merge repair lint work are complete within the recorded checks.
 The merge retains the explicit dependency-overlay and inherited Git CLI lint limitations;
 it does not qualify the complete repository,
 comparison logging integration or publication.
@@ -63,8 +61,7 @@ One missing declared workspace link is added without replacing existing links.
 That is not a full dependency installation.
 
 Native lock regeneration changes only the repair importer's dependency name and relative link.
-`devtypes-U8tPOX` passes translation-repair's type check
-with no source changes or OOM events.
+`devtypes-U8tPOX` passes translation-repair's type check with no source changes or OOM events.
 `devbuild-nRe1Ob` passes the normal repair build,
 and the preparation bootstrap also rebuilds successfully.
 The first affected-consumer run,
@@ -123,8 +120,7 @@ The post-transfer sequence passes fresh types,
 normal/bootstrap builds and affected units (`devtest-r2T4vU`).
 Positive control `devlint256go1control-xuqvsT` reports exactly the missing-parameter warning
 and unhandled-promise error introduced in its private source copy.
-Restored `devlint256go1-1a4Xnt` reports zero warnings and zero errors
-across 1561 files and 485 rules,
+Restored `devlint256go1-1a4Xnt` reports zero warnings and zero errors across 1561 files and 485 rules,
 with `2171211776` peak bytes and no OOM events.
 No real source is changed by either lint control.
 BOX now requires host-sized bounds,
@@ -194,15 +190,12 @@ The Markdown policy and file-enforcer CLI also require the newly added workspace
 Declared links for their respective package directories now point to this worktree's source owner.
 No frozen runtime is replaced and no dependency package is patched.
 
-The canonical file-enforcer candidate and transfer proof are in private scratch
-`main-merge-claude-u8H9Ci`.
-The initial generated `CLAUDE.md` SHA-256 is
-`86e85df40188ed189c723dc8149fc040d0d1f0f047613cfe2603db7bb34d6140`.
+The canonical file-enforcer candidate and transfer proof are in private scratch `main-merge-claude-u8H9Ci`.
+The initial generated `CLAUDE.md` SHA-256 is `86e85df40188ed189c723dc8149fc040d0d1f0f047613cfe2603db7bb34d6140`.
 After the user adds the standing issue-reporting requirement,
 `main-merge-claude-LUEW9u/standing-rule-verification.json` verifies the fresh generated file:
 `eeaae1583f726f91c911e677215db962356acd31f69e4ab9d279ec1550956f9d`.
-The standalone generator is frozen under
-`node_modules/.frozen-merge-claude-generator-kWWHmw`.
+The standalone generator is frozen under `node_modules/.frozen-merge-claude-generator-kWWHmw`.
 This is a scoped generator invocation,
 not a full root file-enforcer run.
 
@@ -293,10 +286,8 @@ The actual runtime ledger records Node `26.8.2`.
 
 `main-merge-package-checks-LDVNaW` repeats the complete selected matrix
 with committed `mise.lock` bytes mounted read-only over the owner-modified file.
-This separates committed-tree verification from preservation of local tool versions
-without changing the host file.
-The committed lock SHA-256 is
-`f0e844684cc0ba3176b47c85e47d50ca505b134be352b3e7e47b472e88b350ba`.
+This separates committed-tree verification from preservation of local tool versions without changing the host file.
+The committed lock SHA-256 is `f0e844684cc0ba3176b47c85e47d50ca505b134be352b3e7e47b472e88b350ba`.
 All phases pass again;
 root configuration hashes and the owner lock hash remain unchanged.
 This run peaks at `680280064` bytes with zero OOM/PID events.
@@ -329,8 +320,7 @@ it preserves the original bytes rather than manufacturing cache records.
 No trust or age policy is disabled,
 and the final check does not inherit a cached lockfile-verification verdict.
 
-`main-merge-metadata-proof-oVKGP8` subsequently retains 1492 metadata files
-with `215155142` bytes.
+`main-merge-metadata-proof-oVKGP8` subsequently retains 1492 metadata files with `215155142` bytes.
 The `main-merge-lock-generation-IWD4cP` rerun uses that owned snapshot,
 passes all 773 entries,
 and verifies metadata and executable hashes before and after the invocation.
@@ -352,8 +342,7 @@ Its bytes and the unstaged owner file both retain SHA-256
 
 ## Declaration audit boundary
 
-`main-merge-export-audit-kDOYn8` parses the 28 TypeScript files
-among the 38 paths changed by both parents.
+`main-merge-export-audit-kDOYn8` parses the 28 TypeScript files among the 38 paths changed by both parents.
 It inventories top-level exports and literal test descriptor names,
 with positive controls.
 It is not function-body equivalence or a completed code review.
@@ -487,8 +476,7 @@ It differs from the original backup only in those Hyperfine metadata fields,
 so restoring the original bytes alone would lose a main change.
 A private Mise generation refreshes Hyperfine metadata from the original lockfile.
 Its whole output matches the intended three-way result exactly before transfer.
-The restored file SHA-256 is
-`6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
+The restored file SHA-256 is `6a3dcb5cbacd22f38feb141320f707ca41aa504b01df9197567ea4bf65ba4b12`.
 The Git index is reset to the merge commit's lockfile without staging the local changes.
 `main-merge-lockfile-VyH4kO/restoration-complete.json` records that proof.
 The exact original backup remains retained.

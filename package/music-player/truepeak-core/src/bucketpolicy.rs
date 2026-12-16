@@ -6,12 +6,10 @@
 //!  iTunNORM,
 //! youtube provenance;
 //!  never path text).
-//!  Measured on the corpus their probe tails
-//! diverge hard:
+//!  Measured on the corpus their probe tails diverge hard:
 //!  lossless tracks keep their accuracy at a fraction of the coverage
 //! (and at an even smaller fraction when frame-size bones seed the probe),
-//!  while the
-//! untagged lossy bucket carries all the risk and receives the freed coverage.
+//!  while the untagged lossy bucket carries all the risk and receives the freed coverage.
 
 /// One bucket's probe dial:
 ///  how much of a long track to measure and the margin to add.
@@ -44,8 +42,7 @@ pub struct BucketTable {
 ///
 /// Every flag false is the safe default:
 ///  the track lands in the bare bucket,
-///  which has
-/// the most coverage,
+///  which has the most coverage,
 ///  so an uninformed caller never under-probes anything.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TrackProvenance {
@@ -70,7 +67,7 @@ impl TrackProvenance {
     ///
     /// @example `resolve_decision` uses this for callers that pass no provenance.
     pub fn unknown() -> TrackProvenance {
-        return TrackProvenance::default()
+        return TrackProvenance::default();
     }
 
     /// Select the probe dial for this provenance from `table`.
@@ -81,15 +78,23 @@ impl TrackProvenance {
     /// everything else is bare.
     ///  Why:
     ///  the priority mirrors how reliable each signal is.
-    pub fn select(&self, table: &BucketTable, bones_present: bool) -> BucketProbe {
+    pub fn select(
+        &self,
+        table: &BucketTable,
+        bones_present: bool,
+    ) -> BucketProbe {
         if self.lossless {
-            if bones_present { return table.lossless_bones } else { return table.lossless }
+            if bones_present {
+                return table.lossless_bones;
+            } else {
+                return table.lossless;
+            }
         } else if self.store_tagged {
-            return table.store
+            return table.store;
         } else if self.youtube_tagged {
-            return table.youtube
+            return table.youtube;
         } else {
-            return table.bare
+            return table.bare;
         }
     }
 }

@@ -4,33 +4,24 @@
 //! "True peak" (a.k.a.
 //!  inter-sample peak) is the highest level the analog waveform reaches
 //! AFTER a DAC reconstructs it between the stored samples;
-//!  it can sit above the largest
-//! stored sample.
+//!  it can sit above the largest stored sample.
 //!  The measurement policy (full-scan short tracks,
 //!  probe long ones),
-//!  the
-//! Catmull-Rom meter,
+//!  the Catmull-Rom meter,
 //!  the attenuate-only gain,
 //!  the window placement,
-//!  and the decision cache
-//! now all live once in the shared `truepeak-core` crate.
-//!  This module keeps only the
-//! desktop-specific glue:
+//!  and the decision cache now all live once in the shared `truepeak-core` crate.
+//!  This module keeps only the desktop-specific glue:
 //!  a [`TruePeakSource`] adapter over the desktop `decode::Source`,
-//!  and
-//! two openers that hand that adapter to the shared resolvers.
-//!  Foreground playback resolves a
-//! probe-or-full decision quickly ([`resolve_current`]);
-//!  background warming upgrades to an
-//! exact full scan ([`resolve_full`]).
-//!  See
-//! ../../../doc/handover/music-player-truepeak-core-integration.md.
+//!  and two openers that hand that adapter to the shared resolvers.
+//!  Foreground playback resolves a probe-or-full decision quickly ([`resolve_current`]);
+//!  background warming upgrades to an exact full scan ([`resolve_full`]).
+//!  See ../../../../doc/handover/music-player-truepeak-core-integration.md.
 
 /// What:
 ///      `use std::path::Path;`.
 ///  Borrowed filesystem-path type (sibling:
-///  the owned
-///           `PathBuf`,
+///  the owned `PathBuf`,
 ///  like `&str` vs `String`).
 /// Why:
 ///       The openers only read the path,
@@ -46,8 +37,7 @@ use std::path::Path;
 ///      `use crate::decode;`.
 ///  The decode module,
 ///  for `decode::open`.
-///  The `Source` trait
-///           is NOT imported:
+///  The `Source` trait is NOT imported:
 ///  its `spec`/`next_chunk`/`seek` methods are callable on the
 ///           `Box<dyn Source>` value through the trait object itself,
 ///  with no import.
@@ -62,38 +52,41 @@ use crate::decode;
 
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
-///           default_policy, resolve_decision, resolve_full_scan};`.
-///  The shared source
-///           contract and its descriptor,
+///           default_policy, probe_inputs_from_file, resolve_decision_for, resolve_full_scan};`.
+///  The shared source contract and its descriptor,
 ///  the decision type,
 ///  the crate error,
-///  the shipped
-///           policy,
+///  the shipped policy,
+///  the file probe for bucket inputs,
 ///  and the two resolvers.
 /// Why:
 ///       The adapter implements `TruePeakSource` (returning an `AudioSpec`,
-///  mapping decode
-///           errors into `TruePeakError`);
-///  the openers call the resolvers under
-///           `default_policy` and return a `Decision`.
+///  mapping decode errors into `TruePeakError`);
+///  the openers call the resolvers under `default_policy`,
+///  with the probed bucket inputs for the current track,
+///  and return a `Decision`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioSpec, Decision, TruePeakError, TruePeakSource, defaultPolicy, resolveDecision, resolveFullScan } from "truepeak-core";
+/// import { AudioSpec, Decision, TruePeakError, TruePeakSource, defaultPolicy, probeInputsFromFile, resolveDecisionFor, resolveFullScan } from "truepeak-core";
 /// ```
 use truepeak_core::{
-    AudioSpec, Decision, TruePeakError, TruePeakSource, default_policy, probe_inputs_from_file,
-    resolve_decision_for, resolve_full_scan,
+    AudioSpec,
+    Decision,
+    TruePeakError,
+    TruePeakSource,
+    default_policy,
+    probe_inputs_from_file,
+    resolve_decision_for,
+    resolve_full_scan,
 };
 
 /// What:
 ///      `pub use truepeak_core::normalization_gain;`.
-///  Re-export the shared attenuate-only
-///           gain function under this module's path.
+///  Re-export the shared attenuate-only gain function under this module's path.
 /// Why:
 ///       `peak_swap` computes the cold-start fallback gain (`normalization_gain(1.0)`,
-///  the
-///           -1 dBTP ceiling) from here,
+///  the -1 dBTP ceiling) from here,
 ///  so the one shared implementation stays authoritative.
 ///
 /// In TS you'd write (pseudocode):
@@ -104,17 +97,14 @@ pub use truepeak_core::normalization_gain;
 
 /// What:
 ///      `struct DesktopSource { inner: Box<dyn decode::Source> }`.
-///  A newtype wrapping the
-///           desktop decoder so it satisfies the shared [`TruePeakSource`] contract.
-///  `Box<dyn
-///           decode::Source>` is an owned,
+///  A newtype wrapping the desktop decoder so it satisfies the shared [`TruePeakSource`] contract.
+///  `Box<dyn decode::Source>` is an owned,
 ///  heap-allocated trait object (the concrete decoder,
 ///           Symphonia or Opus,
 ///  erased).
 /// Why:
 ///       The shared resolver drives any `TruePeakSource`;
-///  this adapts the desktop decoder
-///           to it,
+///  this adapts the desktop decoder to it,
 ///  bridging the seconds-based `seek` to the frame-based `seek_to_frame` and
 ///           mapping the desktop `PlayerError` to the crate's `TruePeakError`.
 ///
@@ -138,8 +128,7 @@ struct DesktopSource {
 
 /// What:
 ///      `impl TruePeakSource for DesktopSource { ... }`.
-///  Implement the shared contract by
-///           forwarding to the wrapped decoder.
+///  Implement the shared contract by forwarding to the wrapped decoder.
 /// Why:
 ///       Let the shared resolvers measure desktop audio without knowing the decoder.
 ///
@@ -150,8 +139,7 @@ struct DesktopSource {
 impl TruePeakSource for DesktopSource {
     /// What:
     ///      `fn spec(&self) -> AudioSpec`.
-    ///  Map the desktop `decode::AudioSpec` to the
-    ///           shared `AudioSpec` (identical fields,
+    ///  Map the desktop `decode::AudioSpec` to the shared `AudioSpec` (identical fields,
     ///  different crate).
     /// Why:
     ///       The resolver reads rate,
@@ -183,13 +171,12 @@ impl TruePeakSource for DesktopSource {
             rate: spec.rate,
             channels: spec.channels,
             duration_secs: spec.duration_secs,
-        }
+        };
     }
 
     /// What:
     ///      `fn next_chunk(&mut self) -> Result<Vec<f32>, TruePeakError>`.
-    ///  Forward the
-    ///           next decoded block,
+    ///  Forward the next decoded block,
     ///  mapping a decode error to `TruePeakError::Decode`.
     /// Why:
     ///       The meter feeds these blocks;
@@ -211,14 +198,15 @@ impl TruePeakSource for DesktopSource {
         // ```
         return match self.inner.next_chunk() {
             Ok(chunk) => Ok(chunk),
-            Err(error) => Err(TruePeakError::Decode { message: error.to_string() }),
-        }
+            Err(error) => Err(TruePeakError::Decode {
+                message: error.to_string(),
+            }),
+        };
     }
 
     /// What:
     ///      `fn seek_to_frame(&mut self, frame: u64) -> Result<(), TruePeakError>`.
-    ///  Seek
-    ///           the desktop decoder to the interleaved frame by converting it to seconds
+    ///  Seek the desktop decoder to the interleaved frame by converting it to seconds
     ///           (`frame / rate`),
     ///  mapping a seek error to `TruePeakError::Seek`.
     /// Why:
@@ -226,22 +214,21 @@ impl TruePeakSource for DesktopSource {
     ///  the desktop decoder seeks by seconds.
     /// Gotcha:
     ///    The seconds-granular seek lands at the nearest packet boundary,
-    ///  not the exact
-    ///           frame,
+    ///  not the exact frame,
     ///  so probe windows are placed approximately.
-    ///  That is acceptable for the
-    ///           runtime:
+    ///  That is acceptable for the runtime:
     ///  the probe takes the loudest of several spread windows,
-    ///  and a few
-    ///           milliseconds of drift does not change which window is loudest.
-    ///  The bench
-    ///           sidecar (which needs exact placement) uses its own frame-exact source.
+    ///  and a few milliseconds of drift does not change which window is loudest.
+    ///  The bench sidecar (which needs exact placement) uses its own frame-exact source.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// seekToFrame(frame) { try { this.inner.seek(frame / this.inner.spec().rate); } catch (e) { throw seekError(e); } }
     /// ```
-    fn seek_to_frame(&mut self, frame: u64) -> Result<(), TruePeakError> {
+    fn seek_to_frame(
+        &mut self,
+        frame: u64,
+    ) -> Result<(), TruePeakError> {
         // What:     `let rate = self.inner.spec().rate;`. Samples per second per channel.
         // Why:      Convert the frame index to a time offset.
         //
@@ -269,17 +256,17 @@ impl TruePeakSource for DesktopSource {
         // ```
         return match self.inner.seek(seconds) {
             Ok(()) => Ok(()),
-            Err(error) => Err(TruePeakError::Seek { message: error.to_string() }),
-        }
+            Err(error) => Err(TruePeakError::Seek {
+                message: error.to_string(),
+            }),
+        };
     }
 }
 
 /// What:
 ///      `fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError>`.
-///  Open the
-///           desktop decoder for `path` and wrap it in the shared-source adapter,
-///  mapping an
-///           open failure to `TruePeakError::Decode`.
+///  Open the desktop decoder for `path` and wrap it in the shared-source adapter,
+///  mapping an open failure to `TruePeakError::Decode`.
 ///  Module-private.
 /// Why:
 ///       Both openers start the same way;
@@ -300,7 +287,11 @@ fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
     // ```
     let inner = match decode::open(path) {
         Ok(inner) => inner,
-        Err(error) => return Err(TruePeakError::Decode { message: error.to_string() }),
+        Err(error) => {
+            return Err(TruePeakError::Decode {
+                message: error.to_string(),
+            });
+        }
     };
     // What:     `Ok(DesktopSource { inner })`. Wrap it. Tail -> return.
     // Why:      Hand back the adapter the resolver drives.
@@ -309,20 +300,20 @@ fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
     // ```ts
     // return new DesktopSource(inner);
     // ```
-    return Ok(DesktopSource { inner })
+    return Ok(DesktopSource {
+        inner,
+    });
 }
 
 /// What:
 ///      `pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError>`.
 ///           Resolve the foreground gain decision under the shipped policy:
-///  full-scan a short
-///           track,
+///  full-scan a short track,
 ///  probe a long one.
 ///  `pub(crate)` so `peak_swap` calls it.
 /// Why:
 ///       The current-track path wants a usable gain quickly;
-///  the probe yields one for a
-///           long track without decoding the whole file.
+///  the probe yields one for a long track without decoding the whole file.
 /// Gotcha:
 ///    This BLOCKS on decode;
 ///  call it on a worker thread,
@@ -330,7 +321,7 @@ fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveCurrent(path: string): Decision { return resolveDecision(defaultPolicy(), openAdapter(path)); }
+/// function resolveCurrent(path: string): Decision { const policy = defaultPolicy(); const [provenance, bones] = probeInputsFromFile(path, policy); return resolveDecisionFor(policy, openAdapter(path), provenance, bones); }
 /// ```
 pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
     // What:     `let policy = default_policy();` then `let (provenance, bones) =
@@ -362,19 +353,17 @@ pub(crate) fn resolve_current(path: &Path) -> Result<Decision, TruePeakError> {
     // ```ts
     // return resolveDecisionFor(policy, source, provenance, bones);
     // ```
-    return resolve_decision_for(&policy, &mut source, provenance, bones.as_deref())
+    return resolve_decision_for(&policy, &mut source, provenance, bones.as_deref());
 }
 
 /// What:
 ///      `pub(crate) fn resolve_full(path: &Path) -> Result<Decision, TruePeakError>`.
 ///           Resolve an EXACT gain decision by full-scanning the whole track,
-///  regardless of
-///           length.
+///  regardless of length.
 ///  `pub(crate)` so `measure` (background warming) calls it.
 /// Why:
 ///       Warming upgrades a probe estimate to an exact cached gain over idle time;
-///  the
-///           cache's exact-over-probe precedence then keeps the exact decision.
+///  the cache's exact-over-probe precedence then keeps the exact decision.
 /// Gotcha:
 ///    This BLOCKS on a full decode;
 ///  warming runs it at idle scheduling priority.
@@ -400,7 +389,7 @@ pub(crate) fn resolve_full(path: &Path) -> Result<Decision, TruePeakError> {
     // ```ts
     // return resolveFullScan(defaultPolicy(), source);
     // ```
-    return resolve_full_scan(&default_policy(), &mut source)
+    return resolve_full_scan(&default_policy(), &mut source);
 }
 
 /// What:
@@ -409,8 +398,7 @@ pub(crate) fn resolve_full(path: &Path) -> Result<Decision, TruePeakError> {
 /// Why:
 ///       Keep `truepeak.rs` to production code;
 ///  the test lives beside it without inflating
-///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt from the
-///           linter).
+///           this file or its max-lines budget (sibling `*_tests.rs` files are exempt from the linter).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

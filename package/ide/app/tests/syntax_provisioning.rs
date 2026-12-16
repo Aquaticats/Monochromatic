@@ -8,35 +8,45 @@
 ///  `Configuration` is the decoded registry file.
 /// Why:
 ///   The last test checks every registry language that uses a bundled grammar,
-///  which the
-///       application engine only does lazily,
+///  which the application engine only does lazily,
 ///  one opened file at a time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Rope, type Configuration } from 'helix-core';
 /// ```
-use helix_core::{Rope, syntax::config::Configuration};
+use helix_core::{
+    Rope,
+    syntax::config::Configuration,
+};
 /// The application-owned engine,
 ///  its manifest reader,
 ///  and the runtime directory it reads.
 use ide_app::{
-    runtime::{self, RuntimeSource},
-    syntax::{SyntaxEngine, provisioned_grammars},
+    runtime::{
+        self,
+        RuntimeSource,
+    },
+    syntax::{
+        SyntaxEngine,
+        provisioned_grammars,
+    },
 };
 /// Sets hold grammar ids;
 ///  paths name sample files and manifest fixtures.
 use std::{
     collections::HashSet,
     fs,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
 ///  The runtime directory these tests read:
 ///  the one `HELIX_RUNTIME` names,
-///  as the
-///       application's own runtime module reads it,
+///  as the application's own runtime module reads it,
 ///  never through Helix's directory search.
 /// Why:
 ///   The checks must look at the same files the engine highlights with.
@@ -62,8 +72,7 @@ fn runtime_directory() -> PathBuf {
 /// What:
 ///  `fn write_manifest(content: &str) -> tempfile::TempDir` takes borrowed text (`&str`:
 ///       the caller keeps ownership;
-///  sibling `String` would take it) and returns a handle that
-///       owns a fresh temporary directory,
+///  sibling `String` would take it) and returns a handle that owns a fresh temporary directory,
 ///  deleted when the handle goes out of scope.
 /// Why:
 ///   Manifest edge cases need real files that never touch the bundled runtime.
@@ -85,15 +94,15 @@ fn write_manifest(content: &str) -> tempfile::TempDir {
     // ```ts
     // const directory = mkdtempSync(join(tmpdir(), 'manifest-')); // throws on failure
     // ```
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated manifest directory");
+    let directory =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated manifest directory");
     fs::write(directory.path().join("manifest.json"), content).expect("write manifest fixture");
     return directory;
 }
 
 /// What:
 ///  `#[test]` marks the function below as a test the harness runs;
-///  the function takes
-///       nothing and passes unless it panics.
+///  the function takes nothing and passes unless it panics.
 /// Why:
 ///   Python is in the registry but not in the measured inventory,
 ///  so no grammar is bundled;
@@ -194,7 +203,8 @@ fn manifest_lists_grammar_ids_without_the_library_suffix() {
 /// A missing manifest names the file and the task that prepares it.
 #[test]
 fn missing_manifest_names_the_file_and_the_remedy() {
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated manifest directory");
+    let directory =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("isolated manifest directory");
     let manifest = directory.path().join("manifest.json");
     let error = provisioned_grammars(&manifest).expect_err("missing manifest");
     let message = format!("{error:#}");

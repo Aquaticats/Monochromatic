@@ -1,0 +1,1170 @@
+2026-11-30T02:12:19-05:00	POOL	allocated	2367100440576
+2026-11-30T02:12:19-05:00	POOL	free	1464010387456
+2026-11-30T02:12:19-05:00	POOL	bcloneused	23768129536
+2026-11-30T02:12:19-05:00	POOL	bclonesaved	3455929126912
+2026-11-30T02:12:19-05:00	POOL	capacity	61
+2026-11-30T02:12:19-05:00	POOL	freeing	0
+2026-11-30T02:12:19-05:00	zpcachyos	used	5833684541440
+2026-11-30T02:12:19-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos	referenced	196608
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT	used	1513405116416
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos	used	1513404919808
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/home	used	1437083037696
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	843965632512
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/home	referenced	593117405184
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/root	used	43184754688
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5507317760
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/varcache	used	21560852480
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/varcache	referenced	21560852480
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/varlog	used	873996288
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	122941440
+2026-11-30T02:12:19-05:00	zpcachyos/ROOT/cos/varlog	referenced	751054848
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap	used	4316767748096
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/cargo-build	used	4287955251200
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/cargo-build	referenced	4287955251200
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/user-cache	used	22797336576
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/user-cache	referenced	22797336576
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:12:19-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:12:19-05:00 END
+2026-11-30T02:14:19-05:00	POOL	allocated	2368221421568
+2026-11-30T02:14:19-05:00	POOL	free	1462889406464
+2026-11-30T02:14:19-05:00	POOL	bcloneused	23764795392
+2026-11-30T02:14:19-05:00	POOL	bclonesaved	3455904563200
+2026-11-30T02:14:19-05:00	POOL	capacity	61
+2026-11-30T02:14:19-05:00	POOL	freeing	0
+2026-11-30T02:14:19-05:00	zpcachyos	used	5834813296640
+2026-11-30T02:14:19-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos	referenced	196608
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT	used	1514210873344
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos	used	1514210676736
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/home	used	1437888573440
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	851471028224
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/home	referenced	586417545216
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/root	used	43184754688
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5507317760
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/varcache	used	21561073664
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561073664
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/varlog	used	874266624
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	123011072
+2026-11-30T02:14:19-05:00	zpcachyos/ROOT/cos/varlog	referenced	751255552
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap	used	4317064253440
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/cargo-build	used	4288252366848
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/cargo-build	referenced	4288252366848
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/user-cache	used	22796726272
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/user-cache	referenced	22796726272
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:14:19-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:14:19-05:00 END
+2026-11-30T02:16:19-05:00	POOL	allocated	2367672414208
+2026-11-30T02:16:19-05:00	POOL	free	1463438413824
+2026-11-30T02:16:19-05:00	POOL	bcloneused	24033169408
+2026-11-30T02:16:19-05:00	POOL	bclonesaved	3456172294144
+2026-11-30T02:16:19-05:00	POOL	capacity	61
+2026-11-30T02:16:19-05:00	POOL	freeing	0
+2026-11-30T02:16:19-05:00	zpcachyos	used	5834517000192
+2026-11-30T02:16:19-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos	referenced	196608
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT	used	1513544359936
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos	used	1513544163328
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/home	used	1437221904384
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	857952714752
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/home	referenced	579269189632
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/root	used	43183218688
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5505781760
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/varcache	used	21561229312
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561229312
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/varlog	used	858726400
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107282432
+2026-11-30T02:16:19-05:00	zpcachyos/ROOT/cos/varlog	referenced	751443968
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap	used	4317419331584
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/cargo-build	used	4288607432704
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/cargo-build	referenced	4288607432704
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/user-cache	used	22796738560
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/user-cache	referenced	22796738560
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:16:19-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:16:19-05:00 END
+2026-11-30T02:18:19-05:00	POOL	allocated	2369222356992
+2026-11-30T02:18:19-05:00	POOL	free	1461888471040
+2026-11-30T02:18:19-05:00	POOL	bcloneused	24033169408
+2026-11-30T02:18:19-05:00	POOL	bclonesaved	3456204341248
+2026-11-30T02:18:19-05:00	POOL	capacity	61
+2026-11-30T02:18:19-05:00	POOL	freeing	0
+2026-11-30T02:18:19-05:00	zpcachyos	used	5834759979008
+2026-11-30T02:18:19-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos	referenced	196608
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT	used	1513749237760
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos	used	1513749041152
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/home	used	1437426651136
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	857956454400
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/home	referenced	579470196736
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/root	used	43183218688
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5505781760
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/varcache	used	21561360384
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561360384
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/varlog	used	858910720
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107323392
+2026-11-30T02:18:19-05:00	zpcachyos/ROOT/cos/varlog	referenced	751587328
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap	used	4317460148224
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/cargo-build	used	4288645996544
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/cargo-build	referenced	4288645996544
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/user-cache	used	22798991360
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/user-cache	referenced	22798991360
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:18:19-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:18:19-05:00 END
+2026-11-30T02:20:19-05:00	POOL	allocated	2370912194560
+2026-11-30T02:20:19-05:00	POOL	free	1460198633472
+2026-11-30T02:20:19-05:00	POOL	bcloneused	25244573696
+2026-11-30T02:20:19-05:00	POOL	bclonesaved	3457501511680
+2026-11-30T02:20:19-05:00	POOL	capacity	61
+2026-11-30T02:20:19-05:00	POOL	freeing	0
+2026-11-30T02:20:19-05:00	zpcachyos	used	5839097425920
+2026-11-30T02:20:19-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos	referenced	196608
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT	used	1518017437696
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos	used	1518017241088
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/home	used	1441694666752
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	858034446336
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/home	referenced	583660220416
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/varcache	used	21561544704
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561544704
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/varlog	used	860184576
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107323392
+2026-11-30T02:20:19-05:00	zpcachyos/ROOT/cos/varlog	referenced	752861184
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap	used	4317526716416
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/cargo-build	used	4288714731520
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/cargo-build	referenced	4288714731520
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/user-cache	used	22796824576
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/user-cache	referenced	22796824576
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:20:19-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:20:19-05:00 END
+2026-11-30T02:22:19-05:00	POOL	allocated	2372158922752
+2026-11-30T02:22:19-05:00	POOL	free	1458951905280
+2026-11-30T02:22:19-05:00	POOL	bcloneused	25778536448
+2026-11-30T02:22:19-05:00	POOL	bclonesaved	3461489582080
+2026-11-30T02:22:19-05:00	POOL	capacity	61
+2026-11-30T02:22:19-05:00	POOL	freeing	0
+2026-11-30T02:22:19-05:00	zpcachyos	used	5844320161792
+2026-11-30T02:22:19-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos	referenced	196608
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT	used	1519494410240
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos	used	1519494213632
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/home	used	1443171500032
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	858045763584
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/home	referenced	585125736448
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/varcache	used	21561683968
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561683968
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/varlog	used	860299264
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107323392
+2026-11-30T02:22:19-05:00	zpcachyos/ROOT/cos/varlog	referenced	752975872
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap	used	4321270145024
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/cargo-build	used	4292458016768
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/cargo-build	referenced	4292458016768
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/user-cache	used	22796967936
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/user-cache	referenced	22796967936
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:22:19-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:22:19-05:00 END
+2026-11-30T02:22:42-05:00	POOL	allocated	2372253392896
+2026-11-30T02:22:42-05:00	POOL	free	1458857435136
+2026-11-30T02:22:42-05:00	POOL	bcloneused	25778536448
+2026-11-30T02:22:42-05:00	POOL	bclonesaved	3461521747968
+2026-11-30T02:22:42-05:00	POOL	capacity	61
+2026-11-30T02:22:42-05:00	POOL	freeing	0
+2026-11-30T02:22:42-05:00	zpcachyos	used	5844437397504
+2026-11-30T02:22:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:22:42-05:00	zpcachyos	written	196608
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT	used	1519588646912
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos	used	1519588450304
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/home	used	1443265708032
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	858047643648
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/home	referenced	585218064384
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/home	written	28742705152
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/root	written	765952
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varcache	used	21561712640
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561712640
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varcache	written	21561712640
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varlog	used	860319744
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107323392
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	752996352
+2026-11-30T02:22:42-05:00	zpcachyos/ROOT/cos/varlog	written	21934080
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap	used	4321292701696
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-build	used	4292480602112
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4292480602112
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-build	written	4292480602112
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/user-cache	used	22796939264
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/user-cache	referenced	22796939264
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/user-cache	written	22796939264
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:22:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11430557094	unlinks	471003	unlinked	470658	writes	13821586
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1132009086669	unlinks	3750243	unlinked	3750229	writes	54682855
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23658	unlinked	23517	writes	2815739
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1479925181004	unlinks	27164843	unlinked	27164647	writes	77269702
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	414147985	unlinks	283	unlinked	283	writes	4528226
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3691303045	unlinks	195	unlinked	195	writes	3185485
+2026-11-30T02:22:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:22:42-05:00 END
+2026-11-30T02:24:42-05:00	POOL	allocated	2371488075776
+2026-11-30T02:24:42-05:00	POOL	free	1459622752256
+2026-11-30T02:24:42-05:00	POOL	bcloneused	25778540544
+2026-11-30T02:24:42-05:00	POOL	bclonesaved	3461554204672
+2026-11-30T02:24:42-05:00	POOL	capacity	61
+2026-11-30T02:24:42-05:00	POOL	freeing	0
+2026-11-30T02:24:42-05:00	zpcachyos	used	5843706228736
+2026-11-30T02:24:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:24:42-05:00	zpcachyos	written	196608
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT	used	1518784274432
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos	used	1518784077824
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/home	used	1442461208576
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	858085703680
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/home	referenced	584375504896
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/home	written	27938205696
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/root	written	765952
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varcache	used	21561839616
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561839616
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varcache	written	21561839616
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varlog	used	860409856
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107323392
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	753086464
+2026-11-30T02:24:42-05:00	zpcachyos/ROOT/cos/varlog	written	22024192
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap	used	4321363841024
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-build	used	4292551741440
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4292551741440
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-build	written	4292551741440
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/user-cache	used	22796939264
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/user-cache	referenced	22796939264
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/user-cache	written	22796939264
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:24:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11445486260	unlinks	471036	unlinked	470691	writes	13825745
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1132672690889	unlinks	3753715	unlinked	3753701	writes	54713194
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23658	unlinked	23517	writes	2815739
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1480928289897	unlinks	27201921	unlinked	27201725	writes	77406816
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	414567697	unlinks	283	unlinked	283	writes	4534784
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3697919565	unlinks	195	unlinked	195	writes	3187536
+2026-11-30T02:24:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:24:42-05:00 END
+2026-11-30T02:26:42-05:00	POOL	allocated	2368527695872
+2026-11-30T02:26:42-05:00	POOL	free	1462583132160
+2026-11-30T02:26:42-05:00	POOL	bcloneused	25778405376
+2026-11-30T02:26:42-05:00	POOL	bclonesaved	3461585862656
+2026-11-30T02:26:42-05:00	POOL	capacity	61
+2026-11-30T02:26:42-05:00	POOL	freeing	0
+2026-11-30T02:26:42-05:00	zpcachyos	used	5840779026432
+2026-11-30T02:26:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:26:42-05:00	zpcachyos	written	196608
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT	used	1514936971264
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos	used	1514936774656
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/home	used	1438613745664
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	864708710400
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/home	referenced	573905035264
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/home	written	24090742784
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/root	written	765952
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varcache	used	21561999360
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21561999360
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varcache	written	21561999360
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varlog	used	860610560
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107368448
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	753242112
+2026-11-30T02:26:42-05:00	zpcachyos/ROOT/cos/varlog	written	22224896
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap	used	4322264317952
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-build	used	4293452201984
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4293452201984
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-build	written	4293452201984
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/user-cache	used	22796955648
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/user-cache	referenced	22796955648
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/user-cache	written	22796955648
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:26:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11457805754	unlinks	471042	unlinked	470697	writes	13870203
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1134948094427	unlinks	3766760	unlinked	3766746	writes	54771764
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23658	unlinked	23517	writes	2815739
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1481117936975	unlinks	27280524	unlinked	27280328	writes	77464017
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	415122129	unlinks	283	unlinked	283	writes	4543447
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3704768437	unlinks	195	unlinked	195	writes	3191345
+2026-11-30T02:26:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:26:42-05:00 END
+2026-11-30T02:28:42-05:00	POOL	allocated	2368766193664
+2026-11-30T02:28:42-05:00	POOL	free	1462344634368
+2026-11-30T02:28:42-05:00	POOL	bcloneused	25778405376
+2026-11-30T02:28:42-05:00	POOL	bclonesaved	3461585862656
+2026-11-30T02:28:42-05:00	POOL	capacity	61
+2026-11-30T02:28:42-05:00	POOL	freeing	0
+2026-11-30T02:28:42-05:00	zpcachyos	used	5841009119232
+2026-11-30T02:28:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:28:42-05:00	zpcachyos	written	196608
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT	used	1515029409792
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos	used	1515029213184
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/home	used	1438706077696
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	864709771264
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/home	referenced	573996306432
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/home	written	24183074816
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/root	written	765952
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varcache	used	21562105856
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21562105856
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varcache	written	21562105856
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varlog	used	860745728
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107368448
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	753377280
+2026-11-30T02:28:42-05:00	zpcachyos/ROOT/cos/varlog	written	22360064
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap	used	4322405019648
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-build	used	4293592907776
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4293592907776
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-build	written	4293592907776
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/user-cache	used	22796951552
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/user-cache	referenced	22796951552
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/user-cache	written	22796951552
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:28:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11466076188	unlinks	471042	unlinked	470697	writes	13874259
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1135523916399	unlinks	3768831	unlinked	3768827	writes	54870941
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23658	unlinked	23517	writes	2815739
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1481716695172	unlinks	27286442	unlinked	27286246	writes	77576222
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	415521169	unlinks	283	unlinked	283	writes	4549682
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3710986125	unlinks	195	unlinked	195	writes	3194786
+2026-11-30T02:28:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:28:42-05:00 END
+2026-11-30T02:30:42-05:00	POOL	allocated	2374657208320
+2026-11-30T02:30:42-05:00	POOL	free	1456453619712
+2026-11-30T02:30:42-05:00	POOL	bcloneused	25811746816
+2026-11-30T02:30:42-05:00	POOL	bclonesaved	3463539404800
+2026-11-30T02:30:42-05:00	POOL	capacity	61
+2026-11-30T02:30:42-05:00	POOL	freeing	0
+2026-11-30T02:30:42-05:00	zpcachyos	used	5848855752704
+2026-11-30T02:30:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:30:42-05:00	zpcachyos	written	196608
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT	used	1522314190848
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos	used	1522313994240
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/home	used	1445990715392
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	864862826496
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/home	referenced	581127888896
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/home	written	31467712512
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/root	used	43183714304
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506277376
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/root	written	765952
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varcache	used	21562249216
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21562249216
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varcache	written	21562249216
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varlog	used	861937664
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107405312
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	754532352
+2026-11-30T02:30:42-05:00	zpcachyos/ROOT/cos/varlog	written	23552000
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap	used	4322968100864
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-build	used	4294152863744
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4294152863744
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-build	written	4294152863744
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/user-cache	used	22800076800
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/user-cache	referenced	22800076800
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/user-cache	written	22800076800
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:30:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11484750190	unlinks	471051	unlinked	470706	writes	13921061
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1136684524114	unlinks	3770361	unlinked	3770357	writes	54895041
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23658	unlinked	23517	writes	2815739
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1488509077796	unlinks	27303646	unlinked	27303450	writes	78347633
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	415977617	unlinks	283	unlinked	283	writes	4556814
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3720634713	unlinks	195	unlinked	195	writes	3197672
+2026-11-30T02:30:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:30:42-05:00 END
+2026-11-30T02:32:42-05:00	POOL	allocated	2375169372160
+2026-11-30T02:32:42-05:00	POOL	free	1455941455872
+2026-11-30T02:32:42-05:00	POOL	bcloneused	25819049984
+2026-11-30T02:32:42-05:00	POOL	bclonesaved	3463578300416
+2026-11-30T02:32:42-05:00	POOL	capacity	61
+2026-11-30T02:32:42-05:00	POOL	freeing	0
+2026-11-30T02:32:42-05:00	zpcachyos	used	5849330470912
+2026-11-30T02:32:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:32:42-05:00	zpcachyos	written	196608
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT	used	1522290941952
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos	used	1522290745344
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/home	used	1445967155200
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	864896495616
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/home	referenced	581070659584
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/home	written	31444152320
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/root	used	43184066560
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506629632
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/root	written	1118208
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varcache	used	21562560512
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21562560512
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varcache	written	21562560512
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varlog	used	862363648
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107470848
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	754892800
+2026-11-30T02:32:42-05:00	zpcachyos/ROOT/cos/varlog	written	23977984
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap	used	4323464237056
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-build	used	4294648991744
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4294648991744
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-build	written	4294648991744
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/user-cache	used	22800084992
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/user-cache	referenced	22800084992
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/user-cache	written	22800084992
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:32:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11491228495	unlinks	471052	unlinked	470707	writes	13924186
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1137881744549	unlinks	3773791	unlinked	3773787	writes	54944300
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23686	unlinked	23545	writes	2815739
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1491423561586	unlinks	27337962	unlinked	27337766	writes	78814547
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	417148561	unlinks	283	unlinked	283	writes	4575110
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3731886359	unlinks	195	unlinked	195	writes	3207619
+2026-11-30T02:32:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:32:42-05:00 END
+2026-11-30T02:34:42-05:00	POOL	allocated	2376306081792
+2026-11-30T02:34:42-05:00	POOL	free	1454804746240
+2026-11-30T02:34:42-05:00	POOL	bcloneused	25819045888
+2026-11-30T02:34:42-05:00	POOL	bclonesaved	3463577378816
+2026-11-30T02:34:42-05:00	POOL	capacity	62
+2026-11-30T02:34:42-05:00	POOL	freeing	0
+2026-11-30T02:34:42-05:00	zpcachyos	used	5850565349376
+2026-11-30T02:34:42-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos	referenced	196608
+2026-11-30T02:34:42-05:00	zpcachyos	written	196608
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT	used	1522664505344
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos	used	1522664308736
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/home	used	1446340558848
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	864901378048
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/home	referenced	581439180800
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/home	written	31817555968
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/root	used	43184066560
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506629632
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/root	written	1118208
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varcache	used	21562720256
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varcache	referenced	21562720256
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varcache	written	21562720256
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varlog	used	862580736
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	107470848
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varlog	referenced	755109888
+2026-11-30T02:34:42-05:00	zpcachyos/ROOT/cos/varlog	written	24195072
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap	used	4324327088128
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-build	used	4295511814144
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-build	referenced	4295511814144
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-build	written	4295511814144
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/user-cache	used	22800113664
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/user-cache	referenced	22800113664
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/user-cache	written	22800113664
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:34:42-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11497646872	unlinks	471052	unlinked	470707	writes	13927348
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1139906126886	unlinks	3776421	unlinked	3776417	writes	55011365
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23686	unlinked	23545	writes	2815739
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1493389498804	unlinks	27340898	unlinked	27340702	writes	79248432
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	417675153	unlinks	283	unlinked	283	writes	4583338
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3742116539	unlinks	195	unlinked	195	writes	3212838
+2026-11-30T02:34:42-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:34:42-05:00 END
+2026-11-30T02:36:43-05:00	POOL	allocated	2377896153088
+2026-11-30T02:36:43-05:00	POOL	free	1453214674944
+2026-11-30T02:36:43-05:00	POOL	bcloneused	25819099136
+2026-11-30T02:36:43-05:00	POOL	bclonesaved	3463629979648
+2026-11-30T02:36:43-05:00	POOL	capacity	62
+2026-11-30T02:36:43-05:00	POOL	freeing	0
+2026-11-30T02:36:43-05:00	zpcachyos	used	5852129300480
+2026-11-30T02:36:43-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos	referenced	196608
+2026-11-30T02:36:43-05:00	zpcachyos	written	196608
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT	used	1522686124032
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos	used	1522685927424
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/home	used	1446361718784
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	864925892608
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/home	referenced	581435826176
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/home	written	31838715904
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/root	used	43184066560
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506629632
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/root	written	1118208
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varcache	used	21563179008
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varcache	referenced	21563179008
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varcache	written	21563179008
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varlog	used	863010816
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	108179456
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varlog	referenced	754831360
+2026-11-30T02:36:43-05:00	zpcachyos/ROOT/cos/varlog	written	24625152
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap	used	4325870723072
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-build	used	4297052127232
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-build	referenced	4297052127232
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-build	written	4297052127232
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/user-cache	used	22803435520
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/user-cache	referenced	22803435520
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/user-cache	written	22803435520
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:36:43-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12360943	unlinks	4	unlinked	4	writes	1357
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11616828171	unlinks	472962	unlinked	472617	writes	14015145
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1143053971786	unlinks	3778457	unlinked	3778453	writes	55171392
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23686	unlinked	23545	writes	2815739
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1495255436537	unlinks	27392498	unlinked	27392302	writes	79352442
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	419368081	unlinks	283	unlinked	283	writes	4609790
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3750173864	unlinks	196	unlinked	196	writes	3218581
+2026-11-30T02:36:43-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:36:43-05:00 END
+2026-11-30T02:38:43-05:00	POOL	allocated	2379025428480
+2026-11-30T02:38:43-05:00	POOL	free	1452085399552
+2026-11-30T02:38:43-05:00	POOL	bcloneused	25819099136
+2026-11-30T02:38:43-05:00	POOL	bclonesaved	3463661350912
+2026-11-30T02:38:43-05:00	POOL	capacity	62
+2026-11-30T02:38:43-05:00	POOL	freeing	0
+2026-11-30T02:38:43-05:00	zpcachyos	used	5853231624192
+2026-11-30T02:38:43-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos	referenced	196608
+2026-11-30T02:38:43-05:00	zpcachyos	written	196608
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT	used	1523380494336
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos	used	1523380297728
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/home	used	1447055855616
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	871543730176
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/home	referenced	575512125440
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/home	written	32532852736
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/root	used	43184066560
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506629632
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/root	written	1118208
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varcache	used	21563412480
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varcache	referenced	21563412480
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varcache	written	21563412480
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varlog	used	863272960
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	108179456
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varlog	referenced	755093504
+2026-11-30T02:38:43-05:00	zpcachyos/ROOT/cos/varlog	written	24887296
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap	used	4326258425856
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-build	used	4297441443840
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-build	referenced	4297441443840
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-build	written	4297441443840
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/user-cache	used	22801821696
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/user-cache	referenced	22801821696
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/user-cache	written	22801821696
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:38:43-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12363264	unlinks	6	unlinked	6	writes	1363
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11625109464	unlinks	473288	unlinked	472943	writes	14019381
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1144239762488	unlinks	3783153	unlinked	3783149	writes	55260129
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23686	unlinked	23545	writes	2815739
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1497469536269	unlinks	27477689	unlinked	27477493	writes	79399247
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	420095633	unlinks	283	unlinked	283	writes	4621158
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3759422485	unlinks	196	unlinked	196	writes	3225053
+2026-11-30T02:38:43-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:38:43-05:00 END
+2026-11-30T02:40:43-05:00	POOL	allocated	2379769536512
+2026-11-30T02:40:43-05:00	POOL	free	1451341291520
+2026-11-30T02:40:43-05:00	POOL	bcloneused	25822519296
+2026-11-30T02:40:43-05:00	POOL	bclonesaved	3465175433216
+2026-11-30T02:40:43-05:00	POOL	capacity	62
+2026-11-30T02:40:43-05:00	POOL	freeing	0
+2026-11-30T02:40:43-05:00	zpcachyos	used	5855469801472
+2026-11-30T02:40:43-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos	referenced	196608
+2026-11-30T02:40:43-05:00	zpcachyos	written	196608
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT	used	1524740956160
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos	used	1524740759552
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/home	used	1448416133120
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	871694573568
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/home	referenced	576721559552
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/home	written	33893130240
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/root	used	43184066560
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506629632
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/root	referenced	37677436928
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/root	written	1118208
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varcache	used	21563596800
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varcache	referenced	21563596800
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varcache	written	21563596800
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varlog	used	864579584
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	108179456
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varlog	referenced	756400128
+2026-11-30T02:40:43-05:00	zpcachyos/ROOT/cos/varlog	written	26193920
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap	used	4327132614656
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-build	used	4298314366976
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-build	referenced	4298314366976
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-build	written	4298314366976
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/user-cache	used	22803087360
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/user-cache	referenced	22803087360
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/user-cache	written	22803087360
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:40:43-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12370227	unlinks	12	unlinked	12	writes	1381
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11637908269	unlinks	475076	unlinked	474731	writes	14066277
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1146320050679	unlinks	3788716	unlinked	3788712	writes	55346015
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86387732966	unlinks	23686	unlinked	23545	writes	2815739
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1499190455290	unlinks	27544831	unlinked	27544635	writes	79453576
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	420687633	unlinks	283	unlinked	283	writes	4630408
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3767305766	unlinks	196	unlinked	196	writes	3229780
+2026-11-30T02:40:43-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:40:43-05:00 END
+2026-11-30T02:42:43-05:00	POOL	allocated	2376097230848
+2026-11-30T02:42:43-05:00	POOL	free	1455013597184
+2026-11-30T02:42:43-05:00	POOL	bcloneused	25815060480
+2026-11-30T02:42:43-05:00	POOL	bclonesaved	3463408746496
+2026-11-30T02:42:43-05:00	POOL	capacity	62
+2026-11-30T02:42:43-05:00	POOL	freeing	0
+2026-11-30T02:42:43-05:00	zpcachyos	used	5850025463808
+2026-11-30T02:42:43-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos	referenced	196608
+2026-11-30T02:42:43-05:00	zpcachyos	written	196608
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT	used	1518843539456
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos	used	1518843342848
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/home	used	1442518491136
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	871706677248
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/home	referenced	570811813888
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/home	written	27995488256
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/root	used	43184619520
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506793472
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/root	referenced	37677826048
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/root	written	1671168
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varcache	used	21563822080
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varcache	referenced	21563822080
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varcache	written	21563822080
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varlog	used	865013760
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	108224512
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varlog	referenced	756789248
+2026-11-30T02:42:43-05:00	zpcachyos/ROOT/cos/varlog	written	26628096
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap	used	4327583285248
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-build	used	4298766303232
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-build	referenced	4298766303232
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-build	written	4298766303232
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/user-cache	used	22801821696
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/user-cache	referenced	22801821696
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/user-cache	written	22801821696
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:42:43-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12372548	unlinks	14	unlinked	14	writes	1387
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11645263903	unlinks	475111	unlinked	474766	writes	14069887
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1149175672354	unlinks	3792719	unlinked	3792715	writes	55507611
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86400060727	unlinks	23688	unlinked	23546	writes	2816161
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1501441350454	unlinks	27636409	unlinked	27636213	writes	79483758
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	421400785	unlinks	283	unlinked	283	writes	4641551
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3778556336	unlinks	196	unlinked	196	writes	3238960
+2026-11-30T02:42:43-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:42:43-05:00 END
+2026-11-30T02:44:43-05:00	POOL	allocated	2375888125952
+2026-11-30T02:44:43-05:00	POOL	free	1455222702080
+2026-11-30T02:44:43-05:00	POOL	bcloneused	25815060480
+2026-11-30T02:44:43-05:00	POOL	bclonesaved	3463408746496
+2026-11-30T02:44:43-05:00	POOL	capacity	62
+2026-11-30T02:44:43-05:00	POOL	freeing	0
+2026-11-30T02:44:43-05:00	zpcachyos	used	5849980493824
+2026-11-30T02:44:43-05:00	zpcachyos	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos	referenced	196608
+2026-11-30T02:44:43-05:00	zpcachyos	written	196608
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT	used	1518536761344
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT	referenced	196608
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT	written	196608
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos	used	1518536564736
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos	referenced	196608
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos	written	196608
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/home	used	1442211586048
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/home	usedbysnapshots	871711158272
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/home	referenced	570500427776
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/home	written	27688583168
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/root	used	43184619520
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/root	usedbysnapshots	5506793472
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/root	referenced	37677826048
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/root	written	1671168
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varcache	used	21563949056
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varcache	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varcache	referenced	21563949056
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varcache	written	21563949056
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varlog	used	865116160
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varlog	usedbysnapshots	108224512
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varlog	referenced	756891648
+2026-11-30T02:44:43-05:00	zpcachyos/ROOT/cos/varlog	written	26730496
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap	used	4327846469632
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap	referenced	196608
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap	written	196608
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-build	used	4299029499904
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-build	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-build	referenced	4299029499904
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-build	written	4299029499904
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-registry	used	1810092032
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-registry	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-registry	referenced	1810092032
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/cargo-registry	written	1810092032
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/libvirt-images	used	196608
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/libvirt-images	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/libvirt-images	referenced	196608
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/libvirt-images	written	196608
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/npm	used	247549952
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/npm	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/npm	referenced	247549952
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/npm	written	247549952
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/user-cache	used	22801809408
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/user-cache	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/user-cache	referenced	22801809408
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/user-cache	written	22801809408
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/vm-builder-output	used	3957125120
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/vm-builder-output	usedbysnapshots	0
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/vm-builder-output	referenced	3957125120
+2026-11-30T02:44:43-05:00	zpcachyos/nosnap/vm-builder-output	written	3957125120
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/nosnap/cargo-registry	written	12372548	unlinks	14	unlinked	14	writes	1387
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/nosnap/npm	written	33564	unlinks	17	unlinked	17	writes	323
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/nosnap/vm-builder-output	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/nosnap/user-cache	written	11652395302	unlinks	475117	unlinked	474772	writes	14073405
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/nosnap/cargo-build	written	1151305966794	unlinks	3795560	unlinked	3795556	writes	55672290
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/ROOT/cos/root	written	86400060727	unlinks	23688	unlinked	23546	writes	2816161
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/ROOT/cos/home	written	1502914948526	unlinks	27682929	unlinked	27682731	writes	79526754
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/ROOT/cos/varcache	written	421829009	unlinks	283	unlinked	283	writes	4648242
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/ROOT/cos/varlog	written	3784187551	unlinks	196	unlinked	196	writes	3240529
+2026-11-30T02:44:43-05:00	KSTAT	zpcachyos/nosnap/libvirt-images	written	0	unlinks	0	unlinked	0	writes	0
+2026-11-30T02:44:43-05:00 END

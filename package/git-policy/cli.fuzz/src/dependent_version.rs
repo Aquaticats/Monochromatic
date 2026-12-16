@@ -3,15 +3,12 @@
 //!       the manifest version rewrite and the module-specifier scan.
 //! Why:
 //! Both read repository content byte by byte.
-//! Generated manifests come with the exact
-//!      text the rewrite must produce,
+//! Generated manifests come with the exact text the rewrite must produce,
 //! built beside the input rather than by the subject;
 //!      raw text checks the round trip and,
 //! where the manifest reader accepts the text,
-//! that
-//!      a plainly spelled version is always found.
-//! The specifier scan is compared with an
-//!      independent restatement of its rule that uses no iterator adaptors.
+//! that a plainly spelled version is always found.
+//! The specifier scan is compared with an independent restatement of its rule that uses no iterator adaptors.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,13 +17,16 @@
 
 /// Import the scanners under test,
 /// the manifest reader and the JSONC parser.
-use git_policy_cli::dependent_version_content::PolicyIncomplete;
-use git_policy_cli::dependent_version_imports::imports_package;
-use git_policy_cli::dependent_version_manifest::read_manifest_facts;
-use git_policy_cli::dependent_version_release::json_quote_units;
-use git_policy_cli::dependent_version_text::replace_manifest_version;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::WhatMakesAPolicyCheckIncomplete;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_imports::imports_package;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_manifest::read_manifest_facts;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::json_quote_units;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
 /// The JSONC parser reads raw key and value spellings for the completeness invariant.
-use monochromatic_jsonc_edit::{JsoncKind, parse_jsonc};
+use monochromatic_jsonc_edit::{
+    JsoncKind,
+    parse_jsonc,
+};
 
 /// The path the rewrite names in its messages.
 const PATH: &[u8] = b"package/module/a/package.json";
@@ -38,8 +38,7 @@ const PATH: &[u8] = b"package/module/a/package.json";
 /// and the versions.
 /// Why:
 ///  `after` is assembled from the same parts as `before`,
-/// so it is an expectation
-///       the rewrite did not compute.
+/// so it is an expectation the rewrite did not compute.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -78,13 +77,11 @@ const SPACES: &[&str] = &["", " ", "\n  ", "\r\n\t", "  "];
 /// What:
 /// Build a manifest from input bytes:
 /// decoys before and after a top-level version,
-/// in
-///       a byte-chosen layout.
+/// in a byte-chosen layout.
 /// `.get(i)` reads a byte or nothing past the end.
 /// Why:
 ///  Every layout has exactly one top-level `"version"` key,
-/// so the rewrite must
-///       succeed and must produce `after`.
+/// so the rewrite must succeed and must produce `after`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,8 +121,7 @@ pub fn generated_manifest(data: &[u8]) -> GeneratedManifest {
 
 /// What:
 /// The rewrite of a generated manifest is exactly its expectation,
-/// and the manifest
-///       reader then sees the new version.
+/// and the manifest reader then sees the new version.
 /// Why:
 ///  This is the differential check of the rewrite against an independent builder.
 ///
@@ -134,7 +130,7 @@ pub fn generated_manifest(data: &[u8]) -> GeneratedManifest {
 /// expect(replaceManifestVersion({ path, text: before, from, to })).toBe(after);
 /// ```
 pub fn check_generated_manifest(generated: &GeneratedManifest) {
-    let rewritten: Result<String, PolicyIncomplete> =
+    let rewritten: Result<String, WhatMakesAPolicyCheckIncomplete> =
         replace_manifest_version(PATH, &generated.before, &generated.from, &generated.to);
     assert_eq!(rewritten.as_ref(), Ok(&generated.after), "{generated:?}");
     check_version_edit(&generated.before, &generated.from, &generated.to);
@@ -143,8 +139,7 @@ pub fn check_generated_manifest(generated: &GeneratedManifest) {
 /// What:
 /// Split raw input into `from`,
 /// `to` and the text at the first two NUL bytes,
-/// with
-///       default versions when there are fewer parts.
+/// with default versions when there are fewer parts.
 /// Text that is not UTF-8 is replaced.
 /// Why:
 ///  Raw input reaches every scanner state,
@@ -165,25 +160,26 @@ pub fn version_edit_view(data: &[u8]) -> (String, String, String) {
 
 /// What:
 /// The rewrite's invariants on any text:
-/// a success replaces exactly one occurrence of
-///       the quoted `from` and the reverse rewrite restores the text;
-/// a failure is a shape
-///       problem;
+/// a success replaces exactly one occurrence of the quoted `from` and the reverse rewrite restores the text;
+/// a failure is a shape problem;
 /// a parsable manifest with one plainly spelled top-level version is found.
 /// Why:
 ///  Together these say that only the version's literal changes,
-/// that it is the first
-///       top-level one,
+/// that it is the first top-level one,
 /// and that nothing parsable is refused for its layout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function checkVersionEdit(text: string, from: string, to: string): void;
 /// ```
-pub fn check_version_edit(text: &str, from: &str, to: &str) -> Option<bool> {
+pub fn check_version_edit(
+    text: &str,
+    from: &str,
+    to: &str,
+) -> Option<bool> {
     let quote = |value: &str| return json_quote_units(&value.encode_utf16().collect::<Vec<u16>>());
     let (quoted_from, quoted_to): (String, String) = (quote(from), quote(to));
-    let outcome: Result<String, PolicyIncomplete> = replace_manifest_version(PATH, text, from, to);
+    let outcome: Result<String, WhatMakesAPolicyCheckIncomplete> = replace_manifest_version(PATH, text, from, to);
     match &outcome {
         Ok(rewritten) => {
             let replaced: bool = (0..=text.len()).any(|start| {
@@ -203,7 +199,7 @@ pub fn check_version_edit(text: &str, from: &str, to: &str) -> Option<bool> {
             );
         }
         Err(error) => assert!(
-            matches!(error, PolicyIncomplete::ManifestShape { .. }),
+            matches!(error, WhatMakesAPolicyCheckIncomplete::ManifestShape { .. }),
             "{error:?}"
         ),
     }
@@ -250,8 +246,7 @@ pub fn check_version_edit(text: &str, from: &str, to: &str) -> Option<bool> {
 /// What:
 /// Whether the bytes before `end`,
 /// after trailing JSON whitespace,
-/// end with a whole
-///       keyword.
+/// end with a whole keyword.
 /// Written with index loops,
 /// independently of the subject.
 /// Why:
@@ -261,7 +256,11 @@ pub fn check_version_edit(text: &str, from: &str, to: &str) -> Option<bool> {
 /// ```ts
 /// function keywordBefore(text: Uint8Array, end: number, keywords: string[]): boolean;
 /// ```
-fn keyword_before(text: &[u8], end: usize, keywords: &[&str]) -> bool {
+fn keyword_before(
+    text: &[u8],
+    end: usize,
+    keywords: &[&str],
+) -> bool {
     let mut stop: usize = end;
     while stop > 0 && matches!(text[stop - 1], b' ' | b'\t' | b'\r' | b'\n') {
         stop -= 1;
@@ -291,7 +290,10 @@ fn keyword_before(text: &[u8], end: usize, keywords: &[&str]) -> bool {
 /// ```ts
 /// function referenceImports(source: string, name: string): boolean;
 /// ```
-pub fn reference_imports(source: &str, name: &str) -> bool {
+pub fn reference_imports(
+    source: &str,
+    name: &str,
+) -> bool {
     let text: &[u8] = source.as_bytes();
     let needle: &[u8] = name.as_bytes();
     let mut start: usize = 0;
@@ -346,7 +348,10 @@ pub fn import_view(data: &[u8]) -> (String, String) {
 /// ```ts
 /// expect(importsPackage({ sourceText, packageName })).toBe(referenceImports(sourceText, packageName));
 /// ```
-pub fn check_imports(source: &str, name: &str) -> bool {
+pub fn check_imports(
+    source: &str,
+    name: &str,
+) -> bool {
     let found: bool = imports_package(source, name);
     assert_eq!(
         found,

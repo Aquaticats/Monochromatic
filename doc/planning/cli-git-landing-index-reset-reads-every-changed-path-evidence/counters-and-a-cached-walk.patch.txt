@@ -1,0 +1,192 @@
+--- a/package/git-policy/cli/src/native/index/index_reset_tree.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_tree.rs
+@@ -34,6 +34,13 @@
+     parse_tree,
+ };
+ 
++/// Scratch instrument: how many trees this update read and how many entries it parsed.
++pub static TREE_READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++/// Scratch instrument: the entries the parsed trees held.
++pub static TREE_ENTRIES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++/// Scratch instrument: how many paths `tree_entries_at` was asked about.
++pub static TREE_NAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
+ /// The root tree of the commit named by `hex`,
+ /// or of the tree it names.
+ pub fn root_tree(
+@@ -50,17 +57,27 @@
+     };
+ }
+ 
+-/// The entries of the tree `tree`.
++/// The entries of the tree `tree`, read through the cache: the trees of one walk are read once.
+ fn entries_of(
+     database: &ObjectDatabase,
+     tree: &[u8],
+     format: ObjectFormat,
++    cache: &mut std::collections::HashMap<Vec<u8>, Vec<TreeEntry>>,
+ ) -> Option<Vec<TreeEntry>> {
++    if let Some(known) = cache.get(tree) {
++        return Some(known.clone());
++    }
+     let object = database.read(tree)?;
+     if object.kind != ObjectKind::Tree {
+         return None;
+     }
+-    return parse_tree(object.bytes.as_slice(), name_length(format));
++    TREE_READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++    let parsed = parse_tree(object.bytes.as_slice(), name_length(format));
++    if let Some(entries) = parsed.as_ref() {
++        TREE_ENTRIES.fetch_add(entries.len() as u64, std::sync::atomic::Ordering::Relaxed);
++        cache.insert(tree.to_vec(), entries.clone());
++    }
++    return parsed;
+ }
+ 
+ /// Order two entries by path,
+@@ -90,11 +107,12 @@
+     root: &[u8],
+     name: &[u8],
+     format: ObjectFormat,
++    cache: &mut std::collections::HashMap<Vec<u8>, Vec<TreeEntry>>,
+ ) -> Option<Vec<FlatEntry>> {
+     let components: Vec<&[u8]> = name.split(is_slash).collect();
+     let mut tree: Vec<u8> = root.to_vec();
+     for (position, component) in components.iter().enumerate() {
+-        let entries: Vec<TreeEntry> = entries_of(database, tree.as_slice(), format)?;
++        let entries: Vec<TreeEntry> = entries_of(database, tree.as_slice(), format, cache)?;
+         let mut matching: Option<TreeEntry> = None;
+         for entry in entries {
+             if entry.name.as_slice() == *component {
+@@ -145,9 +163,11 @@
+     names: &[Vec<u8>],
+     format: ObjectFormat,
+ ) -> Option<Vec<FlatEntry>> {
++    TREE_NAMES.fetch_add(names.len() as u64, std::sync::atomic::Ordering::Relaxed);
++    let mut cache: std::collections::HashMap<Vec<u8>, Vec<TreeEntry>> = std::collections::HashMap::new();
+     let mut found: Vec<FlatEntry> = Vec::new();
+     for name in names {
+-        found.extend(entries_at(database, root, name.as_slice(), format)?);
++        found.extend(entries_at(database, root, name.as_slice(), format, &mut cache)?);
+     }
+     found.sort_by(by_path);
+     found.dedup_by(same_path);
+--- a/package/git-policy/cli/src/native/index/index_reset.rs
++++ b/package/git-policy/cli/src/native/index/index_reset.rs
+@@ -49,6 +49,11 @@
+     MODE_GITLINK,
+ };
+ 
++/// Scratch instrument: how many name comparisons `selected` made.
++pub static SELECTED_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++/// Scratch instrument: how many entries the reset wrote.
++pub static PUTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
+ /// The mode a regular file with an executable bit gets in the index.
+ const MODE_EXECUTABLE: u32 = 0o100_755;
+ 
+@@ -80,6 +85,7 @@
+     names: &[Vec<u8>],
+ ) -> bool {
+     for name in names {
++        SELECTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         if path == name.as_slice()
+             || (path.starts_with(name.as_slice()) && path.get(name.len()) == Some(&b'/'))
+         {
+@@ -380,6 +386,7 @@
+                 if same {
+                     continue;
+                 }
++                PUTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                 if !path_is_plain(entry.path.as_slice(), index_mode(entry.mode))
+                     || has_directory_conflict(edit.index.entries.as_slice(), entry.path.as_slice())
+                 {
+--- a/package/git-policy/cli/src/native/index/index_reset_file_reset.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_file_reset.rs
+@@ -89,12 +89,14 @@
+     if names.is_empty() {
+         return Some(names);
+     }
++    let walk_began: std::time::Instant = std::time::Instant::now();
+     let tree: Vec<FlatEntry> = tree_entries_at(
+         &around.database,
+         new_tree.as_slice(),
+         names.as_slice(),
+         around.layout.object_format,
+     )?;
++    let walk_ms: u128 = walk_began.elapsed().as_millis();
+     // What:
+     //  Where the stat data of each entry the reset makes comes from:
+     //  the worktree's own, for a path whose file provably holds the bytes the entry records.
+@@ -140,6 +142,7 @@
+     let indexed: Vec<Vec<u8>> = indexed_attribute_directories(&index, tree.as_slice());
+     let source: LandingStat<'_> =
+         LandingStat::new(&root, &target, stamp, &hashed, indexed.as_slice());
++    let reset_began: std::time::Instant = std::time::Instant::now();
+     reset_paths(
+         &mut index,
+         names.as_slice(),
+@@ -148,6 +151,26 @@
+         stamp,
+         WorktreeStat::Recorded(&source),
+     )?;
++    let reset_ms: u128 = reset_began.elapsed().as_millis();
++    eprintln!(
++        "SCRATCH-MEASURE names={} tree_entries={} walk_ms={} reset_ms={} tree_reads={} tree_parsed_entries={} tree_names={} selected_calls={} puts={} index_entries={}",
++        names.len(),
++        tree.len(),
++        walk_ms,
++        reset_ms,
++        crate::index_reset_tree::TREE_READS.load(std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset_tree::TREE_ENTRIES.load(std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset_tree::TREE_NAMES.load(std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset::SELECTED_CALLS.load(std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset::PUTS.load(std::sync::atomic::Ordering::Relaxed),
++        index.entries.len(),
++    );
++    eprintln!(
++        "SCRATCH-PROOF calls={} proved={} bytes={}",
++        crate::index_reset_worktree_stat_landing::RECORD_CALLS.load(std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset_worktree_stat_landing::RECORD_OK.load(std::sync::atomic::Ordering::Relaxed),
++        crate::index_reset_worktree_stat_landing::RECORD_BYTES.load(std::sync::atomic::Ordering::Relaxed),
++    );
+     let format: ObjectFormat = around.layout.object_format;
+     let hash: fn(&[u8]) -> Vec<u8> = if name_length(format) == 20 {
+         sha1_bytes
+--- a/package/git-policy/cli/src/native/index/index_reset_worktree_stat_landing.rs
++++ b/package/git-policy/cli/src/native/index/index_reset_worktree_stat_landing.rs
+@@ -18,6 +18,13 @@
+ //! const stat = source.recorded(path, blob, mode);
+ //! ```
+ 
++// Scratch instrument: the paths the proof was asked about, the ones it proved, and the bytes it hashed.
++pub static RECORD_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++// Scratch instrument: the paths whose bytes the proof hashed and accepted.
++pub static RECORD_OK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++// Scratch instrument: the bytes of the files the proof read.
++pub static RECORD_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++
+ /// The proofs a landing makes about one file,
+ /// and the object name it compares.
+ use super::index_reset_worktree_stat_proofs::{
+@@ -366,6 +373,7 @@
+         mode: u32,
+         seams: &mut ProofSeams<'_>,
+     ) -> Option<StatData> {
++        RECORD_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         let names: Vec<OsString> = plain_components(Path::new(OsStr::from_bytes(path))).ok()?;
+         let (name, parents): (&OsString, &[OsString]) = names.split_last()?;
+         let directory: std::fs::File = self.directory(parents)?;
+@@ -391,10 +399,12 @@
+         }
+         let (data, examined): (Vec<u8>, std::fs::Metadata) =
+             self.read_charged(&directory, name.as_os_str(), &before, room, seams)?;
++        RECORD_BYTES.fetch_add(data.len() as u64, std::sync::atomic::Ordering::Relaxed);
+         // A line-ending rule Git applies whatever the attributes say may strip a carriage return on the way into the index.
+         if data.contains(&b'\r') || blob_name(data.as_slice(), self.format) != blob {
+             return None;
+         }
++        RECORD_OK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+         return Some(stat_of(&examined));
+     }
+ }

@@ -1,12 +1,10 @@
 //! What:
 //!      The public structural edit surface:
 //!  replacing or inserting a value at an address,
-//!  and
-//!           deleting a member or element.
+//!  and deleting a member or element.
 //! Why:
 //!       Each operation returns a new document and leaves the input untouched,
-//!  which is the immutable
-//!           edit contract the maintained TypeScript package documents.
+//!  which is the immutable edit contract the maintained TypeScript package documents.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,7 +21,10 @@
 /// ```ts
 /// import { deleteValue, setValue } from './editSpine';
 /// ```
-use crate::edit_spine::{delete_value, set_value};
+use crate::edit_spine::{
+    delete_value,
+    set_value,
+};
 /// What:
 ///      Import the edit failure enum.
 /// Why:
@@ -55,7 +56,10 @@ use crate::path::JsoncPathSegment;
 /// ```ts
 /// import type { JsoncValue } from './value';
 /// ```
-use crate::value::{JsoncKind, JsoncValue};
+use crate::value::{
+    JsoncKind,
+    JsoncValue,
+};
 
 /// What:
 ///      Return a new document with one address set to a replacement value.
@@ -63,8 +67,7 @@ use crate::value::{JsoncKind, JsoncValue};
 ///       Setting is the common edit;
 ///  it replaces an existing value,
 ///  keeps that address's comment,
-///  and
-///           appends only when the missing segment is the final one.
+///  and appends only when the missing segment is the final one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,8 +76,7 @@ use crate::value::{JsoncKind, JsoncValue};
 ///
 /// # Errors
 /// Returns the missing address when an intermediate step does not exist,
-///  or a shape failure when a step
-/// does not fit its target.
+///  or a shape failure when a step does not fit its target or when an empty address replaces the root with a scalar.
 pub fn jsonc_set(
     root: &JsoncValue,
     path: &[JsoncPathSegment],
@@ -84,7 +86,12 @@ pub fn jsonc_set(
     // Why: The document contract is a record or array root. Accepting a scalar here would return a
     //      state whose canonical emission the parser rejects, so the invariant would break inside
     //      the crate's own round trip. Fuzzing found it as an emission of `null`.
-    if path.is_empty() && !matches!(value.kind, JsoncKind::Record { .. } | JsoncKind::Array { .. }) {
+    if path.is_empty()
+        && !matches!(
+            value.kind,
+            JsoncKind::Record { .. } | JsoncKind::Array { .. }
+        )
+    {
         return Err(JsoncEditError::Type {
             error: crate::error::JsoncTypeError {
                 message: "jsonc set: the document root must stay an object or array".to_string(),
@@ -109,8 +116,11 @@ pub fn jsonc_set(
 ///
 /// # Errors
 /// Returns a shape failure for an empty address or a mismatched step,
-///  and the missing address when a step
-/// names nothing.
-pub fn jsonc_delete(root: &JsoncValue, path: &[JsoncPathSegment]) -> Result<JsoncValue, JsoncEditError> {
+///  and the missing address when an intermediate step or a final array index names nothing.
+///  Deleting an absent final key returns the document unchanged.
+pub fn jsonc_delete(
+    root: &JsoncValue,
+    path: &[JsoncPathSegment],
+) -> Result<JsoncValue, JsoncEditError> {
     return delete_value(root, path);
 }

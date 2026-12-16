@@ -2,10 +2,8 @@
 
 Figma export file to Penpot file format converter.
 
-Converts decoded Figma Kiwi documents (from `@monochromatic-dev/figma-kiwi`)
-into Penpot binfile-v3 format:
- a ZIP archive of JSON files following the
-`penpot/export-files` schema that can be imported directly into Penpot.
+Converts decoded Figma Kiwi documents (from `@monochromatic-dev/figma-kiwi`) into Penpot binfile-v3 format:
+a ZIP archive of JSON files following the `penpot/export-files` schema that can be imported directly into Penpot.
 
 ## Supported formats
 
@@ -33,10 +31,13 @@ import { writeFile, } from 'node:fs/promises';
 const figmaFile = await parseFigmaFile('input.fig',);
 
 // Convert to Penpot data model
-const penpotDoc = convertFigmaToPenpot(figmaFile, { fileName: 'My Design', },);
+const penpotDoc = convertFigmaToPenpot({
+  figmaFile,
+  options: { fileName: 'My Design', },
+},);
 
 // Serialize to .penpot ZIP
-const zipBuffer = await serializePenpotZip(penpotDoc,);
+const zipBuffer = serializePenpotZip(penpotDoc,);
 
 // Write to file
 await writeFile('output.penpot', zipBuffer,);
@@ -45,7 +46,10 @@ await writeFile('output.penpot', zipBuffer,);
 Or use the convenience function that combines conversion and serialization:
 
 ```ts
-const zipBuffer = await figmaToPenpot(figmaFile, 'output.penpot',);
+const zipBuffer = await figmaToPenpot({
+  figmaFile,
+  outputPath: 'output.penpot',
+},);
 ```
 
 ## CLI
@@ -108,20 +112,19 @@ node package/figma/to-penpot/src/convert.ts input.fig [output.penpot]
 </table>
 
 Nodes with no Penpot equivalent (DOCUMENT,
- NONE,
- NODE,
- SLIDE_GRID,
+NONE,
+NODE,
+SLIDE_GRID,
 SLIDE_ROW,
- VARIABLE,
- VARIABLE_SET) are skipped.
+VARIABLE,
+VARIABLE_SET) are skipped.
 
 ## Verification
 
-The converter's output has been structurally verified against a
-reference Penpot file (Teto.
+The converter's output has been structurally verified against a reference Penpot file (Teto.
 penpot,
- 1934 entries,
- Penpot 2.14.3 export).
+1934 entries,
+Penpot 2.14.3 export).
 
 Conformance checks:
 
@@ -169,7 +172,7 @@ Conformance checks:
   matching Penpot's behavior where frameId == parentId for frame shapes
 
 Differences from reference (minor,
- not expected to block import):
+not expected to block import):
 
 - Missing optional fields:
    `hideInViewer`,
@@ -177,8 +180,7 @@ Differences from reference (minor,
   `shapeRef`,
    `touched`,
    `shadow`
-- Missing `components/` and `media/` directories (no component or
-  image support yet)
+- Missing `components/` and `media/` directories (no component or image support yet)
 - Extra fields not in reference:
    `showContent`,
    `proportion`,
@@ -187,10 +189,8 @@ Differences from reference (minor,
 Browser import was not completed due to Penpot's lack of a direct file
 upload API accessible from automated tools (no CDP file input support,
 httpOnly session cookies prevent curl-based import,
- and the browser
-file dialog is not automatable from CDP).
- The structural verification
-above provides confidence the format is correct.
+and the browser file dialog is not automatable from CDP).
+The structural verification above provides confidence the format is correct.
 
 ## Limitations
 

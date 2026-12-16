@@ -7,6 +7,10 @@
 
 import { hXml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 
+import {
+  DEFAULT_NETWORK_MODE,
+  type NetworkMode,
+} from './network-mode.ts';
 import type { OsFamily, } from './registry.ts';
 
 //region Hyper-V enlightenments
@@ -171,39 +175,86 @@ export function ideCdromDevices(
 
 //endregion CDROM devices
 
+//region Free page reporting
+
+/**
+ Generates the virtio memory balloon that tells the host which guest pages the
+ guest has freed, so the host can drop them instead of holding them for the
+ guest's whole life.
+
+ libvirt writes a plain virtio balloon when the domain names none, and QEMU
+ then leaves free page reporting at its default, off. The attribute is what
+ turns it on; see `doc/decision/mvm-guests-report-free-pages.md` in the
+ repository root for the measured saving and its limits.
+
+ @returns XML string for the `<memballoon>` element
+
+ @example
+ ```ts
+ memoryBalloon(); // => '<memballoon model="virtio" freePageReporting="on" />'
+ ```
+ */
+export function memoryBalloon(): string {
+  return h({
+    tag: 'memballoon',
+    attrs: {
+      model: 'virtio',
+      freePageReporting: 'on',
+    },
+  },);
+}
+
+//endregion Free page reporting
+
 //region Common devices
 
 /**
  Generates common VM device elements shared across all domain configurations:
- SLIRP user-mode networking, QEMU guest agent channel, serial console,
- and Windows-specific VGA/tablet devices.
+ the guest's network device when it is given one, the QEMU guest agent channel,
+ the serial console, the reporting memory balloon, and Windows-specific VGA/tablet
+ devices.
+ 
+ The agent channel, the console and the balloon stay whatever the network mode is:
+ none of them uses the guest's network, so a guest with no network device still
+ runs commands, shows a console and gives memory back.
  
  @param osFamily - Guest OS family for platform-specific devices
+ 
+ @param network - the guest's network device, or `none` for a guest with no network
+ at all; a create that names no mode gets the user-mode interface every guest got
+ before the switch existed
  
  @returns Array of XML strings for common device elements
  
  @example
  ```ts
- commonDevices('linux');   // => [network, channel, serial, console]
- commonDevices('windows'); // => [network, channel, serial, console, video, tablet]
+ commonDevices({ osFamily: 'linux', }); // => [network, channel, serial, console, memballoon]
+ commonDevices({ network: 'none', osFamily: 'linux', }); // => [channel, serial, console, memballoon]
+ commonDevices({ osFamily: 'windows', }); // => [network, channel, serial, console, memballoon, video, tablet]
  ```
  */
-export function commonDevices(osFamily: OsFamily,): readonly string[] {
+export function commonDevices(
+  {
+    network = DEFAULT_NETWORK_MODE,
+    osFamily,
+  }: {
+    readonly network?: NetworkMode;
+    readonly osFamily: OsFamily;
+  },
+): readonly string[] {
   /**
-   Mutable buffer because Windows appends VGA and tablet on top of the base list.
+   Mutable buffer because the network device is conditional and Windows appends VGA
+   and tablet on top of the base list.
    */
-  const devices: string[] = [
-    // SLIRP user-mode networking for outbound internet without bridge setup
-    h({
-      tag: 'interface',
-      attrs: { type: 'user', },
-      children: [
-        h({
-          tag: 'model',
-          attrs: { type: 'virtio', },
-        },),
-      ],
-    },),
+  const devices: string[] = [];
+
+  // SLIRP user-mode networking for outbound internet without bridge setup, or
+  // nothing at all for a guest the create asked to keep off the network
+  if (network !== 'none') {
+    devices.push(userModeInterface(),);
+  }
+
+  devices.push(
     // Guest agent channel for command execution via `virsh qemu-agent-command`
     h({
       tag: 'channel',
@@ -242,36 +293,77 @@ export function commonDevices(osFamily: OsFamily,): readonly string[] {
         },),
       ],
     },),
-  ];
+    // The host holds a guest's freed pages until the guest reports them
+    memoryBalloon(),
+  );
 
-  // Windows requires a VGA device for the WinPE installer and OOBE
-  // Also useful for debugging via `virsh screenshot`
+  // Windows requires a VGA device for the WinPE installer and OOBE, and a tablet
+  // input device so the mouse pointer is not offset
   if (osFamily === 'windows') {
-    devices.push(
-      h({
-        tag: 'video',
-        children: [
-          h({
-            tag: 'model',
-            attrs: {
-              type: 'vga',
-              vram: '16384',
-            },
-          },),
-        ],
-      },),
-      // Tablet input device to prevent mouse pointer offset
-      h({
-        tag: 'input',
-        attrs: {
-          type: 'tablet',
-          bus: 'usb',
-        },
-      },),
-    );
+    devices.push(...windowsDevices(),);
   }
 
   return devices;
+}
+
+/**
+ Generates the QEMU user-mode network interface (SLIRP) that gives a guest
+ outbound access without a bridge on the host.
+ 
+ @returns XML string for the `<interface>` element
+ 
+ @example
+ ```ts
+ userModeInterface(); // => '<interface type="user"><model type="virtio" /></interface>'
+ ```
+ */
+function userModeInterface(): string {
+  return h({
+    tag: 'interface',
+    attrs: { type: 'user', },
+    children: [
+      h({
+        tag: 'model',
+        attrs: { type: 'virtio', },
+      },),
+    ],
+  },);
+}
+
+/**
+ Generates the devices a Windows guest needs: a VGA model for the WinPE installer
+ and OOBE, which is also useful for debugging via `virsh screenshot`, and a tablet
+ input device so the mouse pointer is not offset.
+ 
+ @returns Array of XML strings for the Windows-only devices
+ 
+ @example
+ ```ts
+ windowsDevices(); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
+ ```
+ */
+function windowsDevices(): readonly string[] {
+  return [
+    h({
+      tag: 'video',
+      children: [
+        h({
+          tag: 'model',
+          attrs: {
+            type: 'vga',
+            vram: '16384',
+          },
+        },),
+      ],
+    },),
+    h({
+      tag: 'input',
+      attrs: {
+        type: 'tablet',
+        bus: 'usb',
+      },
+    },),
+  ];
 }
 
 //endregion Common devices

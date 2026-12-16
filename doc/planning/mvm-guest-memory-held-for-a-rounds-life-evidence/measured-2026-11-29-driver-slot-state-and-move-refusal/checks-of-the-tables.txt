@@ -1,0 +1,9 @@
+steps.tsv: 93 lines, every column filled; 0 lines whose seconds disagree with their start and end
+summary.tsv: 6 lines, every column filled
+arm                run  size        jobs  billed-seconds  wall-seconds  build-seconds  build-peak-kib  arms-passed  billed-ratio-to-control  wall-ratio-to-control
+inside-standing    1    b3-8-flex   2     1382.000        1382.000      552.000        2793052         yes          1.000                    1.000
+outside-standing   1    b3-8-flex   4     928.000         1411.000      225.000        4183880         yes          0.671                    1.021
+inside-b3-16-flex  1    b3-16-flex  4     1035.000        1035.000      390.000        3022536         yes          0.749                    0.749
+inside-standing    2    b3-8-flex   2     1430.000        1430.000      539.000        2751232         yes          1.000                    1.000
+outside-standing   2    b3-8-flex   4     965.000         1507.000      211.000        4088468         yes          0.675                    1.054
+inside-b3-16-flex  2    b3-16-flex  4     950.000         950.000       348.000        2934824         yes          0.664                    0.664

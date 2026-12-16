@@ -1,0 +1,7 @@
+image-release=Ubuntu 24.04.4 LTS
+hostname=mvm-yk-i1
+kernel=6.8.0-136-generic
+vcpus=2
+memtotal-kib=7937936
+zfs-2.4.4-1
+zfs-kmod-2.4.4-1

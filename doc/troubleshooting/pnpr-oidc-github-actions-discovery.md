@@ -3,8 +3,8 @@
 ## Symptom
 
 A GitHub Actions job publishes to pnpr with a `pnpr_workload_`-prefixed ID token,
- as `pnpr/crates/pnpr/OIDC.md` documents,
- and npm prints:
+as `pnpr/crates/pnpr/OIDC.md` documents,
+and npm prints:
 
 ```text
 npm error 500 Internal Server Error - PUT https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fconfig-typescript
@@ -17,8 +17,8 @@ pnpr logs:
 ```
 
 Every token whose `iss` is `https://token.actions.githubusercontent.com` gets this response,
- including tokens with a forged signature,
- so the failure happens before pnpr looks at the signature or the claims.
+including tokens with a forged signature,
+so the failure happens before pnpr looks at the signature or the claims.
 It showed up in `pnpr-publish` run 34913557042 for every package that reached its publish step.
 
 ## Root cause
@@ -26,7 +26,7 @@ It showed up in `pnpr-publish` run 34913557042 for every package that reached it
 ### pnpr parses GitHub's discovery document as full provider metadata
 
 A request whose bearer token starts with `pnpr_workload_` goes to OIDC workload verification
- (`pnpr/crates/pnpr/src/server/authentication.rs:181`):
+(`pnpr/crates/pnpr/src/server/authentication.rs:181`):
 
 ```rust
 if let Some(jwt) = raw_token.strip_prefix("pnpr_workload_") {
@@ -36,7 +36,7 @@ if let Some(jwt) = raw_token.strip_prefix("pnpr_workload_") {
 ```
 
 Verification first loads the issuer's metadata
- (`pnpr/crates/auth/src/oidc/workload_verification.rs:37`):
+(`pnpr/crates/auth/src/oidc/workload_verification.rs:37`):
 
 ```rust
 pub(super) async fn verify_workload_token(
@@ -48,8 +48,8 @@ pub(super) async fn verify_workload_token(
 ```
 
 `metadata` runs openidconnect discovery,
- and any discovery error becomes `unavailable()`
- (`pnpr/crates/auth/src/oidc.rs:352` to `354`):
+and any discovery error becomes `unavailable()`
+(`pnpr/crates/auth/src/oidc.rs:352` to `354`):
 
 ```rust
 let issuer = IssuerUrl::new(provider.config.issuer.clone()).map_err(|_| rejected())?;
@@ -58,8 +58,8 @@ let metadata =
 ```
 
 `unavailable()` is an internal error,
- which pnpr answers with HTTP 500
- (`pnpr/crates/auth/src/oidc.rs:421`):
+which pnpr answers with HTTP 500
+(`pnpr/crates/auth/src/oidc.rs:421`):
 
 ```rust
 fn unavailable() -> RegistryError {
@@ -70,9 +70,9 @@ fn unavailable() -> RegistryError {
 ### openidconnect requires `authorization_endpoint`; GitHub Actions does not publish one
 
 `CoreProviderMetadata` is openidconnect's `ProviderMetadata`,
- whose `authorization_endpoint` field is not optional
- (openidconnect-rs 4.0.1,
- `src/discovery/mod.rs:60` to `64`):
+whose `authorization_endpoint` field is not optional
+(openidconnect-rs 4.0.1,
+`src/discovery/mod.rs:60` to `64`):
 
 ```rust
 issuer: IssuerUrl,
@@ -83,24 +83,23 @@ jwks_uri: JsonWebKeySetUrl,
 ```
 
 GitHub Actions' issuer only mints ID tokens for workflow jobs,
- so `https://token.actions.githubusercontent.com/.well-known/openid-configuration`
- lists `issuer`,
- `jwks_uri`,
- `subject_types_supported`,
- `response_types_supported` (`["id_token"]`),
- `claims_supported`,
- `id_token_signing_alg_values_supported`,
- and `scopes_supported`,
- with no `authorization_endpoint` (fetched 2026-09-15).
+so `https://token.actions.githubusercontent.com/.well-known/openid-configuration` lists `issuer`,
+`jwks_uri`,
+`subject_types_supported`,
+`response_types_supported` (`["id_token"]`),
+`claims_supported`,
+`id_token_signing_alg_values_supported`,
+and `scopes_supported`,
+with no `authorization_endpoint` (fetched 2026-09-15).
 Deserialization therefore fails,
- discovery fails,
- and every GitHub workload token gets HTTP 500.
+discovery fails,
+and every GitHub workload token gets HTTP 500.
 
 pnpr's own tests do not catch it:
- `verifies_rs256_workload_tokens` uses the GitHub issuer string
- but builds metadata from the `metadata` test helper,
- which always includes `authorization_endpoint`
- (`pnpr/crates/auth/src/oidc/tests.rs:67`):
+`verifies_rs256_workload_tokens` uses the GitHub issuer string
+but builds metadata from the `metadata` test helper,
+which always includes `authorization_endpoint`
+(`pnpr/crates/auth/src/oidc/tests.rs:67`):
 
 ```rust
 fn metadata(issuer: &str) -> Value {
@@ -127,19 +126,19 @@ fn metadata(issuer: &str) -> Value {
 ## Verification
 
 Versions under test:
- `@pnpm/pnpr@0.1.0-alpha.11` (npm dist-tag `next` on 2026-09-15,
- released from pnpm/pnpm `19eb39448649c926bc63b0e9fa16f0e340701460`),
- source read at pnpm/pnpm `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`,
- whose `pnpr/crates/auth/src` matches `f38f11ec1054255497148354ff97ef6ed2434c78`;
- openidconnect 4.0.1 (`b639b5d39eac6903238867aeb2b29326502e6b26`).
+`@pnpm/pnpr@0.1.0-alpha.11` (npm dist-tag `next` on 2026-09-15,
+released from pnpm/pnpm `19eb39448649c926bc63b0e9fa16f0e340701460`),
+source read at pnpm/pnpm `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`,
+whose `pnpr/crates/auth/src` matches `f38f11ec1054255497148354ff97ef6ed2434c78`;
+openidconnect 4.0.1 (`b639b5d39eac6903238867aeb2b29326502e6b26`).
 The discovery code in `oidc.rs` at the release commit differs from `8f20a3f` only in formatting and module layout.
 
 ### Registry harness
 
 A GitHub-issuer JWT with a forged signature,
- sent as a workload publish
- (`probe-oidc-discovery.ts`,
- run with `node probe-oidc-discovery.ts <origin>`):
+sent as a workload publish
+(`probe-oidc-discovery.ts`,
+run with `node probe-oidc-discovery.ts <origin>`):
 
 ```ts
 // probe-oidc-discovery.ts
@@ -151,7 +150,7 @@ const jwt = [
   encode({
     iss: 'https://token.actions.githubusercontent.com',
     aud: 'https://pnpr.c.aquati.cat',
-    sub: 'repo:Aquaticat/Monochromatic:ref:refs/heads/main',
+    sub: 'repo:Aquaticats/Monochromatic:ref:refs/heads/main',
     iat: now,
     exp: now + 300,
   }),
@@ -238,19 +237,18 @@ Fail with `missing field authorization_endpoint`:
 
 ### Patch pnpr: workload-only providers read only `issuer` and `jwks_uri`
 
-[`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch)
- applies to pnpm/pnpm `8f20a3f`.
+[`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch) applies to pnpm/pnpm `8f20a3f`.
 A provider with no `login` block now fetches the discovery document,
- reads only `issuer` and `jwks_uri`,
- checks that `issuer` matches the configured one,
- and fetches the key set;
- providers with `login` keep full openidconnect discovery.
+reads only `issuer` and `jwks_uri`,
+checks that `issuer` matches the configured one,
+and fetches the key set;
+providers with `login` keep full openidconnect discovery.
 The metadata cache holds the key set plus,
- for login providers,
- the full metadata,
- so refresh and rate-limit behavior is unchanged.
+for login providers,
+the full metadata,
+so refresh and rate-limit behavior is unchanged.
 It adds `workload_discovery_accepts_issuers_without_login_endpoints`,
- whose mock issuer serves GitHub's shape.
+whose mock issuer serves GitHub's shape.
 
 Tradeoffs:
 
@@ -263,10 +261,10 @@ Tradeoffs:
    using it means building pnpr from source instead of installing `@pnpm/pnpr@next`.
 
 Verification (bounded container,
- 3 GiB memory,
- 2 CPUs,
- one build job,
- pnpm-managed cargo sources removed from `.cargo/config.toml` so cargo fetches from crates.io):
+3 GiB memory,
+2 CPUs,
+one build job,
+pnpm-managed cargo sources removed from `.cargo/config.toml` so cargo fetches from crates.io):
 
 ```bash
 # disposable pnpm/pnpm clone at 8f20a3f
@@ -274,7 +272,7 @@ podman run --rm --memory=3g --cpus=2 --volume "$PWD:/work:Z" --workdir /work --e
 ```
 
 Unpatched source,
- new test only:
+new test only:
 
 ```text
 thread 'oidc::tests::workload_discovery_accepts_issuers_without_login_endpoints' (6571) panicked at pnpr/crates/auth/src/oidc/tests.rs:260:14:
@@ -283,7 +281,7 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 44 filtered out;
 ```
 
 Patched source,
- whole `pnpr-auth` package:
+whole `pnpr-auth` package:
 
 ```text
 test oidc::tests::workload_discovery_accepts_issuers_without_login_endpoints ... ok
@@ -291,20 +289,20 @@ test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 ```
 
 Patched `pnpr` binary (`cargo build --package pnpr --bin pnpr`,
- same bounds),
- run with this repository's generated `package/config/pnpr/config.yaml`
- and probed with the registry harness against live GitHub:
+same bounds),
+run with this repository's generated `package/config/pnpr/config.yaml`
+and probed with the registry harness against live GitHub:
 
 ```text
 401 Authentication required for OIDC credentials
 ```
 
 pnpr logged the request as `"status":401,"latency_ms":825`:
- it fetched GitHub's discovery document and key set,
- then rejected the forged signature,
- where the unpatched release answers the same token with 500.
+it fetched GitHub's discovery document and key set,
+then rejected the forged signature,
+where the unpatched release answers the same token with 500.
 A genuine Actions token was not exercised,
- because GitHub issues one only inside a workflow run.
+because GitHub issues one only inside a workflow run.
 
 ## What does not work
 
@@ -329,16 +327,15 @@ A genuine Actions token was not exercised,
 `.out-of-scope/` has no pnpm or pnpr entry (checked 2026-09-15).
 
 Duplicate search on pnpm/pnpm,
- issues and pull requests,
- open and closed:
- `pnpr oidc`,
- `pnpr workload`,
- `OIDC provider unavailable`,
- `authorization_endpoint`,
- and `token.actions.githubusercontent.com`.
-Only pnpm/pnpm#14666 (the feature pull request)
- and pnpm/pnpm#14802 (the release) matched,
- and neither reports this failure.
+issues and pull requests,
+open and closed:
+`pnpr oidc`,
+`pnpr workload`,
+`OIDC provider unavailable`,
+`authorization_endpoint`,
+and `token.actions.githubusercontent.com`.
+Only pnpm/pnpm#14666 (the feature pull request) and pnpm/pnpm#14802 (the release) matched,
+and neither reports this failure.
 
 1.  **Is it really upstream's fault?**
       Yes.
@@ -366,8 +363,7 @@ Only pnpm/pnpm#14666 (the feature pull request)
        no maintainer statement declines GitHub Actions support.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
       Yes.
-      [`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch)
-       keeps the existing cache,
+      [`pnpr-oidc-github-actions-discovery.patch`](pnpr-oidc-github-actions-discovery.patch) keeps the existing cache,
        refresh interval,
        and error mapping,
        adds a regression test that fails on `8f20a3f` with the production error,
@@ -377,24 +373,23 @@ Only pnpm/pnpm#14666 (the feature pull request)
        and dylint were not run.
 
 Decision:
- fileable,
- but the owner answered "Not now" on 2026-09-15,
- so nothing is posted;
- agents never post upstream themselves.
+fileable,
+but the owner answered "Not now" on 2026-09-15,
+so nothing is posted;
+agents never post upstream themselves.
 
 Upstream state checked the same day:
- `main` was `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`,
- every commit touching `pnpr/crates/auth/src/oidc.rs`
- or `pnpr/crates/auth/src/oidc/` after pnpm/pnpm#14666
- is a style or size refactor
- (pnpm/pnpm#14730,
-  #14760,
-  #14792,
-  #14804,
-  #14872,
-  #14875),
- no open pull request mentions OIDC discovery,
- and the regression test fails on that `main`.
+`main` was `8f20a3fd69748b1f6eb5c6a7c54d5917456a2013`,
+every commit touching `pnpr/crates/auth/src/oidc.rs`
+or `pnpr/crates/auth/src/oidc/` after pnpm/pnpm#14666 is a style or size refactor
+(pnpm/pnpm#14730,
+#14760,
+#14792,
+#14804,
+#14872,
+#14875),
+no open pull request mentions OIDC discovery,
+and the regression test fails on that `main`.
 
 ~~~md
 Title: pnpr: GitHub Actions workload publishes fail with 500 "OIDC provider unavailable"
@@ -451,10 +446,10 @@ Written by an agent (Claude Code, claude-opus-5).
 ## Upstream status re-check 2026-10-21
 
 pnpr has not fixed this.
- The npm `next` dist-tag is `@pnpm/pnpr@0.1.0-alpha.16`
- (published 2026-10-21T10:47Z from pnpm/pnpm `91774e72a04d52ce61db06339696a433d383c764`,
- release PR pnpm/pnpm#17187),
- and that release still carries the whole failure chain:
+The npm `next` dist-tag is `@pnpm/pnpr@0.1.0-alpha.16`
+(published 2026-10-21T10:47Z from pnpm/pnpm `91774e72a04d52ce61db06339696a433d383c764`,
+release PR pnpm/pnpm#17187),
+and that release still carries the whole failure chain:
 
 - `pnpr/crates/auth/src/oidc/provider_metadata.rs:42` maps every discovery error to `unavailable()`.
 - `pnpr/crates/auth/src/oidc/provider_metadata.rs:43` requires `metadata.authorization_endpoint()`.
@@ -463,27 +458,27 @@ pnpr has not fixed this.
 - Workspace `Cargo.toml:134` still pins openidconnect 4.0.1.
 
 pnpm/pnpm#16970 (2026-10-16) split `pnpr/crates/auth/src/oidc.rs` into `pnpr/crates/auth/src/oidc/`,
- and pnpm/pnpm#16501 renamed the refresh flag to a `MetadataFreshness` enum;
- both are shape changes with the same discovery behavior.
+and pnpm/pnpm#16501 renamed the refresh flag to a `MetadataFreshness` enum;
+both are shape changes with the same discovery behavior.
 GitHub's discovery document,
- fetched 2026-10-21,
- still omits `authorization_endpoint`:
- it serves `claims_supported`,
- `id_token_signing_alg_values_supported`,
- `issuer`,
- `jwks_uri`,
- `response_types_supported`,
- `scopes_supported`,
- and `subject_types_supported`.
+fetched 2026-10-21,
+still omits `authorization_endpoint`:
+it serves `claims_supported`,
+`id_token_signing_alg_values_supported`,
+`issuer`,
+`jwks_uri`,
+`response_types_supported`,
+`scopes_supported`,
+and `subject_types_supported`.
 Issue and pull request search in pnpm/pnpm for `authorization_endpoint` returns nothing (checked 2026-10-21),
- and the 2026-09-15 filing decision stands unchanged.
+and the 2026-09-15 filing decision stands unchanged.
 
 ### Release probe
 
 The registry harness against `@pnpm/pnpr@0.1.0-alpha.16` installed from npm
- (throwaway instance on 127.0.0.1:17678,
- this repository's generated `package/config/pnpr/config.yaml`
- with its storage paths moved to a scratch directory and its `web:` block removed):
+(throwaway instance on 127.0.0.1:17678,
+this repository's generated `package/config/pnpr/config.yaml`
+with its storage paths moved to a scratch directory and its `web:` block removed):
 
 ```text
 control GET / -> 404
@@ -497,31 +492,31 @@ pnpr logged the probe request as:
 ```
 
 The control GET proves the instance was up and answering other routes,
- so the 500 comes from the workload path.
+so the 500 comes from the workload path.
 This matches `0.1.0-alpha.11` exactly:
- upstream releases through `0.1.0-alpha.16` still reject every GitHub Actions workload publish.
+upstream releases through `0.1.0-alpha.16` still reject every GitHub Actions workload publish.
 
 ### Migration note for leaving the patched image
 
 `0.1.0-alpha.16` also rejects the generated config's `web:` block
- (``unknown field `web`, expected one of ... ui ...``,
- from `pnpr config-check` against the release binary),
- so returning to an upstream build needs a config migration along with a fixed or patched binary.
+(``unknown field `web`, expected one of ... ui ...``,
+from `pnpr config-check` against the release binary),
+so returning to an upstream build needs a config migration along with a fixed or patched binary.
 
 ### Next action
 
 The patched image pinned in `package/config/pnpr/Containerfile` remains required.
 Re-run the release probe when a newer `@pnpm/pnpr` lands on `next`,
- or before any patched-image refresh.
+or before any patched-image refresh.
 
 ## Fork update 2026-10-21
 
 The patched image now tracks current upstream.
- Branch `pnpr-oidc-workload-discovery` of `Aquaticat/pnpm` sits on pnpm/pnpm `cbe5accc7ace6812e1770f6301d2742c91381c85`
- (`main`,
+Branch `pnpr-oidc-workload-discovery` of `Aquaticat/pnpm` sits on pnpm/pnpm `cbe5accc7ace6812e1770f6301d2742c91381c85`
+(`main`,
 fetched 2026-10-21) as one commit `01dc1384276b91f2b5a3664b6bf8532617e4e6f9`,
- `fix(pnpr): verify GitHub Actions workload tokens without login metadata`.
- The fix was ported through pnpm/pnpm#16970's `oidc.rs` split and pnpm/pnpm#16501's `MetadataFreshness` enum.
+`fix(pnpr): verify GitHub Actions workload tokens without login metadata`.
+The fix was ported through pnpm/pnpm#16970's `oidc.rs` split and pnpm/pnpm#16501's `MetadataFreshness` enum.
 
 ### Ported code map
 
@@ -550,10 +545,10 @@ Both runs in `docker.io/library/rust:1.97.0-bookworm` with `--memory=3g --cpus=2
 ### Config schema change
 
 Current pnpr names the web UI block `ui` with `enabled`
- (`pub(super) ui: UiFile` at `pnpr/crates/config/src/config_file.rs:235`,
- fields `enabled` and `dir` at `pnpr/crates/config/src/config_file.rs:324`),
- and its root parser rejects unknown fields.
- Measured in both directions with the registry harness:
+(`pub(super) ui: UiFile` at `pnpr/crates/config/src/config_file.rs:235`,
+fields `enabled` and `dir` at `pnpr/crates/config/src/config_file.rs:324`),
+and its root parser rejects unknown fields.
+Measured in both directions with the registry harness:
 
 - The `0.1.0-alpha.16` release binary rejects the old block:
   ``Invalid config: unknown field `web`, expected one of ... ui ...`` (`pnpr config-check`).
@@ -563,7 +558,7 @@ Current pnpr names the web UI block `ui` with `enabled`
   The `web: enable: false` block added with `e49cf3100a` was inert on that base.
 
 `generatePnprConfig` in `file-enforcer.config.ts` now emits `ui: enabled: false`,
- and the generated `package/config/pnpr/config.yaml` carries it.
+and the generated `package/config/pnpr/config.yaml` carries it.
 
 ### Deployment record
 
@@ -574,40 +569,38 @@ ghcr.io/aquaticat/pnpr:0.1.0-alpha.16-oidc-workload-discovery.01dc1384276b@sha25
 ```
 
 `package/config/pnpr/Containerfile` pinned that `tag@digest`,
- the generated config carried `ui: enabled: false`,
- and the deploy files landed in one lockstep commit `4adc1b864c`
- at 2026-10-21T18:01:46Z.
- Local runs of the new image before the pin answered `GET /-/ping` with `{}`,
- `GET /-/ready` with `{"status":"ok","storage":"ok","auth":"ok"}`,
- and `GET /-/metrics` with `pnpr_build_info{version="0.1.0-alpha.16"}`.
+the generated config carried `ui: enabled: false`,
+and the deploy files landed in one lockstep commit `4adc1b864c` at 2026-10-21T18:01:46Z.
+Local runs of the new image before the pin answered `GET /-/ping` with `{}`,
+`GET /-/ready` with `{"status":"ok","storage":"ok","auth":"ok"}`,
+and `GET /-/metrics` with `pnpr_build_info{version="0.1.0-alpha.16"}`.
 
 ### Outage and root cause
 
 The 404 surface became `502` from about 18:04Z and stayed down about 10 minutes,
- because the new base aborts startup on a store in the earlier layout
- and the deployed store holds 163 published packages there with no `layout.json`.
- The container log held `Storage is temporarily unavailable: the hosted store has no layout.json`,
- and the full diagnosis,
- reproduction,
- and remedy are in
-[the base-move topic](pnpr-base-move.md).
- A second breaking change rode the same base move:
- npm URLs now answer only under `/npm`.
+because the new base aborts startup on a store in the earlier layout
+and the deployed store holds 163 published packages there with no `layout.json`.
+The container log held `Storage is temporarily unavailable: the hosted store has no layout.json`,
+and the full diagnosis,
+reproduction,
+and remedy are in [the base-move topic](pnpr-base-move.md).
+A second breaking change rode the same base move:
+npm URLs now answer only under `/npm`.
 
 ### Rollback and remedy
 
 Rollback commit `66cff15dc2` restored the `0.1.0-alpha.11` pin,
- and production answered `GET /-/ping` with `{}`
- while a forged workload publish probe at
+and production answered `GET /-/ping` with `{}`
+while a forged workload publish probe at
 `https://pnpr.c.aquati.cat/~monochromatic-dev/@monochromatic-dev%2fprobe-nonexistent`
- returned `401 Authentication required for OIDC credentials`.
- The fix-forward is measured and ready but not deployed:
- stop the container,
- run `pnpr upgrade-storage` against the volume with `PNPR_SECRET` set
- (no pre-conversion snapshot,
- under the standing no-backup decision the owner re-confirmed on 2026-10-21),
- then repin the `0.1.0-alpha.16` digest and move every client URL under `/npm` in the same commit.
- The converted store cannot be served by the `0.1.0-alpha.11` reader,
- so a rollback after that step empties the converted store and republishes current versions.
- The image pin and the config change land in one commit,
- because Coolify bakes the config into the rebuilt image and the new base refuses the old block.
+returned `401 Authentication required for OIDC credentials`.
+The fix-forward is measured and ready but not deployed:
+stop the container,
+run `pnpr upgrade-storage` against the volume with `PNPR_SECRET` set
+(no pre-conversion snapshot,
+under the standing no-backup decision the owner re-confirmed on 2026-10-21),
+then repin the `0.1.0-alpha.16` digest and move every client URL under `/npm` in the same commit.
+The converted store cannot be served by the `0.1.0-alpha.11` reader,
+so a rollback after that step empties the converted store and republishes current versions.
+The image pin and the config change land in one commit,
+because Coolify bakes the config into the rebuilt image and the new base refuses the old block.

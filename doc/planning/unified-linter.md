@@ -239,6 +239,13 @@ Rust:
    The user chose this over a per-file burn-down list,
    so nothing blocks a new closure until the rule is raised.
 
+Note added 2026-12-15T18:58:50-05:00:
+the 905 snippet findings under Build order step 8 are a different measurement:
+`rust/require-rustdoc` findings in Markdown Rust fences and doc tests with the incumbent rules at `8d73b1bab`,
+where `rust/max-lines` found nothing,
+in `doc/handover/unified-linter.md` section "Processor backlog".
+The 1,215 and 207 above are findings of `rust/no-anonymous-functions` in the differential run of 2026-10-05.
+
 The user also requested explicit Rust type annotations on 2026-10-04,
 including declaration types and generic call arguments.
 The subsequent anonymous-function ban supersedes the inline closure in the motivating example;
@@ -290,6 +297,15 @@ Processing findings from the core:
 
 No rule can be suppressed:
 there are no directive comments.
+
+Note added 2026-12-15T18:58:50-05:00:
+inline directives were built on 2026-10-18 (merge `6808166dfd`) as `monochromatic-lint-disable` and siblings,
+with full rule identifiers only,
+a mandatory justification,
+and an HTML-comment form in Markdown;
+rules may declare themselves unsuppressible,
+and `package/linter/monochromatic-lint/README.md` section "Inline directives" documents the surface.
+The deferred bullet below is superseded.
 
 ## Fixes
 
@@ -357,8 +373,7 @@ there are no directive comments.
    `mise.lock` pins the version.
   Linter changes reach the repository through a release.
 - Root tasks:
-   one lint task in the `lint` aggregate and one `--fix` task in the `format` aggregate
-   replace `lint:rust`,
+   one lint task in the `lint` aggregate and one `--fix` task in the `format` aggregate replace `lint:rust`,
    `lint:markdown`,
    `format:markdown`,
    and the 17 package `lint:rust` tasks.
@@ -537,8 +552,7 @@ there are no directive comments.
      using the repository's public JSON merge corpus as an independent regression source.
 6.  Differential comparison against both incumbents over the whole repository,
      processors off,
-     expecting identical findings and fixes
-     except the findings issue #559 hides from the TypeScript linter.
+     expecting identical findings and fixes except the findings issue #559 hides from the TypeScript linter.
 7.  Cutover in one change,
      after the user approves the first publish:
      publish,
@@ -556,6 +570,13 @@ there are no directive comments.
      and add the snippet burn-down block.
 8.  Fix the 905 snippet findings,
      then delete the burn-down block.
+
+Note added 2026-12-15T18:58:50-05:00:
+the 905 is the processor-backlog measurement at `8d73b1bab` with the incumbent rules,
+counting `rust/require-rustdoc` findings in Markdown Rust fences and doc tests,
+with `doc/handover/unified-linter.md` section "Processor backlog" as the record,
+not the 207 snippet findings of the 2026-10-05 differential run.
+The `snippet-burn-down` block is still in `monochromatic-lint.config.jsonc`.
 
 ## Required verification
 
@@ -600,6 +621,11 @@ The combined plan specifies their concrete targets and gates:
    and their flags.
 - Directive comments of any kind,
    including rule-setting comments.
+
+  Note added 2026-12-15T18:58:50-05:00:
+  directive comments landed on 2026-10-18 (merge `6808166dfd`) as `monochromatic-lint-disable` and siblings;
+  see the note beside "No rule can be suppressed" under Rules
+  and `package/linter/monochromatic-lint/README.md` section "Inline directives".
 - Output formats other than JSONL.
 - `--rule`,
    `--format`,

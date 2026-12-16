@@ -1,5 +1,12 @@
 # Decision review
 
+Note 2026-12-15T21:20:30-05:00:
+this document describes the native implementation retired on 2026-10-19 (`build-lifecycle.md`);
+the package has no `native/` directory,
+`src/index.ts` is an export-free placeholder,
+and `mise.toml` defines no `test:native:*` task.
+The historical source paths live in the pre-rebuild worktree named in the README.
+
 ## Purpose and interface
 
 `native/contract/integration/action-policy/decision-core.mjs` reviews one original prepared group.
@@ -17,9 +24,7 @@ and code-owned acceptance callback.
 `src/instruction-resolution.ts`,
 `src/authorization-requirements.ts`,
 and `src/guard-outcome.ts` resolve established instruction effects and pending authorization.
-Provider mechanics live behind the
-[decision transport](decision-transport.md)
-interface.
+Provider mechanics live behind the [decision transport](decision-transport.md) interface.
 
 ## Why the responsibilities remain separate
 

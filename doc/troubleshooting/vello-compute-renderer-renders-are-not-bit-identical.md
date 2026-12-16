@@ -4,15 +4,12 @@ Tool under test:
 Vello 0.11.0 (`vello`,
 `vello_encoding` 0.11.0,
 `vello_shaders` 0.11.0;
-git commit
-`f3000c8d9e7a9c7e6abb09b9587238bf8b4860ff`,
+git commit `f3000c8d9e7a9c7e6abb09b9587238bf8b4860ff`,
 tag `v0.11.0`,
-package path `research/vello_research`) on wgpu 30.0.1
-with the Vulkan backend,
+package path `research/vello_research`) on wgpu 30.0.1 with the Vulkan backend,
 `AaConfig::Area`,
 on an AMD RX 7600 (RADV),
-the Ryzen 9 7950X integrated GPU (RADV) and
-llvmpipe,
+the Ryzen 9 7950X integrated GPU (RADV) and llvmpipe,
 Fedora 44 with Mesa.
 `package/ide/app` draws its code view with it.
 The study that found it is the section "Flakes after the merge" of `doc/planning/ide-gpu-snapshot-harness.md`,
@@ -26,8 +23,7 @@ in a few hundred of about a million texels,
 and no error is reported.
 The IDE's tests compared two window frames with `==` and failed at random because of it;
 the study measured,
-in the
-test `repeated_renders_of_one_tile_spread`
+in the test `repeated_renders_of_one_tile_spread`
 (`package/ide/app/src/native/gpu_texture_probe_tests.rs:159`),
 a 697 by 1392 tile rendered 200 times:
 all 200 differed from the first,
@@ -42,8 +38,7 @@ Program output,
 697 by 1392 texture,
 60 lines of JetBrains Mono at 13.5 px,
 unhinted,
-one translucent rectangle inside
-a clip layer,
+one translucent rectangle inside a clip layer,
 each render compared with the first:
 
 ```text
@@ -74,23 +69,20 @@ The other runs of the same program:
   worst 1 level.
 
 The positions of the unstable texels depend on the scene;
-this scene has fractional glyph positions and a different
-set of ties from the IDE's test,
+this scene has fractional glyph positions and a different set of ties from the IDE's test,
 so its positions are not the ones in the study.
 
 ## Root cause
 
 The area-coverage path of Vello's compute renderer sums,
 for every pixel,
-the coverage contributions of the path
-segments of its tile in floating point,
+the coverage contributions of the path segments of its tile in floating point,
 in the order the segments were stored.
 That order is decided by an atomic counter that the invocations of an earlier stage increment concurrently.
 
 Stage one counts and places segments.
 `path_count.wgsl` gives each segment its slot inside its tile with an atomic increment,
-in whichever order the
-invocations happen to reach it:
+in whichever order the invocations happen to reach it:
 
 ```wgsl
 // vello_shaders-0.11.0/shader/path_count.wgsl:189-195
@@ -134,8 +126,7 @@ as `f32`:
 Floating-point addition is not associative,
 so a different order changes the last bits of `area[i]`,
 and the blend and the store to an 8-bit texture (`textureStore(output, ..., rgba_sep)`,
-`fine.wgsl:1395`) turn a
-change in the last place into one level when the value sits on a rounding tie.
+`fine.wgsl:1395`) turn a change in the last place into one level when the value sits on a rounding tie.
 This is the same reading as the study's ("a coverage on a rounding tie,
 where the order in which the GPU's atomics
 put the segments of a tile in order changes the float sum in its last place").
@@ -149,8 +140,7 @@ Integer addition is associative,
 so the order of the segments can no longer change the sum.
 With it,
 the program's renders are bit-identical (see the verification),
-which shows that the summation order is
-enough to explain the differences in this scene.
+which shows that the summation order is enough to explain the differences in this scene.
 It does not show that it is the only source in other scenes.
 
 ## Verification
@@ -418,10 +408,8 @@ worst difference 1 level (the figures in the symptom).
 The probe patch applied to a clone of `linebender/vello` at `v0.11.0` (`origin` `https://github.com/linebender/vello.git`,
 `HEAD` `f3000c8d9e7a9c7e6abb09b9587238bf8b4860ff`,
 equal to the `vcs_info` of the registry copy),
-and the program
-rebuilt with `[patch.crates-io]` entries for `vello`,
-`vello_encoding` and `vello_shaders` pointing at the clone's
-`research/vello_research`,
+and the program rebuilt with `[patch.crates-io]` entries for `vello`,
+`vello_encoding` and `vello_shaders` pointing at the clone's `research/vello_research`,
 `research/vello_encoding` and `research/vello_shaders`:
 
 ```text
@@ -431,10 +419,8 @@ adapter AMD Radeon RX 7600 (RADV NAVI33)
 
 and the same 0 of 20 on llvmpipe and 0 of 50 on Raphael.
 The first render of the stock build and of the patched build differ by at most one premultiplied level,
-in 605 of
-970224 texels (`DUMP=<path>` writes the first render as raw RGBA,
-and a Node script comparing two dumps printed
-`0: 969619` and `1: 605`),
+in 605 of 970224 texels (`DUMP=<path>` writes the first render as raw RGBA,
+and a Node script comparing two dumps printed `0: 969619` and `1: 605`),
 so the probe draws the same picture to within the noise it removes.
 I did not measure the probe's speed.
 The comparison script:
@@ -471,20 +457,16 @@ then `node compare-dumps.mjs stock.rgba patched.rgba`.
 `package/ide/app/src/native/tile_reads.rs:22-60` defines `RENDER_NOISE = 1` and
 `same_texel`/`same_rows`/`same_buffers`,
 which compare premultiplied texels to within one level,
-so the color of an
-invisible texel does not count.
+so the color of an invisible texel does not count.
 The stability tests use them wherever a frame follows a re-render
 (`package/ide/app/src/native/annotation_stability_tests.rs`),
 a positive control
 (`the_noise_tolerance_tells_a_shifted_row_from_a_re_render`,
-`annotation_stability_tests.rs:753`) shows that one level
-passes and two levels or a shifted row do not,
-and `repeated_renders_of_one_tile_spread` fails when the noise exceeds
-`RENDER_NOISE`.
+`annotation_stability_tests.rs:753`) shows that one level passes and two levels or a shifted row do not,
+and `repeated_renders_of_one_tile_spread` fails when the noise exceeds `RENDER_NOISE`.
 Tradeoff:
 a real one-level regression in a texel cannot be told from noise,
-and the constant is a measurement of
-one host's GPUs and one scene family;
+and the constant is a measurement of one host's GPUs and one scene family;
 a new scene type needs a new measurement.
 
 ### Make the sum order-independent in a vendored shader
@@ -493,11 +475,9 @@ The probe patch is a workaround only in the sense that it shows the way:
 it needs a vendored `vello_shaders`.
 Tradeoff:
 the repository would carry and rebuild a fork of an experimental renderer's shader,
-its cost on large scenes
-is unmeasured,
+its cost on large scenes is unmeasured,
 and the fixed-point scale (16 bits of fraction,
-an `i32` sum) limits a tile to a few tens of
-thousands of summed segments before the sum overflows.
+an `i32` sum) limits a tile to a few tens of thousands of summed segments before the sum overflows.
 It is not used in the IDE.
 
 ## What does not work
@@ -511,8 +491,7 @@ It is not used in the IDE.
   the two RADV GPUs and llvmpipe all differ.
 - Reading the difference as a driver or hardware fault:
   the order comes from Vello's own atomic counter,
-  and the probe
-  removes the difference on all three adapters.
+  and the probe removes the difference on all three adapters.
 
 ## Upstream filing artifact
 
@@ -553,8 +532,7 @@ open and closed:
 The one close hit is issue 1314 "[classic] Non-deterministic rendering bug when stroking rounded rectangles" (closed)
 with pull request 1323 "Fix non-deterministic GPU stroke artifacts" (merged 2025-12-19):
 a different defect,
-in the
-stroker's join logic,
+in the stroker's join logic,
 with "severe frame-to-frame corruption" that the maintainers fixed as a bug.
 Nothing reports or discusses the last-place noise in the area accumulation.
 Other hits (`classic renderer` issues 2002 and 1975,
@@ -565,8 +543,7 @@ The six constraints:
 1.  **Is it really upstream's fault?**
     No.
     It is a consequence of the architecture (a parallel append whose order is set by atomics,
-    and a floating-point sum
-    in that order),
+    and a floating-point sum in that order),
     not a malfunction,
     and Vello's own snapshot tests treat it as expected:
     `research/vello_research_tests/src/snapshot.rs` compares with a perceptual (FLIP) mean threshold,
@@ -586,10 +563,8 @@ The six constraints:
     No ban was found:
     the repository has no `CONTRIBUTING.md`,
     issue template,
-    pull request template or code of
-    conduct (`gh api repos/linebender/vello/community/profile`),
-    and a search of its Markdown for AI or LLM policy text
-    found none.
+    pull request template or code of conduct (`gh api repos/linebender/vello/community/profile`),
+    and a search of its Markdown for AI or LLM policy text found none.
     Absence of a policy is not a fail.
 5.  **Will they likely fix it?**
     Upstream leans the other way,
@@ -616,13 +591,11 @@ The probe was run to establish the cause for this document.
 Draft:
 none;
 nothing to add to the upstream tracker,
-which has no thread about this and would receive a request for a
-guarantee that the project does not make.
+which has no thread about this and would receive a request for a guarantee that the project does not make.
 If the repository ever depends on exact renders,
 the evidence above (the cause,
 the probe,
-the three adapters) is the
-starting point,
+the three adapters) is the starting point,
 after a speed measurement.
 
 ## Evidence and limits

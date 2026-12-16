@@ -4,6 +4,8 @@
 // On a wide window the page is embedded in Settings' right pane (D110): it then has no header band, divider or Back
 // target (the Settings header owns Back) and shows only the template's name as the pane title; the host fades it in
 // each time the selected template changes.
+// The template field, help signature and field insert column take the window's own font (D143): the package bundles
+// Inter Variable for the window and these three places name no family of their own.
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
@@ -15,7 +17,7 @@ export struct EditorFieldRow {
     label: string,
     // Call shown at the trailing edge and inserted by a tap, such as mi(title).
     insert: string,
-    // Value for the first preview track; an empty value is drawn as No value yet.
+    // Value for the first preview track; an empty value is drawn as "None for this track" (D137).
     value: string,
 }
 
@@ -409,14 +411,13 @@ export component TemplateEditor inherits Rectangle {
                     }
                 }
 
-                // The template text, monospace, which wraps onto more lines when it is long. Host text is copied
-                // in here and the caret and selection are reported back to the host.
+                // The template text, which takes the window's own font and wraps onto more lines when it is long. Host
+                // text is copied in here and the caret and selection are reported back to the host.
                 field-input := TextInput {
                     x: field-box.x + 16px;
                     y: field-box.y + 8px;
                     width: field-box.width - 32px;
                     height: field-box.height - 16px;
-                    font-family: "Noto Sans Mono";
                     font-size: Theme.body-large;
                     color: Theme.on-surface;
                     single-line: false;
@@ -447,8 +448,8 @@ export component TemplateEditor inherits Rectangle {
                     }
                 }
 
-                // Area under the field. Mistake lines use the error icon and text; help uses monospace signature and
-                // the argument's sentence. The two never show together, and neither shows when both are empty.
+                // Area under the field. Mistake lines use the error icon and text; help uses the window's own font for the
+                // signature and the argument's sentence. The two never show together, and neither shows when both are empty.
                 Rectangle {
                     x: 0px;
                     y: field-box.y + field-box.height + 4px;
@@ -492,13 +493,12 @@ export component TemplateEditor inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         visible: root.has-help && root.mistake-lines.length == 0;
-                        Text {
+                        help-signature := Text {
                             x: 32px;
                             y: 0px;
                             width: parent.width - 48px;
                             height: 16px;
                             text: root.help-signature;
-                            font-family: "Noto Sans Mono";
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
                             vertical-alignment: center;
@@ -558,7 +558,8 @@ export component TemplateEditor inherits Rectangle {
                     y: 34px;
                     width: parent.width - 32px - insert-text.preferred-width - 16px;
                     height: 20px;
-                    text: field.value == "" ? "No value yet" : field.value;
+                    // An empty value says the track has none, not that one is still loading (D137).
+                    text: field.value == "" ? "None for this track" : field.value;
                     font-size: Theme.body-medium;
                     color: Theme.on-surface-variant;
                     overflow: elide;
@@ -568,7 +569,6 @@ export component TemplateEditor inherits Rectangle {
                     y: 0px;
                     height: 64px;
                     text: field.insert;
-                    font-family: "Noto Sans Mono";
                     font-size: Theme.label-large;
                     color: Theme.on-surface-variant;
                     vertical-alignment: center;

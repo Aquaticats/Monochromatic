@@ -1,14 +1,12 @@
 //! What:
 //! Every input through the dependent-version scanners:
-//! as the layout of a generated
-//!       manifest,
+//! as the layout of a generated manifest,
 //! as `from`,
 //! `to` and raw manifest text,
 //! and as a package name and source.
 //! Why:
 //! The generated view checks the rewrite against an independently built result;
-//! the
-//!      raw views reach every scanner state,
+//! the raw views reach every scanner state,
 //! including unterminated literals and odd names.
 //!
 //! In TS you'd write (pseudocode):
@@ -19,7 +17,11 @@
 
 /// Import the libFuzzer entry macro and the sidecar's shared generators and checks.
 use git_policy_cli_fuzz::dependent_version::{
-    check_generated_manifest, check_imports, check_version_edit, generated_manifest, import_view,
+    check_generated_manifest,
+    check_imports,
+    check_version_edit,
+    generated_manifest,
+    import_view,
     version_edit_view,
 };
 use libfuzzer_sys::fuzz_target;

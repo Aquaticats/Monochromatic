@@ -1,0 +1,117 @@
+Running as unit: run-p2193697-i10585888.scope; invocation ID: 87d360bd2e5d4c43a31501c696908beb
+
+== arm: unmatched: the container sits under app.slice ==
+polkit: pkaction version 128
+system bus: srwxrwxrwx 1 root root 0 Nov 30 08:18 /run/dbus/system_bus_socket
+polkitd pid 82 as polkitd
+the requester, pid 94: 0::/user.slice/user-1000.slice/user@1000.service/app.slice/libpod-5e17b1e75c575437c13b5ee1c5838e9022e546abd707396f24de6243edf16ac7.scope/container
+the helper on it: leave
+the helper on a process already gone: leave
+
+== with no refusing rule: what the container answers ==
+  org.freedesktop.login1.reboot          interactive exit 2       14 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+  org.freedesktop.login1.reboot          quiet       exit 2       12 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+  org.freedesktop.systemd1.manage-units  quiet       exit 2        8 ms  polkit\56result=auth_admin|Authorization requires authentication and -u wasn't passed.
+
+== the rule as mended, and the same checks again ==
+  org.freedesktop.login1.reboot          interactive exit 2       28 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+  org.freedesktop.login1.reboot          quiet       exit 2       23 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+  org.freedesktop.systemd1.manage-units  quiet       exit 2        9 ms  polkit\56result=auth_admin|Authorization requires authentication and -u wasn't passed.
+  org.freedesktop.policykit.exec         quiet       exit 2        9 ms  polkit\56result=auth_admin|Authorization requires authentication and -u wasn't passed.
+  org.freedesktop.login1.power-off       interactive exit 2       15 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+  org.freedesktop.login1.hibernate       interactive exit 2     2830 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+  org.freedesktop.login1.suspend         quiet       exit 2       17 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+and a requester whose uid the rule does not match, one check:   org.freedesktop.login1.reboot          interactive exit 2       13 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+
+== does a rule with a syntax error take the other rule files with it ==
+  org.freedesktop.login1.reboot          interactive exit 2       25 ms  polkit\56result=auth_admin_keep|polkit\56retains_authorization_after_challenge=1|Authoriza
+
+== what polkitd wrote ==
+lines in its log: 261
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-units uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-unit-files uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-units uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.systemd1.manage-unit-files uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.policykit.exec uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.power-off uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SPAWN-THREW-MISSING Error: Error spawning helper: Error spawning: Failed to execute child process “/usr/local/libexec/no-such-helper-exists” (No such file or directory) (g-exec-error-quark, 8)
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.power-off-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.power-off-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.hibernate uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SPAWN-THREW-NON-ZERO Error: Helper exited with non-zero exit status 9, stdout=`out
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.hibernate-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.hibernate-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.suspend uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-WHO-RUNS-THE-HELPER [102
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.suspend-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.suspend-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=2001 user=2001 pid=296 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-firmware-setup uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-multiple-sessions uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-parameter uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-entry uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.set-reboot-to-boot-loader-menu uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+  REHEARSAL-SUBJECT action=org.freedesktop.login1.reboot-ignore-inhibit uid=2000 user=2000 pid=94 session=[null] seat=[null] system_unit=[null] local=false active=false
+
+== every line of its log that is not one of those ==
+  ** (polkitd:82): WARNING **: 08:18:47.746: Error looking up info for uid 2000
+  
+  ** (polkitd:82): WARNING **: 08:18:47.748: Error looking up info for uid 2000
+  
+  ** (polkitd:82): WARNING **: 08:18:47.751: Error looking up info for uid 2000
+  
+  ** (polkitd:82): WARNING **: 08:18:47.753: Error looking up info for uid 2000
+  
+  ** (polkitd:82): WARNING **: 08:18:47.756: Error looking up info for uid 2000
+  
+  ** (polkitd:82): WARNING **: 08:18:47.759: Error looking up info for uid 2000
+  08:18:47.765: Reloading rules
+  08:18:47.766: Collecting garbage unconditionally...
+  08:18:47.766: Loading rules from directory /etc/polkit-1/rules.d
+  08:18:47.766: Loading rules from directory /run/polkit-1/rules.d
+  08:18:47.766: Loading rules from directory /usr/local/share/polkit-1/rules.d
+  08:18:47.766: Error opening rules directory: Error opening directory “/usr/local/share/polkit-1/rules.d”: No such file or directory (g-file-error-quark, 4)
+  08:18:47.766: Loading rules from directory /usr/share/polkit-1/rules.d
+  08:18:47.766: Loaded and executed script in file /etc/polkit-1/rules.d/00-rehearsal-writes-the-subject.rules
+  08:18:47.766: Loaded and executed script in file /etc/polkit-1/rules.d/10-an-agent-run-is-refused.rules
+  08:18:47.766: Loaded and executed script in file /usr/share/polkit-1/rules.d/50-default.rules
+  08:18:47.766: Loaded and executed script in file /etc/polkit-1/rules.d/90-rehearsal-who-runs-and-what-throws.rules
+  08:18:47.767: Loaded and executed script in file /usr/share/polkit-1/rules.d/empower.rules
+  08:18:47.767: Loaded and executed script in file /usr/share/polkit-1/rules.d/systemd-networkd.rules
+  08:18:47.767: Finished loading, compiling and executing 6 rules
+processes left in the container: 6

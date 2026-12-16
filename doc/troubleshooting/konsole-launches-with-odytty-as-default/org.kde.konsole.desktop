@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Open Default Terminal
+Comment=Follow the configured terminal when a launcher requests the old desktop entry
+NoDisplay=true
+TryExec=xdg-terminal-exec
+Exec=xdg-terminal-exec
+Terminal=false
+Icon=utilities-terminal
+Categories=System;
+Actions=NewWindow;NewTab;
+X-KDE-AuthorizeAction=shell_access
+
+[Desktop Action NewWindow]
+Name=Open Default Terminal
+Icon=window-new
+Exec=xdg-terminal-exec
+
+[Desktop Action NewTab]
+Name=Open Default Terminal
+Icon=utilities-terminal
+Exec=xdg-terminal-exec

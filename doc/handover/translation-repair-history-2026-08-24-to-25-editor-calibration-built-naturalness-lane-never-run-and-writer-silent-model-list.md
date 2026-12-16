@@ -28,64 +28,48 @@ history takes closed work whose conclusion is already encoded in the code,
 and superseded reasoning kept only for its evidence.
 
 KEPT IN THE WORKING FILE DELIBERATELY:
-the sections a reader needs to INTERPRET the
-standing when the calibration exits,
-namely "Zero editor rounds does not mean nothing
-was repaired",
+the sections a reader needs to INTERPRET the standing when the calibration exits,
+namely "Zero editor rounds does not mean nothing was repaired",
 "How many slices an editor calibration needs",
-and "The 14-slice editor
-calibration finished,
+and "The 14-slice editor calibration finished,
 and it settles no seat".
 
 ## `#200`: the editor calibration is built, and its blocker was imaginary
 
 ### The finding that unblocked it
 
-The task was held because a settled artifact exposes neither the envelopes nor
-the issues an editor worked from,
+The task was held because a settled artifact exposes neither the envelopes nor the issues an editor worked from,
 so the claims looked unreplayable,
-and the
-choice looked like an artifact schema change or inventing claims as fixtures.
+and the choice looked like an artifact schema change or inventing claims as fixtures.
 
 Neither is needed.
 `ChunkRepairOutcome.rounds` already carries,
 per round,
-the
-slate judges saw with each candidate's producer attached,
-and every ballot cast
-over it,
-and both sides name the same `CandidateProducer` and `SelectionBallot`
-out of `candidate-select-model.ts`.
+the slate judges saw with each candidate's producer attached,
+and every ballot cast over it,
+and both sides name the same `CandidateProducer` and `SelectionBallot` out of `candidate-select-model.ts`.
 That is `SelectionRound` one re-shape away.
 
 So the calibration drives the lane live and reads what it records.
 
 ### What shipped
 
--   `repair-selection-rounds.ts` projects recorded rounds into the standing's
-    shape,
-    sorting by the position judges were shown and REFUSING a slate whose
-    positions are not one to its length.
+-   `repair-selection-rounds.ts` projects recorded rounds into the standing's shape,
+    sorting by the position judges were shown and REFUSING a slate whose positions are not one to its length.
     A ballot names a candidate by number,
     so that is the assumption which cannot be checked afterwards.
 -   `producer-standing-report.ts` holds the rendering both calibrations share.
 -   `editor-calibrate` drives the whole repair lane,
-    all ten editing and all ten
-    judging every slice,
-    and reports the EDITOR and REFINER standings off one
-    spend.
+    all ten editing and all ten judging every slice,
+    and reports the EDITOR and REFINER standings off one spend.
 
 ### The one deliberate divergence from production
 
 Checkers self-certify in this runner and nowhere else.
-Production forbids a
-checker proving its own repair,
-and a full editor roster leaves nobody
-independent when the roster is ten;
-rotating editors out would reintroduce the
-survivorship the shape exists to avoid.
-Safe here because checking runs after
-selection:
+Production forbids a checker proving its own repair,
+and a full editor roster leaves nobody independent when the roster is ten;
+rotating editors out would reintroduce the survivorship the shape exists to avoid.
+Safe here because checking runs after selection:
 the ballots a standing reads are cast before any checker is asked.
 
 ### What is still owed
@@ -93,49 +77,35 @@ the ballots a standing reads are cast before any checker is asked.
 The MEASUREMENT,
 which needs a full roster.
 Charm Hyper has been dry all day,
-so
-a run now seats five of ten and produces exactly the survivorship the shape
-prevents.
+so a run now seats five of ten and produces exactly the survivorship the shape prevents.
 `budget-sample` makes the recovery observable;
-run the calibration
-once a sample shows `hyper=wet`.
+run the calibration once a sample shows `hyper=wet`.
 
-A one-slice smoke run was made against the dry roster to prove the runner
-executes.
+A one-slice smoke run was made against the dry roster to prove the runner executes.
 It ran 7m18s and exited 0:
-the checker assertions passed with the full
-roster seated,
+the checker assertions passed with the full roster seated,
 the five Hyper-only models were refused as lost voices,
-and the
-lane continued on the five that answered.
+and the lane continued on the five that answered.
 
 IT REPORTED ZERO ROUNDS,
 AND THAT IS THE LANE WORKING.
-Critics raised two claims
-on that slice,
+Critics raised two claims on that slice,
 the panel adjudicated two issues,
-and the lane then said
-`chunk 5: nothing to edit, unchanged`,
+and the lane then said `chunk 5: nothing to edit, unchanged`,
 because neither issue was ACCEPTED.
-No
-editor is asked to write on a slice like that,
+No editor is asked to write on a slice like that,
 so no round exists to count.
 
 ADJUDICATED IS NOT ACCEPTED,
-and that governs how the real measurement must be
-sized.
-A slice can buy ten critics and a ten-model panel and contribute nothing
-to an editor standing.
+and that governs how the real measurement must be sized.
+A slice can buy ten critics and a ten-model panel and contribute nothing to an editor standing.
 The default of six slices may well yield very few rounds;
-draw generously and read the new "from N of M slices" line before trusting a
-standing.
+draw generously and read the new "from N of M slices" line before trusting a standing.
 
 Because a null from a probe never shown able to produce a non-null says nothing,
 there is now a positive control in the unit suite:
-real-shaped rounds driven
-through the projection and the tally together,
-asserting a standing falls out
-with its counts.
+real-shaped rounds driven through the projection and the tally together,
+asserting a standing falls out with its counts.
 That is what makes the live zero readable as "this slice had
 nothing to repair" rather than "the instrument produces nothing".
 
@@ -148,16 +118,14 @@ found by watching the partial run rather than by reading code.
 
 Nine slices,
 every one reporting `0 refiner rounds`,
-and `grep -i refine` over the whole run log returning
-nothing but my own progress lines.
+and `grep -i refine` over the whole run log returning nothing but my own progress lines.
 A stage that declines still logs;
 a stage that never runs does not.
 
 ### The cause
 
 `repairChunk` does not reach refinement.
-It accepts `refinerModelIds` only so `repair-contract.ts` can compute
-the union of models the slice must seat,
+It accepts `refinerModelIds` only so `repair-contract.ts` can compute the union of models the slice must seat,
 sets `refined: false`,
 and returns.
 `runRefineStage` is called from `refine-slice-settle.ts`,
@@ -172,10 +140,8 @@ So the module note in `editor-calibrate.ts` claiming
 
 was false from the day it was written.
 The refiner standing it printed was always going to be empty,
-and an empty standing there would have read as
-"the rewriters answered nothing",
-which is a different and much worse claim than
-"no rewriter was ever asked".
+and an empty standing there would have read as "the rewriters answered nothing",
+which is a different and much worse claim than "no rewriter was ever asked".
 
 ### The fix, in `f49cde75b`
 
@@ -197,11 +163,9 @@ and without that denominator the standing cannot be read.
 
 ### Why this mattered enough to fix mid-run
 
-The refiner seat was reseated on 2026-08-24
-on the same 40-round WRITING calibration the editor seat was.
+The refiner seat was reseated on 2026-08-24 on the same 40-round WRITING calibration the editor seat was.
 It is exactly as unmeasured.
-Measuring one seat while leaving the other
-would have answered half the question `#200` exists for,
+Measuring one seat while leaving the other would have answered half the question `#200` exists for,
 and would have done it while printing an empty table
 that looked like an answer.
 
@@ -221,8 +185,7 @@ the same method that had just falsified `editor-calibrate.ts`'s note twice.
 ### What the audit confirmed and what it refuted
 
 Three claims in the note hold:
-`translatorModelIds: RUN_ROSTER` and `judgeModelIds: RUN_ROSTER`
-really do seat every model as writer and judge,
+`translatorModelIds: RUN_ROSTER` and `judgeModelIds: RUN_ROSTER` really do seat every model as writer and judge,
 self-votes really are discounted,
 and every rate really does carry its count.
 
@@ -263,8 +226,7 @@ as `covers N of M seats`.
 A standing or a slate naming a model the run never seated raises `UnseatedStandingError`,
 since coverage of one roster cannot be read off another.
 Both inputs are checked,
-because either one naming an unseated model
-means the table and the roster came from different runs.
+because either one naming an unseated model means the table and the roster came from different runs.
 
 It is read AFTER the standings are printed in both callers,
 so a run whose evidence disagrees with its own roster
@@ -314,8 +276,7 @@ oxlint 0 warnings and 0 errors,
 and `tsc --build` clean.
 The lint pass went from 164 warnings to 0,
 and it caught an auto-fix that had changed behaviour:
-rewriting `error instanceof Error` inside a template literal
-moved the ternary outside the template,
+rewriting `error instanceof Error` inside a template literal moved the ternary outside the template,
 leaving a non-empty string as the condition
 so the branch was always taken on a value typed `unknown`.
 

@@ -3,12 +3,12 @@
 //
 // This is an on-device (instrumented) test for the background "peak sweep". The sweep's job is
 // to walk the user's music library, decode each track just enough to measure its loudest sample
-// ("true peak"), and remember that number in a shared cache file (`peaks.json`) so playback can
+// ("true peak"), and remember that number in the native decision cache so playback can
 // normalize volume without re-decoding. The sweep is only meaningful end to end: it enumerates the
-// exact same source playback uses, decodes through a REAL Android hardware/software codec
-// (`android.media.MediaCodec`), and writes the real cache. None of that machinery exists on a plain
-// desktop JVM, so this test must run ON A DEVICE/EMULATOR ("connected"/"instrumented") via the
-// Android `am instrument` runner, NOT as an ordinary unit test.
+// exact same source playback uses, decodes through the native engine bridge
+// (`NativeBridge.nativeWarmTrack`), and writes the real native decision cache. None of that
+// machinery exists on a plain desktop JVM, so this test must run ON A DEVICE/EMULATOR
+// ("connected"/"instrumented") via the Android `am instrument` runner, NOT as an ordinary unit test.
 //
 // Important operational notes the original KDoc captured:
 //   - It is run via `am instrument` against the ALREADY-INSTALLED app. The off-the-shelf Gradle

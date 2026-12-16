@@ -1,0 +1,85 @@
+files examined: 274
+files the fixer changed: 274
+files the fixer left byte-identical: 0
+files whose word stream is unchanged (whitespace-only change): 202
+files whose word stream differs (something other than whitespace changed): 72
+files left with no finding of the rule: 273
+files still holding a finding of the rule: 1
+findings left in those files: 64
+
+files still holding a finding:
+  64  doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md
+
+files whose word stream differs:
+doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.md
+doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/modd.md
+doc/audit/tech-recursive-file-watcher-for-garage-bisync-vet-2026-11-25-5b780144.targeted-evidence/watchexec.md
+doc/planning/claude-code-bash-caller-timeout-cap.md
+doc/planning/cli-git-zfs-checkout-boot-mount-provider-and-ordering-design.md
+doc/planning/cli-git-zfs-root-modes-in-the-one-wrapper-executable-design.md
+doc/planning/cli-git-zfs-runtime-layout-checker-design.md
+doc/planning/cli-git-zfs-staging-under-cache-design.md
+doc/planning/cli-git-zfs-start-probe-design.md
+doc/planning/cli-git-zfs-worktree.md
+package/browser-selector/desktop-app/build.rs
+package/browser-selector/desktop-app/src/browsers.rs
+package/browser-selector/desktop-app/src/main.rs
+package/browser-selector/desktop-app/src/profiles.rs
+package/browser-selector/desktop-app/src/target.rs
+package/browser-selector/desktop-app/src/tests.rs
+package/cpu-temperature/cli/src/feedback.rs
+package/cpu-temperature/cli/src/main.rs
+package/cpu-temperature/cli/src/policy.rs
+package/cpu-temperature/cli/src/sensor.rs
+package/cpu-temperature/cli/src/service.rs
+package/cpu-temperature/cli/src/target.rs
+package/file-enforcer/core-rust/src/json_ops.rs
+package/file-enforcer/core-rust/src/json_ops_tests.rs
+package/file-enforcer/core-rust/src/json_walk.rs
+package/file-enforcer/core-rust/src/kind_json_keys.rs
+package/file-enforcer/core-rust/src/real_fs.rs
+package/git-policy/cli.fuzz/examples/write_seeds.rs
+package/git-policy/cli.fuzz/src/controls.rs
+package/git-policy/cli.fuzz/src/lib.rs
+package/git-policy/cli.fuzz/src/seeds.rs
+package/linter/monochromatic-lint-closure/src/static_bound.rs
+package/linter/monochromatic-lint/src/binary_tests.rs
+package/linter/monochromatic-lint/src/closure_binary_tests.rs
+package/linter/monochromatic-lint/src/closure_driver.rs
+package/linter/monochromatic-lint/src/closure_step.rs
+package/linter/monochromatic-lint/src/closure_step_tests.rs
+package/linter/monochromatic-lint/src/edits.rs
+package/linter/monochromatic-lint/src/layout_allow_entries.rs
+package/linter/monochromatic-lint/src/layout_allow_list_dead_entry_findings.rs
+package/linter/monochromatic-lint/src/layout_allow_list.rs
+package/linter/monochromatic-lint/src/layout_allow_list_tests.rs
+package/linter/monochromatic-lint/src/layout_file_order_tests.rs
+package/linter/monochromatic-lint/src/layout_finding.rs
+package/linter/monochromatic-lint/src/layout_finding_tests.rs
+package/linter/monochromatic-lint/src/layout_folder_index_files.rs
+package/linter/monochromatic-lint/src/layout_folder_links_loops.rs
+package/linter/monochromatic-lint/src/layout_folder_links_own_file_loops.rs
+package/linter/monochromatic-lint/src/layout_folder_links.rs
+package/linter/monochromatic-lint/src/layout_folder_links_tests.rs
+package/linter/monochromatic-lint/src/layout_folder_links_tolerated_uses.rs
+package/linter/monochromatic-lint/src/layout_index_file_items.rs
+package/linter/monochromatic-lint/src/layout_line_spans_tests.rs
+package/linter/monochromatic-lint/src/layout_link_entries_tests.rs
+package/linter/monochromatic-lint/src/layout_step_unlistable_names.rs
+package/linter/monochromatic-lint/src/layout_top_doc.rs
+package/linter/monochromatic-lint/src/layout_top_doc_tests.rs
+package/linter/monochromatic-lint/src/layout_unseen_characters.rs
+package/linter/monochromatic-lint/src/layout_unseen_characters_tests.rs
+package/linter/monochromatic-lint/src/markdown_break_points.rs
+package/linter/monochromatic-lint/src/markdown_fragment_joins.rs
+package/linter/monochromatic-lint/src/markdown_fragment_joins_tests.rs
+package/linter/monochromatic-lint/src/markdown_lfs_context.rs
+package/linter/monochromatic-lint/src/markdown_semantic_breaks_tests.rs
+package/linter/monochromatic-lint/src/markdown_source.rs
+package/linter/monochromatic-lint/src/processors.rs
+package/linter/monochromatic-lint/src/run_command_whitespace_fix_tests.rs
+package/linter/monochromatic-lint/src/rust_rule_settings.rs
+package/search-shadow/cli/src/invoked_name.rs
+package/search-shadow/cli/src/launch.rs
+package/search-shadow/cli/src/link.rs
+package/search-shadow/cli/src/policy_find.rs

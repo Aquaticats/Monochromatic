@@ -138,6 +138,46 @@ and with the flag set by the plain statement the test binary was still spinning 
 with 20.9 s of system time in the renewing thread,
 when it was killed.
 
+## The count a threaded run read from another control
+
+A run of `cargo test --locked --offline --lib lock::` on this host,
+at its default threads,
+failed `service_index_lock::tests::a_wait_ends_when_the_foreign_holder_lets_go_and_does_not_wake_itself`
+in three runs of three,
+with `the wait ended at its timer and not at the removal; placements [true, false]`,
+and the same control passed alone and under `--test-threads=1`.
+The placements in that message are this control's own evidence that the wake was the removal,
+so the comparison that failed was the other one:
+the count of waits the timer ended.
+
+That count was one `static AtomicUsize` for the process (`WAKES_BY_THE_TIMER`),
+and `Watch::wait` adds one whenever a poll ends at its timer,
+on whatever thread the waiting test runs.
+`cargo test` runs a module's tests as threads of one process,
+so any other test's wait that ended at its timer inside this control's 400 ms hold moved the same count:
+10 in the run that first showed it,
+and 9,
+12 and 15 in the three runs kept for this record.
+
+Measured,
+rather than argued:
+
+- this control alone,
+  three runs,
+  passed with the count unchanged;
+- this control beside `a_wait_on_a_watch_whose_directory_is_removed_returns_at_once_and_reports_it`,
+  whose first step is a 50 ms wait on a quiet watch and so a timer wake and nothing else,
+  failed in three runs of three with the count moved `0` to `1`;
+- the same pair after the change passed in three runs of three.
+
+The count is per thread now,
+as `live_watches_on_this_thread` in the same file and `service_index_attempts.rs`'s `WAITS_CHOSEN` already were,
+and the wait runs on the thread that asks for the lock
+(`service_index_attempts.rs` waits with `active.wait(next_wake, lock_name)`),
+so a control reads its own thread's waits.
+Nothing in the release executable changed:
+the count and its recorder are both `#[cfg(test)]`.
+
 ## The other windows, each decided
 
 Branch `fix/git-policy-cli-landing-controls-wait-on-order-everywhere` read every window the first record left
@@ -170,12 +210,13 @@ because the window decided the verdict:
   Planted a renewal that refreshes every claim in the directory:
   the control fails in 0.033 s with `an unheld claim keeps its name`.
 - the same file said a dropped renewal renames nothing after a fifty millisecond sleep;
-  the task counts its own end (`TASKS_ENDED`) and the drop's own report,
+  the task counts its own end (`TASKS_ENDED`;
+  the count of that renewal's own task since issue 6526,
+  2026-11-27) and the drop's own report,
   read through the service log capture,
   says whether it waited for the task or only for its ceiling.
   Planted a drop that never tells the task to stop:
-  it fails in 18.1 s with
-  `the renewal of claims did not stop within 18.095958s`;
+  it fails in 18.1 s with `the renewal of claims did not stop within 18.095958s`;
   planted a drop that returns without waiting:
   0.031 s,
   `the task returned before the drop did`.
@@ -196,8 +237,7 @@ because the window decided the verdict:
   so the count was read of whatever had begun and nothing asserted that any renewal had;
   the task says it began (`TASKS_STARTED`) and the control waits for all sixteen.
   Planted a renewal that holds a thread of its own:
-  it fails in 0.122 s with
-  `16 renewals added 17 threads`.
+  it fails in 0.122 s with `16 renewals added 17 threads`.
   Not shown:
   the old reading passing wrongly.
   With that plant and every worker of the runtime busy for three seconds it still caught the plant,
@@ -205,18 +245,19 @@ because the window decided the verdict:
 - `service_index_lock_tests.rs` decided that a live service's lock was not taken over by nothing arriving
   within six hundred milliseconds;
   the wait's own notice now says it reached the held lock,
-  and the holder's marker still in the lock says
-  nothing was taken over.
+  and the holder's marker still in the lock says nothing was taken over.
   Planted every marker as stale:
   the control fails in 0.058 s with
   `the waiting acquisition said what it waits for, so it waited for the live holder instead of taking its lock`.
 - the same file read the clock after the wait's line,
   against half the interval that repeats it,
-  to tell a
-  wake by the removal from one by the reminder's timer.
+  to tell a wake by the removal from one by the reminder's timer.
   The watch knows which of the two ended it and now counts the waits it ended at their timer,
   for test builds
-  (`WAKES_BY_THE_TIMER`),
+  (`WAKES_BY_THE_TIMER`,
+  named `WAKES_BY_THE_TIMER_ON_THIS_THREAD` since 2026-11-25,
+  because the count is the thread's now:
+  see "The count a threaded run read from another control" below),
   and the control reads that count.
   Planted a watch on a directory nothing happens in,
   so only the timer can end the wait:
@@ -248,16 +289,14 @@ because the window is a backstop around a real witness:
 - `wait_until` and `NOTE_RETRY_PATIENCE` (`service_push_retry_tests.rs`):
   the witness is the service's own notice file,
   the remote's ref,
-  the claim file's disappearance and the
-  service's own busy count,
+  the claim file's disappearance and the service's own busy count,
   and the window is about ten seconds,
   which only a service that never acts reaches.
 - `until_staged`,
   `until_made` and `until_a_commit_waits` (`service_index_prestage_tests.rs`):
   the witnesses are the staging file's appearance,
   the flush job's own end,
-  and the flag `take` sets when a
-  commit waits,
+  and the flag `take` sets when a commit waits,
   and the windows (ten and sixty seconds) only a job that never ends reaches.
 - `RenewalProbe`'s twenty-second bound and `GATE_CEILING` (`service_work_tests.rs`):
   the witness is the claim file's renamed name,
@@ -276,6 +315,111 @@ because the window is a backstop around a real witness:
 - `began.elapsed() < slow.interval` in two `service_index_wait_tests.rs` controls:
   the interval is thirty seconds against a wait of about twenty milliseconds,
   a separation of three orders of magnitude.
+
+## A landing control read the finished record before the landing wrote it
+
+`service_landing_state::awkward_change_lists_land_as_native_git_commits_them` failed once in a loaded run of
+2026-11-27 at a load average of about 185 (issue 6572) with
+`everything staged, with a message from a file: the service landed it`,
+while that commit's push was in the service's log and no `answered request` line was.
+
+### Why the record comes after the branch
+
+A batch's branch moves before its index is installed
+(`SPEC.md`,
+"What a landed batch leaves behind").
+The landing marks the batch done only after that index update and the release of the lock settled,
+which is `finish_after_move` followed by `mark_done` in `src/native/landing/service_land_attempt_after_the_move.rs`.
+The index update is granted no ceiling:
+it reads every path the commit changed,
+which took 17.5 s and 25.8 s for this control's 4,097 paths at a load average of 36 to 48,
+and 30.3 s and 32.1 s at 120 to 186
+(`git-policy-cli-landing-index-reset-reads-every-changed-path.md`).
+
+A client that hears nothing for `HEARTBEAT_SILENCE` sends its request again,
+up to `RECONNECTS` of those,
+and then looks for the commit it made:
+a finished batch names it,
+and an open batch's commit that the branch already holds is a landed commit,
+which the command reports with exit 0 through the function a received answer uses
+(`SPEC.md`,
+"Before that read,
+and for every failure that means an answer was lost after the request was sent").
+On a loaded host that fallback is reachable without any defect:
+the beats come from a task of the service's runtime,
+and one that loses five seconds makes the client call the service stopped
+(`git-policy-cli-service-answers-a-commit-late-while-a-round-is-busy.md`).
+
+A push is no witness that the landing finished.
+A command that answered from the fallback does the after-commit work itself,
+and the service's work loop pushes the branch that command names,
+before the landing's own held push is reached,
+which the probe below caught 25.7 s before the record.
+
+### What was measured in this control's own run
+
+Each arm ran the one control in the `native_binary` target,
+built and run as `cargo nextest run --locked --offline --test native_binary --features test-only-switches`,
+and each plant was reverted before the next arm.
+The control alone passed in 49.9 s,
+and the service's answered lines for its two landings carried `index_update_ms=25796` and `index_update_ms=17505`.
+
+- A 30 s delay before the finished record:
+  `1 passed`,
+  116.4 s,
+  and the command printed no silence notice,
+  so a command that receives its answer cannot answer before that record.
+- A 30 s delay before the answer:
+  `1 passed`,
+  120.8 s,
+  with `answer_ms=30008` and `answer_ms=30001` in the two answered lines,
+  so the record is written before the answer and counted.
+- Every word a waiting client hears held six seconds,
+  past its silence bound:
+  `1 passed`,
+  71.3 s,
+  and the five copies it sent again were answered `already` in one burst when the landing ended,
+  so a lost answer alone does not fail this control while the record is already there.
+- That hold and the 30 s delay before the record together:
+  `1 failed` at 35.0 s with `everything staged: the service landed it`,
+  and its service printed this,
+  which is the shape of the run of 2026-11-27 down to the push and the missing answered line:
+
+  ```text
+  the background sync of 1 records of a landing took 0 ms      (three times)
+  pushed branch="refs/heads/main" oid=f87f64899e70d33a4bda4e2dd0053aab06e19aaf items=1 outcome=skipped push_ms=9
+  kept references: 0 pruned of 0, 0 bytes held before and 0 after
+  automatic maintenance ran maintenance_ms=16
+  ```
+
+- The same two plants with the landing logging its own state:
+  `settled=true` and `index_update=26.420486712s` 26.4 s into the landing,
+  and the push 5.3 s after that line and 25.3 s before the record.
+  The client's fallback had answered the commit already,
+  the control then read the journal while the landing was still installing its index,
+  and the test's own end killed the service before `mark_done` ran.
+
+### The control now
+
+`run_served` answers with the service beside the command's ending,
+and a service that serves one worktree leaves no runtime directory of its own to remove,
+so the service stays alive while the control waits.
+`finish_a_landing` then waits within `FINISHED_RECORD_WAIT` for a record the journal did not hold before:
+2 minutes,
+which is 3.7 times the longest landing measured above,
+twice `NATIVE_GIT_BOUND_SECONDS`,
+and inside the four minutes this control's child is given
+(`src/native/binary/binary_service_landing_support_the_record_a_landing_writes.rs`).
+The repository is read after that wait,
+so what the control compares is the state a finished landing leaves.
+A wait that ends at its bound names the journal's `intent` and `done` records
+and both streams of the wrapper,
+of which `finish` keeps standard error as `Outcome::error`:
+a landing that never settled reads as an open intent,
+and a lost answer reads as the wrapper's silence notices.
+
+Shown failing without the wait and passing with it:
+the two plants above failed the control in 35.0 s and passed it in 111.3 s.
 
 ## What is not claimed
 
@@ -298,8 +442,25 @@ because the window is a backstop around a real witness:
   so such a run still ends at the watchdog.
 - The fold sweeps the same branch fixed pay a filesystem commit for every step they walk,
   and the run's own 120 s watchdog is what stops them on a disk having a bad minute;
-  the measurement and the switch that ends it are in
-  `doc/handover/cli-git-rust-implementation.md`,
+  the measurement and the switch that ends it are in `doc/handover/cli-git-rust-implementation.md`,
   "The fold sweeps pay a filesystem commit for every step".
   The other controls of the two fold modules still sync,
   and each walks one or two folds.
+- The run of 2026-11-27 lost its answer to six silences or to six broken connections,
+  and the record does not say which:
+  the client prints `silent_notice` for the first and nothing for the second,
+  and nothing read the wrapper's standard error then.
+  A failed run prints it now.
+- A missing `answered request` line is no proof on its own that a service said nothing,
+  because a line that finds no room on the journal's stream is dropped and counted
+  (`SPEC.md`,
+  "A line that finds no room is dropped and counted").
+  What the failure adds is the wrapper's own words,
+  which are not a service log line.
+- Whether the landing of that run would have written its record is not known,
+  and the control no longer depends on it:
+  an open intent in a failure's own list says a landing did not settle.
+- A landing that never writes its record was not reproduced by a run:
+  the plant that makes one (`follow_up` returning `false`) left its child without output
+  and was ended at the child's 240 s window,
+  so the bound's own message is written and unexercised.

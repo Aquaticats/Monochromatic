@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Monochromatic"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "Forces Plasma 6.8 panel System Tray into two rows on a 48px panel (stopgap until Plasma 6.9)",
+    "EnabledByDefault": true,
+    "Icon": "view-grid-symbolic",
+    "Id": "org.monochromatic.plasma.systemtray-two-rows",
+    "License": "LGPL-3.0-or-later",
+    "Name": "System Tray Two Rows",
+    "Version": "0.0.1"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

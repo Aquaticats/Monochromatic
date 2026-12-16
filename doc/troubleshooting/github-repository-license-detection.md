@@ -2,10 +2,10 @@
 
 ## Symptom
 
-The `Aquaticat/Monochromatic` entry on the GitHub repositories tab shows its TypeScript language and star count,
+The `Aquaticats/Monochromatic` entry on the GitHub repositories tab shows its TypeScript language and star count,
 but no license.
 The REST repository response reports `"license": null`,
- and the repository-license endpoint returns:
+and the repository-license endpoint returns:
 
 ```text
 HTTP 404
@@ -29,15 +29,14 @@ LICENSE => LICENSES/LGPL-3.0-or-later.txt
 ```
 
 GitHub's current [licensing documentation][github-licensing] recommends `LICENSE.txt`,
- `LICENSE.md`,
- or
-`LICENSE.rst` in the repository root.
+`LICENSE.md`,
+or `LICENSE.rst` in the repository root.
 Its detection section says GitHub compares the repository's `LICENSE` file and recommends keeping that file simple
 when a repository has multiple licenses or other complexity.
 The production API probe confirms that GitHub.com did not inspect this repository's `LICENSES/` directory on
 2026-08-18.
 The exact GitHub.com Licensee deployment version is not public,
- so this evidence does not identify a deployed version.
+so this evidence does not identify a deployed version.
 
 Package metadata and natural-language README prose are not substitutes for a detected license file.
 Licensee's [detection documentation][licensee-detection] says package-manager and README detection are disabled by
@@ -76,7 +75,7 @@ Those source paths are linked at the pinned [v10.1.0 GitHub-project source][lice
 [v10.1.0 license-file source][licensee-license-file].
 Licensee pull request [#926][licensee-pr-926] added this support and closed issue [#737][licensee-issue-737].
 Version v10.1.0 was released on 2026-08-07,
- but GitHub.com's API still exhibited root-only behavior on 2026-08-18.
+but GitHub.com's API still exhibited root-only behavior on 2026-08-18.
 
 Scanning all current `LICENSES/` entries would not produce one precise project license.
 `lib/licensee/projects/project.rb:25-33` returns `other` when more than one distinct non-copyright license matches:
@@ -95,12 +94,11 @@ end
 
 The pinned implementation is in [v10.1.0 project source][licensee-project].
 Licensee issue [#57][licensee-issue-57] discusses this repository's exact pattern,
- code under one license and content
-under Creative Commons.
+code under one license and content under Creative Commons.
 A Licensee maintainer recommends placing the dominant material's license in `LICENSE` and explaining the other terms
 in the README.
 For Monochromatic,
- the existing README already identifies LGPL-3.0-or-later as the code license.
+the existing README already identifies LGPL-3.0-or-later as the code license.
 
 ## Verification
 
@@ -121,8 +119,8 @@ For Monochromatic,
 The pre-fix repository reproduces the symptom:
 
 ```bash
-gh api repos/Aquaticat/Monochromatic --jq .license
-gh api repos/Aquaticat/Monochromatic/license
+gh api repos/Aquaticats/Monochromatic --jq .license
+gh api repos/Aquaticats/Monochromatic/license
 ```
 
 ```text
@@ -132,7 +130,7 @@ gh: Not Found (HTTP 404)
 
 A disposable private GitHub repository used the exact three files from Monochromatic.
 Each endpoint call pinned `ref` to the tested commit,
- avoiding branch-cache ambiguity.
+avoiding branch-cache ambiguity.
 
 ### Patterns that GitHub.com detects
 
@@ -167,8 +165,7 @@ The failed positive control proves that harness did not test the GitHub behavior
 Copy `LICENSES/LGPL-3.0-or-later.txt` byte-for-byte to `LICENSE` and keep the README's scope explanation.
 The disposable GitHub probe detected `LGPL-3.0` with this exact layout.
 This does not select new terms or remove the Creative Commons terms;
- it restores the code-license file that commit
-`0057b61d2` relocated.
+it restores the code-license file that commit `0057b61d2` relocated.
 
 Tradeoffs:
 
@@ -181,13 +178,12 @@ Tradeoffs:
 
 ### Keep the scope explanation in the README
 
-Link the code-license statement to root `LICENSE` and link the content statement to
-`LICENSES/CC-BY-SA-4.0.txt`.
+Link the code-license statement to root `LICENSE` and link the content statement to `LICENSES/CC-BY-SA-4.0.txt`.
 This makes GitHub's one-label limitation explicit at the reader boundary.
 
 Tradeoff:
- GitHub's repository list still has room for only one detected license label,
- so readers must open the README
+GitHub's repository list still has room for only one detected license label,
+so readers must open the README
 for content-specific terms.
 
 ## What does not work
@@ -200,13 +196,11 @@ for content-specific terms.
    that move caused the regression on GitHub.com's deployed detector.
 - Waiting for open-source Licensee's `LICENSES/` support:
    v10.1.0 contains it,
-   but GitHub.com's deployment timing is
-  undisclosed,
+   but GitHub.com's deployment timing is undisclosed,
    and all three recognized texts would represent multiple scopes rather than one precise label.
 - Treating the failed local v10.1.0 container run as a null result:
    its root-license positive control also failed,
-   so
-  the harness was not capable of distinguishing the layouts.
+   so the harness was not capable of distinguishing the layouts.
 
 ## Upstream filing decision
 
@@ -215,19 +209,16 @@ for content-specific terms.
 1.  **Is it really upstream's fault?**
      No.
     GitHub documents a simple root `LICENSE` file as the reliable detection surface,
-     while this repository removed that
-    surface.
+     while this repository removed that surface.
     Open-source Licensee has already added `LICENSES/` support.
 2.  **Can upstream fix it?**
      Yes in principle.
     GitHub can deploy a Licensee version or integration that scans `LICENSES/`,
-     but a multi-scope repository still needs
-    a presentation policy.
+     but a multi-scope repository still needs a presentation policy.
 3.  **Are they supporting this use case?**
      Partly.
     Licensee v10.1.0 supports `LICENSES/`;
-     GitHub's documentation supports a root license plus a README explanation for
-    complexity.
+     GitHub's documentation supports a root license plus a README explanation for complexity.
 4.  **Would the repository welcome our contribution?**
      Licensee accepted pull request #926 for this feature.
     `README.md`,
@@ -238,15 +229,13 @@ for content-specific terms.
      The Licensee-side feature is already fixed and released.
     No public evidence establishes GitHub.com's deployment schedule.
 6.  **Have we prototyped a minimal upstream fix?**
-     Not applicable because constraint 1 fails and upstream already merged
-    the relevant implementation.
+     Not applicable because constraint 1 fails and upstream already merged the relevant implementation.
     The consumer-side root-file workaround was instead verified against GitHub.com's API.
 
 Duplicate searches found Licensee issue #737 and merged pull request #926 for `LICENSES/` scanning,
- plus issue #57 for
-multiple license scopes.
+plus issue #57 for multiple license scopes.
 The investigation has nothing additive to post to those threads,
- so the upstream filing artifact is explicitly empty:
+so the upstream filing artifact is explicitly empty:
 no issue and no comment should be filed.
 
 [github-licensing]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository

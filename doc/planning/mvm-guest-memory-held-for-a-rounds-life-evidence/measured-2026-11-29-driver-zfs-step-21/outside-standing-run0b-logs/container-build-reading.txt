@@ -1,0 +1,3 @@
+container-build-seconds=694.000
+container-peak-kib=9856460
+artifacts-bytes=57327346

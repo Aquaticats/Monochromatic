@@ -1,0 +1,19 @@
+tag	variant	cell	ARCH	KERNEL_ARCH	CC	exit	warnings	errors	raw_bytes	stripped_bytes
+v1.7.2	stock	macro-arm	arm	armv7l	clang -D__arm__	2	43	19	0	0
+v1.7.2	stock	macro-i386	x86	i686	clang -D__i386__	2	2	2	244464	14720
+v1.7.2	stock	macro-aarch64	arm64	aarch64	clang -D__aarch64__	2	0	19	0	0
+v1.7.2	patched	macro-arm	arm	armv7l	clang -D__arm__	2	43	19	0	0
+v1.7.2	patched	macro-i386	x86	i686	clang -D__i386__	2	2	2	244984	14992
+v1.7.2	patched	macro-aarch64	arm64	aarch64	clang -D__aarch64__	2	0	19	0	0
+v1.8.0	stock	macro-arm	arm	armv7l	clang -D__arm__	2	43	19	0	0
+v1.8.0	stock	macro-i386	x86	i686	clang -D__i386__	2	2	2	244464	14720
+v1.8.0	stock	macro-aarch64	arm64	aarch64	clang -D__aarch64__	2	0	19	0	0
+v1.8.0	patched	macro-arm	arm	armv7l	clang -D__arm__	2	43	19	0	0
+v1.8.0	patched	macro-i386	x86	i686	clang -D__i386__	2	2	2	244984	14992
+v1.8.0	patched	macro-aarch64	arm64	aarch64	clang -D__aarch64__	2	0	19	0	0
+master	stock	macro-arm	arm	armv7l	clang -D__arm__	2	43	19	0	0
+master	stock	macro-i386	x86	i686	clang -D__i386__	2	2	2	243344	13992
+master	stock	macro-aarch64	arm64	aarch64	clang -D__aarch64__	2	0	1	0	0
+master	patched	macro-arm	arm	armv7l	clang -D__arm__	2	43	19	0	0
+master	patched	macro-i386	x86	i686	clang -D__i386__	2	2	2	243696	14192
+master	patched	macro-aarch64	arm64	aarch64	clang -D__aarch64__	2	0	1	0	0

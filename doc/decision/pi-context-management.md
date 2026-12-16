@@ -96,8 +96,7 @@ Source files read:
    The code itself calls `ctx.abort()` on `turn_end` while a compact is pending,
    which limits concurrency in practice.
 - **Deferred navigation via `setTimeout`**:
-   `src/index.ts:465-500` defers `navigateTree` and `sendMessage`
-   with a zero-timeout to work around `agent_end` firing
+   `src/index.ts:465-500` defers `navigateTree` and `sendMessage` with a zero-timeout to work around `agent_end` firing
    before the agent is fully idle.
    This is fragile to Pi core timing changes.
 - **Regex use is bounded**:
@@ -134,7 +133,7 @@ npm audit           # 2 vulnerabilities, transitive through @earendil-works/pi-c
 ```
 
 The vulnerabilities are in `protobufjs` and `ws` pulled in by the Pi SDK dev dependency,
- not in the plugin's own code.
+not in the plugin's own code.
 
 ## Maintenance signals for `pi-context`
 
@@ -165,69 +164,69 @@ The vulnerabilities are in `protobufjs` and `ws` pulled in by the Pi SDK dev dep
    no fuzzing or mutation testing evidence.
 
 State:
- **active individual maintainer,
- responsive to bugs,
- but immature tooling** (no CI/tests).
+**active individual maintainer,
+responsive to bugs,
+but immature tooling** (no CI/tests).
 
 ## Alternatives evaluated and rejected
 
 ### `pi-context-tools` (`theduke/pi-context-tools`)
 
 What it exposes:
- `context_info` and `compact_context` only.
+`context_info` and `compact_context` only.
 
 Rejection reason:
- it does not let the active model *manage* context in the agentic sense.
- There are no checkpoints,
- no tags,
- no timeline inspection,
- and no navigation to a previous state.
- It is a thinner "compact on demand" helper.
- For a workload that wants the model to decide when to checkpoint and branch,
- this is insufficient.
+it does not let the active model *manage* context in the agentic sense.
+There are no checkpoints,
+no tags,
+no timeline inspection,
+and no navigation to a previous state.
+It is a thinner "compact on demand" helper.
+For a workload that wants the model to decide when to checkpoint and branch,
+this is insufficient.
 
 Validation:
- `npm run typecheck` and `npm run lint` pass;
- has CI via GitHub Actions;
- no tests;
- has a proper `LICENSE` file.
+`npm run typecheck` and `npm run lint` pass;
+has CI via GitHub Actions;
+no tests;
+has a proper `LICENSE` file.
 
 ### `pi-boomerang` (`nicobailon/pi-boomerang`)
 
 What it exposes:
- autonomous task execution with automatic context collapse via `/boomerang`,
- templates,
- chains,
- rethrow loops,
- and an auto-boomerang mode.
+autonomous task execution with automatic context collapse via `/boomerang`,
+templates,
+chains,
+rethrow loops,
+and an auto-boomerang mode.
 
 Rejection reason:
- it is a task-automation layer,
- not a general context-management layer.
- The model does not get fine-grained checkpoint/timeline/compact tools;
- instead the plugin drives an autonomous sub-session and collapses it.
- That is powerful but solves a different problem.
- It also injects a large system-prompt override (`BOOMERANG MODE ACTIVE`) and manipulates model/thinking levels,
- which is heavier than this use case needs.
+it is a task-automation layer,
+not a general context-management layer.
+The model does not get fine-grained checkpoint/timeline/compact tools;
+instead the plugin drives an autonomous sub-session and collapses it.
+That is powerful but solves a different problem.
+It also injects a large system-prompt override (`BOOMERANG MODE ACTIVE`) and manipulates model/thinking levels,
+which is heavier than this use case needs.
 
 Validation:
- `npm run test` passes 176 vitest tests;
- has a changelog;
- more mature testing than `pi-context`.
+`npm run test` passes 176 vitest tests;
+has a changelog;
+more mature testing than `pi-context`.
 
 ### Pi built-in auto-compaction and `/tree`
 
 Rejection reason:
- Pi already auto-compacts and lets the user navigate the session tree,
- but the *model* cannot proactively checkpoint or compact without a plugin.
- The user explicitly wants the active model to manage its own context,
- so the built-in tooling alone does not satisfy the requirement.
+Pi already auto-compacts and lets the user navigate the session tree,
+but the *model* cannot proactively checkpoint or compact without a plugin.
+The user explicitly wants the active model to manage its own context,
+so the built-in tooling alone does not satisfy the requirement.
 
 ## Security and abuse vetting
 
 `pi-context` is not a SaaS;
- the six vendor-vetting layers do not apply.
- Relevant security observations:
+the six vendor-vetting layers do not apply.
+Relevant security observations:
 
 - The plugin runs inside the Pi extension host with access to `SessionManager`,
    `ExtensionCommandContext`,
@@ -264,5 +263,5 @@ Reject `npm:pi-context` for this Pi profile:
     for agentic checkpoints wait for Pi core support or a plugin with message-level pruning and proper test coverage.
 
 Decision owner and date:
- AI agent,
- 2026-06-15.
+AI agent,
+2026-06-15.

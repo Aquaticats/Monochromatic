@@ -35,7 +35,7 @@ const CURRENT_TIME_CONTEXT_TYPE = 'current-time-context';
  @example
  ```typescript
  // In ~/.pi/agent/settings.json:
- { "packages": ["./packages/pi-plugin/current-time-context"] }
+ { "packages": ["./package/pi-plugin/current-time-context"] }
  ```
  */
 export default function currentTimeContext(pi: ForeignBorrowed<ExtensionAPI>,): void {
@@ -59,3 +59,4 @@ export {
   CURRENT_TIME_CONTEXT_TYPE,
 };
 export { formatTimeContext, } from './format-time-context.ts';
+export { isTimeContextContent, } from './time-context-shape.ts';

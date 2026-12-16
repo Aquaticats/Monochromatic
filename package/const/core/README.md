@@ -5,14 +5,16 @@ Ready to publish.
 Universal constants for the Monochromatic monorepo.
 This package is the canonical home for values whose authority is context-free:
 mathematical relationships,
- physical unit relationships,
- and externally specified code or character sets.
+physical unit relationships,
+and externally specified code or character sets.
 App-specific defaults and domain-format sentinels stay with the package that owns that policy or parser.
 
 ## Exports
 
-The package is source-only.
-The `.` entry point resolves to `./src/index.ts`,
+The package ships a neutral bundle.
+The `.` entry point resolves to `./dist/final/neutral/index.mjs`
+(types `./dist/final/neutral/index.d.mts`),
+and the `./ts` entry point resolves to `./src/index.ts`,
 which re-exports every constant from per-category sibling files.
 
 ### ASCII
@@ -124,7 +126,7 @@ Defined in `src/fraction.ts`:
 - `THREE_QUARTERS`:
    `HALF + QUARTER`.
 - `THIRD`:
-   `1 / 3`.
+   `1 / (1 + 2)`.
 - `TWO_THIRDS`:
    `THIRD + THIRD`.
 
@@ -185,17 +187,15 @@ This package exports both with their spec-correct values:
    SI.
 
 Earlier callers used `BYTES_PER_KB = 1_024`,
- which conflated the two.
+which conflated the two.
 When migrating an inline `BYTES_PER_KB = 1_024` definition,
 rename to `BYTES_PER_KIB`.
 
 ## Design decisions
 
-- Source-only package.
-  The package has no build step;
-   consumers import directly from `src/index.ts`.
-  Constants do not benefit from bundling,
-   and skipping the build keeps the workspace install fast.
+- Built root export and source subpaths.
+  The root `.` export resolves to the built bundle under `dist/final/neutral/`;
+   consumers wanting source import via `./ts` and `./ts/*`.
 - Universal/spec scope instead of a global const registry.
   A constant belongs here when its authority is an external spec or context-free relationship.
   Values owned by one package stay in that package even when their spelling is reusable.
@@ -218,3 +218,9 @@ rename to `BYTES_PER_KIB`.
   `index.ts` is pure re-exports.
   New categories arrive as new sibling files,
    not as additions to one growing file.
+
+## Owner answers of 2026-11-10
+
+- Asked where the translation-repair family's character predicates should live (issue 1673),
+  the owner answered at 2026-11-10T08:16:10-05:00 that `isAsciiLetter` "should be in the `const` pkg".
+  So that predicate lives here rather than in the family's own module.

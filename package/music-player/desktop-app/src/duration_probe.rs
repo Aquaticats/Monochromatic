@@ -7,8 +7,7 @@
 //! and divides the frame count by the sample rate.
 //! Why:
 //! the library rows show each track's length before the slow true-peak measurement has run,
-//! and the
-//! header holds it for most formats.
+//! and the header holds it for most formats.
 //! Formats whose header omits the frame count give `None`.
 
 /// Imports the file type that the probe opens.
@@ -20,7 +19,11 @@ use std::path::Path;
 use symphonia::core::formats::probe::Hint;
 /// Imports the format options,
 /// the reader trait and the track type that read the container header.
-use symphonia::core::formats::{FormatOptions, FormatReader, TrackType};
+use symphonia::core::formats::{
+    FormatOptions,
+    FormatReader,
+    TrackType,
+};
 /// Imports the media source stream that wraps the file for the probe.
 use symphonia::core::io::MediaSourceStream;
 /// Imports the metadata options that the probe is called with.
@@ -38,7 +41,8 @@ use symphonia::core::meta::MetadataOptions;
 /// ```ts
 /// export function probeDurationSecs(path: string): number | null {
 ///   const track = probeFormat(path)?.firstAudioTrack();
-///   return track?.numFrames && track.sampleRate ? track.numFrames / track.sampleRate : null;
+///   const frames = track?.numFrames;
+///   return frames != null && track.sampleRate ? frames / track.sampleRate : null;
 /// }
 /// ```
 pub fn probe_duration_secs(path: &Path) -> Option<f64> {
@@ -78,7 +82,7 @@ pub fn probe_duration_secs(path: &Path) -> Option<f64> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const durationOf = (format: FormatReader) => { const t = format.firstAudioTrack(); return t && t.numFrames && t.rate ? t.numFrames / t.rate : null; };
+/// const durationOf = (format: FormatReader) => { const t = format.firstAudioTrack(); return t && t.numFrames != null && t.rate ? t.numFrames / t.rate : null; };
 /// ```
 fn duration_of_first_audio_track(format: &dyn FormatReader) -> Option<f64> {
     let track = format.first_track_known_codec(TrackType::Audio)?;
@@ -99,7 +103,10 @@ fn duration_of_first_audio_track(format: &dyn FormatReader) -> Option<f64> {
 /// ```ts
 /// const framesToSecs = (frames: number, rate: number) => (rate > 0 ? frames / rate : null);
 /// ```
-fn frames_to_secs(frames: u64, rate: u32) -> Option<f64> {
+fn frames_to_secs(
+    frames: u64,
+    rate: u32,
+) -> Option<f64> {
     if rate == 0 {
         return None;
     }

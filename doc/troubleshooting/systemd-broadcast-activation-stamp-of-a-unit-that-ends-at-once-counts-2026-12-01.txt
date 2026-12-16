@@ -1,0 +1,359 @@
+The counts of the two runs the record describes, printed by
+doc/troubleshooting/systemd-broadcast-activation-stamp-of-a-unit-that-ends-at-once-probe.ts,
+run as 'arms' in systemd-run --user --scope --slice=agent-work.slice with MemoryMax=1G, CPUQuota=60%,
+TasksMax=256, IOWeight=1 and RuntimeMaxSec=900 at 2026-12-01T05:11:44-05:00 (first run,
+/proc/loadavg 20.46 38.32 30.59 before it and 12.80 29.45 28.23 after it) and
+2026-12-01T05:16:24-05:00 (second run, 11.42 27.83 27.73 before it and 9.93 22.01 25.62 after it),
+then printed again by the same file's 'counts' mode over each run's own records.
+Nothing is left out of either text below.
+
+================ first run: 120 short, 40 live, 40 limit ================
+{
+  "folder": "/home/user/temp/agent/cargo-shadow-cli-a-record-of-the-activation-time-systemds-broadcast-carries-for-a-unit-that-ended-at-once-scratch/arms-committed-2026-12-01",
+  "declaredCounts": {
+    "short": 120,
+    "live": 40,
+    "limit": 40
+  },
+  "units": 200,
+  "announced": 200,
+  "oneStampPerUnit": 200,
+  "perArm": {
+    "short": {
+      "units": 120,
+      "announcedByBroadcast": 120,
+      "announcedActive": 120,
+      "noRecordAtAll": 0,
+      "twoDifferentStamps": 0,
+      "stampInsideBracket": 120,
+      "stampBeforeRequest": 0,
+      "stampBeforeItsOwnConditionCheck": 0,
+      "stampAfterBracket": 0,
+      "recordsInTotal": 960,
+      "liveRecordLoaded": 0,
+      "liveStampEqualBroadcast": 0,
+      "liveStampZero": 0,
+      "stopAnsweredZero": 0,
+      "stopAnsweredNotLoaded": 120,
+      "goneNotLoaded": 120,
+      "windowsUnderOneMillisecond": 0,
+      "stampMinusRequestMicros": {
+        "n": 120,
+        "min": 66706,
+        "median": 94107,
+        "p90": 138397,
+        "max": 164378
+      },
+      "activeWindowMicros": {
+        "n": 120,
+        "min": 9626,
+        "median": 11391,
+        "p90": 12062,
+        "max": 50831
+      },
+      "recordArrivalAfterEnterMicros": {
+        "n": 120,
+        "min": 312743,
+        "median": 390582,
+        "p90": 457358,
+        "max": 465639
+      }
+    },
+    "live": {
+      "units": 40,
+      "announcedByBroadcast": 40,
+      "announcedActive": 40,
+      "noRecordAtAll": 0,
+      "twoDifferentStamps": 0,
+      "stampInsideBracket": 40,
+      "stampBeforeRequest": 0,
+      "stampBeforeItsOwnConditionCheck": 0,
+      "stampAfterBracket": 0,
+      "recordsInTotal": 624,
+      "liveRecordLoaded": 40,
+      "liveStampEqualBroadcast": 40,
+      "liveStampZero": 0,
+      "stopAnsweredZero": 38,
+      "stopAnsweredNotLoaded": 2,
+      "goneNotLoaded": 40,
+      "windowsUnderOneMillisecond": 0,
+      "stampMinusRequestMicros": {
+        "n": 40,
+        "min": 64977,
+        "median": 76316,
+        "p90": 144163,
+        "max": 148118
+      },
+      "activeWindowMicros": {
+        "n": 40,
+        "min": 210916,
+        "median": 286500,
+        "p90": 293722,
+        "max": 302776
+      },
+      "recordArrivalAfterEnterMicros": {
+        "n": 40,
+        "min": 209,
+        "median": 346,
+        "p90": 592,
+        "max": 45312
+      }
+    },
+    "limit": {
+      "units": 40,
+      "announcedByBroadcast": 40,
+      "announcedActive": 40,
+      "noRecordAtAll": 0,
+      "twoDifferentStamps": 0,
+      "stampInsideBracket": 40,
+      "stampBeforeRequest": 0,
+      "stampBeforeItsOwnConditionCheck": 0,
+      "stampAfterBracket": 0,
+      "recordsInTotal": 400,
+      "liveRecordLoaded": 0,
+      "liveStampEqualBroadcast": 0,
+      "liveStampZero": 0,
+      "stopAnsweredZero": 0,
+      "stopAnsweredNotLoaded": 40,
+      "goneNotLoaded": 40,
+      "windowsUnderOneMillisecond": 35,
+      "stampMinusRequestMicros": {
+        "n": 40,
+        "min": 64856,
+        "median": 120961,
+        "p90": 142687,
+        "max": 149831
+      },
+      "activeWindowMicros": {
+        "n": 40,
+        "min": 196,
+        "median": 297,
+        "p90": 1273,
+        "max": 2524
+      },
+      "recordArrivalAfterEnterMicros": {
+        "n": 40,
+        "min": 324223,
+        "median": 390393,
+        "p90": 460096,
+        "max": 464347
+      }
+    }
+  },
+  "startToStartMicros": {
+    "short": {
+      "n": 119,
+      "min": 499873,
+      "median": 567040,
+      "p90": 599243,
+      "max": 611867
+    },
+    "live": {
+      "n": 39,
+      "min": 535211,
+      "median": 600968,
+      "p90": 680432,
+      "max": 711010
+    },
+    "limit": {
+      "n": 39,
+      "min": 502631,
+      "median": 575002,
+      "p90": 602008,
+      "max": 611616
+    }
+  },
+  "theSameRecordsPairedByPosition": {
+    "aRecordOfTheStart1Earlier": {
+      "n": 39,
+      "min": -523834,
+      "median": -450344,
+      "p90": -431552,
+      "max": -383757,
+      "earlierThanTheRequest": 39
+    },
+    "aRecordOfTheStart10Earlier": {
+      "n": 30,
+      "min": -5855785,
+      "median": -5350900,
+      "p90": -5267006,
+      "max": -5252097,
+      "earlierThanTheRequest": 30
+    }
+  }
+}
+================ second run: 120 short, 40 live, 40 limit ================
+{
+  "folder": "/home/user/temp/agent/cargo-shadow-cli-a-record-of-the-activation-time-systemds-broadcast-carries-for-a-unit-that-ended-at-once-scratch/arms-committed-2026-12-01-second-run",
+  "declaredCounts": {
+    "short": 120,
+    "live": 40,
+    "limit": 40
+  },
+  "units": 200,
+  "announced": 200,
+  "oneStampPerUnit": 200,
+  "perArm": {
+    "short": {
+      "units": 120,
+      "announcedByBroadcast": 120,
+      "announcedActive": 120,
+      "noRecordAtAll": 0,
+      "twoDifferentStamps": 0,
+      "stampInsideBracket": 120,
+      "stampBeforeRequest": 0,
+      "stampBeforeItsOwnConditionCheck": 0,
+      "stampAfterBracket": 0,
+      "recordsInTotal": 960,
+      "liveRecordLoaded": 0,
+      "liveStampEqualBroadcast": 0,
+      "liveStampZero": 0,
+      "stopAnsweredZero": 0,
+      "stopAnsweredNotLoaded": 120,
+      "goneNotLoaded": 120,
+      "windowsUnderOneMillisecond": 0,
+      "stampMinusRequestMicros": {
+        "n": 120,
+        "min": 66011,
+        "median": 118998,
+        "p90": 135534,
+        "max": 156143
+      },
+      "activeWindowMicros": {
+        "n": 120,
+        "min": 10180,
+        "median": 11432,
+        "p90": 11899,
+        "max": 36502
+      },
+      "recordArrivalAfterEnterMicros": {
+        "n": 120,
+        "min": 312823,
+        "median": 391185,
+        "p90": 434541,
+        "max": 483135
+      }
+    },
+    "live": {
+      "units": 40,
+      "announcedByBroadcast": 40,
+      "announcedActive": 40,
+      "noRecordAtAll": 0,
+      "twoDifferentStamps": 0,
+      "stampInsideBracket": 40,
+      "stampBeforeRequest": 0,
+      "stampBeforeItsOwnConditionCheck": 0,
+      "stampAfterBracket": 0,
+      "recordsInTotal": 632,
+      "liveRecordLoaded": 40,
+      "liveStampEqualBroadcast": 40,
+      "liveStampZero": 0,
+      "stopAnsweredZero": 39,
+      "stopAnsweredNotLoaded": 1,
+      "goneNotLoaded": 40,
+      "windowsUnderOneMillisecond": 0,
+      "stampMinusRequestMicros": {
+        "n": 40,
+        "min": 65153,
+        "median": 77370,
+        "p90": 128327,
+        "max": 186518
+      },
+      "activeWindowMicros": {
+        "n": 40,
+        "min": 199426,
+        "median": 282733,
+        "p90": 295280,
+        "max": 301981
+      },
+      "recordArrivalAfterEnterMicros": {
+        "n": 40,
+        "min": 168,
+        "median": 357,
+        "p90": 923,
+        "max": 300850
+      }
+    },
+    "limit": {
+      "units": 40,
+      "announcedByBroadcast": 40,
+      "announcedActive": 40,
+      "noRecordAtAll": 0,
+      "twoDifferentStamps": 0,
+      "stampInsideBracket": 40,
+      "stampBeforeRequest": 0,
+      "stampBeforeItsOwnConditionCheck": 0,
+      "stampAfterBracket": 0,
+      "recordsInTotal": 400,
+      "liveRecordLoaded": 0,
+      "liveStampEqualBroadcast": 0,
+      "liveStampZero": 0,
+      "stopAnsweredZero": 0,
+      "stopAnsweredNotLoaded": 40,
+      "goneNotLoaded": 40,
+      "windowsUnderOneMillisecond": 39,
+      "stampMinusRequestMicros": {
+        "n": 40,
+        "min": 60913,
+        "median": 80799,
+        "p90": 133364,
+        "max": 144399
+      },
+      "activeWindowMicros": {
+        "n": 40,
+        "min": 183,
+        "median": 264,
+        "p90": 355,
+        "max": 1248
+      },
+      "recordArrivalAfterEnterMicros": {
+        "n": 40,
+        "min": 315161,
+        "median": 387314,
+        "p90": 415947,
+        "max": 489521
+      }
+    }
+  },
+  "startToStartMicros": {
+    "short": {
+      "n": 119,
+      "min": 500078,
+      "median": 573984,
+      "p90": 601623,
+      "max": 679019
+    },
+    "live": {
+      "n": 39,
+      "min": 515065,
+      "median": 600064,
+      "p90": 667970,
+      "max": 702914
+    },
+    "limit": {
+      "n": 39,
+      "min": 497989,
+      "median": 522946,
+      "p90": 599054,
+      "max": 667055
+    }
+  },
+  "theSameRecordsPairedByPosition": {
+    "aRecordOfTheStart1Earlier": {
+      "n": 39,
+      "min": -548954,
+      "median": -446669,
+      "p90": -378859,
+      "max": -374949,
+      "earlierThanTheRequest": 39
+    },
+    "aRecordOfTheStart10Earlier": {
+      "n": 30,
+      "min": -5551036,
+      "median": -5168572,
+      "p90": -5058094,
+      "max": -5047428,
+      "earlierThanTheRequest": 30
+    }
+  }
+}

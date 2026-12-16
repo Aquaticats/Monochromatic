@@ -1,55 +1,77 @@
 //! The Language worker:
 //!  one named thread that owns a single-thread async runtime,
-//!  helix-lsp's
-//! registry,
+//!  helix-lsp's registry,
 //!  and the session.
 //!  The interface thread only exchanges owned messages with it.
 //!
 //! Language servers are spawned from this thread and nowhere else.
-//!  It lives as long as the
-//! handle,
+//!  It lives as long as the handle,
 //!  which matters for a confining launcher that ends its server when the spawning thread
 //! ends (`doc/planning/slint-ide-write-confinement.md`).
 
 /// The registry is assembled in code on this thread,
 ///  never from project or user configuration.
-use super::config::{LanguageSetup, Languages};
+use super::config::{
+    LanguageSetup,
+    Languages,
+};
 /// The file watchers servers registered,
 ///  and the changes waiting for them.
 use super::watched_files::WatchedFiles;
 /// The steps a command or event is dispatched to,
 ///  and the wait that ends the thread.
-use super::{attach, forward, lifecycle, notice, reap, request, session::Session, traffic};
+use super::{
+    attach,
+    forward,
+    lifecycle,
+    notice,
+    reap,
+    request,
+    session::Session,
+    traffic,
+};
 /// Commands and one-shot replies.
 use super::{
     hints::HintWindow,
-    identity::{DocumentStamp, ServerIdentity},
+    identity::{
+        DocumentStamp,
+        ServerIdentity,
+    },
     reply::PositionRequest,
-    sync::{DocumentOpen, DocumentReload},
+    sync::{
+        DocumentOpen,
+        DocumentReload,
+    },
 };
 /// The changes the change watcher forwards.
 use crate::change_watch::ServerChange;
 /// Start failures name the operation that failed.
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 /// What:
 ///  `StreamExt` adds `.next()` to streams,
-///  which are sequences of values that arrive over
-///       time;
-///  `FuturesUnordered` is a set of pending futures (promises) that is itself a stream
-///       of their results,
+///  which are sequences of values that arrive over time;
+///  `FuturesUnordered` is a set of pending futures (promises) that is itself a stream of their results,
 ///  in completion order.
 /// Why:
 ///  `Registry::incoming` is a stream of server-to-client messages,
-///  and the loop awaits its
-///      own pending requests the same way instead of handing them to helper tasks.
+///  and the loop awaits its own pending requests the same way instead of handing them to helper tasks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// for await (const [server, call] of registry.incoming) { }
 /// ```
-use futures_util::{StreamExt, stream::FuturesUnordered};
+use futures_util::{
+    StreamExt,
+    stream::FuturesUnordered,
+};
 /// helix-lsp's server table and its key type.
-use helix_lsp::{LanguageServerId, Registry};
+use helix_lsp::{
+    LanguageServerId,
+    Registry,
+};
 /// What:
 ///  `PathBuf` is an owned filesystem path;
 ///  `Arc` is a thread-safe shared pointer;
@@ -67,21 +89,22 @@ use helix_lsp::{LanguageServerId, Registry};
 use std::{
     path::PathBuf,
     sync::Arc,
-    thread::{self, JoinHandle},
+    thread::{
+        self,
+        JoinHandle,
+    },
     time::Duration,
 };
 /// What:
 ///  `mpsc` is a multi-producer queue with an awaitable receiver;
-///  `watch` is a single-slot
-///       latest-value cell.
+///  `watch` is a single-slot latest-value cell.
 ///  Both are channels:
 ///  they move owned messages between threads.
 /// Why:
 ///  Commands and replies are queued and bounded;
 ///  status,
 ///  diagnostics,
-///  and hints replace
-///      themselves,
+///  and hints replace themselves,
 ///  so only the latest value is kept.
 ///  This follows `search_worker.rs`.
 ///
@@ -97,16 +120,12 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(1);
 
 /// Longest wait,
 ///  after every remaining server was killed,
-///  until the kernel has ended and the
-/// thread has reaped them.
+///  until the kernel has ended and the thread has reaped them.
 ///  The wait ends as soon as none is left,
-///  which is at once when every
-/// server ended by itself.
+///  which is at once when every server ended by itself.
 ///  Measured with sixteen sessions sharing two processors:
-///  a killed
-/// server took up to 1.5 s to be gone,
-///  and the fixed 50 ms pause this replaces was too short in
-/// 81 of 1200 shutdowns.
+///  a killed server took up to 1.5 s to be gone,
+///  and the fixed 50 ms pause this replaces was too short in 81 of 1200 shutdowns.
 const REAP_GRACE: Duration = Duration::from_secs(2);
 
 /// What:
@@ -157,8 +176,7 @@ pub(super) enum Command {
 ///  Events the worker sends to itself from timer tasks.
 /// Why:
 ///  A task that waits for a timer never touches worker state;
-///  it hands the event back to
-///      the loop,
+///  it hands the event back to the loop,
 ///  so all state changes happen in one place.
 ///
 /// In TS you'd write (pseudocode):
@@ -178,8 +196,7 @@ pub(super) enum Internal {
         u64,
     ),
     /// A superseded request should be sent again.
-    ///  `Box` stores the large value on the heap so
-    /// every variant stays small.
+    ///  `Box` stores the large value on the heap so every variant stays small.
     Retry(
         /// The request to send again,
         ///  with its attempt count already raised.
@@ -236,8 +253,7 @@ impl Worker {
     ///       `&self` borrows the worker read-only.
     /// Why:
     ///  Latest-value slots wake the interface only for real changes;
-    ///  hundreds of progress
-    ///      notifications collapse into the few that alter what is shown.
+    ///  hundreds of progress notifications collapse into the few that alter what is shown.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -302,8 +318,7 @@ impl Worker {
 
     /// What:
     ///  Deliver `event` to the loop after `delay`.
-    ///  `tokio::spawn` starts an independent task
-    ///       on this thread's runtime;
+    ///  `tokio::spawn` starts an independent task on this thread's runtime;
     ///  `async move` moves the captured values into it.
     /// Why:
     ///  Start deadlines,
@@ -314,7 +329,11 @@ impl Worker {
     /// ```ts
     /// timer(delay: number, event: Internal) { setTimeout(() => internal.push(event), delay); }
     /// ```
-    pub(super) fn timer(&self, delay: Duration, event: Internal) {
+    pub(super) fn timer(
+        &self,
+        delay: Duration,
+        event: Internal,
+    ) {
         // `clone` copies the sender so the task owns its own handle to the queue.
         let internal = self.internal.clone();
         tokio::spawn(async move {
@@ -327,21 +346,33 @@ impl Worker {
     }
 
     /// Run one command from the interface thread.
-    async fn handle(&mut self, command: Command) {
+    async fn handle(
+        &mut self,
+        command: Command,
+    ) {
         match command {
             Command::Open(open) => lifecycle::open(self, open).await,
             Command::Reload(reload) => lifecycle::reload(self, reload),
             Command::Close => lifecycle::close(self),
-            Command::Request { number, request } => {
+            Command::Request {
+                number,
+                request,
+            } => {
                 request::position(self, number, request).await;
             }
-            Command::Hints { stamp, window } => request::window(self, stamp, window),
+            Command::Hints {
+                stamp,
+                window,
+            } => request::window(self, stamp, window),
         }
         self.publish();
     }
 
     /// Run one event a timer task handed back.
-    fn on_internal(&mut self, event: Internal) {
+    fn on_internal(
+        &mut self,
+        event: Internal,
+    ) {
         match event {
             Internal::StartDeadline(server) => attach::start_deadline(self, server),
             Internal::HoldExpired(serial) => {
@@ -360,20 +391,15 @@ impl Worker {
     /// What:
     ///  Stop every server:
     ///  send `shutdown` and `exit` without waiting for answers,
-    ///  wait up
-    ///       to `SHUTDOWN_GRACE` for the processes to end,
+    ///  wait up to `SHUTDOWN_GRACE` for the processes to end,
     ///  then drop the registry,
-    ///  which kills
-    ///       the servers it still held.
+    ///  which kills the servers it still held.
     ///  `mut self` takes the worker by value,
-    ///  so it is gone
-    ///       afterwards.
+    ///  so it is gone afterwards.
     /// Why:
-    ///  Waiting for the synthetic `exit` of each server lets well-behaved servers end by
-    ///      themselves;
+    ///  Waiting for the synthetic `exit` of each server lets well-behaved servers end by themselves;
     ///  a slow or stuck server cannot hold the window open.
-    ///  Reaping what was
-    ///      killed is the thread's last step,
+    ///  Reaping what was killed is the thread's last step,
     ///  after this runtime is gone (`reap.rs`).
     ///
     /// In TS you'd write (pseudocode):
@@ -425,27 +451,21 @@ impl Worker {
 ///  The worker loop.
 ///  `tokio::select!` is a macro that waits on several futures (promises)
 ///       at once and runs the block of whichever finishes first;
-///  a branch whose pattern does not
-///       match is disabled for that round.
-///  `biased;` makes it check the branches in the order
-///       they are written instead of a random order.
+///  a branch whose pattern does not match is disabled for that round.
+///  `biased;` makes it check the branches in the order they are written instead of a random order.
 /// Why:
 ///  Server-to-client traffic must be drained continuously,
-///  because an unanswered server
-///      request stalls the server,
+///  because an unanswered server request stalls the server,
 ///  while commands and timer events must not wait behind it.
 ///      Answers are checked before other server traffic on purpose:
 ///  helix-lsp delivers an answer
 ///      before a notification the server sent after it,
-///  and the diagnostics hold relies on
-///      seeing them in that order.
+///  and the diagnostics hold relies on seeing them in that order.
 ///  With no pending request,
 ///  or no server,
-///  the corresponding
-///      stream yields `None` at once,
+///  the corresponding stream yields `None` at once,
 ///  which disables its branch.
-///  `search_process.rs` uses the
-///      same macro.
+///  `search_process.rs` uses the same macro.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -508,8 +528,7 @@ async fn run(
 ///  `Registry::new` and every server start spawn tasks,
 ///  so they must run inside the runtime;
 ///      building the language registry takes a noticeable fraction of a second,
-///  so it happens on
-///      this thread and not on the interface thread.
+///  so it happens on this thread and not on the interface thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

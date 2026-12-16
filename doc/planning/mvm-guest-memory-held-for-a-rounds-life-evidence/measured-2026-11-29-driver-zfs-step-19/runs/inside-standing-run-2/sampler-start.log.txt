@@ -1,0 +1,3 @@
+pushed /home/user/temp/agent/guest-build-measurement-the-zfs-step-19-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/guest/step19-memory-sampler-launch.sh -> /mnt/shared/step19-memory-sampler-launch.sh in VM yp-z19-i2
+140609 sudo --non-interactive -- sh /mnt/shared/step19-memory-sampler-launch.sh
+140611 sh /mnt/shared/step19-memory-sampler-launch.sh

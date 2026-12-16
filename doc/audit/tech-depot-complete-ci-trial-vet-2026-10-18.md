@@ -89,8 +89,7 @@ case hashes,
 770 primary definitions and original execution results remain in the
 [initial evaluation][initial] and [original registry][registry].
 
-The supplemental native cohorts are
-`native-runners-20261018T034256508Z`
+The supplemental native cohorts are `native-runners-20261018T034256508Z`
 and `native-recovery-20261018T035939491Z`.
 Their published manifests bind the unchanged source cases,
 new harness revisions and shared request clocks.

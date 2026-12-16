@@ -18,6 +18,10 @@ run = "cargo clippy --release --all-targets -- --deny warnings"
 description = "Apply clippy's machine-applicable suggestions in place"
 run = "cargo clippy --fix --allow-dirty --allow-staged"
 
+[tasks."format:rust"]
+description = "Format the crate's Rust sources as the root `rustfmt.toml` lays them out; `-- --check` prints every file it would rewrite and changes nothing"
+run = "cargo fmt"
+
 [tasks.test]
 description = "cargo nextest run"
 run = "cargo nextest run --release"
@@ -89,13 +93,57 @@ for (const name of linkedNames) {
   check(`passthrough: ${name} --version is the real tool's plus the one announcement line`, result.status === 0, result.stdout + result.stderr)
 }
 
-// The disk priority reaches the real process: a grep blocked on a FIFO and a find blocked in -exec both report best-effort level 7.
-// The FIFO is opened read-write on descriptor 3 first, so the shell does not block on the redirection before grep starts;
-// grep then waits for input on it, is inspected, and is killed.
-const grepPriority = inContainer('mkfifo /tmp/in; exec 3<>/tmp/in; (PATH=/shadow-bin:$PATH grep foo <&3 > /dev/null) & sleep 0.5; ionice -p $(pgrep --newest --exact grep); kill $(pgrep --newest --exact grep); wait')
-check('priority: a shadowed grep runs at best-effort level 7', grepPriority.stdout.includes('best-effort: prio 7'), grepPriority.stdout + grepPriority.stderr)
-const findPriority = inContainer('mkdir /tmp/d && touch /tmp/d/f; (PATH=/shadow-bin:$PATH find /tmp/d -type f -exec sleep 2 \\\\; > /dev/null) & sleep 0.5; ionice -p $(pgrep --newest --exact find); wait')
-check('priority: a shadowed find runs at best-effort level 7', findPriority.stdout.includes('best-effort: prio 7'), findPriority.stdout + findPriority.stderr)
+// Both tools wait for input from a FIFO that stays open. find starts cat on the inherited input.
+// A tool has arrived once its command line and its executable both match. The calling shadow can
+// already have the right command line. Look up the expected file before putting the shadow on PATH.
+// Use the three seconds of polling in tests/a_shadowed_start_names_the_process_and_runs_the_checked_file.rs.
+// Space process listings further apart than the Rust test's direct reads of /proc.
+const observationSeconds = 3
+const pollSeconds = 0.05
+const observations = Math.ceil(observationSeconds / pollSeconds)
+const checkPriority = ({ name, command, expected, setup = 'true' }) => {
+  // All four words of the input object come from the fixed commands in this task.
+  // On every exit the container tears down the blocked command. Never wait for an unidentified PID.
+  const probe = inContainer(`
+    real=$(command -v ${name}) || exit 1
+    ${setup} || exit 1
+    mkfifo /input || exit 1
+    exec 3<>/input
+    PATH=/shadow-bin:$PATH ${command} <&3 >/dev/null &
+    launcher=$!
+    count=0
+    while [ "$count" -lt ${observations} ]; do
+      if p=$(pgrep --newest --full --exact "${expected}") && [ "/proc/$p/exe" -ef "$real" ]; then
+        ionice -p "$p" || exit 1
+        read -r comm < "/proc/$p/comm" || exit 1
+        echo "comm: $comm"
+        exit 0
+      fi
+      kill -0 "$launcher" 2>/dev/null || break
+      count=$((count + 1))
+      sleep ${pollSeconds}
+    done
+    echo "Could not find the shadowed ${name} running $real with command line ${expected}" >&2
+    exit 1
+  `)
+  const detail = probe.stdout + probe.stderr
+  check(`priority: a shadowed ${name} runs at best-effort level 7`,
+    probe.status === 0 && probe.stdout.includes('best-effort: prio 7'), detail)
+  // The kernel can also name the process after the descriptor used to start it.
+  const processName = /^comm: (.+)$/m.exec(probe.stdout)?.[1]
+  check(`name: a shadowed ${name} runs the real executable with the expected command line`,
+    probe.status === 0 && processName !== undefined, detail)
+  if (processName !== undefined) {
+    console.log(`note: this kernel named the shadowed ${name} ${processName}`)
+  }
+}
+checkPriority({ name: 'grep', command: 'grep foo', expected: 'grep foo' })
+checkPriority({
+  name: 'find',
+  setup: 'mkdir /files && touch /files/f',
+  command: 'find /files -type f -exec cat ";"',
+  expected: 'find /files -type f -exec cat ;',
+})
 
 // Refusals at a repository root: rg -r, rg --hidden, grep -r, find; and the tools that are only throttled are never refused.
 const atRoot = (command) => inContainer(`mkdir -p /repo/.git /repo/package && cd /repo && PATH=/shadow-bin:$PATH ${command}`)
@@ -120,5 +168,12 @@ description = "Start the search-shadow release on GitHub and print the run URL: 
 run = "node ../../crate-release/cli/bin/dispatch-release.ts --crate monochromatic-search-shadow"
 
 [tasks."release:wait"]
-description = "Follow the release run that `release` printed, then the cargo-publish run it started, then check crates.io and the GitHub release: `-- <run URL or id> <version>`"
-run = "node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-search-shadow"
+description = "Follow the release run that `release` printed, then the cargo-publish run it started, then check crates.io and the GitHub release: `-- <run URL or id> <version>`; the release must hold all four Linux archives (gnu and static musl on x86_64 and aarch64) and their sha256sums file, which this task checks for presence, not contents"
+run = """
+node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-search-shadow \
+  --asset-template '{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz' \
+  --asset-template '{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz' \
+  --asset-template '{crate}-{version}-x86_64-unknown-linux-musl.tar.gz' \
+  --asset-template '{crate}-{version}-aarch64-unknown-linux-musl.tar.gz' \
+  --asset-template '{crate}-{version}-sha256sums.txt'
+"""

@@ -8,9 +8,17 @@ name: music-player-release
 #   package/music-player/desktop-app/Cargo.toml (the single version source; the Android app reads it
 #   too) or the Android native crate manifest, or a manual dispatch. The detect job compares the
 #   version before and after the push, exactly like cargo-publish.yml.
-# - Dry run: the dispatch input dry-run defaults to true. A dry run builds, packages and signs
-#   everything, uploads workflow artifacts for one day, and prints the release command and notes
-#   instead of running them. It skips attestation and creates no tag and no release.
+# - Dry run: the dispatch input dry-run defaults to true. A dry run builds, packages and signs the
+#   files of the platforms it builds, uploads workflow artifacts for one day, and prints the release
+#   command and notes instead of running them. It skips attestation and creates no tag and no release.
+# - Platforms: the dispatch input platforms names which platforms a proof run builds; its default is
+#   every platform, and main (a real release, and a dry run on it) always builds every platform. A
+#   branch proof run builds only the platforms it names, unless it changed a shared input, which
+#   builds every platform and says why. The decision, the matrices and the release file names are
+#   package/monorepo-task/core-exec/src/music-player-release-selection.ts and
+#   .../music-player-release-platforms.ts, and a job's legs come from the detect job, so an unselected
+#   platform starts no runner. Owner's decision, 2026-12-06: doc/planning/
+#   where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md, round two, "Touched only".
 # - A real release happens only on main, from a push that bumped the version or a dispatch with
 #   dry-run false, and only if the tag music-player-v<version> does not exist yet. An existing tag
 #   skips the release without failing. Releases are immutable: assets cannot be replaced later.
@@ -42,6 +50,13 @@ on:
         description: 'Dry run (build, package and sign, but no attestation, no tag, no GitHub release)'
         type: boolean
         default: true
+      platforms:
+        description: >-
+          Platform names separated by commas, or all. A branch proof run builds only these unless the branch changed a
+          shared input; main always builds all of them. Names: android, linux-x64, linux-arm64, linux-musl-x64,
+          linux-musl-arm64, macos-arm64, windows-x64, windows-x64-gnu, windows-arm64.
+        type: string
+        default: all
   push:
     branches:
     - 'main'
@@ -79,6 +94,19 @@ jobs:
       version_code: ${{ steps.detect.outputs.version_code }}
       tag: ${{ steps.detect.outputs.tag }}
       tag_exists: ${{ steps.detect.outputs.tag_exists }}
+      # The platform plan, written by the last step of this job. Every matrix job expands its legs from here and every
+      # job reads its own switch, so an unselected platform never starts a runner.
+      platforms: ${{ steps.platforms.outputs.platforms }}
+      desktop_matrix: ${{ steps.platforms.outputs.desktop_matrix }}
+      musl_matrix: ${{ steps.platforms.outputs.musl_matrix }}
+      alpine_matrix: ${{ steps.platforms.outputs.alpine_matrix }}
+      windows_matrix: ${{ steps.platforms.outputs.windows_matrix }}
+      notices: ${{ steps.platforms.outputs.notices }}
+      build_desktop: ${{ steps.platforms.outputs.build_desktop }}
+      build_desktop_musl: ${{ steps.platforms.outputs.build_desktop_musl }}
+      build_android: ${{ steps.platforms.outputs.build_android }}
+      test_alpine: ${{ steps.platforms.outputs.test_alpine }}
+      test_windows: ${{ steps.platforms.outputs.test_windows }}
     steps:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -171,9 +199,9 @@ jobs:
           use_release_key=true
         fi
 
-        # Only runs on main and manual dispatches save caches. This workflow has no pull request trigger.
+        # Only runs on main save caches; a dispatch from another branch restores main's and saves none (ci-caching.md).
         save_cache=false
-        if [ "$EVENT_NAME" = 'workflow_dispatch' ] || [ "$REF" = 'refs/heads/main' ]; then
+        if [ "$REF" = 'refs/heads/main' ]; then
           save_cache=true
         fi
 
@@ -208,13 +236,35 @@ jobs:
         printf 'should_build=%s dry_run=%s tag=%s tag_exists=%s version_code=%s\n' \
           "$should_build" "$dry_run" "$tag" "$tag_exists" "$code"
 
+    # Which platforms this run builds, and what each job gets out of that. The decision is one tested Node program
+    # (package/monorepo-task/core-exec/src/music-player-release-plan.ts, which imports the platform table and the
+    # shared-input list beside it): workflow shell cannot read a branch's diff and must not grow a second copy of the
+    # platform list. This step runs even for a run that builds nothing, because every job's matrix is read from the
+    # outputs it writes, and a matrix the workflow cannot read fails the run before a job's condition is looked at.
+    #
+    # A branch's change is compared with main's tip, the two-dot diff of two trees: the checkout is shallow
+    # (`fetch-depth: 2`), so the program fetches main at --depth=1 and needs no history. A branch that is behind main
+    # therefore counts main's own changes as its own, which can only widen a run to all platforms. Credentials are not
+    # persisted by the checkout above, so the fetch is the anonymous one this job already makes for a push's `before`.
+    - name: Select the platforms to build
+      id: platforms
+      env:
+        PLATFORMS: ${{ github.event.inputs.platforms }}
+        DRY_RUN: ${{ steps.detect.outputs.dry_run }}
+        SHOULD_BUILD: ${{ steps.detect.outputs.should_build }}
+        REF: ${{ github.ref }}
+        BASE_SHA: ${{ github.event.before }}
+        REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        VERSION: ${{ steps.detect.outputs.version }}
+      run: node package/monorepo-task/core-exec/src/music-player-release-plan.ts
+
   # The license notices of every desktop program, written once: cargo-about reads crate metadata and sources without
   # compiling, so one Linux run covers every release target (the targets list of desktop-app/about.toml). The task
   # fails when a crate's license is not on the allow-list or a crate a target links is missing from the notices, and
   # then no desktop job starts. The file is a release file and the input every desktop build embeds.
   notices:
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.notices == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -247,21 +297,23 @@ jobs:
       uses: ./.github/actions/task-cli-setup
       with:
         install-dependencies: 'false'
-    - name: Install the Rust toolchain and cargo-about pinned in toolchain.lock.json
+    - name: Install the Rust toolchain and cargo-about pinned in chromapm.lock.json
       shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$toolchain" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$toolchain'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
         esac
-        binstall_url=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".url' toolchain.lock.json)
-        binstall_sha256=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".sha256' toolchain.lock.json)
-        about=$(jq --raw-output '.tools."cargo:cargo-about".version' toolchain.lock.json)
+        binstall_url=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".url' chromapm.lock.json)
+        binstall_sha256=$(jq --raw-output '.tools."cargo-binstall".artifacts."linux-x64".sha256' chromapm.lock.json)
+        about=$(jq --raw-output '.tools."cargo:cargo-about".version' chromapm.lock.json)
         case "$binstall_url" in
           https://github.com/cargo-bins/cargo-binstall/releases/download/v*) ;;
-          *) echo "::error::Unexpected cargo-binstall archive in toolchain.lock.json: '$binstall_url'"; exit 1 ;;
+          *) echo "::error::Unexpected cargo-binstall archive in chromapm.lock.json: '$binstall_url'"; exit 1 ;;
         esac
         rustup toolchain install "$toolchain" --profile minimal --no-self-update
         echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
@@ -311,21 +363,15 @@ jobs:
 
   build-desktop:
     needs: [detect, notices]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_desktop == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - { os: linux, arch: x64, target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
-        - { os: linux, arch: arm64, target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
-        - { os: macos, arch: arm64, target: aarch64-apple-darwin, runner: macos-15 }
-        - { os: windows, arch: x64, target: x86_64-pc-windows-msvc, runner: windows-2025 }
-        # Windows without Microsoft's toolchain: the GNU host toolchain with an MSYS2 MinGW-w64 gcc and GNU ld.
-        # doc/decision/music-player-windows-linkers.md
-        - { os: windows, arch: x64-gnu, target: x86_64-pc-windows-gnu, runner: windows-2025 }
-        # Native Windows arm64 runner, free for public repositories (GA 2025-08-07):
-        # doc/decision/forbidden-strings-windows-arm64-release-target.md
-        - { os: windows, arch: arm64, target: aarch64-pc-windows-msvc, runner: windows-11-arm }
+        # One leg per platform this run builds, from the detect job's plan: the leg's os, arch, target and runner are
+        # the record of package/monorepo-task/core-exec/src/music-player-release-platforms.ts. A job whose platforms are
+        # all unselected carries the one leg the plan writes for it and is skipped by the condition above, because
+        # GitHub refuses a matrix with no legs while it reads the workflow, before it looks at that condition.
+        include: ${{ fromJSON(needs.detect.outputs.desktop_matrix) }}
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -337,8 +383,9 @@ jobs:
       OS: ${{ matrix.os }}
       ARCH: ${{ matrix.arch }}
       VERSION: ${{ needs.detect.outputs.version }}
-      # The Slint UI uses experimental builtins (FlexboxLayout); also set by the repository's .cargo/config.toml.
-      SLINT_ENABLE_EXPERIMENTAL_FEATURES: '1'
+      # The Slint UI names one experimental language feature (`internal-types`, for `SlintInternal`); Slint 1.19.0
+      # rejects the former boolean `1`. Also set by the repository's .cargo/config.toml.
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
       # The oldest macOS the app declares in macos/Info.plist (LSMinimumSystemVersion).
       MACOSX_DEPLOYMENT_TARGET: '11.0'
       # The license notices the notices job wrote. build.rs embeds them (music-player --licenses prints them) and
@@ -346,6 +393,11 @@ jobs:
       MUSIC_PLAYER_THIRD_PARTY_LICENSES: ${{ github.workspace }}/notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
       MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES: 'true'
     steps:
+    # Several tracked paths under doc/ run past Windows' 260-character limit once the runner's workspace prefix is
+    # added, and Git for Windows writes them only with core.longpaths (dry run 47217363381 failed at checkout without it).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -358,20 +410,20 @@ jobs:
         name: asset-desktop-notices
         path: notices
 
-    # The repository pins its Rust toolchain in toolchain.lock.json (a dated nightly, shared by every
+    # The repository pins its Rust toolchain in chromapm.lock.json (a dated nightly, shared by every
     # package). jq reads `.tools.rust.version` there so the release never drifts from what developers build with.
     # rustup comes with every runner image, which keeps one mechanism on every desktop platform.
     # The Windows GNU job installs the GNU HOST toolchain (<version>-x86_64-pc-windows-gnu): with the default MSVC
     # host, build scripts and proc macros would still be linked by Visual Studio's link.exe, and the job would not
     # build without Microsoft's toolchain. The host check at the end of this step enforces the match.
-    - name: Install the Rust toolchain pinned in toolchain.lock.json
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
       shell: bash
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$toolchain" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$toolchain'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
         esac
         if [ "$TARGET" = 'x86_64-pc-windows-gnu' ]; then
           toolchain="${toolchain}-x86_64-pc-windows-gnu"
@@ -386,8 +438,8 @@ jobs:
         fi
 
     # Package download cache of the preinstalled MSYS2 (C:\msys64): the .pkg.tar.zst files pacman downloads. The key
-    # is the one music-player-windows.yml uses, so both workflows share one entry per month; it rotates monthly
-    # because MSYS2 publishes new package versions all the time and a cache entry is never updated.
+    # is the same one the workflow's test-windows GNU leg uses, so both jobs share one entry per month; it rotates
+    # monthly because MSYS2 publishes new package versions all the time and a cache entry is never updated.
     - name: Name the month for the MSYS2 cache key
       id: month
       if: ${{ matrix.target == 'x86_64-pc-windows-gnu' }}
@@ -763,7 +815,7 @@ jobs:
         key: ${{ steps.cache.outputs.cache-primary-key }}
 
     # The pacman downloads are tools of the build, not shipped bytes; the entry is small (about 70 MB) and shared with
-    # music-player-windows.yml, which saves under the same key.
+    # the test-windows GNU leg, which saves under the same key.
     - name: Save the MSYS2 package cache
       if: ${{ matrix.target == 'x86_64-pc-windows-gnu' && needs.detect.outputs.save_cache == 'true' && steps.msys2-cache.outputs.cache-hit != 'true' }}
       uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -790,13 +842,13 @@ jobs:
   # is the musl one. Decision: doc/decision/music-player-alpine.md. Not cached, by decision: doc/decision/music-player-releases.md.
   build-desktop-musl:
     needs: [detect, notices]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_desktop_musl == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - { arch: x64, alpine_host: x86_64-alpine-linux-musl, runner: ubuntu-24.04 }
-        - { arch: arm64, alpine_host: aarch64-alpine-linux-musl, runner: ubuntu-24.04-arm }
+        # One leg per Alpine platform this run builds; the record is
+        # package/monorepo-task/core-exec/src/music-player-release-platforms.ts.
+        include: ${{ fromJSON(needs.detect.outputs.musl_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -821,6 +873,11 @@ jobs:
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
       NOTICES: notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
     steps:
+    # Several tracked paths under doc/ run past Windows' 260-character limit once the runner's workspace prefix is
+    # added, and Git for Windows writes them only with core.longpaths (dry run 47217363381 failed at checkout without it).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -873,7 +930,7 @@ jobs:
           --volume "$RUNNER_TEMP/target:/target" \
           --volume "$GITHUB_WORKSPACE/$NOTICES:/notices/THIRD-PARTY-LICENSES.txt:ro" \
           --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
-          --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 \
+          --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
           --env MUSIC_PLAYER_THIRD_PARTY_LICENSES=/notices/THIRD-PARTY-LICENSES.txt \
           --env MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true \
           --workdir /src/desktop-app \
@@ -943,7 +1000,7 @@ jobs:
           cp share/applications/monochromatic.music-player.desktop ~/.local/share/applications/
           cp share/icons/hicolor/scalable/apps/music-player.svg ~/.local/share/icons/hicolor/scalable/apps/
 
-        Needs Alpine 3.24 or newer (musl libc) on x86_64 or aarch64, and a Wayland compositor.
+        Needs Alpine @ALPINE_BRANCH@ or newer (musl libc) on x86_64 or aarch64, and a Wayland compositor.
         The X11 path is untested.
         Sound uses PipeWire when a daemon runs (apk add pipewire wireplumber) and the default ALSA device otherwise.
         The folder chooser needs a desktop portal or zenity; without either, pass the folder on the command line.
@@ -951,6 +1008,17 @@ jobs:
         Licenses: LICENSE is the program's license. THIRD-PARTY-LICENSES.txt lists the licenses of everything built
         into the program (bin/music-player --licenses prints the same text).
         INSTALL
+        # INSTALL.txt promises the Alpine release this archive was built on, as the owner chose on 2026-12-05
+        # (doc/decision/music-player-alpine.md): the runtime image is that release, and the step "Smoke test the binary in the
+        # runtime image (--version)" started the binary in it. A release that is not a plain stable number stops the job
+        # (an edge image reads like 3.25.0_alpha20261128).
+        alpine_release=$(podman run --rm --memory=1g --cpus=1 $CONTAINER_EXTRA_OPTIONS music-player-alpine-runtime cat /etc/alpine-release)
+        if [[ ! "$alpine_release" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::The runtime image's /etc/alpine-release reads '${alpine_release}', not a stable release number such as 3.25.0."
+          exit 1
+        fi
+        sed --in-place "s|@ALPINE_BRANCH@|${alpine_release%.*}|g" "${stage}/INSTALL.txt"
+        grep --fixed-strings "Needs Alpine ${alpine_release%.*} or newer" "${stage}/INSTALL.txt"
         asset="${stage_name}.tar.gz"
         # Fixed order, owner and timestamps so the same inputs give the same tar stream.
         epoch=$(git log -1 --format=%ct)
@@ -975,7 +1043,7 @@ jobs:
 
   build-android:
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -995,20 +1063,20 @@ jobs:
         persist-credentials: false
 
     # Cache key parts that are read from the repository, never copied into this file: the pinned Rust version
-    # from toolchain.lock.json (kept as the pinned version source), and the Android SDK component versions from the
+    # from chromapm.lock.json (kept as the pinned version source), and the Android SDK component versions from the
     # `android-sdk` tool's `options.androidPackages` row of the same lock, so the native cache key changes exactly
     # when a component does.
     - name: Read the cache key parts
       id: parts
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
-        components=$(jq --compact-output '.tools."android-sdk".options.androidPackages' toolchain.lock.json | sha256sum | cut -c1-16)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
+        components=$(jq --compact-output '.tools."android-sdk".options.androidPackages' chromapm.lock.json | sha256sum | cut -c1-16)
         case "$toolchain" in
-          '' | null) echo '::error::Could not read the Rust version from toolchain.lock.json.'; exit 1 ;;
+          '' | null) echo '::error::Could not read the Rust version from chromapm.lock.json.'; exit 1 ;;
         esac
         if [ -z "$components" ]; then
-          echo '::error::Could not read the Android components from toolchain.lock.json.'
+          echo '::error::Could not read the Android components from chromapm.lock.json.'
           exit 1
         fi
         echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
@@ -1053,24 +1121,24 @@ jobs:
       with:
         install-dependencies: 'false'
     - name: Install the JDK
-      # toolchain.lock.json (repository root) is the source of truth for every tool version
-      # (doc/decision/mpm-toolchain-adoption.md): `tools.java` pins temurin-21.0.12+8.0.LTS and records
+      # chromapm.lock.json (repository root) is the source of truth for every tool version
+      # (doc/decision/chromapm-adoption.md): `tools.java` pins the Temurin JDK release and records
       # the vendor archives, which this step fetches and SHA-256 checks. The vendor archive replaces
       # the setup-java action, which would need an allow-list entry.
       shell: bash
       run: |
         set -euo pipefail
-        version=$(jq --raw-output '.tools.java.version' toolchain.lock.json)
+        version=$(jq --raw-output '.tools.java.version' chromapm.lock.json)
         case "$version" in
-          '' | null) echo '::error::No Java version in toolchain.lock.json.' >&2; exit 1 ;;
+          '' | null) echo '::error::No Java version in chromapm.lock.json.' >&2; exit 1 ;;
         esac
         case "${{ runner.os }}-${{ runner.arch }}" in
           Linux-X64) platform=linux-x64 ;;
           Linux-ARM64) platform=linux-arm64 ;;
           *) echo "unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2; exit 1 ;;
         esac
-        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' toolchain.lock.json)
-        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' toolchain.lock.json)
+        url=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].url' chromapm.lock.json)
+        sum=$(jq --raw-output --arg platform "$platform" '.tools.java.artifacts[$platform].sha256' chromapm.lock.json)
         install_dir="$RUNNER_TEMP/$version"
         mkdir -p "$install_dir"
         curl --fail --silent --show-error --location --output "$RUNNER_TEMP/jdk.tar.gz" "$url"
@@ -1080,46 +1148,48 @@ jobs:
         echo "$install_dir/bin" >> "$GITHUB_PATH"
         "$install_dir/bin/java" -version
     # Everything this step used to install by hand (the floating `nightly` channel, cargo-binstall, cargo-ndk
-    # and cargo-about) is converged at pinned versions by the step below, `toolchain:install`. That step also
+    # and cargo-about) is converged at pinned versions by the step below, `chromapm:install`. That step also
     # adds the `rustTargets` and `rustComponents` the lock declares to a toolchain already at the locked version,
-    # which mpm-shadow does from 0.2.7-alpha.7. An older one reported this toolchain unchanged and never reached
+    # which chromapm checks. Earlier versions reported this toolchain unchanged and never reached
     # those rows (dry run 42521054342 failed with E0463, "can't find crate for `core`").
-    - name: Install the Rust toolchain pinned in toolchain.lock.json
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
       shell: bash
       run: |
         set -euo pipefail
-        toolchain=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        toolchain=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$toolchain" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$toolchain'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$toolchain'"; exit 1 ;;
         esac
         rustup toolchain install "$toolchain" --profile minimal --no-self-update
         echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
         rustup run "$toolchain" rustc -Vv
 
-    # `prepare:android` is a thin alias of `toolchain:install`, which converges the toolchain to
-    # toolchain.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
-    # `options.androidPackages` row: platform 37.0, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
+    # `prepare:android` is a thin alias of `chromapm:install`, which converges the toolchain to
+    # chromapm.lock.json and installs the SDK components the app builds against (the `android-sdk` tool's
+    # `options.androidPackages` row: platform 37.2, build-tools 37.0.0, NDK 29.0.13846066, platform-tools).
     # Not cached: the components download in about 25 seconds, and restoring a cache of them (1.0 GB compressed)
     # took 17 seconds (dry runs 2026-10-15), so it saved 8 seconds for a fifth of the repository's cache budget.
     - name: Install the repository tools
       uses: ./.github/actions/repo-tools-setup
       with:
-        tools: mpm-shadow
+        tools: chromapm
     - name: Provision the toolchain and the Android SDK components
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
       run: task-run prepare:android
 
-    # `toolchain:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
+    # `chromapm:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
     # into the repository's exposure directory and prints it; locally `.config/mise/conf.d/20-env.toml` puts that
     # directory first on PATH, and CI, which calls the same task through task-run, has to say it itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
       run: |
         set -euo pipefail
-        echo "$(mpm-shadow bin)" >> "$GITHUB_PATH"
+        echo "$(chromapm bin)" >> "$GITHUB_PATH"
 
-    # `prepare:android` installs the lock's `androidPackages` (platform 37.0, build-tools 37.0.0, NDK 29.0.13846066,
-    # platform-tools) into the toolchain's own SDK, and `toolchain:install` writes the tool environment file from the
+    # `prepare:android` installs the lock's `androidPackages` (platform 37.2, build-tools 37.0.0, NDK 29.0.13846066,
+    # platform-tools) into the toolchain's own SDK, and `chromapm:install` writes the tool environment file from the
     # lock's `env` blocks with each relative value made absolute. Locally mise reads that file; nothing in CI does, so
     # without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own ANDROID_HOME instead:
     # another SDK, and an NDK that is not the locked one. The JDK and Rust steps above set JAVA_HOME and
@@ -1195,11 +1265,11 @@ jobs:
       run: |
         set -euo pipefail
         sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
-        # One owner of the version: the same `options.androidPackages` row of toolchain.lock.json that
+        # One owner of the version: the same `options.androidPackages` row of chromapm.lock.json that
         # drives the SDK install and the cache key.
-        build_tools=$(jq --raw-output '.tools."android-sdk".options.androidPackages[] | select(startswith("build-tools/")) | sub("^build-tools/"; "")' toolchain.lock.json)
+        build_tools=$(jq --raw-output '.tools."android-sdk".options.androidPackages[] | select(startswith("build-tools/")) | sub("^build-tools/"; "")' chromapm.lock.json)
         if [ -z "$build_tools" ]; then
-          echo '::error::Could not read the build-tools package from toolchain.lock.json.'
+          echo '::error::Could not read the build-tools package from chromapm.lock.json.'
           exit 1
         fi
         tools="${sdk}/build-tools/${build_tools}"
@@ -1369,15 +1439,13 @@ jobs:
   test-alpine:
     name: test-alpine-${{ matrix.arch }}
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.test_alpine == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-latest
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
+        # One leg per Alpine platform this run builds, whose container runs that archive's program; the record is
+        # package/monorepo-task/core-exec/src/music-player-release-platforms.ts.
+        include: ${{ fromJSON(needs.detect.outputs.alpine_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -1473,7 +1541,7 @@ jobs:
             --volume "$CI_CACHE/target-app:/target" \
             --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
             --env CARGO_INCREMENTAL=0 --env CARGO_PROFILE_DEV_DEBUG=0 \
-            --env SLINT_EMIT_DEBUG_INFO=1 --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 \
+            --env SLINT_EMIT_DEBUG_INFO=1 --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
             --workdir /src/desktop-app \
             music-player-alpine-build \
             cargo nextest run --locked --features alsa-fallback --no-fail-fast
@@ -1488,7 +1556,7 @@ jobs:
             --volume "$CI_CACHE/target-app:/target" \
             --env CARGO_HOME=/cargo --env CARGO_TARGET_DIR=/target \
             --env CARGO_INCREMENTAL=0 --env CARGO_PROFILE_DEV_DEBUG=0 \
-            --env SLINT_EMIT_DEBUG_INFO=1 --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 \
+            --env SLINT_EMIT_DEBUG_INFO=1 --env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
             --workdir /src/desktop-app \
             music-player-alpine-build \
             cargo build --locked --features alsa-fallback
@@ -1522,7 +1590,7 @@ jobs:
 
       - name: Trim the caches to the dependencies
         # Same condition as the save step; a run that does not save has nothing to trim.
-        if: ${{ steps.cache.outputs.cache-hit != 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
         run: |
           set -euo pipefail
           # Keep only what a later run reuses. The three crates of this repository (the player, truepeak-core and the
@@ -1541,7 +1609,7 @@ jobs:
         # Pull requests never save: a branch can only be read by itself, and
         # the repository's cache quota is small. The first condition line
         # that matches is enough; a hit on the exact key has nothing new.
-        if: ${{ steps.cache.outputs.cache-hit != 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+        if: ${{ steps.cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: |
@@ -1603,45 +1671,26 @@ jobs:
   test-windows:
     name: test-${{ matrix.name }}
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.test_windows == 'true' }}
     defaults:
       run:
         shell: bash
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - name: msvc-x64
-          runner: windows-2025
-          target: x86_64-pc-windows-msvc
-          flavor: msvc
-          nextest-target: x86_64-pc-windows-msvc
-          nextest-sha256: bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15
-        - name: msvc-arm64
-          runner: windows-11-arm
-          target: aarch64-pc-windows-msvc
-          flavor: msvc
-          nextest-target: aarch64-pc-windows-msvc
-          nextest-sha256: e8b2681657565435b95caf029512cb9e5782db13ad908ca02b1828b92b579dda
-        # UCRT64 is the MSYS2 environment its documentation recommends (MINGW64 is deprecated since 2026-03-15). A
-        # MINGW64 job was run alongside it for four runs and passed the same tests with an msvcrt.dll-only import table;
-        # the measured imports of both are in doc/decision/music-player-windows-linkers.md.
-        - name: gnu-x64-ucrt64
-          runner: windows-2025
-          target: x86_64-pc-windows-gnu
-          flavor: gnu
-          msystem: UCRT64
-          msys-dir: ucrt64
-          nextest-target: x86_64-pc-windows-msvc
-          nextest-sha256: bef17504bed9d4994cf860c122e84a90d613b92e6d89584fa9e28bd53ad42e15
+        # One leg per Windows platform this run builds, with its linker and its cargo-nextest archive. The record, its
+        # two SHA-256 values included, is package/monorepo-task/core-exec/src/music-player-release-platforms.ts; the
+        # MSYS2 keys belong to the GNU leg alone, and its nextest target is the MSVC one even in that leg.
+        include: ${{ fromJSON(needs.detect.outputs.windows_matrix) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
       contents: read
     env:
-      # The Slint UI uses experimental builtins (FlexboxLayout); the package task.ts sets this for its tasks.
+      # The Slint UI names one experimental language feature (`internal-types`, for `SlintInternal`); Slint 1.19.0
+      # rejects the former boolean `1`. The package task.ts sets this for its tasks.
       # SLINT_EMIT_DEBUG_INFO makes the ElementHandle UI tests find their elements (the test task sets it too).
-      SLINT_ENABLE_EXPERIMENTAL_FEATURES: '1'
+      SLINT_ENABLE_EXPERIMENTAL_FEATURES: 'internal-types'
       SLINT_EMIT_DEBUG_INFO: '1'
       # Lean cache entries and fast cold builds: no incremental directories, no debug info in dependencies.
       CARGO_INCREMENTAL: '0'
@@ -1653,25 +1702,30 @@ jobs:
       FLAVOR: ${{ matrix.flavor }}
       JOB_NAME: ${{ matrix.name }}
     steps:
+    # Several tracked paths under doc/ run past Windows' 260-character limit once the runner's workspace prefix is
+    # added, and Git for Windows writes them only with core.longpaths (dry run 47217363381 failed at checkout without it).
+    - name: Let Git write long paths (Windows)
+      if: runner.os == 'Windows'
+      run: git config --global core.longpaths true
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         fetch-depth: 1
         persist-credentials: false
 
-    # The repository pins its Rust toolchain in toolchain.lock.json (a dated nightly shared by every
+    # The repository pins its Rust toolchain in chromapm.lock.json (a dated nightly shared by every
     # package): jq reads `.tools.rust.version` there so this workflow never drifts from what developers
     # build with. The GNU job installs the GNU HOST toolchain: with the default MSVC host, build scripts
     # and proc macros would still be linked by Visual Studio's link.exe, and the job would not prove a
     # build free of Microsoft's toolchain.
-    - name: Install the Rust toolchain pinned in toolchain.lock.json
+    - name: Install the Rust toolchain pinned in chromapm.lock.json
       id: toolchain
       run: |
         set -euo pipefail
-        version=$(jq --raw-output '.tools.rust.version' toolchain.lock.json)
+        version=$(jq --raw-output '.tools.rust.version' chromapm.lock.json)
         case "$version" in
           nightly-????-??-?? | [0-9]*.[0-9]*.[0-9]*) ;;
-          *) echo "::error::Unexpected Rust version in toolchain.lock.json: '$version'"; exit 1 ;;
+          *) echo "::error::Unexpected Rust version in chromapm.lock.json: '$version'"; exit 1 ;;
         esac
         if [ "$FLAVOR" = 'gnu' ]; then
           toolchain="${version}-x86_64-pc-windows-gnu"
@@ -1754,7 +1808,7 @@ jobs:
         (cd "$dest" && tar --extract --gzip --file "$archive")
         echo "$(cygpath --windows "$dest")" >> "$GITHUB_PATH"
 
-    # Decide once whether this run may write caches: main and manual dispatch.
+    # Decide once whether this run may write caches: runs on main only, dispatches from main included.
     - name: Decide whether this run saves caches
       id: policy
       env:
@@ -1767,7 +1821,6 @@ jobs:
           case "$REF" in
             refs/heads/main) save=true ;;
           esac
-          if [ "$EVENT" = 'workflow_dispatch' ]; then save=true; fi
         fi
         echo "save=$save" >> "$GITHUB_OUTPUT"
         echo "Cache saves allowed: $save (event $EVENT, ref $REF)"
@@ -2615,10 +2668,17 @@ jobs:
       run: cargo nextest run --locked --target "$TARGET" --no-fail-fast
 
   # SHA256SUMS covers every asset and is attested like them. It is computed only after every
-  # build succeeded, so a partial release cannot get a checksum file.
+  # build the run planned succeeded, so a partial release cannot get a checksum file.
+  #
+  # The job runs even when a job it needs was skipped, which is the ordinary case for a proof run of a
+  # subset: an `if` without a status function would skip this job with its dependencies, and a run
+  # would then go green without checking that the assets are the files its platform plan promised.
+  # The step fails in three cases, and each is a run that must not publish: a file the plan promised is
+  # missing (its job failed or was skipped), a file the plan did not promise is there (a platform the
+  # plan did not select uploaded one), or the plan names a platform this workflow does not build.
   checksums:
     needs: [detect, notices, build-desktop, build-desktop-musl, build-android, test-alpine, test-windows]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -2628,6 +2688,14 @@ jobs:
     env:
       VERSION: ${{ needs.detect.outputs.version }}
     steps:
+    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
+    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
@@ -2635,31 +2703,13 @@ jobs:
         path: assets
         merge-multiple: true
 
+    # The expected set is the plan's, not a list in this file: the files of the platforms the detect job selected, and
+    # the desktop notices when it selected any desktop platform. package/monorepo-task/core-exec/src/
+    # music-player-release-checksums.ts checks the set and writes the file.
     - name: Check the asset set and write SHA256SUMS
-      run: |
-        set -euo pipefail
-        expected=$(printf '%s\n' \
-          "music-player-${VERSION}-android-arm64-v8a.apk" \
-          "music-player-${VERSION}-android-third-party-licenses.txt" \
-          "music-player-${VERSION}-android-x86_64.apk" \
-          "music-player-${VERSION}-desktop-third-party-licenses.txt" \
-          "music-player-${VERSION}-linux-arm64.tar.gz" \
-          "music-player-${VERSION}-linux-musl-arm64.tar.gz" \
-          "music-player-${VERSION}-linux-musl-x64.tar.gz" \
-          "music-player-${VERSION}-linux-x64.tar.gz" \
-          "music-player-${VERSION}-macos-arm64.dmg" \
-          "music-player-${VERSION}-windows-arm64.exe" \
-          "music-player-${VERSION}-windows-x64-gnu.exe" \
-          "music-player-${VERSION}-windows-x64.exe")
-        actual=$(ls -1 assets | LC_ALL=C sort)
-        if [ "$actual" != "$expected" ]; then
-          echo "::error::Unexpected asset set."
-          diff <(echo "$expected") <(echo "$actual") || true
-          exit 1
-        fi
-        mkdir -p checksums
-        (cd assets && sha256sum -- *) > checksums/SHA256SUMS
-        cat checksums/SHA256SUMS
+      env:
+        PLATFORMS: ${{ needs.detect.outputs.platforms }}
+      run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts
 
     - name: Attest SHA256SUMS provenance
       if: ${{ needs.detect.outputs.dry_run == 'false' }}
@@ -2680,7 +2730,9 @@ jobs:
   # then create the release in one shot. In a dry run the same script prints the command instead.
   release:
     needs: [detect, checksums]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
+    # Named explicitly rather than left to the skip chain: `checksums` runs even when a build job was
+    # skipped, so a run whose checksums job failed must still not reach the release.
+    if: ${{ !cancelled() && needs.detect.outputs.should_build == 'true' && needs.checksums.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       # Create the tag and the release: the only job that writes to the repository.
@@ -2689,6 +2741,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       DRY_RUN: ${{ needs.detect.outputs.dry_run }}
       VERSION: ${{ needs.detect.outputs.version }}
+      PLATFORMS: ${{ needs.detect.outputs.platforms }}
       TAG: ${{ needs.detect.outputs.tag }}
       SHA: ${{ github.sha }}
       REF: ${{ github.ref }}
@@ -2697,6 +2750,14 @@ jobs:
     steps:
     # The test jobs also upload their smoke screenshots and logs as workflow artifacts (0.1.11 shipped eight of
     # them as release assets under the old pattern '*'), so the release names only the asset and checksum artifacts.
+    # The step programs below live in this repository, and a job that only downloads artifacts has no checkout: run
+    # 47664608533 failed here with "Cannot find module". Only the folder those programs import from is checked out.
+    - name: Check out the step programs
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Download all assets
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
@@ -2709,6 +2770,13 @@ jobs:
       with:
         name: checksums
         path: assets
+
+    # What `gh release create` attaches is `assets/*`, and a release cannot take a file afterwards. This reads the same
+    # two downloads again and refuses a set the plan did not promise, and a real release that a subset was planned for:
+    # a proof run may build some platforms, a release publishes every one.
+    # package/monorepo-task/core-exec/src/music-player-release-attached-files.ts.
+    - name: Check the release files
+      run: node package/monorepo-task/core-exec/src/music-player-release-attached-files.ts
 
     - name: Write the release notes
       run: |
@@ -2727,17 +2795,17 @@ jobs:
         - Windows without Microsoft's toolchain: `music-player-@VERSION@-windows-x64-gnu.exe` (x64 only), built with MinGW-w64 and GNU ld, one standalone program that needs no Visual C++ runtime. It is built from the same source as `windows-x64.exe`; pick either one.
         - macOS: `music-player-@VERSION@-macos-arm64.dmg`, for Apple silicon Macs only. There is no Intel Mac build; build from source instead.
         - Linux: `music-player-@VERSION@-linux-x64.tar.gz` and `music-player-@VERSION@-linux-arm64.tar.gz`, with the program, a launcher file and an icon.
-        - Alpine Linux: `music-player-@VERSION@-linux-musl-x64.tar.gz` (x86_64) and `music-player-@VERSION@-linux-musl-arm64.tar.gz` (aarch64), for Alpine 3.24 or newer (musl libc), with the same contents as the Linux archives. The Linux archives above do not run on Alpine.
+        - Alpine Linux: `music-player-@VERSION@-linux-musl-x64.tar.gz` (x86_64) and `music-player-@VERSION@-linux-musl-arm64.tar.gz` (aarch64), for Alpine @ALPINE_BRANCH@ or newer (musl libc), with the same contents as the Linux archives. The Linux archives above do not run on Alpine.
         - Android: `music-player-@VERSION@-android-arm64-v8a.apk` for phones, tablets and foldables (64-bit ARM), and `music-player-@VERSION@-android-x86_64.apk` for x86_64 emulators and Chromebooks (Android 8.0 or newer). Install the one that matches the device; each carries only its own native library.
         - `music-player-@VERSION@-desktop-third-party-licenses.txt` and `music-player-@VERSION@-android-third-party-licenses.txt`: the license notices of the desktop programs and of the Android app (see "Licenses").
         - `SHA256SUMS`: the SHA-256 of every file above.
 
         ## What has been tested
 
-        The maintainers have run the Linux x86_64 build on Wayland with PipeWire and the Android app on emulators.
+        The maintainers have run the Linux x86_64 build on Wayland with PipeWire, and the Android app on emulators and on a Pixel 6.
         Every other platform is **built by CI, not yet tested on this platform**: CI starts each desktop program with `--version` and nothing more.
-        No build has run on a real Android device, on macOS or on Windows.
-        The Alpine builds are the one exception: a separate CI workflow runs the unit tests and a headless window and sound check in Alpine containers on both architectures, but on debug builds and not on real Alpine hardware, and this release starts each Alpine program with `--version` inside an Alpine image.
+        No build has run on macOS or Windows hardware.
+        Jobs of this release workflow run the unit tests of the Alpine builds (in Alpine containers on both architectures, on debug builds, not on real Alpine hardware) and of the Windows builds, and the release is made only when they pass; this release also starts each Alpine program with `--version` inside an Alpine image.
         Expect problems and report them as issues.
 
         ## Unsigned builds and first launch
@@ -2771,8 +2839,32 @@ jobs:
         sha256sum --check --ignore-missing SHA256SUMS
         ```
         NOTES
+        # The Alpine release the musl archives promise, read from their INSTALL.txt; both archives of a release must name
+        # the same one. A dry run may build only some platforms, so an archive the run did not build is not read here;
+        # a release always builds both, which the plan step of the detect job refuses otherwise, and the check of the
+        # release files above has already refused anything the plan did not promise.
+        alpine_branch=''
+        musl_archives=0
+        for arch in x64 arm64; do
+          stage="music-player-${VERSION}-linux-musl-${arch}"
+          if [ ! -f "assets/${stage}.tar.gz" ]; then
+            continue
+          fi
+          musl_archives=$((musl_archives + 1))
+          install_text=$(tar --extract --gzip --to-stdout --file "assets/${stage}.tar.gz" "${stage}/INSTALL.txt")
+          branch=$(sed --quiet --regexp-extended 's/^Needs Alpine ([0-9]+\.[0-9]+) or newer .*/\1/p' <<< "$install_text")
+          if [ -z "$branch" ] || { [ -n "$alpine_branch" ] && [ "$branch" != "$alpine_branch" ]; }; then
+            echo "::error::The INSTALL.txt of ${stage}.tar.gz names Alpine '${branch}'; both musl archives must name one stable release."
+            exit 1
+          fi
+          alpine_branch="$branch"
+        done
+        if [ "$musl_archives" -eq 0 ]; then
+          alpine_branch='(no Alpine archive in this run)'
+        fi
         sed --in-place \
           --expression="s|@VERSION@|${VERSION}|g" \
+          --expression="s|@ALPINE_BRANCH@|${alpine_branch}|g" \
           --expression="s|@SHA@|${SHA}|g" \
           --expression="s|@RUN_URL@|${RUN_URL}|g" \
           --expression="s|@TAG@|${TAG}|g" \

@@ -113,8 +113,7 @@ The verified dependency inputs are:
 - upstream tag `v1.0.3` at commit `6008e35499342f1116262162d16dbcab0c84760c`;
 - Node 26.5.0.
 
-The permanent reproduction is in
-`package/toml-edit/core/src/fuzz/round-trip.property.unit.test.ts`.
+The permanent reproduction is in `package/toml-edit/core/src/fuzz/round-trip.property.unit.test.ts`.
 It verifies all of these facts for the minimized source:
 
 - `getStaticTOMLValue` does not create an own `__proto__` property;
@@ -135,8 +134,7 @@ mise run //package/toml-edit/core:fuzz
 ```
 
 That address moved on 2026-09-06:
-commit `abe8b94343` moved the fuzz campaign into the
-`toml-edit.fuzz` sidecar,
+commit `abe8b94343` moved the fuzz campaign into the `toml-edit.fuzz` sidecar,
 whose task is `mise run //package/toml-edit/core.fuzz:fuzz`.
 
 ### Inputs that project cleanly
@@ -162,8 +160,7 @@ because primitives are lost and objects can replace the projection prototype.
 walks authored key nodes iteratively,
 and rejects a source containing any `__proto__` key segment before calling `getStaticTOMLValue`.
 
-`package/toml-edit/core/src/fuzz/equality.ts` is not in the working tree and no commit in this
-repository carries it.
+`package/toml-edit/core/src/fuzz/equality.ts` is not in the working tree and no commit in this repository carries it.
 
 Round-trip and metamorphic properties use fast-check `pre` for that classification.
 This keeps the generated input in the campaign while discarding only a case the external oracle cannot represent.

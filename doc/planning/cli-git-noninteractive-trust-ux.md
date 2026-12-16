@@ -149,8 +149,7 @@ Implement the complete interface correction while preserving the explicit trust 
 
 ### Represent consent as an outcome
 
-Replace `TrustConsentAdapters.prompt(): Promise<boolean>`
-with an outcome that distinguishes at least:
+Replace `TrustConsentAdapters.prompt(): Promise<boolean>` with an outcome that distinguishes at least:
 
 ```ts
 type TrustConsentOutcome = 'approved' | 'declined' | 'unavailable';

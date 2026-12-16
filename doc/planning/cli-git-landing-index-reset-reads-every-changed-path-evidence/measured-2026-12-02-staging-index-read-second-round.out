@@ -1,0 +1,145 @@
+MEASURE: 2026-12-02T17:40:56+00:00 starts arm=sixth-run
+MEASURE: the harness is appended to the controls' file
+MEASURE: the test binary is /home/ubuntu/git-policy-cli-rented/target/release/build/monochromatic-git-policy-cli/a4ebc6729d254bf0/out/git_policy_cli-a4ebc6729d254bf0
+
+running 1 test
+test index::index_reset_file::carried_stat_tests::scratch_measure_the_carries_staging_index_read_for_one_path_and_for_many has been running for over 60 seconds
+SCRATCH-SHAPE live_index_bytes=5537804 files=34036 changed=4096
+SCRATCH-LANDING shape=one pass=0 order=carried-first carried_us=222846 carried_files_read=0 carried_bytes_read=0 proved_us=185710 proved_files_read=1 proved_bytes_read=4 ratio=1.200
+SCRATCH-READ shape=one pass=0 staged_bytes=5537678 staged_entries=34036 read_us=9658
+SCRATCH-LANDING shape=one pass=1 order=proved-first carried_us=140865 carried_files_read=0 carried_bytes_read=0 proved_us=289452 proved_files_read=1 proved_bytes_read=4 ratio=0.487
+SCRATCH-READ shape=one pass=1 staged_bytes=5537678 staged_entries=34036 read_us=11802
+SCRATCH-LANDING shape=one pass=2 order=carried-first carried_us=221525 carried_files_read=0 carried_bytes_read=0 proved_us=166971 proved_files_read=1 proved_bytes_read=4 ratio=1.327
+SCRATCH-READ shape=one pass=2 staged_bytes=5537678 staged_entries=34036 read_us=9880
+SCRATCH-LANDING shape=one pass=3 order=proved-first carried_us=196397 carried_files_read=0 carried_bytes_read=0 proved_us=249557 proved_files_read=1 proved_bytes_read=4 ratio=0.787
+SCRATCH-READ shape=one pass=3 staged_bytes=5537678 staged_entries=34036 read_us=11184
+SCRATCH-LANDING shape=one pass=4 order=carried-first carried_us=205457 carried_files_read=0 carried_bytes_read=0 proved_us=173285 proved_files_read=1 proved_bytes_read=4 ratio=1.186
+SCRATCH-READ shape=one pass=4 staged_bytes=5537678 staged_entries=34036 read_us=10241
+SCRATCH-LANDING shape=one pass=5 order=proved-first carried_us=198222 carried_files_read=0 carried_bytes_read=0 proved_us=181374 proved_files_read=1 proved_bytes_read=4 ratio=1.093
+SCRATCH-READ shape=one pass=5 staged_bytes=5537678 staged_entries=34036 read_us=9729
+SCRATCH-LANDING shape=one pass=6 order=carried-first carried_us=202633 carried_files_read=0 carried_bytes_read=0 proved_us=168753 proved_files_read=1 proved_bytes_read=4 ratio=1.201
+SCRATCH-READ shape=one pass=6 staged_bytes=5537678 staged_entries=34036 read_us=9929
+SCRATCH-LANDING shape=one pass=7 order=proved-first carried_us=203810 carried_files_read=0 carried_bytes_read=0 proved_us=183610 proved_files_read=1 proved_bytes_read=4 ratio=1.110
+SCRATCH-READ shape=one pass=7 staged_bytes=5537678 staged_entries=34036 read_us=9626
+SCRATCH-LANDING shape=one pass=8 order=carried-first carried_us=200737 carried_files_read=0 carried_bytes_read=0 proved_us=167254 proved_files_read=1 proved_bytes_read=4 ratio=1.200
+SCRATCH-READ shape=one pass=8 staged_bytes=5537678 staged_entries=34036 read_us=9953
+SCRATCH-LANDING shape=one pass=9 order=proved-first carried_us=197285 carried_files_read=0 carried_bytes_read=0 proved_us=178872 proved_files_read=1 proved_bytes_read=4 ratio=1.103
+SCRATCH-READ shape=one pass=9 staged_bytes=5537678 staged_entries=34036 read_us=9628
+SCRATCH-LANDING shape=one pass=10 order=carried-first carried_us=382825 carried_files_read=0 carried_bytes_read=0 proved_us=43464 proved_files_read=1 proved_bytes_read=4 ratio=8.808
+SCRATCH-READ shape=one pass=10 staged_bytes=5537678 staged_entries=34036 read_us=9921
+SCRATCH-LANDING shape=one pass=11 order=proved-first carried_us=198540 carried_files_read=0 carried_bytes_read=0 proved_us=182579 proved_files_read=1 proved_bytes_read=4 ratio=1.087
+SCRATCH-READ shape=one pass=11 staged_bytes=5537678 staged_entries=34036 read_us=9683
+SCRATCH-LANDING shape=one pass=12 order=carried-first carried_us=284817 carried_files_read=0 carried_bytes_read=0 proved_us=184626 proved_files_read=1 proved_bytes_read=4 ratio=1.543
+SCRATCH-READ shape=one pass=12 staged_bytes=5537678 staged_entries=34036 read_us=10217
+SCRATCH-LANDING shape=one pass=13 order=proved-first carried_us=210846 carried_files_read=0 carried_bytes_read=0 proved_us=290598 proved_files_read=1 proved_bytes_read=4 ratio=0.726
+SCRATCH-READ shape=one pass=13 staged_bytes=5537678 staged_entries=34036 read_us=9903
+SCRATCH-LANDING shape=one pass=14 order=carried-first carried_us=201538 carried_files_read=0 carried_bytes_read=0 proved_us=178740 proved_files_read=1 proved_bytes_read=4 ratio=1.128
+SCRATCH-READ shape=one pass=14 staged_bytes=5537678 staged_entries=34036 read_us=10048
+SCRATCH-LANDING shape=one pass=15 order=proved-first carried_us=207006 carried_files_read=0 carried_bytes_read=0 proved_us=274446 proved_files_read=1 proved_bytes_read=4 ratio=0.754
+SCRATCH-READ shape=one pass=15 staged_bytes=5537678 staged_entries=34036 read_us=13699
+SCRATCH-LANDING shape=one pass=16 order=carried-first carried_us=205237 carried_files_read=0 carried_bytes_read=0 proved_us=181406 proved_files_read=1 proved_bytes_read=4 ratio=1.131
+SCRATCH-READ shape=one pass=16 staged_bytes=5537678 staged_entries=34036 read_us=10312
+SCRATCH-LANDING shape=one pass=17 order=proved-first carried_us=205255 carried_files_read=0 carried_bytes_read=0 proved_us=251152 proved_files_read=1 proved_bytes_read=4 ratio=0.817
+SCRATCH-READ shape=one pass=17 staged_bytes=5537678 staged_entries=34036 read_us=11553
+SCRATCH-LANDING shape=one pass=18 order=carried-first carried_us=206316 carried_files_read=0 carried_bytes_read=0 proved_us=179666 proved_files_read=1 proved_bytes_read=4 ratio=1.148
+SCRATCH-READ shape=one pass=18 staged_bytes=5537678 staged_entries=34036 read_us=10341
+SCRATCH-LANDING shape=one pass=19 order=proved-first carried_us=191430 carried_files_read=0 carried_bytes_read=0 proved_us=283753 proved_files_read=1 proved_bytes_read=4 ratio=0.675
+SCRATCH-READ shape=one pass=19 staged_bytes=5537678 staged_entries=34036 read_us=9655
+SCRATCH-LANDING shape=one pass=20 order=carried-first carried_us=201519 carried_files_read=0 carried_bytes_read=0 proved_us=177666 proved_files_read=1 proved_bytes_read=4 ratio=1.134
+SCRATCH-READ shape=one pass=20 staged_bytes=5537678 staged_entries=34036 read_us=10176
+SCRATCH-LANDING shape=one pass=21 order=proved-first carried_us=189119 carried_files_read=0 carried_bytes_read=0 proved_us=241062 proved_files_read=1 proved_bytes_read=4 ratio=0.785
+SCRATCH-READ shape=one pass=21 staged_bytes=5537678 staged_entries=34036 read_us=9780
+SCRATCH-LANDING shape=one pass=22 order=carried-first carried_us=223411 carried_files_read=0 carried_bytes_read=0 proved_us=179573 proved_files_read=1 proved_bytes_read=4 ratio=1.244
+SCRATCH-READ shape=one pass=22 staged_bytes=5537678 staged_entries=34036 read_us=10103
+SCRATCH-LANDING shape=one pass=23 order=proved-first carried_us=190925 carried_files_read=0 carried_bytes_read=0 proved_us=186868 proved_files_read=1 proved_bytes_read=4 ratio=1.022
+SCRATCH-READ shape=one pass=23 staged_bytes=5537678 staged_entries=34036 read_us=9857
+SCRATCH-LANDING shape=many pass=0 order=carried-first carried_us=235350 carried_files_read=0 carried_bytes_read=0 proved_us=813002 proved_files_read=4096 proved_bytes_read=16384 ratio=0.289
+SCRATCH-READ shape=many pass=0 staged_bytes=5378036 staged_entries=34036 read_us=9655
+SCRATCH-LANDING shape=many pass=1 order=proved-first carried_us=353007 carried_files_read=0 carried_bytes_read=0 proved_us=848192 proved_files_read=4096 proved_bytes_read=16384 ratio=0.416
+SCRATCH-READ shape=many pass=1 staged_bytes=5378036 staged_entries=34036 read_us=11722
+SCRATCH-LANDING shape=many pass=2 order=carried-first carried_us=256297 carried_files_read=0 carried_bytes_read=0 proved_us=783822 proved_files_read=4096 proved_bytes_read=16384 ratio=0.327
+SCRATCH-READ shape=many pass=2 staged_bytes=5378036 staged_entries=34036 read_us=9583
+SCRATCH-LANDING shape=many pass=3 order=proved-first carried_us=354898 carried_files_read=0 carried_bytes_read=0 proved_us=723663 proved_files_read=4096 proved_bytes_read=16384 ratio=0.490
+SCRATCH-READ shape=many pass=3 staged_bytes=5378036 staged_entries=34036 read_us=12293
+SCRATCH-LANDING shape=many pass=4 order=carried-first carried_us=238168 carried_files_read=0 carried_bytes_read=0 proved_us=844022 proved_files_read=4096 proved_bytes_read=16384 ratio=0.282
+SCRATCH-READ shape=many pass=4 staged_bytes=5378036 staged_entries=34036 read_us=9499
+SCRATCH-LANDING shape=many pass=5 order=proved-first carried_us=346830 carried_files_read=0 carried_bytes_read=0 proved_us=752782 proved_files_read=4096 proved_bytes_read=16384 ratio=0.461
+SCRATCH-READ shape=many pass=5 staged_bytes=5378036 staged_entries=34036 read_us=11728
+SCRATCH-LANDING shape=many pass=6 order=carried-first carried_us=232218 carried_files_read=0 carried_bytes_read=0 proved_us=832680 proved_files_read=4096 proved_bytes_read=16384 ratio=0.279
+SCRATCH-READ shape=many pass=6 staged_bytes=5378036 staged_entries=34036 read_us=9643
+SCRATCH-LANDING shape=many pass=7 order=proved-first carried_us=351991 carried_files_read=0 carried_bytes_read=0 proved_us=734802 proved_files_read=4096 proved_bytes_read=16384 ratio=0.479
+SCRATCH-READ shape=many pass=7 staged_bytes=5378036 staged_entries=34036 read_us=11721
+test index::index_reset_file::carried_stat_tests::scratch_measure_the_carries_staging_index_read_for_one_path_and_for_many ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12166 filtered out; finished in 701.10s
+
+MEASURE: 2026-12-02T17:56:23+00:00 ends arm=sixth-run   Compiling monochromatic-git-policy-cli v0.6.1-alpha.60 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 3m 45s
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 121 ms at_ms=1796233649188
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 6 ms at_ms=1796233649419
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 24 ms at_ms=1796233660990
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 10 ms at_ms=1796233661600
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 113 ms at_ms=1796233676048
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233676626
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 8 ms at_ms=1796233690378
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233690992
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 66 ms at_ms=1796233705143
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233705728
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 11 ms at_ms=1796233719763
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233720359
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 30 ms at_ms=1796233734395
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 9 ms at_ms=1796233734956
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 6 ms at_ms=1796233749360
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233749959
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 41 ms at_ms=1796233763902
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233764446
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796233778576
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233779172
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 30 ms at_ms=1796233793086
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233793636
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 9 ms at_ms=1796233807648
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233808423
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796233822060
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233822636
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 86 ms at_ms=1796233836737
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 5 ms at_ms=1796233837340
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 96 ms at_ms=1796233851761
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233852357
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 33 ms at_ms=1796233866724
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233867295
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 100 ms at_ms=1796233881566
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233882142
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 36 ms at_ms=1796233896515
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233897086
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 57 ms at_ms=1796233911452
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233912049
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 31 ms at_ms=1796233926572
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 4 ms at_ms=1796233927151
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 108 ms at_ms=1796233941455
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796233942032
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 57 ms at_ms=1796233956139
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 5 ms at_ms=1796233956688
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 65 ms at_ms=1796233970831
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233971410
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 43 ms at_ms=1796233985596
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796233986179
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796234000420
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796234001002
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 78 ms at_ms=1796234012214
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 3 ms at_ms=1796234012503
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796234029441
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796234030071
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 124 ms at_ms=1796234050186
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796234051312
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 30 ms at_ms=1796234070854
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796234071482
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796234091376
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796234092494
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796234112447
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796234113079
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 38 ms at_ms=1796234132895
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796234134012
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 7 ms at_ms=1796234153463
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 1 ms at_ms=1796234154089
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 6 ms at_ms=1796234174310
+monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 2 ms at_ms=1796234175440

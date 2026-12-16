@@ -7,7 +7,7 @@
 ## Symptom
 
 From the repository root,
- these commands can look like they prove the workspace is fully current:
+these commands can look like they prove the workspace is fully current:
 
 ```shell
 # /var/home/user/Monochromatic
@@ -28,9 +28,9 @@ Already up to date
 ```
 
 At the same time,
- a recursive inspection still reports stale workspace importers.
+a recursive inspection still reports stale workspace importers.
 On 2026-06-26,
- `pnpm outdated --format json --recursive` reported these direct dependencies as stale:
+`pnpm outdated --format json --recursive` reported these direct dependencies as stale:
 
 ```text
 @types/node        26.0.0 -> 26.0.1
@@ -48,12 +48,12 @@ stylelint          17.13.0 -> 17.14.0
 There are two overlapping behaviors.
 
 First,
- `-w` means `--workspace-root`,
- not `--workspace-wide`.
+`-w` means `--workspace-root`,
+not `--workspace-wide`.
 The parser rewrites the command directory to the workspace root when the flag is present.
 From pnpm source,
- tag `v11.9.0`,
- commit `9671d9aeedb0039a114c2a2ff000170e51c61e3a`:
+tag `v11.9.0`,
+commit `9671d9aeedb0039a114c2a2ff000170e51c61e3a`:
 
 `pnpm11/cli/parse-cli-args/src/index.ts:228`
 
@@ -72,7 +72,7 @@ if (options['workspace-root']) {
 The interactive update path uses `selectedProjectsGraph` only when recursive filtering already built one.
 Otherwise it checks a single manifest at `opts.dir`.
 With `-i -w` and no `--recursive`,
- that manifest is only the root package.
+that manifest is only the root package.
 
 `pnpm11/installing/commands/src/update/index.ts:206`
 
@@ -89,9 +89,9 @@ const projects = (opts.selectedProjectsGraph != null)
 
 The non-interactive update path also becomes a selected-project update when it is run inside a workspace.
 If no recursive selection exists,
- pnpm selects only the project containing `opts.dir`.
+pnpm selects only the project containing `opts.dir`.
 When invoked at the repository root,
- that is the root package.
+that is the root package.
 
 `pnpm11/installing/commands/src/installDeps.ts:272`
 
@@ -117,9 +117,9 @@ function getImporters (opts: Pick<RecursiveOptions, 'selectedProjectsGraph' | 'i
 ```
 
 Second,
- the non-interactive `Already up to date` line is a package-count reporter summary.
+the non-interactive `Already up to date` line is a package-count reporter summary.
 It is printed when the current package has no added or removed packages,
- not when every workspace importer has been checked for latest versions.
+not when every workspace importer has been checked for latest versions.
 
 `pnpm11/cli/default-reporter/src/reporterForClient/reportStats.ts:64`
 
@@ -144,8 +144,8 @@ return stats$.pipe(
 
 `--no-save` is a separate behavior.
 It prevents package and workspace manifest writes,
- including catalog range writes,
- but it still allows the lockfile to be rewritten.
+including catalog range writes,
+but it still allows the lockfile to be rewritten.
 
 `pnpm11/installing/commands/src/update/index.ts:333`
 
@@ -169,9 +169,9 @@ if (opts.save !== false && !opts.dryRun) {
 
 The `recursiveInstall` setting is not the update switch.
 The current settings page documents `recursiveInstall` under CLI settings,
- but pnpm source applies it only after a command has opted into recursive-by-default handling.
+but pnpm source applies it only after a command has opted into recursive-by-default handling.
 When that setting is `false`,
- pnpm still marks the command recursive and narrows the install with the `{.}...` filter.
+pnpm still marks the command recursive and narrows the install with the `{.}...` filter.
 That filter includes the current workspace project and its workspace dependency closure.
 
 `pnpm11/pnpm/src/main.ts:248`
@@ -192,8 +192,8 @@ if (
 
 `pnpm update` is not a recursive-by-default command in pnpm 11.9.0.
 The update module exports command names only;
- unlike the install module,
- it does not export `recursiveByDefault = true`.
+unlike the install module,
+it does not export `recursiveByDefault = true`.
 
 `pnpm11/installing/commands/src/update/index.ts:94`
 
@@ -223,8 +223,8 @@ The current settings page was fetched on 2026-06-26.
 It documents `recursiveInstall` as a pnpm version 11 `pnpm-workspace.yaml` setting with default `true`.
 It also says `recursiveInstall: false` makes `pnpm install` exclusively build the package in the current directory.
 A disposable workspace shows the implementation is broader than that wording:
- when `package/a` depends on workspace package `b`,
- `recursiveInstall: false` still selects both `a` and `b`.
+when `package/a` depends on workspace package `b`,
+`recursiveInstall: false` still selects both `a` and `b`.
 
 ```shell
 # /tmp/pnpm-recursive-install-*/packages/a
@@ -238,7 +238,7 @@ find /tmp/pnpm-recursive-install-* -maxdepth 4 -type d -name node_modules -print
 ```
 
 Root-only check,
- clean:
+clean:
 
 ```shell
 # /var/home/user/Monochromatic
@@ -247,7 +247,7 @@ mise exec -- pnpm outdated --format json
 ```
 
 Recursive check,
- stale:
+stale:
 
 ```shell
 # /var/home/user/Monochromatic
@@ -258,9 +258,9 @@ mise exec -- pnpm outdated --format json --recursive
 
 The root importer is already ahead for some cataloged packages.
 For example,
- root `package.json` uses `catalog:` for `@types/node`,
- and the root importer already records `26.0.1`,
- while a workspace package still records `26.0.0`.
+root `package.json` uses `catalog:` for `@types/node`,
+and the root importer already records `26.0.1`,
+while a workspace package still records `26.0.0`.
 
 ```yaml
 # pnpm-lock.yaml
@@ -295,7 +295,7 @@ git diff --stat -- pnpm-lock.yaml pnpm-workspace.yaml package.json
 ```
 
 The same throwaway run updated the lockfile catalog snapshot and package importers,
- for example:
+for example:
 
 ```diff
 # pnpm-lock.yaml
@@ -323,8 +323,8 @@ pnpm outdated --recursive
 ```
 
 Tradeoff:
- `pnpm outdated` exits nonzero when it finds stale dependencies,
- so scripts must treat that exit code as expected when the command is used as a report.
+`pnpm outdated` exits nonzero when it finds stale dependencies,
+so scripts must treat that exit code as expected when the command is used as a report.
 
 Use recursive update when the goal is to update every workspace importer inside existing ranges:
 
@@ -334,8 +334,8 @@ pnpm update --recursive --no-save
 ```
 
 Tradeoff:
- without `--lockfile-only`,
- a fresh worktree also materializes `node_modules`
+without `--lockfile-only`,
+a fresh worktree also materializes `node_modules`
 and may print bin-link warnings for workspace packages
 whose build outputs do not exist yet.
 
@@ -347,8 +347,8 @@ pnpm update --recursive --no-save --lockfile-only
 ```
 
 Tradeoff:
- this updates `pnpm-lock.yaml` without installing the new package contents into `node_modules`,
- so run a normal install later before relying on local runtime resolution.
+this updates `pnpm-lock.yaml` without installing the new package contents into `node_modules`,
+so run a normal install later before relying on local runtime resolution.
 
 Do not combine `--recursive` with `--workspace-root` unless the intended target is only the root importer.
 
@@ -357,7 +357,7 @@ Do not combine `--recursive` with `--workspace-root` unless the intended target 
 `pnpm update -i -w --no-save` does not inspect workspace packages.
 `-w` means the workspace root package.
 It is useful when the root importer is the target,
- not when every package in `package/*/*` is the target.
+not when every package in `package/*/*` is the target.
 
 `pnpm update --no-save` from the repository root also does not inspect every workspace package.
 It selects the root package because the command is not recursive.

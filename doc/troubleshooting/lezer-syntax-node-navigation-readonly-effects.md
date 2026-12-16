@@ -10,8 +10,7 @@ but do not prove whether navigation changes tree state.
 
 ## Source audit
 
-The audit used `@lezer/common` `1.5.2` at commit
-`de5f96276a2954c249de1475e8b03f79c20d9ce4`.
+The audit used `@lezer/common` `1.5.2` at commit `de5f96276a2954c249de1475e8b03f79c20d9ce4`.
 
 Audited identities:
 
@@ -31,8 +30,7 @@ The effect entry therefore preserves receiver provenance through both the single
 
 ## Resolution
 
-The exact package-major catalog records empty mutation targets for `SyntaxNode.getChild` and
-`SyntaxNode.getChildren`,
+The exact package-major catalog records empty mutation targets for `SyntaxNode.getChild` and `SyntaxNode.getChildren`,
 plus conservative receiver-to-result provenance.
 Unknown Lezer versions and other navigation methods remain fail-closed.
 

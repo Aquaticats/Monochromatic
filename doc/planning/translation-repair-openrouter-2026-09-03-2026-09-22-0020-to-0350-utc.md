@@ -1,5 +1,11 @@
 # OpenRouter and the corpus passes: 2026-09-22, 00:20 to 03:50 UTC
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 What was launched,
 read and decided on 2026-09-22 00:20 to 03:50 UTC.
 Entries:
@@ -21,8 +27,7 @@ which lists every file of this record.
 pid 1846495,
 overlap 8,
 launched 02:51 UTC on Bedrock and OpenRouter with Synthetic wet again at launch,
-Hyper dry)
-SETTLED at 03:33 UTC on one attempt,
+Hyper dry) SETTLED at 03:33 UTC on one attempt,
 45 minutes by the artifact against `shi_Yumiaoya9`'s 28:
 repair lane 02:54 to 03:00 UTC,
 translate lane 03:00 to 03:20 UTC (against 8 minutes on `shi_Yumiaoya9`),
@@ -73,8 +78,7 @@ Yumiao — her body gravely damaged — finally woke up".
 The log carries "tried to end her life" on three ballots
 ("as in the original and house rules";
 one abstention faulting a candidate for "tried to end her life" without the temporal detail,
-which the winner carries)
-and "ended her life" only on the rooftop sentence,
+which the winner carries) and "ended her life" only on the rooftop sentence,
 where she did die,
 and in the rule's own text.
 Class seventy-eight holds:
@@ -90,9 +94,7 @@ The closing blockquote's original is four lines:
 "And in case I don't see you……good afternoon,
 good evening,
 and good night."
-then
-出自《楚门的世界》 then
-"From *The Truman Show*".
+then 出自《楚门的世界》 then "From *The Truman Show*".
 The archive carries two lines,
 the film's English line and "From *The Truman Show*".
 `shi_Yumiaoya10` shipped three:
@@ -201,8 +203,7 @@ full suite green (`suite-8f5e28ad4.log`).
 
 `shi_Yumiaoya11` (frozen `8f5e28ad4`,
 pid 1878666,
-overlap 8)
-launched 03:47 UTC on Bedrock and OpenRouter
+overlap 8) launched 03:47 UTC on Bedrock and OpenRouter
 (meters 117.28 USD Bedrock,
 173.44 OpenRouter at launch;
 Synthetic and Hyper dry),
@@ -221,8 +222,7 @@ then the seven steps and three checks against `shi_Yumiaoya10` and the archive.
 pid 1820803,
 overlap 8,
 launched 02:14 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 02:42 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 02:42 UTC on one attempt,
 28 minutes by the artifact,
 the same as `shi_Yumiaoya8`.
 Seats asked 923,
@@ -275,10 +275,8 @@ The `CORPUS NAMES` line named five people
 "jjlin1219";
 单片 for `interrgned` as "interrgned",
 "Danpian").
-The ICU paragraph ships
-"Yumiao heard the devastating news that Chewing Gum and Danpian had also passed away,
-one after the other"
-where `shi_Yumiaoya8` had "Xiaoguantang and Danpian".
+The ICU paragraph ships "Yumiao heard the devastating news that Chewing Gum and Danpian had also passed away,
+one after the other" where `shi_Yumiaoya8` had "Xiaoguantang and Danpian".
 Three of the five translate-slate ballots on that slice name the declared names in their reasons
 (gpt-oss-120b:
 "uses the declared names (Yumiao,
@@ -394,8 +392,7 @@ the full suite's result is recorded under the next heading.
 
 `shi_Yumiaoya10` (frozen `d29feecd5`,
 pid 1846495,
-overlap 8)
-launched 02:51 UTC on Bedrock and OpenRouter
+overlap 8) launched 02:51 UTC on Bedrock and OpenRouter
 (meters 117.48 USD Bedrock,
 173.89 OpenRouter at launch),
 the `CORPUS NAMES` line naming the same five.
@@ -411,8 +408,7 @@ then the seven steps and three checks against `shi_Yumiaoya9` and the archive.
 pid 1772617,
 overlap 8,
 launched 01:33 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 02:01 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 02:01 UTC on one attempt,
 28 minutes by the artifact,
 against `shi_Yumiaoya7`'s 62.
 Seats asked 921,
@@ -470,13 +466,11 @@ so nothing told the bench.
 Three of five consolidation candidates transliterated,
 one wrote "Chewing Gum",
 one left the Han,
-and the judges weighed "a phonetic transliteration" against "a translation of a form"
-(minimax:
+and the judges weighed "a phonetic transliteration" against "a translation of a form" (minimax:
 "The declared names section does not specify how 口香糖 and 单片";
 gemma-4-26b:
 "there is no declared name for 口香糖,
-all candidates are somewhat guessing")
-and chose candidate 5,
+all candidates are somewhat guessing") and chose candidate 5,
 the transliteration.
 Fixed in `1cdbeea75` and `545bff7b9`,
 guard red first at `e284a6ebc`:
@@ -509,8 +503,7 @@ full suite green on both commits.
 
 Observations,
 not classes.
-The January 16 sentence ships "she ended her life by taking medication in the early hours of January 16"
-for 吞下大量药物自杀,
+The January 16 sentence ships "she ended her life by taking medication in the early hours of January 16" for 吞下大量药物自杀,
 two sentences before she wakes in the ICU;
 `shi_Yumiaoya7` wrote "she tried to end her life".
 The source says 自杀 and the ballots chose the "safe 'taking medication' phrasing" on the reader-protection rule;
@@ -536,8 +529,7 @@ The film link ships `[name of a film](...)` for the source's 一部电影 where 
 the third heading ships "Departure" for 关于鱼喵的离世 where `shi_Yumiaoya7` wrote "About Yumiao's Departure".
 
 `shi_Yumiaoya9` (frozen `545bff7b9`,
-pid 1820803)
-launched 02:14 UTC;
+pid 1820803) launched 02:14 UTC;
 its log carries the `CORPUS NAMES` line with the five names.
 
 ## mikaela6 read, 2026-09-22, 01:35 UTC: SETTLED, classes seventy to seventy-seven holding on the mikaela page, three translator additions dropped by the bench as observations; shi_Yumiaoya8 launched
@@ -546,8 +538,7 @@ its log carries the `CORPUS NAMES` line with the five names.
 pid 1765655,
 overlap 8,
 launched 00:58 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry all run)
-SETTLED at 01:29 UTC on one attempt,
+Synthetic and Hyper dry all run) SETTLED at 01:29 UTC on one attempt,
 40.0 minutes by the artifact,
 against `mikaela5`'s 27 with Synthetic wet
 (Qwen3.8-27B and glm-5.3 threw all 411 of their calls this run,
@@ -603,15 +594,12 @@ The 老师 honorific on 怀安老师 is dropped with it.
 The excerpt's magazine title ships in pinyin
 ("Mingju,
 Xingliuge,
-Xinghenzhi")
-where the archive wrote "Chronicle" and `mikaela5` a word-for-word rendering;
+Xinghenzhi") where the archive wrote "Chronicle" and `mikaela5` a word-for-word rendering;
 bench variance on a title with no glossary form.
-One spaced em-dash enters on the "Love never really goes away" line
-against the archive's ellipsis
+One spaced em-dash enters on the "Love never really goes away" line against the archive's ellipsis
 (page 4 em-dashes to the archive's 5),
 left as the owner said on 2026-09-21.
-One abstention cited the reader-protection rule against "Progynon Depot"
-(the HRT purchase on slice 14,
+One abstention cited the reader-protection rule against "Progynon Depot" (the HRT purchase on slice 14,
 not the death),
 deepseek-v4.1-flash alone on one repair round;
 the name ships as the archive has it.
@@ -645,11 +633,9 @@ Seats asked 2062,
 7 abandoned streams (0.0043 USD),
 Qwen3.8-27B dark
 (284 asked,
-284 threw)
-and glm-5.3 dark
+284 threw) and glm-5.3 dark
 (127 asked,
-127 threw)
-on Synthetic dry,
+127 threw) on Synthetic dry,
 GLM-5.3-Flash 7 of 110 threw,
 Jev 59 asked,
 59 usable.
@@ -662,8 +648,7 @@ the spend lines say 1.41 USD.
 Nothing to fix from this read.
 `shi_Yumiaoya8` (frozen `0f9cd44da`,
 pid 1772617,
-overlap 8)
-launched 01:33 UTC as the stalest entry in the queue
+overlap 8) launched 01:33 UTC as the stalest entry in the queue
 (last read on `364b83557`),
 meters at launch Bedrock 118.13 and OpenRouter 174.96.
 
@@ -674,8 +659,7 @@ pid 1734549,
 overlap 8,
 launched 00:10 UTC on Bedrock and OpenRouter,
 Synthetic wet at launch and dry from 00:14 UTC,
-Hyper dry)
-SETTLED at 00:43 UTC on one attempt,
+Hyper dry) SETTLED at 00:43 UTC on one attempt,
 33.5 minutes by the artifact.
 
 Class seventy-seven live.
@@ -684,16 +668,14 @@ was reviewed as its own block again.
 Six reviewers heard,
 two eligible assessments:
 gemma-4-e2b offered a bulleted list for the one-paragraph label,
-and the shape floor withheld it with the warn line
-"archive-revision-refused (google.gemma-4-e2b):
+and the shape floor withheld it with the warn line "archive-revision-refused (google.gemma-4-e2b):
 the block is paragraph and the revision is list (bulleted);
 a revision keeps the block's own shape".
 The slate then held one admissible revision beside the incumbent,
 both labels;
 Mercury's "English translation of the email conversation:"
 won at weight 3.5 across five ballots,
-four of them citing the positional-reference rule against "preceding"
-(gemma-4-26b,
+four of them citing the positional-reference rule against "preceding" (gemma-4-26b,
 deepseek-v4.1-flash,
 Mercury,
 GLM-5.3-Flash),
@@ -702,8 +684,7 @@ The label ships as a label;
 the nested blockquote carrying the whole exchange stands behind it as the archive has it.
 No letter was offered this run,
 so the refusal the guard covers
-(a four-block letter for a one-paragraph label)
-was not exercised live;
+(a four-block letter for a one-paragraph label) was not exercised live;
 the list refusal is the same floor on the same block.
 
 The other three archive blocks.
@@ -717,8 +698,7 @@ gemma-4-e2b for a fourth candidate,
 gpt-oss declined all),
 and its one change against the archive is the line the archive left as a JSX translator comment
 (`{/* 可以避开黑暗的锋芒，到那些有光的地方躲一躲。 这句不知道如何翻译 */}`),
-now rendered
-"You can dodge the darkness's sharpest edge and take shelter for a while in the places that hold light."
+now rendered "You can dodge the darkness's sharpest edge and take shelter for a while in the places that hold light."
 `zheermao2` had rewritten the whole reply from the transcript;
 this run the review kept the archive's wording and filled the gap.
 The Arts letter label ("English translation of the preceding letter:"):
@@ -736,15 +716,13 @@ the review is single-round by design.
 The Arts letter itself
 (the English of the two photographed pages):
 two revisions in three candidates,
-deepseek-v4.1-flash's won at weight 2.5 across six ballots
-against the incumbent's 2
+deepseek-v4.1-flash's won at weight 2.5 across six ballots against the incumbent's 2
 (gemma-4-26b,
 deepseek at 0.5 and Mercury for it;
 gemma-4-e2b and minimax for the archive's;
 gpt-oss at 0.5 for the third),
 the ballots citing the photo transcripts
-("the corroborated letter text from photo1/photo2")
-and the renderings of 罪恶 and 不会自责.
+("the corroborated letter text from photo1/photo2") and the renderings of 罪恶 and 不会自责.
 `zheermao2` had retained the archive's letter 4 of 6.
 The revision renders 猫猫 as "cat" where the archive wrote "cat-like person";
 the corpus renders 猫猫 as "cat" on every other page that carries it
@@ -755,8 +733,7 @@ lin10104,
 measured with `rg` over `page.md` and `page.en.md`),
 so no glossary seed follows.
 It carries one em-dash
-(the em-dash ahead of the closing "for example" clause)
-on a page whose archive has none,
+(the em-dash ahead of the closing "for example" clause) on a page whose archive has none,
 left as the owner said on 2026-09-21.
 
 The page.
@@ -786,8 +763,7 @@ no repeat or run-off finding.
 The body diffs against `zheermao2` on the ordinary slices
 (the milk-tea line,
 the Zhihu line,
-the Telegram paragraph)
-are the bench choosing differently between valid renderings;
+the Telegram paragraph) are the bench choosing differently between valid renderings;
 none crosses a rule.
 
 Seats asked 850,
@@ -816,8 +792,7 @@ pid 1717905,
 overlap 8,
 launched 23:27 UTC on Bedrock and OpenRouter,
 Synthetic dry at launch and wet at the end,
-Hyper dry)
-SETTLED at 23:59 UTC on one attempt,
+Hyper dry) SETTLED at 23:59 UTC on one attempt,
 46 minutes.
 
 The page.
@@ -872,11 +847,9 @@ Six reviewers were heard;
 one revision was admissible,
 and the selection log says what it was:
 "Candidate 1 provides a complete and accurate translation of the third photo's text (the email conversation).
-Candidate 2 is an empty repeat of the header"
-(gemma-4-26b),
+Candidate 2 is an empty repeat of the header" (gemma-4-26b),
 "Candidate 1 provides the actual email translation content required for the block ...
-Candidate 2 contains only the header and omits the translation entirely"
-(Mercury),
+Candidate 2 contains only the header and omits the translation entirely" (Mercury),
 against deepseek-v4.1-flash,
 which read the block for what it is
 ("the current archive block,
@@ -933,7 +906,6 @@ and the reply blockquote revised from the picture transcript
 (deepseek's candidate at weight 2 across 5).
 
 `zheermao3` (frozen `0f9cd44da`,
-pid 1734549)
-launched at 00:12 UTC to read the label standing,
+pid 1734549) launched at 00:12 UTC to read the label standing,
 the same three archive blocks,
 and the seven steps and three checks again.

@@ -3,8 +3,7 @@
 Scratch note 2026-11-08:
 the `target/verification/...` records and the `.claude/worktrees/...` folders this document
 names never entered the tree.
-The first are gitignored outputs of the gate
-mutation
+The first are gitignored outputs of the gate mutation
 and interop runs;
 the second were lane worktrees removed when their lane closed.
 The counts and dates quoted with them are what those runs recorded.
@@ -23,8 +22,7 @@ This record keeps the names of its time.
 Note 2026-10-29:
 the runner scripts this document names under `package/git-policy` (`cli/bin`,
 `cli/native-interop` and `cli.fuzz/bin`) are TypeScript files now.
-Read every `.mjs` file name here as the same
-name ending in `.ts`;
+Read every `.mjs` file name here as the same name ending in `.ts`;
 the driver `old-format-fixtures` is `old-format-driver`.
 
 ## Purpose and how to respond
@@ -66,8 +64,7 @@ Neither module is wired into the commit refusal (`Unported::CommitTransaction` i
 
 - `SignalGuard::install()` installs handlers for `SIGINT`,
   `SIGTERM`,
-  `SIGHUP` and `SIGQUIT`
-  with `libc::sigaction`,
+  `SIGHUP` and `SIGQUIT` with `libc::sigaction`,
   using `SA_SIGINFO | SA_RESTART`.
   It saves the previous dispositions and restores them on drop.
   A signal the parent ignores stays ignored,
@@ -160,11 +157,9 @@ Neither module is wired into the commit refusal (`Unported::CommitTransaction` i
 - `signal_relay_tests.rs`:
   11 tests.
   Handlers are process-wide,
-  so the signal tests re-run the test executable as a helper (`helper_entry`)
-  with a scenario in the environment.
+  so the signal tests re-run the test executable as a helper (`helper_entry`) with a scenario in the environment.
   - `handler_marks_a_signal_only_for_a_process_sender`:
-    calls the handler directly with a terminal and a process
-    `si_code` and reads the pending slot.
+    calls the handler directly with a terminal and a process `si_code` and reads the pending slot.
     This is the deterministic control for the sender check.
   - `process_signal_is_relayed_and_the_child_outcome_is_reported`:
     `SIGTERM` from a process reaches the child;
@@ -178,19 +173,16 @@ Neither module is wired into the commit refusal (`Unported::CommitTransaction` i
     without a helper.
     It sets a pending `SIGTERM`,
     spawns `sleep 30` through `run_relayed`,
-    and requires the child to end by `SIGTERM`
-    within 10 seconds.
+    and requires the child to end by `SIGTERM` within 10 seconds.
   - `terminal_interrupt_is_not_relayed_a_second_time`:
     the helper runs its child on a pseudo-terminal.
     The test writes `^C` to the master side;
     the child's trap counts the interrupt,
-    and the count stays at one after
-    300 ms.
+    and the count stays at one after 300 ms.
     A later `SIGTERM` from a process ends the child.
     Standard signals can coalesce,
     so this test alone cannot prove the absence of a second relay;
-    the handler test
-    does.
+    the handler test does.
   - `term_during_a_held_pre_commit_ends_git_and_reports_143`:
     the slice-10 acceptance case in miniature,
     with real Git and a `pre-commit` hook held by `sleep 5`.
@@ -234,8 +226,7 @@ not the `sleep`.
 A shell that waits on a foreground command,
 here `touch`,
 absorbs `SIGINT` until that command ends,
-then `exec`s
-`sleep` with the signal already consumed,
+then `exec`s `sleep` with the signal already consumed,
 so the `sleep` runs its full 30 seconds.
 The relay lands during the `touch` only when the timing falls there,
 so the failure is intermittent.
@@ -268,17 +259,14 @@ Fix:
   meant to cover:
   it sets `PENDING[1]` to `SIGTERM`,
   runs `run_relayed` with `sleep 30`,
-  and requires
-  `Signaled(15)` within 10 seconds.
+  and requires `Signaled(15)` within 10 seconds.
 - `run_child` now delegates to `run_relayed`,
   a free function with the same body,
-  so the test can drive the
-  spawn path without a `SignalGuard`.
+  so the test can drive the spawn path without a `SignalGuard`.
   Behavior is unchanged.
 - The in-process tests that touch `PENDING` or `CHILD_PID` take a shared lock,
   `RELAY_STATICS`,
-  which is compiled
-  only on unix with the tests that use it (`4a525a744c`).
+  which is compiled only on unix with the tests that use it (`4a525a744c`).
 
 Proof:
 - The new test is the guard for the relay after publication.
@@ -289,8 +277,7 @@ Proof:
   The fixed file was restored byte for byte.
 - Host:
   50 consecutive runs of the `signal_relay` filter,
-  driven by a scratch `.ts` script through the slot
-  limiter,
+  driven by a scratch `.ts` script through the slot limiter,
   all passed (0 failed).
 - Host,
   final source:
@@ -309,8 +296,7 @@ Proof:
 Windows:
 `native:clippy:windows` on `4a525a744c` exits 101 before it reaches the signal files.
 It reports six errors in `src/native/push/auto_push_single_flight.rs` and `src/native/push/manual_push_probe.rs`,
-which call
-unix-only `std::os::unix` APIs without a `cfg`.
+which call unix-only `std::os::unix` APIs without a `cfg`.
 Both files are unchanged from `c2f4219acb`,
 so the failure is on the base branch and is not this fix.
 No reported error names `signal_relay.rs` or `signal_relay_tests.rs`,
@@ -330,8 +316,7 @@ Container test gate,
 At commit `385ab5b80b`,
 image `fc8fd07481526bc1fc09873e1e72f2994dd38b900ba3ba23a6b0fc1ca3627035`.
 At commit `1262241dc7` (the final test change),
-image
-`dbcc6a616f0afdb253c79292dc136bb33adea5cd7fecabbd16de20ce70414bb2`.
+image `dbcc6a616f0afdb253c79292dc136bb33adea5cd7fecabbd16de20ce70414bb2`.
 Both images use the base `6ec87f6d290a2f59bda5b3ffd4197058fe0749d02b4978c877e8edf6dc38802a` (Git 2.56.0).
 The test step passed at both commits.
 At `385ab5b80b` it reported 942 tests passed,
@@ -409,19 +394,16 @@ these gates were not run before the cutover:
   `src/native/landing/maintenance_run.rs` and `src/native/maintenance_hk_config.rs`.
   Signals and automatic maintenance are non-core modules.
   Remaining:
-  run the scoped mutation task over these files through the slot limiter and record every survivor with a
-  proof.
+  run the scoped mutation task over these files through the slot limiter and record every survivor with a proof.
   The phase-1 planted-control run in the container also belongs to this campaign and remains to be run there.
 - Fuzz campaigns:
   the plan names no fuzz target for these modules,
   so none was added.
 - The old-and-new interop matrix for maintenance.
   The real-Git tests read the same `git config` output the incumbent reads,
-  but no incumbent run was compared against
-  the native run.
+  but no incumbent run was compared against the native run.
   Remaining:
-  a one-direction fixture against the incumbent's output and a differential run of the same repository
-  state.
+  a one-direction fixture against the incumbent's output and a differential run of the same repository state.
 - Windows execution:
   `native:clippy:windows` checks compilation only.
   The signal guard's Windows branch is compiled but not run.
@@ -454,8 +436,7 @@ these gates were not run before the cutover:
   not its process group.
   A hook that Git started is a grandchild;
   the wrapper does not signal it,
-  and it keeps running until it exits by
-  itself.
+  and it keeps running until it exits by itself.
 - Platform scope:
   the `SI_KERNEL` classification and the pre-reap wait are verified only on Linux.
   On other Unix systems the wait does not hold the PID until reaping,
@@ -474,12 +455,10 @@ these gates were not run before the cutover:
   then exit with `forwarding::exit_code(outcome)`.
 - Automatic maintenance:
   call `run_auto_maintenance` after the landing and before `post-commit`,
-  as the TypeScript
-  does.
+  as the TypeScript does.
   Its `Result` error (`MaintenanceError::ConfigNotUtf8` or `Start`) is a decision for the caller:
   the incumbent throws out of the landing there,
-  so the native caller must choose between failing the commit and
-  logging.
+  so the native caller must choose between failing the commit and logging.
 - `forwarding.rs` changed one line:
   `outcome_of` is now `pub(crate)` so the guard reuses it.
 - `lib.rs` gained four `pub mod` declarations at its end (`maintenance_decision`,
@@ -497,6 +476,5 @@ these gates were not run before the cutover:
 - Git versions:
   the maintenance and signal tests passed against host Git 2.55.0 and,
   in the container,
-  against Git
-  2.56.0.
+  against Git 2.56.0.
   No differential comparison of the two versions' output was made.

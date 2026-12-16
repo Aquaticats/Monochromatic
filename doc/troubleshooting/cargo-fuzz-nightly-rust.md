@@ -23,8 +23,7 @@ Caused by:
 ```
 
 The same failure happens even when the stable ASan target is selected,
- unless cargo-fuzz is told not to add
-its own sanitizer flag:
+unless cargo-fuzz is told not to add its own sanitizer flag:
 
 ```text
 $ cargo +stable fuzz run --target x86_64-unknown-linux-gnuasan fuzz_target_1 -- -runs=0
@@ -34,9 +33,8 @@ error: the option `Z` is only accepted on the nightly compiler
 
 ## Root cause
 
-The current upstream source under test is `rust-fuzz/cargo-fuzz` commit
-`984c861c8dfea28055254c5f1d2659ab2cd63f76`,
- released as cargo-fuzz 0.13.2.
+The current upstream source under test is `rust-fuzz/cargo-fuzz` commit `984c861c8dfea28055254c5f1d2659ab2cd63f76`,
+released as cargo-fuzz 0.13.2.
 The README still documents the nightly requirement:
 
 ```md
@@ -68,8 +66,7 @@ The default `BuildOptions` value is also `Sanitizer::Address`:
 ```
 
 When a sanitizer is enabled,
- cargo-fuzz chooses between the old nightly-only `-Zsanitizer` spelling and a future
-stable sanitizer spelling:
+cargo-fuzz chooses between the old nightly-only `-Zsanitizer` spelling and a future stable sanitizer spelling:
 
 ```rust
 // rust-fuzz/cargo-fuzz src/project.rs:221-239
@@ -120,8 +117,7 @@ impl RustVersion {
 So cargo-fuzz will not stop requiring nightly for its default ASan path until both of these are true:
 
 - Rust stabilizes the sanitizer path cargo-fuzz needs,
-   or provides target-level sanitizer standard libraries that
-  cargo-fuzz can drive without `-Zsanitizer`.
+   or provides target-level sanitizer standard libraries that cargo-fuzz can drive without `-Zsanitizer`.
 - cargo-fuzz releases a change replacing the placeholder with the real stable-version or target-aware behavior.
 
 Rust-side status checked on 2026-06-28:
@@ -133,15 +129,13 @@ Rust-side status checked on 2026-06-28:
    the sanitizer stabilization tracking issue,
    is still open.
 - `rust-lang/rust#149644` merged the `x86_64-unknown-linux-gnuasan` target,
-   whose rustc book page says its goal is
+   whose [rustc book page][gnuasan-book] says its goal is
   ASan-instrumented standard libraries through rustup without nightly `build-std`.
 - `rust-lang/rust#152757` merged `x86_64-unknown-linux-gnumsan` and `x86_64-unknown-linux-gnutsan` targets for MSan
   and TSan.
-- The 2026 Rust Project Goal for sanitizer support is accepted.
-   It aims to stabilize MemorySanitizer and
-  ThreadSanitizer over the year,
-   and says AddressSanitizer and LeakSanitizer are close to stabilization rather than
-  already stabilized.
+- The [2026 Rust Project Goal for sanitizer support][sanitizers-goal] is accepted.
+   It aims to stabilize MemorySanitizer and ThreadSanitizer over the year,
+   and says AddressSanitizer and LeakSanitizer are close to stabilization rather than already stabilized.
 
 ## Verification
 
@@ -216,8 +210,8 @@ cargo +nightly fuzz run --target x86_64-unknown-linux-gnu fuzz_target_1 -- -runs
 ```
 
 Tradeoff:
- keeps cargo-fuzz's default ASan behavior,
- but still depends on nightly Rust.
+keeps cargo-fuzz's default ASan behavior,
+but still depends on nightly Rust.
 
 ### Use stable without a sanitizer
 
@@ -226,17 +220,16 @@ cargo +stable fuzz run --sanitizer none --target x86_64-unknown-linux-gnu fuzz_t
 ```
 
 Tradeoff:
- coverage-guided fuzzing still runs,
- but sanitizer diagnostics are absent.
- libFuzzer also reports missing
-sanitizer crash-state,
- stack-trace,
- and death-callback hooks.
- This is suitable for panic,
- assertion,
+coverage-guided fuzzing still runs,
+but sanitizer diagnostics are absent.
+libFuzzer also reports missing sanitizer crash-state,
+stack-trace,
+and death-callback hooks.
+This is suitable for panic,
+assertion,
 parser-invariant,
- and corpus-generation fuzzing,
- not for catching unsafe-code memory bugs.
+and corpus-generation fuzzing,
+not for catching unsafe-code memory bugs.
 
 ### Use stable plus the ASan target while suppressing cargo-fuzz's sanitizer flag
 
@@ -246,25 +239,21 @@ cargo +stable fuzz run --sanitizer none --target x86_64-unknown-linux-gnuasan fu
 ```
 
 Tradeoff:
- this avoids `-Zsanitizer` and uses Rust's ASan target,
- but cargo-fuzz sees `--sanitizer none`,
- so it also
-skips cargo-fuzz's ASan-specific environment defaults.
- Treat it as a smoke-tested bridge,
- not full parity with the
-nightly default path.
+this avoids `-Zsanitizer` and uses Rust's ASan target,
+but cargo-fuzz sees `--sanitizer none`,
+so it also skips cargo-fuzz's ASan-specific environment defaults.
+Treat it as a smoke-tested bridge,
+not full parity with the nightly default path.
 
 ## What does not work
 
 - Waiting for cargo-fuzz alone.
    The 0.13.2 source already has a stable-sanitizer branch,
-   but the version gate is a
-  placeholder until Rust stabilization lands.
+   but the version gate is a placeholder until Rust stabilization lands.
 - Omitting `--target` when testing stable workarounds.
    cargo-fuzz's default target is environment-dependent;
   in this verification it picked `x86_64-unknown-linux-musl`,
-   which failed before the sanitizer question because that
-  stable target was not installed.
+   which failed before the sanitizer question because that stable target was not installed.
 - Selecting `--target x86_64-unknown-linux-gnuasan` by itself.
    cargo-fuzz still defaults to `--sanitizer address`,
   so it still emits `-Zsanitizer=address` on stable.
@@ -275,10 +264,10 @@ nightly default path.
 ## Upstream filing decision
 
 `.out-of-scope/` checked on 2026-06-28.
- No cargo-fuzz,
- rust-fuzz,
- Rust sanitizer,
- or libFuzzer exemption exists.
+No cargo-fuzz,
+rust-fuzz,
+Rust sanitizer,
+or libFuzzer exemption exists.
 
 Duplicate and status searches checked:
 
@@ -296,8 +285,7 @@ gh pr view 152757 --repo rust-lang/rust
 ```
 
 No matching cargo-fuzz issue or pull request surfaced.
- Rust already has the active tracking issue and pull requests
-listed above.
+Rust already has the active tracking issue and pull requests listed above.
 
 Constraint check:
 
@@ -313,19 +301,16 @@ Constraint check:
 - Are they supporting this use case?
    Yes.
    cargo-fuzz is a libFuzzer wrapper,
-   and Rust's sanitizer goals explicitly
-  target use without nightly toolchains and without local `build-std`.
+   and Rust's sanitizer goals explicitly target use without nightly toolchains and without local `build-std`.
 - Would the repo welcome our contribution?
    Probably,
    but not enough to file now.
-   The cargo-fuzz repository has no
-  policy found in this pass that bans outside reports,
+   The cargo-fuzz repository has no policy found in this pass that bans outside reports,
    but a report before the stabilizing Rust release would only
   restate the existing source TODO and Rust tracking issues.
 - Will they likely fix it?
    Plausible.
-   The Rust project has accepted sanitizer goals and merged sanitizer target
-  groundwork.
+   The Rust project has accepted sanitizer goals and merged sanitizer target groundwork.
    cargo-fuzz already contains the future branch.
    No schedule or release number is committed.
 - Have we prototyped a minimal fix compatible with their architecture?
@@ -335,14 +320,13 @@ Constraint check:
    A cargo-fuzz patch would need the final Rust stabilization version or target policy.
 
 Do not file as-is.
- Existing Rust tracking already captures the stabilization work,
- and a cargo-fuzz issue today would
+Existing Rust tracking already captures the stabilization work,
+and a cargo-fuzz issue today would
 add no missing reproduction or source trace beyond what the upstream source already says.
- Re-evaluate once
-`rust-lang/rust#123617` merges or a stable release note names the sanitizer stabilization version.
+Re-evaluate once `rust-lang/rust#123617` merges or a stable release note names the sanitizer stabilization version.
 
 Draft,
- kept for a future cargo-fuzz issue if Rust stabilization lands but cargo-fuzz is not updated:
+kept for a future cargo-fuzz issue if Rust stabilization lands but cargo-fuzz is not updated:
 
 ~~~md
 Title: Replace stable sanitizer placeholder after Rust stabilizes sanitizer support
@@ -371,3 +355,6 @@ Relevant source:
 Suggested fix: replace the placeholder with the stabilized Rust version or add target-aware behavior for stable
 sanitizer targets such as `x86_64-unknown-linux-gnuasan`.
 ~~~
+
+[gnuasan-book]: https://doc.rust-lang.org/rustc/platform-support/x86_64-unknown-linux-gnuasan.html#:~:text=The%20goal%20of%20this%20target%20is%20to%20allow%20shipping%20ASAN-instrumented%20standard
+[sanitizers-goal]: https://goals.rust-lang.org/2026/stabilization-of-sanitizer-support.html#:~:text=AddressSanitizer%20and%20LeakSanitizer

@@ -16,13 +16,10 @@ The initial admission kept them unpriced rather than inventing a conversion.
 
 ## Source trace
 
-The [model documentation][models]
-states:
+The [model documentation][models] states:
 “Hypercredits are computed based on total token cost with 1 hypercredit equating to $0.05.”
-The [FAQ][faq]
-independently states that one hypercredit is currently five cents.
-The [model-list API documentation][list]
-defines the `pricing` object as per-million-token pricing.
+The [FAQ][faq] independently states that one hypercredit is currently five cents.
+The [model-list API documentation][list] defines the `pricing` object as per-million-token pricing.
 
 An actual public `GET /v1/models` read on 2026-09-11 supplied:
 
@@ -45,8 +42,7 @@ This is a quoted-rate conversion,
 not a measurement of an individual account debit.
 
 The consumer's lookup intentionally distinguishes missing pricing from zero.
-`package/translation-repair/run/src/corpus-run/hyper-price.ts:322`
-returns named absence:
+`package/translation-repair/run/src/corpus-run/hyper-price.ts:343-344` returns named absence:
 
 ```ts
 // package/translation-repair/run/src/corpus-run/hyper-price.ts
@@ -54,7 +50,7 @@ if (found === undefined)
   return 'unpriced';
 ```
 
-Its token estimator at line 371 uses the dated quote:
+Its token estimator at lines 393-394 uses the dated quote:
 
 ```ts
 // package/translation-repair/run/src/corpus-run/hyper-price.ts
@@ -66,6 +62,9 @@ The provider's complete live catalog still contained every prior price-table row
 The read therefore allowed refreshing the whole snapshot,
 not falsely stamping a newly added row with the old 2026-09-01 date.
 The current table records 34 listed models at `HYPER_PRICE_READ_ON = '2026-09-11'`.
+Note (2026-12-15T17:49:48-05:00):
+the table now holds 35 listed models and `HYPER_PRICE_READ_ON` is `'2026-10-11'`,
+with `deepseek-v4.1-flash-1017` added under its own 2026-10-20 date (see "A renamed served id needs its own row").
 Pricing rows for unapproved models do not create serving or voting identities.
 
 ## Verification
@@ -139,14 +138,13 @@ The actual V4.1 Flash calls through DeepInfra reported 0.0000824 USD and 0.00008
 Those are retained as wire-reported amounts;
 no cause of the difference from the aggregate catalog price is inferred.
 
-`package/translation-repair/provider/src/openrouter-client.ts:448`
-reads the wire cost,
-and lines 475 to 477 keep it absent when unreported:
+`package/translation-repair/provider/src/openrouter-client.ts:505` reads the wire cost,
+and line 257 keeps it absent when unreported:
 
 ```ts
 // package/translation-repair/provider/src/openrouter-client.ts
 const cost = openRouterCostOf({ bodyText: reply.bodyText, },);
-// In reportSpend arguments:
+// In reportedSpendFieldsOf:
 ...((cost === COST_UNREPORTED)
   ? {}
   : { costUsd: cost, }),

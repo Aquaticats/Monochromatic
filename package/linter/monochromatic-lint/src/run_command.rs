@@ -6,8 +6,7 @@
 //!  per-file planning,
 //!  bounded workers,
 //! output routing and exit accounting.
-//!  It takes the working directory and standard input as
-//! arguments,
+//!  It takes the working directory and standard input as arguments,
 //!  so tests drive the exact production path without touching process state.
 //!
 //! In TS you'd write (pseudocode):
@@ -18,19 +17,38 @@
 /// Import the command grammar and its collaborators.
 use crate::{
     cli_options::CliOptions,
-    closure_step::{ClosureOutcome, run_closure_step},
+    closure_step::{
+        ClosureOutcome,
+        run_closure_step,
+    },
     config_lookup::CONFIG_NAME,
     diagnostic::Diagnostic,
     file_discovery::DiscoveryOptions,
-    layout_step::{LayoutOutcome, run_layout_step},
+    layout_step::{
+        LayoutOutcome,
+        run_layout_step,
+    },
     path_inputs::collect_inputs,
     run_file::FileOutcome,
-    run_finish::{PROGRAM, engine, finish},
+    run_finish::{
+        PROGRAM,
+        engine,
+        finish,
+    },
     run_lfs::LfsRepos,
-    run_modes::{SetupError, init_configuration, print_configuration, rules_listing},
+    run_modes::{
+        SetupError,
+        init_configuration,
+        print_configuration,
+        rules_listing,
+    },
     run_output::RunOutput,
     run_paths::display_name,
-    run_plan::{ConfigStore, FilePlan, Planned},
+    run_plan::{
+        ConfigStore,
+        FilePlan,
+        Planned,
+    },
     run_source::require_absolute_directory,
     run_stdin::run_stdin,
     run_workers::process_plans,
@@ -39,7 +57,10 @@ use crate::{
 /// Import the reader trait for standard input and native paths.
 use std::{
     io::Read,
-    path::{Path, PathBuf},
+    path::{
+        Path,
+        PathBuf,
+    },
 };
 
 /// What:
@@ -68,7 +89,9 @@ fn plan_files(
             Err(error) => return Err(SetupError::from_display(&error)),
         };
         match planned {
-            Planned::Lint { plan } => {
+            Planned::Lint {
+                plan,
+            } => {
                 // Naming every selected file lets a `--debug` reader see exactly what was linted.
                 notes.push(format!("{}: selected for linting", plan.display));
                 plans.push(*plan);
@@ -98,8 +121,7 @@ fn plan_files(
 /// Why:
 ///  Discovery,
 ///  planning,
-///  processing and routing run in that order so that setup errors never
-/// follow a rewritten file.
+///  processing and routing run in that order so that setup errors never follow a rewritten file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,8 +212,7 @@ fn run_paths(
 ///  Select and run the requested mode.
 /// Why:
 ///  The command grammar already rejects conflicting modes;
-///  each remaining mode returns its
-/// own complete output.
+///  each remaining mode returns its own complete output.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -246,7 +267,11 @@ fn execute(
 /// ```ts
 /// function runCommand(options: CliOptions, cwd: Path, stdin: Readable): RunOutput;
 /// ```
-pub fn run_command(options: &CliOptions, cwd: &Path, stdin: &mut dyn Read) -> RunOutput {
+pub fn run_command(
+    options: &CliOptions,
+    cwd: &Path,
+    stdin: &mut dyn Read,
+) -> RunOutput {
     match execute(options, cwd, stdin) {
         Ok(output) => return output,
         Err(error) => {

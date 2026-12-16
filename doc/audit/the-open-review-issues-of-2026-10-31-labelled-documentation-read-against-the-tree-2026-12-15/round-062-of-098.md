@@ -1,0 +1,339 @@
+# Round 062 of 098 documentation review issues against the present tree
+
+This file records a reading of the 20 open documentation review issues of round 062 of 098 against the repository at `origin/main` commit `c66596952b917ebb2d590c91ae8d40c9dc1524d7`.
+It is unapproved and non-final.
+A Pi run on the project's writer wrote it,
+and nobody has checked it.
+No run met any of the states described here;
+every judgement rests on reading the named paths at `origin/main` and the commits that touched them.
+
+## Counts
+
+- `holds`:
+  19
+- `no longer holds`:
+  1
+- `cannot tell`:
+  0
+
+## Entries
+
+### Issue 4417
+
+Verdict:
+`holds`.
+Evidence:
+`doc/decision/translation-repair-question-answers.md:24` still reads "and the two namespaces collide (`AGENTS.md` rules XNS and XN2).",
+and `doc/decision/translation-repair-roster-seating-2026-09-01.md:234` still cites `FIT` in `AGENTS.md`.
+`AGENTS.md` at `origin/main` holds no `XNS`,
+`XN2` or `FIT` rule,
+its only `XN` rule being `XNC` at `AGENTS.md:1219`,
+and neither record carries a note naming a replacement rule.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`time`.
+A reader who wants the cited rule must search `AGENTS.md` or the history to learn what each paragraph meant,
+though no instruction sends them wrong.
+
+### Issue 4418
+
+Verdict:
+`holds`.
+Evidence:
+`doc/decision/translation-repair-run-spend-ceiling.md:18` opens the code span after `the run prints` and `:19` closes it after `entries`,
+so the ceiling notice still crosses the wrap;
+commit `8d49befd87` joined the two other spans the issue named,
+and `doc/decision/translation-repair-run-spend-ceiling.md:25` and `doc/decision/zstd-cli-to-node-zlib.md:326` now each keep their span on one line.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The remaining wrap departs from rule `MD8` on a described output line while its words stay readable and nobody is misled.
+
+### Issue 4419
+
+Verdict:
+`holds`.
+Evidence:
+`doc/decision/translation-repair-runaway-call-termination-answer-volume-bound-measured-and-corrected.md:26` reads "completed  502 calls",
+while `:53` reads "Of the 508 completed calls,"
+and `:91` reads "against zero false positives over 508 observed completions.".
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+The record reports two different completed-call counts,
+so a reader relying on 508 gets a figure its own table contradicts.
+
+### Issue 4420
+
+Verdict:
+`holds`.
+Evidence:
+`doc/decision/translation-repair-runaway-call-termination-thinking-channel-spelling-blindness-2026-08-21.md:39` says the count is three,
+yet `:49` still reads "Both models ran to the wall clock instead."
+and `:80` names only `GLM-4.7-Flash` and Nemotron when it says every pre-date generated-character figure understates,
+leaving out `gpt-oss-120b`,
+one of the three measured models.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+A reader learns that only two models are affected and that only two sets of figures are invalidated,
+which the same section contradicts.
+
+### Issue 4421
+
+Verdict:
+`holds`.
+Evidence:
+`doc/decision/translation-repair-provider-free-layer-teardown-2026-09-16.md:9` and `:10` still state 143 production modules and 47 tests and fixtures.
+Commit `cbedea357` deletes 192 files:
+143 non-test modules,
+46 files with a test or fixture name,
+the two rolldown configs and `producer-input-verification.md`,
+so the stated parts total 193 and the 47 figure exceeds the commit's 46.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+The inventory states a test count its own named commit does not hold,
+so a reader checking the teardown gets the wrong total.
+
+### Issue 4422
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/bad-glm-resharp-fuzz-2026-06-10/arm64-bug-01-unicode-property-compile-blowup.md:50` opens a raw `<table>`,
+which rule `MD5` bans,
+and `:103` and `:104` split the pattern cell into `<td>`Sherl\P{L}ock</td>` and `<td>Holmes`</td>`.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+The split cell puts five cells under four headers,
+so a reader of that row reads the variant and compile time from the wrong columns.
+
+### Issue 4423
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/depot-complete-ci-accounting-2026-10-16.md:44` and `:728` still link `../../mise.no-env.toml`,
+whose target root file commit `7bbe5719d5` removed when `mise.toml` became the hand-written file;
+the record's move note at lines 3 to 6 names only `package/module/toml-edit` and gives no note for this rename.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+Both relative links resolve to a path that is not there,
+so a reader following them gets no document.
+
+### Issue 4424
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/fallow-tools.md:402` tells the reader to add task definitions to `mise.no-env.toml`,
+not `mise.toml`,
+and `:403` says the latter is generated by file-enforcer from the former and overwritten on every sync.
+Commit `7bbe5719d5` removed `mise.no-env.toml` and made `mise.toml` the hand-written file,
+reversing the direction.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+Following the instruction to edit a removed file and avoid the hand-written one sends a reader to the wrong result.
+
+### Issue 4426
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/eight-entries-read-against-the-original.md:16` reads "NO PASSAGES ARE QUOTED HERE.",
+`:143` reads "BOTH LANES CORRECTED BOTH.",
+`:171` reads "NEITHER LANE DOMINATES,"
+and `:209` reads "TENSE IS INCONSISTENT WITHIN A PASSAGE,",
+all standalone capitals used for emphasis.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The emphasis departs from rule `WR3` while every statement stays plain and nobody is misled.
+
+### Issue 4427
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/flagged-slice-replacement-rate.md:9` reads "THE ANSWER IS NO EFFECT THIS DATA CAN RESOLVE,",
+`:54` reads "THE AMENDMENT WAS RECORDED WITH ITS REASON BEFORE THE POOL SETTLED,",
+`:61` reads "THE SIGN FLIPS WITH THE DENOMINATOR,",
+`:68` reads "THE UNFLAGGED HALF MATCHES THE CORPUS."
+and `:96` reads "CRITIC ATTENTION RUNS THE OTHER WAY.".
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The announcement lines depart from rule `WR3` in styling only and mislead nobody.
+
+### Issue 4428
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/stream-guards-first-production-traffic.md:22` reads "RAW CHARACTERS ARE WIRE BYTES,",
+`:47` reads "WHAT ENDED IT WAS THE STRAGGLER GRACE,"
+and `:199` reads "THE SCHEMA MISMATCHES ARE THE MORE INTERESTING HALF.",
+alongside the other standalone capitalised lines the issue listed.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The capitals depart from rule `WR3` in presentation only and mislead nobody.
+
+### Issue 4429
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/throw-assertions-name-the-message-not-the-error.md:77` still reads "IT DOES NOT SHOW THAT ANY ASSERTION CURRENTLY PASSES ON THE WRONG ERROR."
+as a standalone capitalised sentence.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The line departs from rule `WR3` in emphasis only and misleads nobody.
+
+### Issue 4430
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/where-a-round-spends-its-wall-clock.md:39` reads "ROUNDS DO NOT OVERLAP.",
+`:664` reads "ROUNDS STILL DO NOT OVERLAP."
+and `:909` reads "BOTH ARMS ARE STILL OWED,",
+with the other listed capitalised lines still in the file.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The capitals depart from rule `WR3` in styling only and mislead nobody.
+
+### Issue 4431
+
+Verdict:
+`holds`.
+Evidence:
+Five docs still open a bold span on one line and close it on a later line:
+`doc/audit/turso-cargo-toml-0.6.1.md:22` to `:23`,
+`doc/audit/zstd-vet-2026-06-17.md:511` to `:512`,
+`doc/audit/tech-namespace-ci-migration-vet-2026-08-19.md:313` to `:314`,
+`doc/audit/tech-pnpm-store-loader-vet-2026-10-18.md:614` to `:617` and
+`doc/audit/tech-pi-dynamic-workflows-replacement-for-narumi-vet-2026-07-10.md:936` to `:937`.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The split emphasis departs from rule `MD8` in layout only while the words stay readable and nobody is misled.
+
+### Issue 4432
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/tech-monorepo-manager-vet-2026-09-16/discovery-expansion.md:1822` ends with `incremental` and `:1823` starts `- detection per executable`,
+while `:1835` and `:1842` to `:1843` split the leads item across bullets.
+`doc/audit/tech-monorepo-manager-vet-2026-09-16/screening-registry-runners-category.md:466` to `:477` splits the component-bar sentence at `:471` and `:475`,
+and `:482` and `:485` split the signals sentence.
+`doc/audit/tech-monorepo-manager-vet-2026-09-16/screening-registry-chunk-3.md:2279` to `:2321` splits the G1 list at `:2292`,
+`:2304` and `:2311`.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The continuation lines render as extra bullets against rules `MD1` and `MD2`,
+while every word stays visible and no value or instruction is wrong.
+
+### Issue 4434
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/resharp-fuzz-2026-06-19/coverage-and-limits.md:97` to `:98` says the families were narrowed from "27 root causes" then 13,
+and `doc/audit/resharp-fuzz-2026-06-11/verification-0.6.13.md:186` gives the same "(27 root causes,"
+trend,
+while `doc/audit/resharp-fuzz-2026-06-04/README.md:327` reads "The campaign covers twenty-three distinct root causes and 39 numbered reproducers" and `:616` confirms twenty-three.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+A reader comparing campaign yields gets a 06-04 baseline of 27 where the primary record counts 23.
+
+### Issue 4435
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/resharp-fuzz-2026-06-19/tool/anchor_denot.rs:23` reads `// region: prng` and `:41` reads `// endregion`,
+using the spaced colon form with unnamed closes,
+and the 601-line file leaves `Diffs` from `:382`,
+`check_pattern` from `:396` and `main` from `:512` to the end unmarked.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The marker form departs from rule `ST2` in comments only,
+with no runtime effect and nobody misled.
+
+### Issue 4436
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/tech-pi-auto-mode-laya-migration-vet-2026-09-26.md:140` to `:142` names `src/evaluate.ts` and `src/judge.ts` under `package/pi-plugin/auto-mode`,
+whose tracked tree holds one `src` file,
+`package/pi-plugin/auto-mode/src/index.ts`,
+and no tracked path named `evaluate.ts` or `judge.ts`;
+the record carries no in-place move note for either path.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`a wrong result`.
+A reader checking the migration obligations is sent to two paths that are not there,
+so the stated responsibilities cannot be checked.
+
+### Issue 4437
+
+Verdict:
+`no longer holds`.
+Evidence:
+Commit `7ffdc3c288` ("docs(audit):
+drop bold labels and sentence-case the two README headings",
+2026-11-09) removed the bold labels from both records;
+`doc/audit/tech-rolling-linux-desktop-with-encrypted-boot-m-vet-2026-08-29.md:3` now reads `- Status:` and `:5` reads `- Lifecycle phase:`,
+and `doc/audit/tech-rolling-linux-desktop-with-encrypted-boot-m-911c4730-vet-2026-08-29.md:3` now reads `- Status:`,
+with no bold-label bullets left in either file.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The bold labels the issue names are gone,
+so keeping the issue open now describes nothing in the tree.
+
+### Issue 4438
+
+Verdict:
+`holds`.
+Evidence:
+`doc/audit/translation-repair-debt-layers.md:28` reads "THE SINGLE `for now` IS NOT DEBT.",
+`:51` reads "THE `as any` COUNT IS ZERO AND THE FIRST READING SAID TWO."
+and `:61` reads "THE `as unknown as` SPLIT IS THE HEALTHY DIRECTION,",
+all sentence-case prose set in capitals around them.
+Real run:
+`a reader's observation`.
+Lost while it stays:
+`nothing a user meets`.
+The conclusion lines depart from rule `WR3` in emphasis only and mislead nobody.

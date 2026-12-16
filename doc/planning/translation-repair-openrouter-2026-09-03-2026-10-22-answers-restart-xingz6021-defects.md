@@ -75,14 +75,12 @@ not by a recorded decision.
   the check's lines are the ones filed.
 - The *Metal Gear Solid 2* quotation is in the shipped summary (page line 296):
   "She lived much like the words spoken by Big Boss in *Metal Gear Solid 2*:
-  "The loser will be liberated from the
-  battlefield.
+  "The loser will be liberated from the battlefield.
   And the winner... will remain.
   The survivor will live out every one of the rest of his days as a soldier."
   She was a warrior on this battlefield,
   and although she was unable to escape the cruelty of the fight,
-  her spirit and
-  determination will never be forgotten."
+  her spirit and determination will never be forgotten."
   A scan of the source for `Metal Gear`,
   `MGS`,
   `Big Boss`,
@@ -123,17 +121,13 @@ not by a recorded decision.
   is not rendered anywhere on the page.
 - The translate lane's text for the same slices was faithful
   (artifact `comparison[67..70].translateText`):
-  slice 67
-  "...She lived in a world that was not kind to her,
+  slice 67 "...She lived in a world that was not kind to her,
   bearing the pressure of social discipline and endless prejudice,
   yet she always chose to move forward in her own way.";
-  slice 68
-  "She was the epitome of countless marginalized individuals ...";
-  slice 69
-  "Her life was short,
+  slice 68 "She was the epitome of countless marginalized individuals ...";
+  slice 69 "Her life was short,
   yet like a candle flame it brought a little light to others ...";
-  slice 70
-  "May she be free,
+  slice 70 "May she be free,
   in another world,
   of every chain that bound her ...".
   All four lost.
@@ -239,8 +233,7 @@ marked here as added by the check.
       Had it fired,
       the archive would not have been "a candidate,
       a fallback,
-      a standing or a lane offer anywhere downstream"
-      (the header of `archive-dispute.ts`).
+      a standing or a lane offer anywhere downstream" (the header of `archive-dispute.ts`).
     - Non-translation votes.
       `archive/src/non-translation-evidence.ts:29` (`NON_TRANSLATION_BLOCK_VOTES = 3`) and `:267`
       (`votes >= NON_TRANSLATION_BLOCK_VOTES`):
@@ -283,24 +276,19 @@ marked here as added by the check.
     and was outvoted by the floor of two ballots
     (the log prints the weights):
     line 19632 (slice 67,
-    weight 0.5)
-    "Candidate 3 is disqualified:
+    weight 0.5) "Candidate 3 is disqualified:
     it invents a lengthy quotation attributed to Big Boss in *Metal Gear Solid 2*,
-    adds the
-    characterization that her life was short and filled with defiance,
+    adds the characterization that her life was short and filled with defiance,
     and drops the original's propositions ...";
-    line 19689 (slice 68)
-    "Candidate 1 is not a rendering of the ORIGINAL at all";
+    line 19689 (slice 68) "Candidate 1 is not a rendering of the ORIGINAL at all";
     line 19728 (slice 69,
-    weight 1)
-    "Candidate 1 is not a translation of the ORIGINAL and adds unrelated material about a quote,
+    weight 1) "Candidate 1 is not a translation of the ORIGINAL and adds unrelated material about a quote,
     a warrior,
     and victory.
     Candidates 2,
     3,
     and 4 all render the passage completely and faithfully";
-    line 19764 (slice 70)
-    "Candidate 2 is unacceptable:
+    line 19764 (slice 70) "Candidate 2 is unacceptable:
     it drops most of the passage".
     Then `bench short of quorum ... the winner needs weight N from at least 2 ballots` and
     `winner was named by 1 ballot against a floor of 2; keeping the fallback`
@@ -512,8 +500,7 @@ new.
   (`audit-ledger-silent-stages-recorded-as-data.md:11`,
   a panel with zero voices cached as examined;
   its fix marks a panel that heard fewer than quorum,
-  which is not triggered here)
-  and E5 (panel logging).
+  which is not triggered here) and E5 (panel logging).
   New as a finding.
   The change in progress (the section on the owner's rulings) covers it by its scope,
   "Every weight floor".
@@ -617,8 +604,7 @@ known by owner ruling.
   this meets the select floor by design (`translate-stage/src/candidate-select.ts` header,
   weight 1.00 from at least 2 ballots).
 - The owner confirmed on 2026-10-20 that a self-vote counts toward the floor of two ballots,
-  rejecting "Exclude self-votes"
-  (`doc/audit-ledger-outcome-rules-and-stage-records.md:600` to `:604`).
+  rejecting "Exclude self-votes" (`doc/audit-ledger-outcome-rules-and-stage-records.md:600` to `:604`).
 
 ### N7: `neuralwattReckonedWh` stays at 0.324
 
@@ -634,8 +620,7 @@ minor and conservative.
   The overrun stream is line 6606 (00:04:47.175 UTC:
   `overrun, elapsed 24037ms ... 32016 content chars`;
   the warn at 6607 reads "ended a call that exceeded its content bound,
-  32016 characters ... against a bound of
-  32000,
+  32016 characters ... against a bound of 32000,
   voice lost").
   It has no `SPEND` and no energy line.
   The step lies inside that interval.
@@ -683,8 +668,7 @@ minor and conservative.
 
 Status:
 the fix is in progress as ledger B920
-(`package/translation-repair/doc/audit-ledger-providers-routing-and-seating.md`)
-and has not landed:
+(`package/translation-repair/doc/audit-ledger-providers-routing-and-seating.md`) and has not landed:
 `git log origin/main --grep B920` finds no commit and the ledger on `main` at `7a61c5e19e` has no B920.
 As first filed on 2026-10-25 (UTC),
 N8 was an open defect candidate filed for the owner;
@@ -776,13 +760,11 @@ confirmed,
 by design.
 
 - Shipped page line 52 and archive line 39 are the same line,
-  carrying `<!-- 前面这句中文懂什么意思，先这么翻译，大家看一下 -->` and
-  "Trans aid work had always been a part in her daily life.";
+  carrying `<!-- 前面这句中文懂什么意思，先这么翻译，大家看一下 -->` and "Trans aid work had always been a part in her daily life.";
   the source holds two HTML comments,
   the shipped page one.
   `doc/design-commitments-shipping-and-the-archive.md` says "HTML comments stay:
-  `entry-notes.ts` reads them as editor
-  comments and a reader never sees them",
+  `entry-notes.ts` reads them as editor comments and a reader never sees them",
   and the log reads it as `ARCHIVE NOTE ... reading=advisory` (line 202).
   Not a defect against a recorded rule.
   The invented sentence is the archive's;
@@ -877,8 +859,7 @@ First reader only,
 not recomputed by the check:
 
 - The repair lane's "88 computed,
-  median 35.5 s"
-  (the check's median over all 118 closes is 21.8 s,
+  median 35.5 s" (the check's median over all 118 closes is 21.8 s,
   and the computed-only median is unverified),
   the grace-minute figures (151 before and 21 after the dry reading) and the Qwen cut statistics
   other than the count of 34.

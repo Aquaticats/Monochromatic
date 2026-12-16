@@ -248,8 +248,7 @@ one weak,
 two acceptable,
 three good,
 and four strong.
-Maximum is
-`(5 + 5 + 4 + 3 + 1) * 4 = 72`.
+Maximum is `(5 + 5 + 4 + 3 + 1) * 4 = 72`.
 No rating is assigned before route and consumer validation.
 With one surviving candidate,
 sensitivity still varies defaultable weights from one through five and every uncertain rating by one;
@@ -261,8 +260,7 @@ Exact model was live `glm-5.3-flash`.
 Fresh catalog matched vision,
 maximum output,
 and default reasoning immediately before spend.
-Catalog digest remained
-`d68a71501ffa7c67825467ef935c177ad0abb01560f81f17c3fe65fe88742ab7`.
+Catalog digest remained `d68a71501ffa7c67825467ef935c177ad0abb01560f81f17c3fe65fe88742ab7`.
 
 One inspected Node scratch runner sent exactly one Hyper Anthropic Messages payload with:
 
@@ -275,19 +273,15 @@ One inspected Node scratch runner sent exactly one Hyper Anthropic Messages payl
 - no retry.
 
 Network endpoints were public `GET /v1/models` and authenticated `POST /v1/messages` only.
-Writes were private metadata-only files under
-`~/temp/agent/probe-hyper-glm53-candidate-i-anthropic-tool-20260831/`.
+Writes were private metadata-only files under `~/temp/agent/probe-hyper-glm53-candidate-i-anthropic-tool-20260831/`.
 No raw response,
 credential,
 corpus text,
 or repository image was retained.
 
-Script SHA-256 is
-`3b3f7604f3b595c8e0cbd9f65d7ffa80db18d9690550206295b4df7985da4f65`.
-Imported duplicate-member scanner SHA-256 is
-`d59b7b3452113b8a19ad388e4d1cbe73bf73ad33afbfe612bac2ae62d890bcd1`.
-Summary SHA-256 is
-`1d040ae31568bc2912df14cd715a33d596fb2210f009d148ce21661cd513c599`.
+Script SHA-256 is `3b3f7604f3b595c8e0cbd9f65d7ffa80db18d9690550206295b4df7985da4f65`.
+Imported duplicate-member scanner SHA-256 is `d59b7b3452113b8a19ad388e4d1cbe73bf73ad33afbfe612bac2ae62d890bcd1`.
+Summary SHA-256 is `1d040ae31568bc2912df14cd715a33d596fb2210f009d148ce21661cd513c599`.
 
 One request settled after 1,607 milliseconds with HTTP 200,
 one `tool_use` block,
@@ -308,8 +302,7 @@ That consumer validation failed.
 
 ### Pinned-Carena consumer run
 
-The zero-retry harness at
-`~/temp/agent/run-candidate-i-carena-20260831.mjs`,
+The zero-retry harness at `~/temp/agent/run-candidate-i-carena-20260831.mjs`,
 SHA-256 `90455077ef109c50750728dc9cb975acde33459d91a4d55ca6ace5dc881e37ff`,
 ran prototype commit `28d548d84fe1fcb51765b0e9a845c6361bf6359c` against corpus commit
 `a80634a674f94861ea3b7056fba054ca9eab1a2c`.
@@ -341,11 +334,9 @@ and contributor identity,
 but both had publication-blocking English or fidelity defects.
 No candidate was publication eligible and nothing was published.
 
-Metadata summary is
-`~/temp/agent/prototype-Carena-I-candidate-ballot-20260831/calibration-summary.json`,
+Metadata summary is `~/temp/agent/prototype-Carena-I-candidate-ballot-20260831/calibration-summary.json`,
 SHA-256 `48c4607d29a90aebacc27f5130e7e45d8d83f4529958419bfd937b35afe3e115`.
-Private complete-page review is
-`~/temp/agent/prototype-Carena-I-candidate-ballot-20260831/complete-page-review.json`,
+Private complete-page review is `~/temp/agent/prototype-Carena-I-candidate-ballot-20260831/complete-page-review.json`,
 SHA-256 `f5368388a184fbe394eccedb923933bd69e0deeef1c40e702e743b821c62373b`.
 Network evidence remains metadata-only.
 No retry or redispatch is authorized from this result.

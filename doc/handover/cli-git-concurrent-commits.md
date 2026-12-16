@@ -27,13 +27,10 @@ these tasks this document names no longer exist:
 (`642b6d72cb`);
 
 Note 2026-10-13:
-the TypeScript wrapper this document names under `package/git-policy/cli/src`
-was deleted by `642b6d72cb`,
+the TypeScript wrapper this document names under `package/git-policy/cli/src` was deleted by `642b6d72cb`,
 and the four authoring packages by `a2b56c548c`.
-That covered `package/git-policy/cli/src/bin.ts`
-`package/git-policy/cli/src/optional`
-`package/git-policy/cli/src/parser`
-`package/git-policy/cli/src/policy-engine`
+That covered `package/git-policy/cli/src/bin.ts` `package/git-policy/cli/src/optional`
+`package/git-policy/cli/src/parser` `package/git-policy/cli/src/policy-engine`
 and `package/git-policy/cli/src/rule`;
 no `.ts` path under `package/git-policy` survives,
 and that work is Rust under `package/git-policy/cli/src/native/`.
@@ -56,6 +53,10 @@ This record keeps the names of its time.
 > `package/cli/forbidden-strings` is now `package/forbidden-strings/cli`.
 
 Updated 2026-09-26.
+
+Note 2026-12-15T17:48:19-05:00:
+the feature landed on `main` at `cf2bf70d2` on 2026-09-26 (see the `Landed` section);
+the `Status` section records the state before that merge.
 
 ## Landed
 
@@ -85,7 +86,7 @@ commit `8ed5daa61` is unsigned and authored by the test fixture identity `T <t@e
 all 465 other commits in the range are signed by the owner.
 Cause:
 the slice 2 subagent exported a smoke-test `HOME` and `GIT_CONFIG_GLOBAL` (identity `T`,
- no signing) in one shell
+no signing) in one shell
 and then committed in the real worktree from that shell;
 no test or fixture wrote to a real worktree.
 A correction comment is on the commit,
@@ -96,8 +97,7 @@ do not rewrite or force-push `main`.
 
 Cleanup done:
 issue #571 closed;
-the merged worktrees and the local and remote branches
-`feat/cli-git-concurrent-commits*`,
+the merged worktrees and the local and remote branches `feat/cli-git-concurrent-commits*`,
 `fix/cli-git-concurrent-commits-per-commit-cost-grows-with-history`,
 `fix/cli-git-manual-push-scans-already-published-history`,
 and `fix/cli-git-worktree-copy-stalls-and-blocks-linked-worktrees` are removed.
@@ -134,8 +134,7 @@ instead of all but the first failing on `index.lock` `EEXIST` (issue #560 was a 
   The worktree's `cli-git.config.ts` was byte-identical to the trusted main copy
   and was enrolled with `git cli-git trust --yes`.
   The `forbidden-strings` scanner binary had to be built there
-  (`mise run //package/cli/forbidden-strings:build`)
-  before commits passed the `security/forbidden-strings` policy.
+  (`mise run //package/cli/forbidden-strings:build`) before commits passed the `security/forbidden-strings` policy.
 - Decision record committed on the branch as `d322d083e`
   (`doc/decision/cli-git-concurrent-commits.md`).
 - Implementation issue:
@@ -225,8 +224,7 @@ instead of all but the first failing on `index.lock` `EEXIST` (issue #560 was a 
   the owner called the names non-descriptive,
   and they were renamed on 2026-09-26.
   The lock branch is published under its new name
-  (slice 6 finished at `6143d837d`)
-  and the old remote `feat/ccc-locks` is deleted.
+  (slice 6 finished at `6143d837d`) and the old remote `feat/ccc-locks` is deleted.
   The auto-push branch is published under its new name
   and the old remote `feat/ccc-push` is deleted.
 - Claude Code crashed twice on 2026-09-26 while running a wrapped manual `git push` of the renamed branch.
@@ -389,8 +387,7 @@ and `createManualPushCandidates` in `package/git-policy/cli/src/policy-engine/ma
   with source traces,
   upstream filing decisions,
   and a prototype Git patch:
-  [`doc/troubleshooting/git-hook-disable-switches.md`](../troubleshooting/git-hook-disable-switches.md)
-  and
+  [`doc/troubleshooting/git-hook-disable-switches.md`](../troubleshooting/git-hook-disable-switches.md) and
   [`doc/troubleshooting/git-private-admin-dir-hook-environment.md`](../troubleshooting/git-private-admin-dir-hook-environment.md).
 - Planning doc commits:
   `4b0335b1b` through `c56b7e6c5` on `main`;
@@ -398,27 +395,10 @@ and `createManualPushCandidates` in `package/git-policy/cli/src/policy-engine/ma
 
 ## Next actions
 
-1.  Review the `SPEC.md`,
-    slice 1,
-    and end-to-end suite results as they arrive.
-2.  Choose the private `HEAD` shape from the prototype,
-    then implement slice 2.
-3.  Implement the remaining slices in the plan's order:
-    per-transaction journals and recovery,
-    private `HEAD` preparation with the hook dispatcher shim,
-    landing critical section with replay,
-    policy read-set tracking and `inputs`,
-    starvation reservation,
-    foreign `index.lock` classification and index-writer waits,
-    single-flight auto-push,
-    concurrent fixtures and benchmarks,
-    and the container end-to-end suite replaying realistic workloads against fresh dummy repositories
-    (see the decision record section "Container end-to-end verification";
-    inherent to this design,
-    omitted until the owner pointed it out,
-    agent-behavior gap tracked in #572).
-4.  Verify at the user boundary with the packed shadow-bin fixtures,
-    then merge `feat/cli-git-concurrent-commits` into `main`.
+None remain for the concurrent-commits feature:
+the branch `feat/cli-git-concurrent-commits` fast-forwarded `main` to `cf2bf70d2` on 2026-09-26
+and all slices of the feature landed there.
+The open item left for the owner is the upstream Git report in "Open items for the owner".
 
 ## Open items for the owner
 

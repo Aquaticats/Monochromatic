@@ -7,9 +7,17 @@
 //! so the checks do not depend on the host's load.
 
 /// The bound under test.
-use super::{TAB_BUDGET, TAB_MIN_PASSES, TAB_PASSES, passes_for};
+use super::{
+    TAB_BUDGET,
+    TAB_MIN_PASSES,
+    TAB_PASSES,
+    passes_for,
+};
 /// Canonical source and the shaper whose passes are counted.
-use crate::{document::Document, shaped_text::TextShaper};
+use crate::{
+    document::Document,
+    shaped_text::TextShaper,
+};
 
 /// A line of about `length` characters with a tab every few characters,
 /// which keeps correcting for many passes.
@@ -46,8 +54,7 @@ fn passes_fall_with_the_length_of_the_line() {
 }
 
 /// A long line with tabs inside shapes no more corrective passes than its length allows,
-/// and a short one is not
-///  held back:
+/// and a short one is not held back:
 /// the count of shaped passes is the bound's,
 /// in the same units.
 #[test]

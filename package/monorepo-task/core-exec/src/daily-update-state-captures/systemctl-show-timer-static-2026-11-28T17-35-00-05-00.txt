@@ -1,0 +1,5 @@
+LoadState=loaded
+ActiveState=inactive
+UnitFileState=static
+TimersCalendar={ OnCalendar=*-*-* *:00:00 ; next_elapse=(null) }
+RandomizedDelayUSec=0

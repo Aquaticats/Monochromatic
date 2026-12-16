@@ -21,8 +21,7 @@ pid 1996041,
 overlap 8,
 launched 09:30 UTC on Bedrock and OpenRouter,
 Synthetic dry after 33 calls with its five-hour window spent,
-Hyper dry)
-SETTLED at 13:09 UTC on one attempt,
+Hyper dry) SETTLED at 13:09 UTC on one attempt,
 3h39m by the tally against `XingZ620`'s 3h59m and the seven-hour deadline.
 Seats asked 8,504,
 297 retry rounds,
@@ -158,8 +157,7 @@ asked 2026-09-22 with pinyin recommended.
 
 `hulicaijia10` (frozen `6c701485d`,
 pid 2018636,
-overlap 8)
-launched 13:14 UTC on Bedrock and OpenRouter
+overlap 8) launched 13:14 UTC on Bedrock and OpenRouter
 (meters 107.68 USD Bedrock,
 157.75 OpenRouter at launch),
 waiter `bo0aplgcp`.
@@ -184,8 +182,7 @@ then `CuspariaKLSY`,
 pid 1949843,
 overlap 8,
 launched 06:11 UTC on Bedrock and OpenRouter,
-Synthetic wet for part of the run and Hyper dry)
-stopped INCOMPLETE at 09:14 UTC on one attempt,
+Synthetic wet for part of the run and Hyper dry) stopped INCOMPLETE at 09:14 UTC on one attempt,
 3h02m by the tally against `XingZ620`'s 3h59m.
 Seats asked 7,229,
 311 retry rounds,
@@ -334,8 +331,7 @@ full suite green (`suite-class81-82.log`).
 
 `XingZ622` (frozen `6c701485d`,
 pid 1996041,
-overlap 8)
-launched 09:30 UTC on Bedrock and OpenRouter
+overlap 8) launched 09:30 UTC on Bedrock and OpenRouter
 (meters 112.15 USD Bedrock,
 165.84 OpenRouter at launch),
 the `CORPUS NAMES` line naming nobody.
@@ -363,8 +359,7 @@ no error finish);
 pid 1944780,
 overlap 8,
 launched 05:24 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 06:10 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 06:10 UTC on one attempt,
 47 minutes by the artifact against `mikaela6`'s 40.
 Seats asked 2,210,
 68 retry rounds,
@@ -421,8 +416,7 @@ No class found.
 
 `XingZ621` (frozen `93b11aef9`,
 pid 1949843,
-overlap 8)
-launched 06:11 UTC on Bedrock and OpenRouter
+overlap 8) launched 06:11 UTC on Bedrock and OpenRouter
 (meters 115.74 USD Bedrock,
 171.10 OpenRouter at launch;
 Synthetic and Hyper dry),
@@ -441,8 +435,7 @@ the seven-hour deadline and `XingZ620`'s 3h59m are the timing marks.
 pid 1928249,
 overlap 8,
 launched 05:01 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 05:22 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 05:22 UTC on one attempt,
 20 minutes by the artifact.
 Seats asked 873,
 42 retry rounds,
@@ -531,8 +524,7 @@ The `shi_Yumiaoya` queue is done for class eighty;
 the queue resumes one entry at a time on the newest build.
 `mikaela7` (frozen `93b11aef9`,
 pid 1944780,
-overlap 8)
-launched 05:24 UTC on Bedrock and OpenRouter
+overlap 8) launched 05:24 UTC on Bedrock and OpenRouter
 (meters 116.35 USD Bedrock,
 171.95 OpenRouter at launch;
 Synthetic and Hyper dry),
@@ -541,8 +533,7 @@ the `CORPUS NAMES` line naming nobody
 chosen as the cheapest line-structured carrier
 (the Epilogue,
 slice 28,
-nine lines)
-to read the pair bound and the line-rule clause as regression on a slice with no pair,
+nine lines) to read the pair bound and the line-rule clause as regression on a slice with no pair,
 then classes seventy to seventy-seven and the survived-attempt clause,
 then the seven steps and three checks against `mikaela6` and the archive.
 `XingZ60` (the verse chunks and the closing poem) follows,
@@ -557,8 +548,7 @@ then `hulicaijia`,
 pid 1903793,
 overlap 8,
 launched 04:24 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 04:53 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 04:53 UTC on one attempt,
 29 minutes by the artifact.
 Seats asked as the SEAT lines,
 769 calls,
@@ -631,8 +621,7 @@ and a rendering that reworded the English line).
 and `pairBoundFindings` finds each pair's English line in the page and in the rendering
 (quote markers off,
 whitespace collapsed,
-curled quotes straightened)
-and compares the block holding it,
+curled quotes straightened) and compares the block holding it,
 the run of quoted lines or the paragraph:
 a rendering whose block is wider than the page's has rendered the Chinese half again and is refused at the floor.
 Silent without page text,
@@ -657,8 +646,7 @@ full suite green (`suite-93b11aef9.log`).
 
 `shi_Yumiaoya13` (frozen `93b11aef9`,
 pid 1928249,
-overlap 8)
-launched 05:01 UTC on Bedrock and OpenRouter
+overlap 8) launched 05:01 UTC on Bedrock and OpenRouter
 (meters 116.65 USD Bedrock,
 172.45 OpenRouter at launch;
 Synthetic and Hyper dry),
@@ -677,8 +665,7 @@ then the seven steps and three checks against `shi_Yumiaoya12` and the archive.
 pid 1878666,
 overlap 8,
 launched 03:47 UTC on Bedrock and OpenRouter,
-Synthetic and Hyper dry)
-SETTLED at 04:17 UTC on one attempt,
+Synthetic and Hyper dry) SETTLED at 04:17 UTC on one attempt,
 30 minutes by the artifact.
 Seats asked 926,
 43 retry rounds,
@@ -800,8 +787,7 @@ full suite green (`suite-873104d8f.log`).
 
 `shi_Yumiaoya12` (frozen `873104d8f`,
 pid 1903793,
-overlap 8)
-launched 04:24 UTC on Bedrock and OpenRouter
+overlap 8) launched 04:24 UTC on Bedrock and OpenRouter
 (meters 116.96 USD Bedrock,
 172.92 OpenRouter at launch;
 Synthetic and Hyper dry),

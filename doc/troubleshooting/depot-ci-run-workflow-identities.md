@@ -68,8 +68,7 @@ separate from the initial lookup diagnostic.
 
 The evidence collector is the `collect-pr-campaign` task in the private research scratch manifest.
 The executable PR fixture is retained on branch `research/depot-runtime-orchestration-20261018`.
-The campaign is documented in
-[the runtime research note](../planning/depot-runtime-orchestration-research.md).
+The campaign is documented in [the runtime research note](../planning/depot-runtime-orchestration-research.md).
 
 ## Verified workaround
 
@@ -107,8 +106,7 @@ with nothing to send upstream.
 ## Run creation has a different output contract
 
 On 2026-10-18,
-the same CLI rejected `depot ci run --workflow ... --output json` with
-`unknown flag: --output`.
+the same CLI rejected `depot ci run --workflow ... --output json` with `unknown flag: --output`.
 The retained negative control exited 1 with no stdout.
 `depot ci run --help` lists no `--output` option.
 The command's supported text output is explicit in `pkg/cmd/ci/run.go:241`:
@@ -119,8 +117,7 @@ fmt.Printf("Org: %s\n", resp.OrgId)
 fmt.Printf("Run: %s\n", resp.RunId)
 ```
 
-Removing the unsupported flag created run `rvvg2kv0jk` at harness
-`9779cb896b92969b84f45e2737117231638aa700`.
+Removing the unsupported flag created run `rvvg2kv0jk` at harness `9779cb896b92969b84f45e2737117231638aa700`.
 The collector extracts the anchored `Run: <id>` line,
 then uses `ci status <id> --output json` for structured state.
 This adds text parsing at creation;

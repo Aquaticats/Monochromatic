@@ -14,8 +14,7 @@ The final rebuilt bootstrap is frozen at `.frozen-producer-bootstrap-WWrgVV`:
 69196 bytes,
 SHA-256 `b83a852e6a1dc203a5df1185a257a34db9c20a4ac661dc649359bb876afd46f7`.
 The application runtime is `.frozen-producer-input-runtime-fOagX0`,
-with 162 files and manifest digest
-`b0495c956322e7b32c424f78f5d641c7377ba5acc535741f40aa10a669c0bcdb`.
+with 162 files and manifest digest `b0495c956322e7b32c424f78f5d641c7377ba5acc535741f40aa10a669c0bcdb`.
 The bootstrap audit has nine builtin static imports and only the fixed guarded application import.
 
 Launch `input-bootstrap-consumer-5wRE0Y/launch.json` is separately read before execution:
@@ -40,8 +39,7 @@ report actual unit exit zero and 631 expected/observed test entries on Node `v26
 The ledger does not claim coverage of descendants that remove its preload or environment.
 The committed CLI regression now includes unexpected-fault exit `5` without leaking a private error canary.
 
-Fresh frozen JavaScript verification drivers at `.frozen-input-native-checks-EjQapl`
-rerun the child,
+Fresh frozen JavaScript verification drivers at `.frozen-input-native-checks-EjQapl` rerun the child,
 host,
 retention and hook qualification suites against this bootstrap.
 Their results are retained under `input-final-native-proof-cQXfCG`.
@@ -92,8 +90,7 @@ A scoped attempt to commit five extra terminal newlines creates no commit.
 Those agent-owned newline-only differences are reconciled with exact committed bytes,
 and only their staging entries are reset.
 `input-module-ending-reconciliation-20260913.json` records the before/after hashes.
-The reconciliation verification sequence `input-reconciled-verification-20260914.out`
-finishes types,
+The reconciliation verification sequence `input-reconciled-verification-20260914.out` finishes types,
 normal build,
 bootstrap build,
 runtime seal,

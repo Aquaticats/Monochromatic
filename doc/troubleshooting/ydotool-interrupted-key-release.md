@@ -4,8 +4,7 @@ Note 2026-11-09T16:49:15-05:00:
 these citations in this record name paths that no longer exist.
 `package/pi-plugin/auto-mode/src/virtual-input-guard.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 `package/pi-plugin/auto-mode/src/index-bypass.unit.test.ts` left the tree on 2026-10-17 in `a3955898f1`.
-`package/pi-plugin/auto-mode/src/virtual-input-guard.unit.test.ts` left the tree on 2026-10-19 in
-`7ac15b19b4`.
+`package/pi-plugin/auto-mode/src/virtual-input-guard.unit.test.ts` left the tree on 2026-10-19 in `7ac15b19b4`.
 
 ## Symptom
 
@@ -86,8 +85,7 @@ A syntactically balanced command is therefore not an atomic key gesture.
 If its key-down cancels or kills the caller during the inter-event delay,
 the later key-up never reaches ydotoold.
 
-This is the Escape equivalent of upstream
-[issue #170, “Ctrl+C garbles whole session input”][ydotool-170].
+This is the Escape equivalent of upstream [issue #170, “Ctrl+C garbles whole session input”][ydotool-170].
 A project collaborator explains there that Ctrl+C kills the foreground ydotool process
 before it sends release commands.
 The collaborator proposes an optional release-on-disconnect behavior,
@@ -271,13 +269,11 @@ including:
 The paths this record names under `package/pi-plugin/auto-mode/src/` were removed on 2026-10-19 in
 `7ac15b19b4` (refactor(pi-plugin-auto-mode):
 remove legacy source for ground-up rebuild);
-no file
-in the working tree carries them now.
+no file in the working tree carries them now.
 `package/pi-plugin/auto-mode/src/index-bypass.unit.test.ts` was removed on 2026-10-17 in
 `a3955898f1` (refactor(pi-plugin-auto-mode):
 remove superseded extension pipeline);
-no file in the
-working tree carries it now.
+no file in the working tree carries it now.
 
 - direct `ydotool` and `/usr/bin/ydotool` commands;
 - logical chains containing ydotool;
@@ -305,10 +301,8 @@ configuration that later spawns ydotool,
 or custom interpreter code that spawns it.
 `AGENTS.md` rule `VKI` is the policy backstop for those forms.
 The hard guard runs even when auto-mode bypass is enabled.
-`package/pi-plugin/auto-mode/src/virtual-input-guard.unit.test.ts`
-covers command classification.
-`package/pi-plugin/auto-mode/src/index-bypass.unit.test.ts`
-covers the non-bypassable integration boundary.
+`package/pi-plugin/auto-mode/src/virtual-input-guard.unit.test.ts` covers command classification.
+`package/pi-plugin/auto-mode/src/index-bypass.unit.test.ts` covers the non-bypassable integration boundary.
 All three cited files are gone:
 `7ac15b19b4` (2026-10-19) removed `virtual-input-guard.ts` and its unit test,
 and `a3955898f1` (2026-10-17) removed `index-bypass.unit.test.ts`.
@@ -380,9 +374,7 @@ It did not disable the user's ydotool functionality globally.
 
 ## Upstream status
 
-No new upstream report is warranted because
-[ReimuNotMoe/ydotool#170][ydotool-170]
-is an exact mechanism duplicate.
+No new upstream report is warranted because [ReimuNotMoe/ydotool#170][ydotool-170] is an exact mechanism duplicate.
 Its collaborator-authored analysis matches the installed source and isolated reproduction.
 
 The local incident adds an Escape-specific case in which the injected key cancels Pi's Bash tool,

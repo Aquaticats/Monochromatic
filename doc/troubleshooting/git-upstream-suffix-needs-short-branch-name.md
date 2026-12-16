@@ -8,8 +8,7 @@ moved 2026-11-03 in `d88fd7ab2a`.
 ## Symptom
 
 `git rev-parse` dies with exit status 128 when the part before `@{upstream}`,
-`@{u}` or `@{push}`
-is a full reference name instead of a branch name:
+`@{u}` or `@{push}` is a full reference name instead of a branch name:
 
 ```text
 $ git rev-parse --symbolic-full-name refs/heads/main@{upstream}
@@ -66,8 +65,7 @@ static struct branch *repo_branch_get(struct repository *repo, const char *name)
 ```
 
 `make_branch` prefixes `refs/heads/` to the name,
-so `refs/heads/main` becomes a branch whose reference is
-`refs/heads/refs/heads/main`,
+so `refs/heads/main` becomes a branch whose reference is `refs/heads/refs/heads/main`,
 configured by `branch.refs/heads/main.merge`,
 which nobody sets
 ([remote.c lines 260 to 262][remote-make-branch]):
@@ -103,8 +101,7 @@ so it fails the same way.
 
 This is the documented grammar,
 not a defect:
-`gitrevisions(7)` spells the suffix
-`[<branchname>]@{upstream}` and `[<branchname>]@{push}`,
+`gitrevisions(7)` spells the suffix `[<branchname>]@{upstream}` and `[<branchname>]@{push}`,
 with a branch name
 ([Documentation/revisions.adoc lines 119 to 132][revisions-doc]).
 
@@ -115,8 +112,7 @@ with a branch name
   Source read at tag `v2.56.0`,
   commit `a018953688f1b10bddf91bff8747068f5f4746a4`.
 - Harness:
-  `~/temp/agent/upstream-name/repro.ts` makes a throwaway bare remote and a clone with `main` tracking
-  `origin/main`,
+  `~/temp/agent/upstream-name/repro.ts` makes a throwaway bare remote and a clone with `main` tracking `origin/main`,
   with no system or global configuration,
   runs each spelling,
   and deletes the fixture.
@@ -163,15 +159,13 @@ All exit 128 with `fatal: no such branch: 'refs/heads/main'`:
 - Pass the short branch name to the suffix:
   strip `refs/heads/` from the reference first.
   Tradeoff:
-  a branch whose short name is ambiguous with a tag or a remote-tracking name is still read as the
-  branch,
+  a branch whose short name is ambiguous with a tag or a remote-tracking name is still read as the branch,
   because `branch_get` never consults other namespaces;
   that is the wanted reading here.
 - Read the upstream through `for-each-ref` with the full reference name and the `%(upstream)` or `%(push)` atom.
   Tradeoff:
   an absent upstream prints an empty field with exit 0 instead of failing,
-  so the caller must treat an
-  empty answer as "no upstream" explicitly.
+  so the caller must treat an empty answer as "no upstream" explicitly.
 
 ## What does not work
 

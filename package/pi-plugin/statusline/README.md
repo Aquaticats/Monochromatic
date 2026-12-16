@@ -2,15 +2,14 @@
 
 Pi extension that adds one footer status for provider usage pressure.
 
-It uses the shared usage-projection formatter also used by
-`package/claude-code-plugin/statusline`:
+It uses the shared usage-projection formatter also used by `package/claude-code-plugin/statusline`:
 warnings render when remaining capacity is low or projected burn rate exceeds the window.
 
 ## Pi dependency trust
 
 PZC:
- Minimize Pi dependencies,
- including in Pi and DSH integrations.
+Minimize Pi dependencies,
+including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 ## What it displays
@@ -32,8 +31,7 @@ codex 5h 60% left →150% (4h)
 
 The `→150%` marker means current used percentage,
 elapsed window time,
-and reset time imply that
-continued burn rate will exceed available capacity before the limiter replenishes.
+and reset time imply that continued burn rate will exceed available capacity before the limiter replenishes.
 
 Multiple constrained windows are joined with a centered dot:
 
@@ -61,7 +59,7 @@ The extension reads projectable usage windows from these sources:
 The extension skips quota windows that do not expose enough data for projection.
 For Synthetic.
 new,
- that means `rollingFiveHourLimit` and legacy `subscription` data are ignored because
+that means `rollingFiveHourLimit` and legacy `subscription` data are ignored because
 `@aliou/pi-synthetic` does not model them as pace-projectable windows.
 
 The Synthetic weekly credit block is read under `weeklyTokenLimit` or `planWeeklyLimit`.
@@ -114,7 +112,7 @@ pi --extension ./package/pi-plugin/statusline/src/index.ts
 
 This package intentionally does not port the rest of the Claude Code statusline.
 It does not show model names,
- effort levels,
- activity words,
- context-window counters,
- or generic footer replacements.
+effort levels,
+activity words,
+context-window counters,
+or generic footer replacements.

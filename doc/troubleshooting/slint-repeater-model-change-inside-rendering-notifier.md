@@ -2,8 +2,7 @@
 
 Tool:
 Slint 1.18.1 from crates.io with the `renderer-femtovg-wgpu` feature and the winit backend.
-The checksums are
-`slint` `15e477d5ff6fec20909100ff8f7062432ebfbda7a62a0f37d0252aa126f38c83`,
+The checksums are `slint` `15e477d5ff6fec20909100ff8f7062432ebfbda7a62a0f37d0252aa126f38c83`,
 `i-slint-core` `ed2ea15059d70bc31b1a8b1eb4c34f2c5df04cb7e53f36179b43c0261231d646`,
 `i-slint-renderer-femtovg` `eb0de504d57cdadf80c2abf7bcb8b7135a3716aee1f41b6ebb90ea93e3649d7c`,
 and `i-slint-backend-winit` `dae4fcf1b19e9cb109984d2af87d2b9485388c619265bff71dd523133888bee2`
@@ -25,8 +24,7 @@ That frame drew no row of the new list,
 no later frame was asked for,
 and an idle window draws no frame by itself:
 the code column stayed blank beside the gutter
-(the "blank code column" of
-`typescript-7-inlay-hints-outside-the-requested-range.md`),
+(the "blank code column" of `typescript-7-inlay-hints-outside-the-requested-range.md`),
 and the first minimap picture of a file was a few frames late.
 
 The same notifier code,
@@ -56,8 +54,7 @@ Some(self.pinned_fields.as_ref().project_ref().redraw_tracker.evaluate_as_depend
 (generated at `i-slint-compiler-1.18.1/generator/rust.rs:1493`),
 which is the only place a repeater reads its model property again
 (`Repeater::model`,
-`i-slint-core-1.18.1/model/repeater.rs:663`)
-and builds or removes instances (`:685`).
+`i-slint-core-1.18.1/model/repeater.rs:663`) and builds or removes instances (`:685`).
 
 The femtovg renderer calls the notifier inside that closure,
 before it visits the items
@@ -141,8 +138,7 @@ and the center pixel of that frame,
 of the window's ask for another frame (`take_frame_wanted`,
 the harness adapter's `request_redraw`),
 and of the next frame.
-It runs on the hardware Vulkan device through
-`mise run //package/ide/app:test:native 'test(/repeater_frame_tests/)'`.
+It runs on the hardware Vulkan device through `mise run //package/ide/app:test:native 'test(/repeater_frame_tests/)'`.
 
 Changes that work (the frame that holds them draws them):
 
@@ -170,8 +166,7 @@ The same holds in the application's own markup with `Image` rows backed by Vello
 with the slices set inside the frame again,
 the very next frame draws 0 of the tile's pixels after a hand-over that changes the number of textures,
 and all of them when only the heights change.
-The shapes tried are in the test
-`the_frame_that_follows_a_hand_over_shows_the_tile_whatever_the_number_of_textures`
+The shapes tried are in the test `the_frame_that_follows_a_hand_over_shows_the_tile_whatever_the_number_of_textures`
 (two textures,
 then three,
 then one,
@@ -182,8 +177,7 @@ then two of other heights).
 
 The harness and the real window differ only in the adapter around `draw_contents`:
 the winit adapter calls it from `WinitWindowAdapter::draw`
-(`i-slint-backend-winit-1.18.1/winitwindowadapter.rs:841`)
-and decides by `pending_redraw` (`:846`,
+(`i-slint-backend-winit-1.18.1/winitwindowadapter.rs:841`) and decides by `pending_redraw` (`:846`,
 `:1849`) whether another frame follows.
 The renderer is the same `FemtoVGRenderer::render`.
 
@@ -218,8 +212,7 @@ with or without the ask for the next frame.
   middle,
   bottom,
   top,
-  middle) recorded at 20 frames per second with the ask for the next
-  frame switched off made 40 frames each,
+  middle) recorded at 20 frames per second with the ask for the next frame switched off made 40 frames each,
   and the mean grey of the code column's crop stayed between 0.5425 and 0.5435 in all 240 frames
   (a value for a blank column was not calibrated in this setup,
   so this measures no change of the picture and does not count blank frames);
@@ -285,8 +278,7 @@ What remains unshown is a recorded blank frame with a reset list in the real win
 `.out-of-scope/` holds no entry for Slint rendering or models
 (`cargo-workspace.md` is the only file that names Slint,
 for the workspace).
-Searches of `slint-ui/slint` issues and pull requests on 2026-10-24 for
-`rendering notifier repeater`,
+Searches of `slint-ui/slint` issues and pull requests on 2026-10-24 for `rendering notifier repeater`,
 `set_rendering_notifier property`,
 and `BeforeRendering` found no report of this behavior.
 Issue #1322 (a closed experiment that reported repeater changes to the window for accessibility) and
