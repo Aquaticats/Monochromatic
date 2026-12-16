@@ -23,6 +23,10 @@ import {
   isRecord,
   NOT_PARSED,
 } from './jsonl.ts';
+import {
+  readTailWindow,
+  type TailReadHandle,
+} from './read-tail-bytes.ts';
 
 /**
  One parsed transcript row,
@@ -61,6 +65,39 @@ type TextScan = {
    */
   readonly rows: number;
 };
+
+/**
+ Handle shape one transcript read needs, satisfied by an open file handle.
+ */
+type TranscriptHandle = TailReadHandle & {
+  /**
+   Byte size of the transcript.
+
+   @returns metadata carrying the file's size
+   */
+  readonly stat: () => Promise<{ readonly size: number }>;
+
+  /**
+   Closes the handle when the `await using` scope exits.
+
+   @returns resolved when the handle is closed
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Opens a transcript for reading.
+
+ @param path - transcript path to open
+
+ @returns the open handle
+
+ @example
+ ```ts
+ await open('/session.jsonl');
+ ```
+ */
+type TranscriptOpener = (path: string,) => Promise<TranscriptHandle>;
 
 /**
  Whether a value is a text string,
@@ -249,7 +286,14 @@ function codexUnitsOf(record: TranscriptRow,): readonly string[] {
  await readTextUnits('/session.jsonl');
  ```
  */
-async function readTextUnits(transcriptPath: string,): Promise<TextScan> {
+async function readTextUnits(
+  transcriptPath: string,
+  {
+    openTranscript = open,
+  }: {
+    readonly openTranscript?: TranscriptOpener;
+  } = {},
+): Promise<TextScan> {
   /**
    Text units collected in tail order.
    */
@@ -257,10 +301,7 @@ async function readTextUnits(transcriptPath: string,): Promise<TextScan> {
   /**
    Open transcript handle, closed by scope exit even when reading throws.
    */
-  await using handle = await open(
-    transcriptPath,
-    'r',
-  );
+  await using handle = await openTranscript(transcriptPath,);
   /**
    Byte size of the transcript, used to read only its tail.
    */
@@ -273,15 +314,13 @@ async function readTextUnits(transcriptPath: string,): Promise<TextScan> {
     size - TAIL_BYTES,
   );
   /**
-   Buffer holding the tail bytes.
+   Tail bytes the file actually delivered.
    */
-  const buffer = Buffer.alloc(size - start,);
-  await handle.read(
-    buffer,
-    0,
-    buffer.length,
+  const buffer = await readTailWindow({
+    handle,
     start,
-  );
+    length: size - start,
+  },);
   /**
    Tail text with a partial first row dropped when the tail starts mid-row.
    */

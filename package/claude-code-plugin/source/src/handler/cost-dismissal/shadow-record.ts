@@ -34,6 +34,7 @@ import {
   isRecord,
   NOT_PARSED,
 } from './jsonl.ts';
+import { readTailWindow, } from './read-tail-bytes.ts';
 import { withShadowLogLock, } from './log-lock.ts';
 import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
 
@@ -246,15 +247,13 @@ async function readShadowLogTail(
     size - maxBytes,
   );
   /**
-   Buffer holding the tail bytes and nothing before them.
+   Tail bytes the file actually delivered and nothing before them.
    */
-  const buffer = Buffer.alloc(size - start,);
-  await handle.read(
-    buffer,
-    0,
-    buffer.length,
+  const buffer = await readTailWindow({
+    handle,
     start,
-  );
+    length: size - start,
+  },);
   /**
    Tail text as the file holds it.
    */

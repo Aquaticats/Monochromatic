@@ -35,6 +35,7 @@ import {
   type ShadowLogLockBounds,
   withShadowLogLock,
 } from './log-lock.ts';
+import { readTailWindow, } from './read-tail-bytes.ts';
 
 /**
  Module logger for shadow-log trims.
@@ -270,15 +271,13 @@ async function readKeptWindow(
     size - SHADOW_LOG_KEPT_BYTES,
   );
   /**
-   Buffer holding the window and nothing before it.
+   Window bytes the log actually delivered and nothing before them.
    */
-  const buffer = Buffer.alloc(size - start,);
-  await handle.read(
-    buffer,
-    0,
-    buffer.length,
+  const buffer = await readTailWindow({
+    handle,
     start,
-  );
+    length: size - start,
+  },);
   loggerForTrim.debug(`read the kept window of ${logPath} from byte ${String(start,)}`,);
   return {
     text: buffer.toString('utf8',),

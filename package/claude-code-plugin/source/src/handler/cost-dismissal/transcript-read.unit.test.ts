@@ -76,6 +76,59 @@ await describe({
               .toEqual([validThinking,],);
           },
         },),
+        it({
+          name: 'reads only the bytes the file delivered when the read falls short',
+          fn: async () => {
+            /**
+             Real transcript fixture, empty so only the injected handle can supply rows.
+             */
+            const transcript = join(SCRATCH, 'short-read-transcript.jsonl',);
+            await writeFile(transcript, '',);
+            /**
+             Valid transcript row delivered without its trailing newline, as a truncated write leaves it.
+             */
+            const validThinking = 'Quadratic, but the lines are short.';
+            const delivered = Buffer.from(thinkingLine(validThinking,),);
+            /**
+             Bytes the size lookup promised beyond what the read delivers.
+             */
+            const promisedExtra = 8;
+            const scan = await readTextUnits(transcript, {
+              openTranscript: async function openShortReader() {
+                return {
+                  stat: async function statPromised() {
+                    return { size: delivered.length + promisedExtra, };
+                  },
+                  read: async function readDelivered(
+                    buffer,
+                    offset,
+                    length,
+                    position,
+                  ) {
+                    const remaining = Math.max(
+                      0,
+                      delivered.length - position,
+                    );
+                    const count = Math.min(
+                      remaining,
+                      length,
+                    );
+                    delivered.copy(
+                      buffer,
+                      offset,
+                      position,
+                      position + count,
+                    );
+                    return { bytesRead: count, };
+                  },
+                  async [Symbol.asyncDispose]() {},
+                };
+              },
+            },);
+            expect(scan.units,)
+              .toEqual([validThinking,],);
+          },
+        },),
       ],
     },),
   ],
