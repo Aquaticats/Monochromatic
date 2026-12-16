@@ -494,6 +494,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the worker-thread front door.
    `Engine::spawn` starts the background thread;
    `run` builds a `Controller` and drives it from the command channel.
+   The first loop pass drains the commands already queued
+   before it starts rtkit priority and the audio output,
+   so a launch reports its first queue without waiting for audio setup;
+   an output that arrives afterwards reconnects a track already loaded.
 - `src/pagination.rs`:
    pure queue pagination.
    `paginate` groups each track's relative display path:
