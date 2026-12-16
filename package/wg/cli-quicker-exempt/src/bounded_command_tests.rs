@@ -87,3 +87,36 @@ fn an_argument_that_is_not_text_reaches_the_command_unchanged() {
         run_bounded("sh", &arguments, Duration::from_secs(10)).expect("the command ends in time");
     assert_eq!(output.stdout.trim(), "fffe3d");
 }
+
+/// A process the command left behind holding a pipe write end does not hold the
+/// caller past the limit: the command exited in time, so its status and the output
+/// already read are answered when the drain bound passes.
+#[test]
+fn a_pipe_held_open_by_a_grandchild_ends_at_the_limit() {
+    let directory = crate::test_scratch::scratch_root()
+        .join(format!("bounded-pipe-{}", std::process::id()));
+    let _removed = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(&directory).expect("make the fixture directory");
+    let pid_file = directory.join("grandchild.pid");
+    let script = format!(
+        "sleep 5 & echo $! > '{}'; echo out; echo err >&2",
+        pid_file.display()
+    );
+    let started = Instant::now();
+    let output = run_bounded("sh", &words(&["-c", &script]), Duration::from_millis(300))
+        .expect("the command itself ended before the limit");
+    let pid_text = std::fs::read_to_string(&pid_file).expect("the grandchild wrote its pid");
+    if let Ok(pid) = pid_text.trim().parse::<i32>() {
+        // SAFETY: the fixture wrote the pid of the process it started.
+        let _killed = unsafe { libc::kill(pid, libc::SIGKILL) };
+    }
+    let elapsed = started.elapsed();
+    let _removed = std::fs::remove_dir_all(&directory);
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "the call waited {elapsed:?} for the pipe holder"
+    );
+    assert!(output.success, "{}", output.status);
+    assert_eq!(output.stdout.trim(), "out");
+    assert_eq!(output.stderr.trim(), "err");
+}
