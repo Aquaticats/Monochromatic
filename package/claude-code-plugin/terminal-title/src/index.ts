@@ -21,6 +21,7 @@ import {
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 await runHookPlugin({
+  name: 'terminal-title',
   parser: terminalTitleParser,
   handler: terminalTitleHandler,
   writer: terminalTitleWriter,

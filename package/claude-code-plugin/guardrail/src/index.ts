@@ -29,6 +29,7 @@ import {
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 await runHookPlugin({
+  name: 'guardrail',
   parser: guardrailParser,
   handler: guardrailHandler,
   writer: guardrailWriter,

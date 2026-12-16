@@ -1,10 +1,77 @@
 import { text, } from 'node:stream/consumers';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 /**
  Sentinel returned by writers for hook outputs that intentionally emit no stdout.
  A unique symbol avoids treating an empty string as an out-of-band signal.
  */
 const NO_STDOUT: unique symbol = Symbol('claude-code-plugin-runtime/hook-intentionally-emits-no-stdout-bytes',);
+
+/**
+ Default bound on one hook process when an entry passes none.
+
+ Derived from the slowest legitimate wait a repository hook carries: the daily
+ update notice read in `session-start-housekeeping` is already bounded at
+ 40,000 ms (`NOTICE_TIMEOUT_MS`), and the measured housekeeping run took 21.74 ms
+ (measured 2026-12-15 through the built entry with a startup SessionStart event).
+ The 45,000 ms leaves 5,000 ms for that housekeeping beside the notice.
+ */
+const DEFAULT_HOOK_DEADLINE_MS = 45_000;
+
+/**
+ A cancellation handle that clears the deadline timer when its scope exits.
+ */
+type DeadlineCancellation = Disposable & {
+  readonly signal: AbortSignal;
+};
+
+/**
+ Builds a cancellation handle whose disposal aborts its timer signal.
+
+ @returns frozen cancellation handle with its signal
+
+ @example
+ ```ts
+ using cancellation = createDeadlineCancellation();
+ ```
+ */
+function createDeadlineCancellation(): DeadlineCancellation {
+  /**
+   Abort controller whose signal stops the pending delay timer.
+   */
+  const controller = new AbortController();
+  return Object.freeze({
+    signal: controller.signal,
+    [Symbol.dispose]: function cancel(): void {
+      controller.abort();
+    },
+  },);
+}
+
+/**
+ Error thrown inside the deadline race when a hook process uses its whole bound.
+ */
+class HookDeadlineExceededError extends Error {
+  /**
+   Builds the error naming the hook and its deadline.
+
+   @param hookName - hook entry name placed in the line
+
+   @param deadlineMs - the bound the hook met in milliseconds
+   */
+  constructor(
+    {
+      hookName,
+      deadlineMs,
+    }: {
+      readonly hookName: string;
+      readonly deadlineMs: number;
+    },
+  ) {
+    super(`${hookName} met its ${String(deadlineMs,)} ms bound and was stopped; the session continues.`,);
+    this.name = 'HookDeadlineExceededError';
+  }
+}
 
 /**
  Serialized writer result, or {@link NO_STDOUT} when the hook protocol should
@@ -148,15 +215,22 @@ function makeJsonWriter<TOutput,>(): JsonWriter<TOutput> {
  */
 async function runHookPlugin<TInput, TOutput,>(
   {
+    name = 'hook',
+    deadlineMs = DEFAULT_HOOK_DEADLINE_MS,
     parser,
     handler,
     writer,
   }: {
+    readonly name?: string;
+    readonly deadlineMs?: number;
     readonly parser: Parser<TInput>;
     readonly handler: HookHandler<TInput, TOutput>;
     readonly writer: Writer<TOutput>;
   },
 ): Promise<void> {
+  if ((!Number.isFinite(deadlineMs,)) || (deadlineMs <= 0)) {
+    throw new TypeError(`hook deadline must be a positive finite number of milliseconds, got ${String(deadlineMs,)}`,);
+  }
   /**
    Console-sink routing for the hook process. The writer's bytes are the host
    protocol on stdout (Codex parses them strictly, so a trailing log line
@@ -166,26 +240,73 @@ async function runHookPlugin<TInput, TOutput,>(
   process.env
     .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
   /**
-   Full stdin payload from Claude Code, awaited to EOF before parsing.
+   Work one hook invocation does: stdin to EOF, parse, dispatch, write output.
    */
-  const raw = await text(process.stdin,);
+  const work: Promise<void> = (async function runHookWork(): Promise<void> {
+    /**
+     Full stdin payload from Claude Code, awaited to EOF before parsing.
+     */
+    const raw = await text(process.stdin,);
+    /**
+     Parsed hook event passed to the plugin handler below.
+     */
+    const event = parser(raw,);
+    /**
+     Handler response; serialized by the writer for stdout.
+     */
+    const output = await handler(event,);
+    /**
+     Serialized payload from the writer; the sentinel means the hook intentionally
+     emits no stdout bytes.
+     */
+    const serialized = writer(output,);
+    if (serialized !== NO_STDOUT) {
+      process.stdout
+        .write(serialized,);
+    }
+  })();
   /**
-   Parsed hook event passed to the plugin handler below.
+   Cancellation that clears the deadline timer when this scope exits.
    */
-  const event = parser(raw,);
+  using deadlineCancellation = createDeadlineCancellation();
   /**
-   Handler response; serialized by the writer for stdout.
+   Race outcome: the hook finished, or its deadline elapsed.
    */
-  const output = await handler(event,);
+  const outcome = await Promise.race([
+    work.then(function hookFinished() {
+      return 'done' as const;
+    },),
+    delay(
+      deadlineMs,
+      'timed-out' as const,
+      { signal: deadlineCancellation.signal, },
+    ),
+  ],);
+  if (outcome !== 'timed-out') return;
   /**
-   Serialized payload from the writer; the sentinel means the hook intentionally
-   emits no stdout bytes.
+   One JSON line the host accepts as a universal hook output, naming the
+   bound and letting the session continue.
    */
-  const serialized = writer(output,);
-  if (serialized !== NO_STDOUT) {
-    process.stdout
-      .write(serialized,);
-  }
+  const fallback = JSON.stringify({
+    systemMessage: new HookDeadlineExceededError({
+      hookName: name,
+      deadlineMs,
+    },).message,
+  },);
+  /**
+   Write completion, awaited before the process ends so the line reaches the host.
+   */
+  const written = Promise.withResolvers<void>();
+  process.stdout
+    .write(
+    fallback,
+    function flushed() {
+      written.resolve();
+    },
+    );
+  await written.promise;
+  // oxlint-disable-next-line unicorn/no-process-exit -- a hook that met its bound must end even if a hung handle keeps the event loop alive
+  process.exit(0,);
 }
 
 export type {
@@ -198,6 +319,7 @@ export type {
 };
 
 export {
+  DEFAULT_HOOK_DEADLINE_MS,
   makeHookInputParser,
   makeJsonWriter,
   makeOwnedFileParser,

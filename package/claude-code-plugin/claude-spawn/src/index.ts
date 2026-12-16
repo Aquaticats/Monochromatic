@@ -20,6 +20,7 @@ import {
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 await runHookPlugin({
+  name: 'claude-spawn',
   parser: claudeSpawnParser,
   handler: claudeSpawnHandler,
   writer: claudeSpawnWriter,
