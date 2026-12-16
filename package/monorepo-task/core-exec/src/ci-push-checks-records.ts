@@ -19,11 +19,6 @@ import {
   momentOfAnswer,
   readApi,
 } from './ci-push-checks-api-answer.ts';
-import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-} from './ci-push-checks-types.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import type {
   Ancestry,
@@ -307,11 +302,128 @@ function stepsOfJob(steps: readonly unknown[],): readonly JobStep[] {
 //region The record of one check
 
 /**
+ The state one successful record step declares beyond its check id and marker.
+
+ `state` is the per-package Oxlint state token; `passed` and `passedAt` are what a quick-job carry step writes to name
+ the earlier commit whose pass it carries forward, and the moment of the run that observed that pass.
+ */
+export type RecordMark = {
+  /**
+   The per-package state token a record step carries after its marker.
+   */
+  readonly state?: string;
+  /**
+   The commit a carry record step names as the last observed pass.
+   */
+  readonly passed?: string;
+  /**
+   The moment of the run that observed that pass, as seconds since the epoch.
+   */
+  readonly passedAt?: number;
+};
+
+/**
+ How many hexadecimal characters one commit identifier holds.
+ */
+const COMMIT_HEX_LENGTH = 40;
+
+/**
+ Whether text is one whole lowercase hexadecimal commit identifier.
+
+ @param text - the candidate text
+
+ @returns whether it is forty hexadecimal characters
+
+ @example
+ ```ts
+ isCommitText('a'.repeat(40)); // true
+ ```
+ */
+function isCommitText(text: string,): boolean {
+  if (text.length !== COMMIT_HEX_LENGTH) return false;
+  for (let at = 0; at < text.length; at += 1) {
+    /**
+     The character at this position.
+     */
+    const character = text.charAt(at,);
+    if (((character < '0') || (character > '9')) && ((character < 'a') || (character > 'f'))) return false;
+  }
+  return true;
+}
+
+/**
+ The marks a record step name's trailing tokens declare, or nothing when one token is malformed or unknown.
+
+ @param tokens - every word after the check id and marker
+
+ @returns the marks, or nothing when any token is not one this contract knows
+
+ @example
+ ```ts
+ marksOfTokens(['state=0', 'passed=' + 'a'.repeat(40)]);
+ ```
+ */
+function marksOfTokens(tokens: readonly string[],): RecordMark | null {
+  /**
+   The marks read so far, by their own token names.
+   */
+  const marks: {
+    state?: string;
+    passed?: string;
+    passedAt?: number
+  } = {};
+  /**
+   Every token name already seen, so a duplicate is refused instead of one silently winning.
+   */
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    /**
+     Where the token's name ends and its value begins.
+     */
+    const equalsAt = token.indexOf('=',);
+    if (equalsAt <= 0) return null;
+    /**
+     The token's name and its value.
+     */
+    const key = token.slice(
+      0,
+      equalsAt,
+    );
+    const value = token.slice(equalsAt + 1,);
+    if ((value === '') || seen.has(key,)) return null;
+    seen.add(key,);
+    if (key === 'state') {
+      // The state token is kept as the step spells it, `state=...`, which is what `decodeOxlintRecordState` reads.
+      marks.state = token;
+      continue;
+    }
+    if (key === 'passed') {
+      if (!isCommitText(value,)) return null;
+      marks.passed = value;
+      continue;
+    }
+    if (key === 'passedAt') {
+      if (!/^[0-9]+$/u.test(value,)) return null;
+      /**
+       The moment the token spells, in milliseconds since the epoch.
+       */
+      const parsed = Number(value,);
+      if ((!Number.isSafeInteger(parsed,)) || (parsed <= 0)) return null;
+      marks.passedAt = parsed;
+      continue;
+    }
+    return null;
+  }
+  return marks;
+}
+
+/**
  The check id and marker one record step's name declares.
 
  @param name - one step's name
 
- @returns the check id and marker the name declares, or an empty list for a name that is not a record step's
+ @returns the check id and marker the name declares, with any state tokens, or an empty list for a name that is not a
+ record step's
 
  @example
  ```ts
@@ -319,35 +431,32 @@ function stepsOfJob(steps: readonly unknown[],): readonly JobStep[] {
  // [{ id: 'lint', marker: 'ci-push-checks-static-changed-v1' }]
  ```
  */
-export function recordedOf(name: string,): readonly {
+export function recordedOf(name: string,): readonly ({
   readonly id: string;
-  readonly marker: string;
-  readonly state?: string
-}[] {
+  readonly marker: string
+} & RecordMark)[] {
   if (!name.startsWith(RECORD_STEP_PREFIX,)) return [];
   /**
-   The words after the prefix, which are the check id, its marker, and optionally one state token.
+   The words after the prefix: the check id, its marker, then any state tokens.
    */
   const words = name.slice(RECORD_STEP_PREFIX.length,)
     .trim()
-    .split(' ',);
-  if ((words.length !== 2) && (words.length !== 3)) return [];
+    .split(/\s+/u,);
+  if (words.length < 2) return [];
   /**
-   The check id and the marker the name declares, and the state token when one follows them.
+   The check id and the marker the name declares.
    */
-  const [id, marker, state] = words;
-  if ((id === undefined) || (marker === undefined)) return [];
-  if (words.length === 3) {
-    if ((state === undefined) || (state === '')) return [];
-    return [{
-      id,
-      marker,
-      state,
-    },];
-  }
+  const [id, marker] = words;
+  if ((id === undefined) || (marker === undefined) || (id === '') || (marker === '')) return [];
+  /**
+   The marks its trailing tokens declare, or nothing when one is malformed.
+   */
+  const marks = marksOfTokens(words.slice(2,),);
+  if (marks === null) return [];
   return [{
     id,
     marker,
+    ...marks,
   },];
 }
 
@@ -398,7 +507,7 @@ export function recordEntriesInJobsOf({
 }: {
   readonly jobs: readonly (readonly JobStep[])[];
   readonly checks: readonly PushCheck[];
-},): ReadonlyMap<string, Absence<string>> {
+},): ReadonlyMap<string, RecordMark> {
   /**
    Every check by its own id, so a step's declared id is matched without searching the catalogue.
 
@@ -411,9 +520,9 @@ export function recordEntriesInJobsOf({
     check,
   );
   /**
-   The checks this run recorded, with the state token each successful step carries.
+   The checks this run recorded, with the marks each successful step carries.
    */
-  const recorded = new Map<string, Absence<string>>();
+  const recorded = new Map<string, RecordMark>();
   for (const steps of jobs) {
     for (const step of steps) {
       if (!step.succeeded) continue;
@@ -424,9 +533,24 @@ export function recordEntriesInJobsOf({
         const check = checkOfId.get(declared.id,);
         if (check === undefined) continue;
         if (check.marker !== declared.marker) continue;
+        /**
+         The marks this step declares beyond its id and marker.
+         */
+        const mark: RecordMark = {
+          ...(declared.state === undefined ? {} : { state: declared.state, }),
+          ...(declared.passed === undefined ? {} : { passed: declared.passed, }),
+          ...(declared.passedAt === undefined ? {} : { passedAt: declared.passedAt, }),
+        };
+        /**
+         What an earlier step in this same run already declared for this check.
+         */
+        const earlier = recorded.get(check.id,);
+        // A check that actually passed at this run's head (a step without a carried pass, or one naming this head)
+        // beats the quick job's carry of an older pass; within one run the actual pass is the newest evidence.
+        if ((earlier !== undefined) && (earlier.passed === undefined) && (mark.passed !== undefined)) continue;
         recorded.set(
           check.id,
-          declared.state === undefined ? NOTHING_FOUND : present(declared.state,),
+          mark,
         );
       }
     }
@@ -493,9 +617,18 @@ export async function readRecordsOf({
   readonly attempts?: number;
 },): Promise<RecordTable> {
   /**
-   What is known so far, by check id.
+   What is known so far, by check id, from a record step that passed at the run's own head.
    */
   const stateOf = new Map<string, RecordState>();
+  /**
+   Passes a quick-job carry step names from an earlier commit, used only for a check no run in the window passed at
+   its own head.
+   */
+  const carriedOf = new Map<string, {
+    readonly commit: string;
+    readonly state?: string;
+    readonly passedAt?: Date;
+  }>();
   /**
    What the reads and the deepening left, which is what the detail line says.
    */
@@ -549,7 +682,8 @@ export async function readRecordsOf({
     if (descent !== 'ancestor') continue;
     note.runsRead += 1;
     /**
-     The checks this run's jobs hold a record for, with each state token, or no check at all when its own read failed.
+     The checks this run's jobs hold a record for, with the marks each step carries, or no check at all when its own
+     read failed.
      */
     const recorded = await recordsInRun({
       runner,
@@ -559,20 +693,80 @@ export async function readRecordsOf({
       attempts,
       note,
     },);
-    for (const [id, state,] of recorded) {
-      // The runs come newest first, so a check that already has its pass keeps it: an older one would only widen its range.
+    for (const [id, mark,] of recorded) {
       if (stateOf.has(id,)) continue;
+      if ((mark.passed !== undefined) && (mark.passed !== run.headSha)) {
+        // A carried pass names an earlier commit; keep the newest carrier's one as a fallback while the window is
+        // still searched for a run that passed at its own head.
+        if (!carriedOf.has(id,)) {
+          carriedOf.set(
+            id,
+            {
+              commit: mark.passed,
+              ...(mark.state === undefined ? {} : { state: mark.state, }),
+              ...(mark.passedAt === undefined ? {} : { passedAt: new Date(mark.passedAt * 1000,), }),
+            },
+          );
+        }
+        continue;
+      }
+      // The runs come newest first, so the first actual pass a check has is its newest one: an older run would only
+      // widen its range, and a carried pass from a newer run is superseded by it.
       stateOf.set(
         id,
         {
           kind: 'found',
           commit: run.headSha,
-          ...(state.present ? { state: state.value, } : {}),
+          ...(mark.state === undefined ? {} : { state: mark.state, }),
+          observedAt: run.createdAt,
+        },
+      );
+      carriedOf.delete(id,);
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  /**
+   The carried passes to fall back on, for checks no run in the window passed at its own head.
+   */
+  const fallenBack = [...carriedOf.entries(),].filter(function notActual([id,]) {
+    return !stateOf.has(id,);
+  },);
+  if (fallenBack.length > 0) {
+    /**
+     The oldest moment among the carried passes, when any names one, so one deepening reaches every commit they name.
+     */
+    let deepest = oldest?.createdAt;
+    for (const [, mark,] of fallenBack) {
+      if ((mark.passedAt !== undefined) && ((deepest === undefined) || (mark.passedAt.getTime() < deepest.getTime()))) {
+        deepest = mark.passedAt;
+      }
+    }
+    if ((deepenHistoryTo !== undefined) && (deepest !== undefined) && (deepest.getTime() < (oldest?.createdAt.getTime() ?? deepest.getTime()))) {
+      note.deepening = await deepenHistoryTo(deepest,);
+    }
+    /**
+     What each distinct carried commit is to this head, asked once so several checks carrying one commit cost one read.
+     */
+    const descentOf = new Map<string, Promise<Ancestry>>();
+    for (const [id, mark,] of fallenBack) {
+      /**
+       What this carried commit is to this head.
+       */
+      const descent = descentOf.get(mark.commit,)
+        ?? ancestryOf(mark.commit,);
+      descentOf.set(mark.commit, descent,);
+      if ((await descent) !== 'ancestor') continue;
+      stateOf.set(
+        id,
+        {
+          kind: 'found',
+          commit: mark.commit,
+          ...(mark.state === undefined ? {} : { state: mark.state, }),
+          ...(mark.passedAt === undefined ? {} : { observedAt: mark.passedAt, }),
         },
       );
     }
   }
-  /* oxlint-enable eslint/no-await-in-loop */
   return tableOf({
     stateOf,
     checks,
@@ -696,7 +890,7 @@ async function recordsInRun({
     missing: number;
     deepening: string
   };
-},): Promise<ReadonlyMap<string, Absence<string>>> {
+},): Promise<ReadonlyMap<string, RecordMark>> {
   try {
     return recordEntriesInJobsOf({
       jobs: stepsOf(await readApi({
@@ -709,7 +903,7 @@ async function recordsInRun({
   }
   catch (error) {
     note.failure = `run ${String(run.id,)} could not be read: ${String(error,)}`;
-    return new Map<string, Absence<string>>();
+    return new Map<string, RecordMark>();
   }
 }
 

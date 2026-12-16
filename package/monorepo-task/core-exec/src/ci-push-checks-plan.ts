@@ -11,6 +11,7 @@
 
 import { coverageOf, } from './ci-push-checks-coverage.ts';
 import {
+  carryTokenOf,
   decideCheck,
   type CheckEvidence,
   type RunKind,
@@ -194,19 +195,35 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         changedPathsFrom: rangeAt,
         graph: input.graph,
       },);
-      decisions.push(decision,);
+      const carry = carryTokenOf({
+        check,
+        kind: input.kind,
+        decision,
+        record,
+        headCommit: input.headCommit,
+      },);
+      decisions.push(carry === '' ? decision : { ...decision, carry, },);
       continue;
     }
-    decisions.push(decideCheck({
+    const evidence = await evidenceOf({
+      check,
+      input,
+      requestChanged,
+      rangeAt,
+    },);
+    const decision = decideCheck({
       check,
       kind: input.kind,
-      evidence: await evidenceOf({
-        check,
-        input,
-        requestChanged,
-        rangeAt,
-      },),
-    },),);
+      evidence,
+    },);
+    const carry = carryTokenOf({
+      check,
+      kind: input.kind,
+      decision,
+      record: evidence.record,
+      headCommit: input.headCommit,
+    },);
+    decisions.push(carry === '' ? decision : { ...decision, carry, },);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return decisions;
@@ -343,6 +360,7 @@ export function outputLinesOf({
       `check-${decision.id}-runs=${String(decision.run,)}`,
       `check-${decision.id}-since=${decision.start}`,
       `check-${decision.id}-record=${decision.record}`,
+      `check-${decision.id}-carry=${decision.carry ?? ''}`,
       `check-${decision.id}-fail=${String(decision.fail,)}`,
       `check-${decision.id}-reason=${decision.reason}`,
     );

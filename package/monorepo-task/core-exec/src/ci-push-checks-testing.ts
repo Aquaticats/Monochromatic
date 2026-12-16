@@ -20,6 +20,7 @@ export {
   REASON_PATH_LIMIT,
 } from './ci-push-checks-coverage.ts';
 export {
+  carryTokenOf,
   decideCheck,
   recordInstructionOf,
   type CheckEvidence,
@@ -90,6 +91,7 @@ export {
   RUNS_READ_LIMIT,
   runsOf,
   stepsOf,
+  type RecordMark,
   type RecordTable,
 } from './ci-push-checks-records.ts';
 export {

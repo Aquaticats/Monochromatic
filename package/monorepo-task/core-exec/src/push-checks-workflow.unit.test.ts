@@ -1003,11 +1003,14 @@ await describe({
           fn: async () => {
             for (const check of QUICK_CHECKS) {
               /**
-               The check's record step in the quick job.
+               The check's own on-success record step in the quick job.
                */
               const record = recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
-                .find(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
+                .filter(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
                   return candidate.check.id === check.id;
+                },)
+                .find(function isOnSuccess(candidate: { readonly step: WorkflowStep },): boolean {
+                  return (candidate.step.fields.get('if',) ?? '').includes(`check-${check.id}-record == 'on-success'`,);
                 },);
               expect(record,).toBeDefined();
               if (record === undefined) continue;
@@ -1055,19 +1058,49 @@ await describe({
           },
         },),
         it({
-          name: 'records in the quick job every heavy check this push did not need, so an unselected check never ages out of the window the plan reads',
+          name: 'carries every check with a known pass forward in the quick job before any other quick work runs, so a failed or cut-off job cannot lose it or invent one',
           fn: async () => {
-            for (const check of HEAVY_CHECKS) {
+            /**
+             The quick job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            /**
+             Where the carry steps must stand: after the plan and before the scanner install.
+             */
+            const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'plan';
+            },);
+            const scannerAt = steps.findIndex(function isScanner(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'scanner-install';
+            },);
+            expect(planAt,).toBeGreaterThanOrEqual(0,);
+            expect(scannerAt,).toBeGreaterThan(planAt,);
+            for (const check of CHECK_CATALOGUE) {
               /**
-               The check's record step in the quick job.
+               Every record step of this check in the quick job.
                */
-              const record = recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
-                .find(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
+              const records = recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
+                .filter(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
                   return candidate.check.id === check.id;
                 },);
-              expect(record,).toBeDefined();
-              if (record === undefined) continue;
-              expect(record.step.fields.get('if',) ?? '',).toContain(`check-${check.id}-record == 'always'`,);
+              /**
+               The quick job's carry record step for this check.
+               */
+              const carry = records.find(function isCarry(candidate) {
+                return candidate.name.includes(`check-${check.id}-carry`,);
+              },);
+              expect(carry,).toBeDefined();
+              if (carry === undefined) continue;
+              expect(carry.step.fields.get('if',) ?? '',).toContain(`check-${check.id}-carry != ''`,);
+              expect(carry.step.fields.get('if',) ?? '',).toContain('!cancelled()',);
+              /**
+               Where this carry step stands among the job's steps.
+               */
+              const carryAt = steps.findIndex(function sameStep(candidate: WorkflowStep,): boolean {
+                return candidate.lines.join('\n',) === carry.step.lines.join('\n',);
+              },);
+              expect(carryAt,).toBeGreaterThan(planAt,);
+              expect(carryAt,).toBeLessThan(scannerAt,);
             }
           },
         },),
@@ -1604,7 +1637,7 @@ await describe({
               expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
             }
             for (const check of CHECK_CATALOGUE) {
-              for (const part of ['runs', 'since', 'record', 'fail', 'reason',]) {
+              for (const part of ['runs', 'since', 'record', 'carry', 'fail', 'reason',]) {
                 expect(outputs,).toContain(`      check-${check.id}-${part}: \${{ steps.plan.outputs.check-${check.id}-${part} }}`,);
               }
             }
