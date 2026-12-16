@@ -24,14 +24,17 @@ use super::add_proof_retry::{
     fallback_route_line,
     read_settle_marker,
     remove_settle_marker,
-    write_settle_marker,
+    settle_marker_tree,
 };
-use super::add_proof_kept_clone::keep_the_clone_and_finish_the_worktree;
+use super::add_proof_kept_clone::{
+    a_verified_mounted_clone_is_held,
+    keep_the_clone_and_finish_the_worktree,
+    keep_the_clone_whose_tree_was_just_recorded,
+};
 use super::add_proof_objects::{
     AddedCloneUnmount,
     destroy_the_added_objects,
     keep_a_tree_the_add_did_not_write,
-    the_tree_the_settle_leaves,
     unmount_the_added_clone,
 };
 use super::add_route_report::end_step_with;
@@ -229,35 +232,6 @@ fn remove_the_adds_records(steps: &Steps<'_>) -> Result<(), StepRefusal> {
     return Ok(());
 }
 
-/// Keep the settle marker a resume must not rewrite,
-/// or publish a fresh one with the mounted tree's digest.
-pub(crate) fn settle_marker_tree(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-    next: SettleNext,
-    attempt: u32,
-    reason: &str,
-) -> Result<Option<String>, StepRefusal> {
-    if let Some(marker) =
-        read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
-            .map_err(StepRefusal::refused)?
-    {
-        return Ok(marker.tree);
-    }
-    let tree: Option<String> = the_tree_the_settle_leaves(steps, record)?;
-    write_settle_marker(
-        steps.home_path,
-        steps.route.slot.as_str(),
-        &record.nonce,
-        next,
-        attempt,
-        reason,
-        tree.as_deref(),
-    )
-    .map_err(StepRefusal::refused)?;
-    return Ok(tree);
-}
-
 /// What:
 ///  How the proof-refusal fallback ended.
 /// Why:
@@ -301,16 +275,34 @@ pub(crate) fn finish_with_gits_own_checkout(
         record.settle_reason = Some(SettleReason::Proof);
         write_the_record(steps, record)?;
     }
-    let tree: Option<String> = settle_marker_tree(
-        steps,
-        record,
-        SettleNext::Fallback,
-        PROOF_ATTEMPT_BOUND,
-        reason,
-    )?;
     let result: Result<FallbackEnd, StepRefusal> = end_step_with(
         begin_step("zfsProofFallback"),
         (|| -> Result<FallbackEnd, StepRefusal> {
+            let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+            let fresh_marker: bool =
+                read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+                    .map_err(StepRefusal::refused)?
+                    .is_none();
+            let tree: Option<String> = settle_marker_tree(
+                steps,
+                record,
+                SettleNext::Fallback,
+                PROOF_ATTEMPT_BOUND,
+                reason,
+            )?;
+            if held_clone {
+                if !fresh_marker {
+                    keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+                }
+                let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
+                    steps,
+                    record,
+                    reason,
+                    PROOF_ATTEMPT_BOUND,
+                    tree.as_deref(),
+                )?;
+                return Ok(FallbackEnd::Filled(trash));
+            }
             keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
             if let AddedCloneUnmount::HeldByAnotherNamespace =
                 unmount_the_added_clone(steps, record)?

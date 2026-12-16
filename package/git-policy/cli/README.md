@@ -147,8 +147,12 @@ run the real Git unchanged.
    which runs there (see "Discarding commands").
   `branch-worktree-only` sends branch creation through `git worktree add`,
    and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no
-   branch, tag or remote-tracking branch reaches,
-  while any spelling of the force option (`-f`, `--force`, their prefixes and clusters, and `--no-force`) stays refused.
+   branch,
+  tag or remote-tracking branch reaches,
+  while any spelling of the force option (`-f`,
+  `--force`,
+  their prefixes and clusters,
+  and `--no-force`) stays refused.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
    however that pathspec is spelled (`git add .`,
@@ -861,12 +865,21 @@ run the real Git unchanged.
   so a later resume keeps the tree,
   the clone and its snapshot when a person wrote into the half-filled worktree,
   and names them.
+  Each settle enters its timing step before it scans for a holder or digests the tree,
+  so a long digest is named rather than standing between two steps.
+  When the clone is mounted and answers the record's GUID,
+  the add first reads this account's own tasks' `/proc/<pid>/task/<tid>/mountinfo`;
+  a mount of the exact clone dataset in another mount namespace of this account
+  answers that the clone is held before the add asks the handler for an unmount.
+  A process of another account is skipped by that read,
+  and its holder still reaches the handler's root scan and refusal.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
-  When the handler refuses the unmount because another mount namespace holds the clone's mount,
+  When another mount namespace holds the clone's mount,
+  whether this account's own task table found it or the handler refused the unmount,
   the clone stays mounted and the add finishes the worktree from it with Git's own checkout,
   checking the same tree,
   keeping the clone and its snapshot as the worktree's own,
@@ -891,7 +904,8 @@ run the real Git unchanged.
   The end runs after the answer to the request and still under the slot's claim,
   so a slow drive cannot make the waiting command give up on an unmount that is done,
   and only once the live slot folder is the one the record names,
-  so a name used, removed and used again is a ZFS clone again.
+  so a name used,
+  removed and used again is a ZFS clone again.
   The compare that refuses a folder put in place of the recorded one holds while the record stands,
   from the first observation that publishes it to the unmount that ends it;
   after the record has ended,
@@ -1295,7 +1309,8 @@ run the real Git unchanged.
    A ZFS clone's trash is marked kept in its manifest,
      because its set-aside directories share blocks with the source snapshot and removing them frees no space.
      The service removes only the copied Git administration the clone's exchange moved there,
-     which is small and names the main repository's refs, remotes and hooks,
+     which is small and names the main repository's refs,
+     remotes and hooks,
      and leaves the trash directory,
      its manifest and the directories the add set aside until the worktree is removed.
      The manifest records that copy apart from the set-aside entries,
@@ -3123,7 +3138,8 @@ what the origin cleanup did and what a person still has to do,
 in the same invocation.
 Before asking the handler to unmount a clone,
 Git prepares a private `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder.
-It records the folder identity, request and removal attempt in the common Git directory.
+It records the folder identity,
+request and removal attempt in the common Git directory.
 A removal can finish an interrupted request in that same folder.
 Git leaves an older folder without a claim alone.
 The attempt marks its claim ended when it returns without removing the clone,
@@ -3140,11 +3156,14 @@ record and claim only after it verifies the handler's answer and checks for moun
 An open file can force Git to put the clone back.
 Close the file before retrying removal.
 What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
-its empty folder, record and claim go under the same proofs, or stay with the reason,
+its empty folder,
+record and claim go under the same proofs,
+or stay with the reason,
 while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
 A removal's staging notices name the staging folder of the clone being removed,
 count the repository's other staging entries on one line that names `git monochromatic-git-policy-cli doctor`,
-and stand before the removal's report or refusal, so a refusal's reason is last.
+and stand before the removal's report or refusal,
+so a refusal's reason is last.
 If cancellation has already restored the clone and you want to keep it,
 leave the files in place and check `git monochromatic-git-policy-cli doctor`.
 
