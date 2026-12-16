@@ -10,6 +10,7 @@ import {
   isAbsolute,
   relative,
   resolve as pathResolve,
+  sep,
 } from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
@@ -103,7 +104,8 @@ export function resolveReference(
     absoluteRoot,
     resolved,
   );
-  if (relativeToRoot.startsWith('..',)
+  if ((relativeToRoot === '..')
+    || relativeToRoot.startsWith(`..${sep}`,)
     || isAbsolute(relativeToRoot,))
     return UNRESOLVABLE_REFERENCE;
   return resolved;
