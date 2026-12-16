@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
@@ -294,6 +295,48 @@ class PeakSweepCoordinatorTest {
         assertEquals(PAUSE_ITEMS, tally.processed)
     }
 
+    /** Zero workers must be refused at entry, not report an empty finished sweep. */
+    @Test
+    fun zeroWorkersIsRefused() {
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                sweepTracksInParallel(
+                    items = (0 until PAUSE_ITEMS).toList(),
+                    workers = NO_WORKERS,
+                    dispatcher = Dispatchers.Default,
+                    flushBatch = FLUSH_BATCH,
+                    notifyEvery = NOTIFY_EVERY,
+                    maxTracks = Int.MAX_VALUE,
+                    process = { SweepOutcome.MEASURED },
+                    onFlush = { },
+                    onProgress = { _, _ -> },
+                )
+            }
+        }
+        assertTrue(error.message.orEmpty().contains("workers"))
+    }
+
+    /** Zero flushBatch must be refused at entry, not divide by zero inside a worker. */
+    @Test
+    fun zeroFlushBatchIsRefused() {
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                sweepTracksInParallel(
+                    items = (0 until PAUSE_ITEMS).toList(),
+                    workers = FEW_WORKERS,
+                    dispatcher = Dispatchers.Default,
+                    flushBatch = NO_FLUSH_BATCH,
+                    notifyEvery = NOTIFY_EVERY,
+                    maxTracks = Int.MAX_VALUE,
+                    process = { SweepOutcome.MEASURED },
+                    onFlush = { },
+                    onProgress = { _, _ -> },
+                )
+            }
+        }
+        assertTrue(error.message.orEmpty().contains("flushBatch"))
+    }
+
     private companion object {
         private const val ITEM_COUNT = 500
         private const val MANY_WORKERS = 8
@@ -310,5 +353,7 @@ class PeakSweepCoordinatorTest {
         private const val SETTLE_MS = 80L
         private const val PAUSE_ITEMS = 60
         private const val WAIT_MS = 5_000L
+        private const val NO_WORKERS = 0
+        private const val NO_FLUSH_BATCH = 0
     }
 }
