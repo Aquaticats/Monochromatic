@@ -97,6 +97,7 @@ Logical properties everywhere:
 - `margin-inline-end` instead of `margin-right`.
 - `inset-block-start` instead of `top`.
 - `inset-inline-end` instead of `right`.
+- `inset-block` and `inset-inline` instead of `inset`.
 - `text-align: start` instead of `text-align: left`.
 - `padding-inline`,
    `padding-block`,
@@ -134,12 +135,18 @@ No shorthand properties that combine unrelated axes or sub-properties:
   `margin: 1rem 2rem 3rem 4rem` hides which value lands on which axis;
   four longhand declarations make it explicit.
 
+`inset` is banned (owner decision, 2026-12-15, issue 2249):
+write `inset-block` and `inset-inline` instead.
+Reason in the project's words:
+"-block and -inline is more predictable than setting all 4.
+We frequently need -block and -inline to be different anyway.
+If they need to be the same, then stating it twice makes it more intentional."
+
 Single-axis or single-concept shorthands are fine:
 
 - `padding-inline`,
    `margin-block` (single-axis).
 - `border-radius`,
-   `inset`,
    `gap` (single-concept).
 
 ## Colors via design tokens
@@ -279,7 +286,9 @@ and do not require coordinated class-name updates across markup and CSS.
 - No forbidden shorthands (`margin`,
    `padding`,
    `border`,
-   `background`).
+   `background`,
+   `inset`).
+  Write `inset-block` and `inset-inline` instead of `inset`.
 - All colors from `var(--color-*)`;
    no literals.
 - No `!important`.

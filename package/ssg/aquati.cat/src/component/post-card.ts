@@ -52,7 +52,8 @@ export function css(): string {
           rule: '& .overlay',
           decls: {
             position: 'absolute',
-            inset: cssInt(0,),
+            'inset-block': cssInt(0,),
+            'inset-inline': cssInt(0,),
             'font-size': cssInt(0,),
             'text-decoration-line': 'none',
           },
