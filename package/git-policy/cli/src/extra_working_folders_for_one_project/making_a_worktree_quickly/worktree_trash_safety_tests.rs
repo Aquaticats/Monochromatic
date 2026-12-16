@@ -2172,3 +2172,110 @@ fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_c
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A clone whose kept trash still stands is removed at the first try while the commit service runs.
+/// Why:
+///  The service must not keep descriptors inside a clone's trash that block the removal of its worktree;
+///  with the trash kept, the service takes only the copied Git administration and holds nothing of what stays.
+#[test]
+fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_the_service_runs() {
+    struct WaitingHandler {
+        arrived: std::sync::Arc<std::sync::Barrier>,
+        release: std::sync::Arc<std::sync::Barrier>,
+    }
+    impl WorkHandlers for WaitingHandler {
+        fn push(
+            &self,
+            _items: &[WorkItem],
+        ) -> Verdict {
+            return Verdict::Done;
+        }
+        fn maintenance(
+            &self,
+            _item: &WorkItem,
+        ) -> Verdict {
+            return Verdict::Done;
+        }
+        fn review(
+            &self,
+            _item: &WorkItem,
+        ) -> Verdict {
+            return Verdict::Done;
+        }
+        fn trash(
+            &self,
+            item: &WorkItem,
+        ) -> Verdict {
+            self.arrived.wait();
+            self.release.wait();
+            return empty_trash(item);
+        }
+    }
+    let name: String = "b".repeat(40);
+    let (root, worktree, git_dir, mut manifest) =
+        worktree_with_planted_trash("trash-zfs-clone-removed-beside-service", name.as_str(), 1);
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
+    let copied: PathBuf = trash.join(entry_name(1));
+    std::fs::create_dir_all(copied.as_path()).expect("the copied administration");
+    let identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = {
+        let held: std::fs::File =
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path())
+                .expect("the worktree");
+        let names = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
+            .expect("a plain parent");
+        let parent: std::fs::File =
+            open_directory_beneath(&held, names.as_slice()).expect("the trash parent");
+        let trash_handle: std::fs::File =
+            open_directory_at(&parent, std::ffi::OsStr::new(name.as_str())).expect("the trash");
+        return_identity(&trash_handle, entry_name(1).as_str())
+    };
+    manifest.kept = true;
+    manifest.copied_git = Some(identity);
+    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+        worktree.as_path(),
+        &manifest,
+    )
+    .expect("the trash says what it is");
+    let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
+    enqueue(work_directory(git_dir.as_path()).as_path(), &item).expect("the record");
+    let arrived: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(2));
+    let release: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::new(std::sync::Barrier::new(2));
+    let service_git_dir: PathBuf = git_dir.clone();
+    let service_arrived: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::clone(&arrived);
+    let service_release: std::sync::Arc<std::sync::Barrier> =
+        std::sync::Arc::clone(&release);
+    let service = std::thread::spawn(move || {
+        let handler: WaitingHandler = WaitingHandler {
+            arrived: service_arrived,
+            release: service_release,
+        };
+        let _round: Option<std::time::Duration> =
+            drain(service_git_dir.as_path(), &handler, &ClaimTime::read());
+    });
+    arrived.wait();
+    assert!(
+        trash.is_dir(),
+        "the clone's kept trash still stands when the removal starts"
+    );
+    let root_handle: std::fs::File =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(root.as_path())
+            .expect("the fixture root");
+    crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::remove_tree_beneath(
+        root.as_path(),
+        &root_handle,
+        std::ffi::OsStr::new("topic"),
+        None,
+    )
+    .expect("the worktree removal succeeds at the first try while the service runs");
+    release.wait();
+    service.join().expect("the service thread ends");
+    assert!(
+        !worktree.join(TRASH_PARENT).exists(),
+        "the removal took the standing trash with it"
+    );
+    remove(root.as_path());
+}
