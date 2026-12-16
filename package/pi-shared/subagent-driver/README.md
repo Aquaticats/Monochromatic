@@ -3521,7 +3521,8 @@ It ends at the first pass in which something came true,
 or at its bound,
 when it prints `none of 2 items came true before the bound of 600 seconds` and exits non-zero.
 Every git call a wait makes is bounded by what remains of the wait's own bound and runs in a process group of its own,
-which the bound ends; the sleep between two looks takes no more than what remains of the bound as well.
+which the bound ends;
+the sleep between two looks takes no more than what remains of the bound as well.
 So a wait ends at its own bound and leaves neither the command it started nor a child of that command behind.
 An item kind it does not read is refused rather than read as a merge,
 which is how the session's own script read every unknown kind.
@@ -4929,7 +4930,9 @@ A run is one whose `summary.json` was written since that time,
 oldest first,
 and the line carries the reason the summary gives,
 the status Pi left with,
-and the head of the last message with its line endings made spaces.
+and the head of the run's report,
+which is its longest assistant message when a later short message replaced it as the last,
+with its line endings made spaces.
 A run folder with no summary is a run that has not ended,
 and a name in the runs folder that is a batch list or a unit's output file is not a run:
 neither is a failure of the read.
@@ -5143,11 +5146,12 @@ and pushed
 
 The newest attempt of an agent's name that wrote a summary is the run it reads,
 so an attempt still going is not mistaken for one that finished,
-and the report is the head of the last message the summary kept.
-The summary cuts that message to 900 characters,
-which is enough for a head;
-a whole report a run wrote to its own file is read from that file,
-and a report longer than that cut is read whole by `print-the-whole-final-message-of-a-run`,
+and the report is the head of the longest message the summary kept,
+which is `longestAssistantText` when a later short message replaced it as `lastAssistantText`,
+else `lastAssistantText`.
+`lastAssistantText` holds the whole last assistant message the driver heard,
+so a report a run wrote to its own file is still read from that file,
+and a run whose report a later notice's answer replaced is read whole by `print-the-whole-final-message-of-a-run`,
 below.
 
 ### `print-the-whole-final-message-of-a-run`
@@ -5169,10 +5173,16 @@ the branch is pushed,
 and these lines are of the report the run ended with.
 ```
 
-The summary keeps `lastAssistantText` cut to 900 characters,
-which is a head and not a report;
-this reads the last assistant message whole out of the Pi session file the summary names,
-which is the file a review's last message is saved from
+The summary keeps `lastAssistantText` as the last assistant message the driver heard,
+whole,
+and `longestAssistantText` as the longest message the run said since its last prompt
+when a later short message replaced it,
+so the report survives an answer to a later notice.
+This reads the longest assistant message since the last prompt the driver delivered,
+out of the Pi session file the summary names:
+a run that answered a notice after its report still prints the report,
+and a resumed session does not print an earlier run's longer report.
+The session file is the one a review's last message is saved from
 (`src/last-message-of-a-review.ts`).
 A run whose summary names no session,
 whose session file is not there,
@@ -5518,6 +5528,10 @@ before it makes anything
   and the driver looks once more at the process before it writes the summary,
   so a run whose Pi left after the ending's own bounds still carries its exit
   and is never recorded as `pi-not-stopped`.
+  `lastAssistantText` holds the whole last assistant message that held words,
+  and `longestAssistantText` is there only when a later message replaced a longer one as the last,
+  so a report that a one-paragraph answer to a notice replaced is still in the summary
+  (issue 6337).
   `feedProblem` names why the feed is incomplete when it is,
   `workProblem` says what the driver could not read when it asked what the run left running,
   `modelError` carries what the model said when the run ended on it,
@@ -6507,8 +6521,9 @@ This reads the last assistant message whole from the Pi session file the newest 
 `review-<review>-<n>` run names,
 and writes it as `<review-folder>/<review>/review.md` with a note saying which run it came from.
 The review folder is `$HOME/temp/agent/change-reviews` unless the caller names another.
-The summary's own `lastAssistantText` cannot be the source:
-it is cut to 900 characters.
+The summary keeps `lastAssistantText` whole,
+but this reads the session file the summary names through the one parser that reads a session file,
+which `print-the-whole-final-message-of-a-run` reads as well.
 A review that wrote its own file is left alone,
 and the command exits non-zero when any review it was asked for was not saved.
 

@@ -80,6 +80,22 @@ export const LONG_WAIT_ERROR_TEXT = '503 {"error":{"message":"Service Unavailabl
 export const THRESHOLD_REASON = 'threshold';
 
 /**
+ The scenario of a run that wrote its report and then answered a notice a Pi extension sent, as the run of 2026-11-21 did: a
+ custom message of role `custom` triggers the later turn, which is no prompt the driver delivered.
+ */
+export const REPORT_THEN_A_NOTICE_ANSWER_SCENARIO = 'report-then-a-short-answer-to-a-notice';
+
+/**
+ The report the run of that scenario wrote before the notice came.
+ */
+export const REPORT_BEFORE_A_NOTICE = 'the work is done, and the branch is pushed';
+
+/**
+ The one-paragraph answer the run of that scenario gave the notice after that report.
+ */
+export const SHORT_ANSWER_TO_A_NOTICE = 'as read above and in the earlier report';
+
+/**
  The record of a compaction Pi began, in the shape Pi writes it: `{"type":"compaction_start","reason":"threshold"}` in the same
  run's feed.
 
@@ -339,6 +355,42 @@ export function finishRun(text: string,): void {
   emit({ type: 'agent_start', },);
   emit({ type: 'turn_start', },);
   emit(assistantReply(text,),);
+  emit({ type: 'agent_end', },);
+  emit({ type: 'agent_settled', },);
+}
+
+/**
+ Answers a prompt and writes a run that reported its work and then answered a notice a Pi extension sent, as the run of 2026-11-21
+ did.
+
+ @param id - command's identifier
+
+ @example
+ ```ts
+ finishRunWithAReportThenANoticeAnswer('c1',);
+ ```
+ */
+export function finishRunWithAReportThenANoticeAnswer(id: unknown,): void {
+  answer({ id, },);
+  emit({ type: 'agent_start', },);
+  emit({ type: 'turn_start', },);
+  emit(assistantReply(REPORT_BEFORE_A_NOTICE,),);
+  // A notice a Pi extension sends is a message of role `custom`, as `sendCustomMessage` appends one, so no prompt the driver
+  // delivered stands between the report and the answer.
+  emit({
+    type: 'message_end',
+    message: {
+      role: 'custom',
+      customType: 'ad-process:notification',
+      content: [
+        {
+          type: 'text',
+          text: 'the gate process ended',
+        },
+      ],
+    },
+  },);
+  emit(assistantReply(SHORT_ANSWER_TO_A_NOTICE,),);
   emit({ type: 'agent_end', },);
   emit({ type: 'agent_settled', },);
 }

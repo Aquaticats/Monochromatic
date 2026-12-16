@@ -25,6 +25,7 @@ import {
   END_REASONS,
   SAVED_REVIEW_NOTE,
   lastAssistantTextIn,
+  longestAssistantTextIn,
   newestRunOf,
   runNameOfAReview,
   parseSaveReviewOptions,
@@ -156,7 +157,7 @@ await describe({
       name: lastAssistantTextIn.name,
       children: [
         it({
-          name: 'reads the whole text of the last assistant message, not the cut the summary keeps',
+          name: 'reads the whole text of the last assistant message',
           fn: async () => {
             /**
              A session with a message the person wrote, one assistant message, and a later one.
@@ -192,6 +193,41 @@ await describe({
               + '{"type":"message","message":{"role":"assistant","cont';
 
             expect(lastAssistantTextIn({ shown, },),).toBe('a finding that stands',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: longestAssistantTextIn.name,
+      children: [
+        it({
+          name: 'reads the longest assistant message after the last prompt the run was given, not a short answer to a later notice',
+          fn: async () => {
+            /**
+             A session of a run that wrote its report and then answered a notice, and of the run before it.
+             */
+            const shown = [
+              sessionLine('user', ['the brief of an earlier run'],),
+              sessionLine('assistant', ['an earlier run report that is the longest message of the file',],),
+              sessionLine('user', ['the brief of this run'],),
+              sessionLine('assistant', ['a report', 'of this run'],),
+              sessionLine('assistant', ['as read above'],),
+              '',
+            ].join('\n',);
+            expect(longestAssistantTextIn({ shown, },),).toBe('a report\nof this run',);
+          },
+        },),
+        it({
+          name: 'answers nothing for a session with no assistant message',
+          fn: async () => {
+            expect(longestAssistantTextIn({
+              shown: `${
+                [
+                  JSON.stringify({ type: 'session', id: 's', },),
+                  sessionLine('user', ['only the question'],),
+                ].join('\n',)
+              }\n`,
+            },),).toBe('',);
           },
         },),
       ],
