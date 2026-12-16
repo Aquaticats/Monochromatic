@@ -74,13 +74,8 @@ fn entries_lists_tracks_and_folders_and_skips_other_files() {
     tree.write("album/one.flac", "track");
     tree.write("two.wav", "track");
     tree.write("notes.txt", "not audio");
-    let mut found: Vec<(PathBuf, EntryKind)> = RealDisk.entries(&tree.root);
-    found.sort();
-    assert_eq!(
-        found,
-        vec![
-            (tree.path("album"), EntryKind::Folder),
-            (tree.path("two.wav"), EntryKind::Track),
-        ]
-    );
+    let found: Vec<(PathBuf, EntryKind)> = RealDisk.entries(&tree.root);
+    assert_eq!(found.len(), 2, "only the folder and the track: {found:?}");
+    assert!(found.contains(&(tree.path("album"), EntryKind::Folder)));
+    assert!(found.contains(&(tree.path("two.wav"), EntryKind::Track)));
 }

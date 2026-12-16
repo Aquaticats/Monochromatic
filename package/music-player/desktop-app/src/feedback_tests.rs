@@ -300,11 +300,8 @@ fn visible_orders_undo_then_notice_then_error() {
         .show(error_message("e"), START_MS)
         .show(notice_message("n"), START_MS)
         .show(undo_message("u"), START_MS);
-    let ids: Vec<&str> = queue
-        .visible()
-        .iter()
-        .map(FeedbackMessage::id)
-        .collect();
+    let visible = queue.visible();
+    let ids: Vec<&str> = visible.iter().map(FeedbackMessage::id).collect();
     assert_eq!(ids, ["u", "n", "e"]);
 }
 
