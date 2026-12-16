@@ -159,7 +159,9 @@ function unwrapWrappers({ words, }: { readonly words: readonly string[]; },): Wr
       /**
        Index in the input words of the wrapper's own program word.
        */
-      const wrapperWordIndex = remainingIndex + (remaining.length - withoutAssignments.words.length);
+      const wrapperWordIndex = remainingIndex + (remaining.length
+        - withoutAssignments.words
+          .length);
       scan.wrapperNames
         .push(lastPathSegment(first,),);
       scan.wrapperWordIndexes
@@ -170,7 +172,9 @@ function unwrapWrappers({ words, }: { readonly words: readonly string[]; },): Wr
         wrapper,
         scan,
       },);
-      remainingIndex = wrapperWordIndex + (withoutAssignments.words.length - remaining.length);
+      remainingIndex = wrapperWordIndex + (withoutAssignments.words
+        .length
+        - remaining.length);
     }
   })();
 
