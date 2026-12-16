@@ -527,6 +527,8 @@ export function classifyLicense(license: NpmVersion['license'],): LicenseClass {
     || raw
       .startsWith('AGPL',)
     || raw
+      .startsWith('SEE LGPL',)
+    || raw
       .includes('COPYLEFT',))
     {
     return 'copyleft';
@@ -534,8 +536,6 @@ export function classifyLicense(license: NpmVersion['license'],): LicenseClass {
   if ((raw === 'UNLICENSED')
     || raw
       .startsWith('SEE LICENSE',)
-    || raw
-      .startsWith('SEE LGPL-3.0-OR-LATER.TXT',)
     || raw
       .startsWith('PROPRIETARY',))
     {

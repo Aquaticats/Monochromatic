@@ -231,7 +231,13 @@ await describe({
     it({
       name: 'classifyLicense maps GPL/LGPL/AGPL to copyleft',
       fn: async () => {
-        for (const lic of ['GPL-3.0', 'LGPL-2.1', 'AGPL-3.0-or-later',])
+        for (const lic of [
+          'GPL-3.0',
+          'LGPL-2.1',
+          'AGPL-3.0-or-later',
+          'SEE LGPL-3.0-OR-LATER.TXT',
+          'SEE LGPL-3.0-or-later.txt IN LGPL-3.0-or-later.txt.md',
+        ])
           expect(classifyLicense(lic,),).toBe('copyleft',);
       },
     },),
@@ -244,7 +250,6 @@ await describe({
           'PROPRIETARY Foo',
           'SEE LICENSE IN LICENSE.md',
           'see license in license.md',
-          'SEE LGPL-3.0-or-later.txt IN LGPL-3.0-or-later.txt.md',
         ])
           expect(classifyLicense(lic,),).toBe('non-oss',);
       },
