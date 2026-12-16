@@ -11167,6 +11167,8 @@ An attempt gives its claim back when it ends without removing the clone by marki
 and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.
 An active claim is taken over only when the process it names has ended,
 so a service killed at any instruction leaves a claim the next command can take, as before.
+A claim an earlier release wrote carries no attempt token or state,
+and this release reads it by its process owner alone.
 
 The record is one JSON object holding the folder's component,
 the clone's dataset and GUID,
