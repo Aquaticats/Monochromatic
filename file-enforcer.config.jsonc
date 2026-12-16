@@ -375,6 +375,14 @@
         },
       ],
     },
+    // Published packages expose the built artifact only: publishConfig.exports mirrors exports without the ./ts
+    // source subpaths (doc/decision/npm-publishing.md, "Published surface is the built artifact; ./ts is stripped at
+    // publish"). Private packages and manifests without a ./ts export are untouched.
+    {
+      "kind": "publish-exports",
+      "id": "package-publish-exports",
+      "manifests": ["package/*/*/package.json"],
+    },
     // The workspace root manifest has no directory of its own, so only its repository object is owned.
     {
       "kind": "json-keys",
