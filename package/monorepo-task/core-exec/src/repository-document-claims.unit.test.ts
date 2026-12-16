@@ -196,5 +196,32 @@ await describe({
         expect(violations,).toEqual([],);
       },
     },),
+    it({
+      name: 'the five ad-hoc troubleshooting topics record the sections they lack',
+      fn: async () => {
+        const topics = [
+          'pi-provider-credential-loading',
+          'oxlint-prefer-readonly-retained-closure',
+          'showify-promise-inspection',
+          'rust-hash-crate-build-and-test-quirks',
+          'qt-qml-listview-fast-scroll-recycling',
+        ];
+        const required = ['Symptom', 'Root cause', 'Verification', 'Verified workarounds', 'What does not work', 'Upstream filing decision'];
+        const violations = (await Promise.all(topics.map(async function checkTopic(topic,) {
+          const text = await repositoryText(`doc/troubleshooting/${topic}.md`,);
+          const missing = required.filter(function absent(section,) {
+            return !text.includes(`## ${section}`,);
+          },);
+          if (missing.length === 0)
+            return '';
+          const firstHeading = text.indexOf('\n## ',);
+          const opening = firstHeading === (-1) ? text : text.slice(0, firstHeading);
+          const recorded = opening.includes('Recorded exemption',)
+            && missing.every(function named(section,) { return opening.includes(section,); },);
+          return recorded ? '' : topic;
+        },),)).filter(function nonEmpty(topic,) { return topic !== ''; },);
+        expect(violations,).toEqual([],);
+      },
+    },),
   ],
 },);

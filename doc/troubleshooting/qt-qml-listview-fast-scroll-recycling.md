@@ -1,18 +1,18 @@
 # Qt QML fast-scroll needs reuseItems + async incubation, or it collapses to 11 fps
 
-The Qt/cxx-qt file-manager is a column-strip UI (a horizontal strip of columns,
-each column a vertical stack of panes,
-each directory pane a virtualized row list,
-mixed with 384x256 image-preview panes).
-Because that UI invites fast diagonal flinging through very large directories,
-60 fps at high scroll velocity is a hard requirement,
-not a nicety.
-This doc records how a naive QML implementation fails that requirement
-(11 fps),
-how delegate recycling fixes it (60 fps),
-and the exact pattern the app must use.
-It also records the Qt logging gotchas hit while measuring,
-so future QML diagnostics here start from a working setup.
+Recorded exemption:
+this record lacks these sections:
+
+- Symptom
+- Root cause
+- Verification
+- Verified workarounds
+- What does not work
+- Upstream filing decision
+
+`## The workload`,
+`## Finding: recycling is the difference between 11 fps and 60 fps`,
+`## Still to verify` and `## Reproduce` carry its content instead.
 
 ## The workload
 

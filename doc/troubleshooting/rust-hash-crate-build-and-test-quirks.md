@@ -1,11 +1,18 @@
 # Rust hash crates: build, dispatch, and test quirks found while vetting meow's cache key hash
 
-Found on 2026-09-17 while measuring twenty-three 128-bit hash functions for meow
-(`doc/audit/tech-meow-cache-key-hash-vet-2026-09-17-600031ed.md`).
-Each item cost a failed run or a misleading result,
-and each is a property of an external crate or tool rather than of this repository.
-Uncommitted by instruction of the vet brief;
-keep or delete as the vet's conclusions land.
+Recorded exemption:
+this record lacks these document-level sections:
+
+- Symptom
+- Root cause
+- Verification
+- Verified workarounds
+- What does not work
+- Upstream filing decision
+
+Each crate section below carries its own failing build or run,
+its cause,
+its workaround and its cost.
 
 ## `blake3` 1.8.7 cannot build for aarch64 without a C cross compiler
 
