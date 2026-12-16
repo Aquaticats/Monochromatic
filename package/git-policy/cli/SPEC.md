@@ -10698,7 +10698,8 @@ the checkout is `ready` when the no-crossing walk reaches its
 the path is not canonical or the mount is private,
 and `unknown` for every other walk refusal and for a mount that cannot be read.
 `unknown` admits nothing.
-The removal unmounts at the slot and needs the checkout shared for its unmount to reach the copies other namespaces hold.
+The removal unmounts at the slot and needs the checkout shared so its unmount reaches the copies
+other namespaces hold.
 One safety is this build's own and not the readiness record's:
 the pool and the checkout are checked live before every sweep,
 so a ZED event in a boot whose record is `running` still attaches on the
