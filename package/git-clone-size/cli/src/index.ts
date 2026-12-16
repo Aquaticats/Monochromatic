@@ -167,7 +167,7 @@ const output = { closed: false, };
  Result stream every snapshot line is written to; an error event on it is
  handled so a closed pipe ends the run cleanly.
  */
-const stdout = process.stdout;
+const { stdout, } = process;
 stdout.on(
   'error',
   function onStdoutError(error: NodeJS.ErrnoException,): void {

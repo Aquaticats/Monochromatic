@@ -479,9 +479,11 @@ export async function detectSource(
       return parseRemoteUrl({ url: origin, },);
     }
     rl.debug(`local repo is shallow/partial with no origin; estimating from ${candidate} as a remote`,);
-    return parseRemoteUrl({
-      url: pathToFileURL(candidate,).href,
-    },);
+    /**
+     File URL of the local repo, used as a remote source by the probes.
+     */
+    const url = pathToFileURL(candidate,);
+    return parseRemoteUrl({ url: url.href, },);
   }
 
   rl.debug(`complete local repo: ${candidate}`,);
