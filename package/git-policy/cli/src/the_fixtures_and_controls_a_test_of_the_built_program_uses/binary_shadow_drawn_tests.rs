@@ -291,6 +291,71 @@ fn a_commit_that_loses_its_handed_tree_after_its_question_still_lands() {
 }
 
 /// What:
+///  A commit whose handed tree loses `HEAD` before Git was asked to build in it lands in another tree,
+///  and its record says so.
+/// Why:
+///  A removal killed after unlinking `HEAD` leaves the root directory and the rest of the tree,
+///  so a question that asks only whether the root is a directory answers yes about a tree Git cannot use.
+///  The build asks whether the tree still holds what it was given, and a tree that has lost an entry is one the commit
+///  builds in another tree rather than fails in (`service_native.rs`, `build_with_git`;
+///  `shadow_create_for_one_commit.rs`, `the_shadow_holds_what_a_build_needs`).
+#[test]
+fn a_commit_whose_handed_tree_lost_head_before_git_still_lands() {
+    let (case, handed): (Case, PathBuf) =
+        a_repository_with_a_drawn_tree("handed-tree-lost-head-before-git");
+    std::fs::write(case.markers.join("shadow-built-2.release"), b"")
+        .expect("the release of a second build");
+    let mut command: Command = a_commit_paused_at(&case, "shadow-built", "two");
+    let markers: PathBuf = case.markers.clone();
+    let waiting: std::thread::JoinHandle<Observed> = std::thread::spawn(move || {
+        return observe(&mut command, b"");
+    });
+    let reached: PathBuf = markers.join("shadow-built-1.reached");
+    let began: Instant = Instant::now();
+    while !reached.exists() {
+        assert!(
+            began.elapsed() < PATIENCE,
+            "the wrapper reached the instant its shadow is built and Git is about to run in it"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        the_commit_built_in(handed.as_path()),
+        "the commit wrote its ref store into the tree it was handed, so this control is exercising a handed tree"
+    );
+    // A removal killed after unlinking HEAD and before its last rmdir leaves exactly this.
+    std::fs::remove_file(handed.join("HEAD")).expect("HEAD goes");
+    assert!(
+        handed.is_dir(),
+        "the root of the tree is still a directory, which is all a root-only question sees"
+    );
+    std::fs::write(markers.join("shadow-built-1.release"), b"").expect("release the held commit");
+    let seen: Observed = waiting.join().expect("the commit");
+    let words: String = stderr_of(&seen);
+    assert_eq!(
+        seen.code,
+        Some(0),
+        "a commit whose handed tree lost HEAD before Git must still land: {words}"
+    );
+    let subjects: String = git_text(&case.fixture, case.repo.as_path(), &["log", "--format=%s"]);
+    assert_eq!(
+        subjects.lines().collect::<Vec<&str>>(),
+        vec!["two", "one", "base", "initial"],
+        "the commit is on the branch"
+    );
+    let record: serde_json::Value = last_record(case.repo.as_path());
+    let parts: &serde_json::Map<String, serde_json::Value> =
+        record["buildParts"].as_object().unwrap_or_else(|| {
+            panic!("the record has no build parts: {record}");
+        });
+    assert!(
+        parts.contains_key("shadow went"),
+        "the record says the shadow went and the commit built again: {record}"
+    );
+    remove_settled(&case.fixture);
+}
+
+/// What:
 ///  A commit whose handed tree goes while Git builds in it lands,
 ///  in a tree of its own or one from the pool,
 ///  and its record says what it did.
