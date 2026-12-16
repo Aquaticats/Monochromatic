@@ -231,6 +231,17 @@ impl RepositoryFacts for ScriptedFacts {
         return self.remote_guess.clone();
     }
 
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        revision: &OsStr,
+    ) -> Result<bool, String> {
+        self.asked.push(format!(
+            "no-reaching-branch-or-tag:{}",
+            revision.to_string_lossy()
+        ));
+        return self.no_reaching_branch_or_tag.clone();
+    }
+
     fn main_worktree_root(&mut self) -> Result<PathBuf, String> {
         self.asked.push(String::from("main-worktree"));
         return self.main_worktree.clone();

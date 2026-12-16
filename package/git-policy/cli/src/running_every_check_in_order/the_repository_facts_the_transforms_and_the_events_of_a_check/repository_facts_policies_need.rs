@@ -25,8 +25,10 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use crate::running_the_real_git_program::what_clean_deletes_and_which_config_file_is_read_or_written::command_clean::clean_deleted_paths_from_answer;
 use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command::rule_add_names_explicitly::StagedSelection;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_branch_worktree_only::{
+    a_stranded_commit_was_found,
     remote_guess_creates_branch,
     remote_guess_query_arguments,
+    stranded_commit_query_arguments,
 };
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_repository_stash::{
     stash_from_output,
@@ -317,6 +319,20 @@ impl RepositoryFacts for GitFacts {
             output.stdout.as_slice(),
             target.as_encoded_bytes(),
         ));
+    }
+
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        revision: &OsStr,
+    ) -> Result<bool, String> {
+        let arguments: Vec<OsString> =
+            stranded_commit_query_arguments(self.global_prefix.as_slice(), revision);
+        let output: MetadataOutput = self.query(arguments, "a commit no branch or tag reaches")?;
+        if !output.success {
+            // A revision Git cannot resolve reaches no commit, so the branch creation stays refused.
+            return Ok(false);
+        }
+        return Ok(a_stranded_commit_was_found(output.stdout.as_slice()));
     }
 
     /// Prepare the candidates with this provider's Git,

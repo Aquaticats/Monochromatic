@@ -34,7 +34,11 @@
 /// import { parseOptions } from './command_options.ts';
 /// ```
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_mode::branch_creates;
-use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_table::BRANCH_TABLE;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_table::{
+    BRANCH_TABLE,
+    COPY,
+    COPY_FORCE,
+};
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_target::{
     checkout_target,
     creates_explicitly,
@@ -48,6 +52,8 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::reading_a_command_line_option_by_option::parse_options;
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::{
     WrapperFlags,
+    is_enabled,
+    is_stated,
     positional_tokens,
     split_wrapper_flags,
 };
@@ -100,6 +106,20 @@ pub struct BranchCreationRegion {
     pub creates_branch: bool,
     /// Region token index of the name Git would create by matching one remote branch.
     pub implicit_creation_target: Option<usize>,
+    /// What:
+    ///  `start_point: Option<usize>` is the region token index of the commit a plain `git branch
+    ///  <name> <start-point>` names, or nothing.
+    ///  The siblings a reader might expect are `usize`, always a token index, and `String`, the token's text;
+    ///  `Option<usize>` marks the many branch forms that name no start point.
+    /// Why:
+    ///  The rule asks whether that commit is reached by any branch or tag, and only a plain two-name
+    ///  branch creation has a start point to ask about.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startPoint: number | undefined;
+    /// ```
+    pub start_point: Option<usize>,
     /// Wrapper-only flags in option position;
     ///  `escape` is `--no-enforce-worktree-branch`.
     pub wrapper: WrapperFlags,
@@ -165,11 +185,24 @@ pub fn parse_branch_creation_region(
     let parsed: ParsedOptions = parse_options(region, table, DEFAULT_MODE, flags.as_slice())?;
     let wrapper: WrapperFlags = split_wrapper_flags(parsed.wrapper.as_slice());
     if command == BranchCreationCommand::Branch {
-        let names: usize = positional_tokens(&parsed, region.len()).len();
+        // `positional_tokens` lists each region token index Git reads as a name; `Vec<usize>` is owned
+        // (its siblings are `&[usize]` and `[usize; N]`).
+        let positionals: Vec<usize> = positional_tokens(&parsed, region.len());
+        let names: usize = positionals.len();
+        let creates_branch: bool = branch_creates(&parsed, names);
+        // `is_enabled`/`is_stated` read the parsed options: a copy names old and new branches rather than a start point.
+        let copied: bool = is_enabled(&parsed, COPY) || is_stated(&parsed, COPY_FORCE);
+        // `Some(positionals[1])` is the second name, which Git reads as the start point only in plain creation.
+        let start_point: Option<usize> = if creates_branch && !copied && names == 2 {
+            Some(positionals[1])
+        } else {
+            None
+        };
         // `Ok(x)` is the success case of `Result`.
         return Ok(BranchCreationRegion {
-            creates_branch: branch_creates(&parsed, names),
+            creates_branch,
             implicit_creation_target: None,
+            start_point,
             wrapper,
         });
     }
@@ -185,6 +218,8 @@ pub fn parse_branch_creation_region(
     return Ok(BranchCreationRegion {
         creates_branch,
         implicit_creation_target,
+        // `None`: checkout and switch name no branch start point.
+        start_point: None,
         wrapper,
     });
 }

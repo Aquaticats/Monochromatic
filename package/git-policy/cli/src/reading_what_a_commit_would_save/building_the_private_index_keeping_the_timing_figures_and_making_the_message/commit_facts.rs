@@ -265,6 +265,13 @@ impl<F: RepositoryFacts> RepositoryFacts for PrivateIndexFacts<F> {
         return self.inner.remote_guess_creates_branch(target);
     }
 
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        revision: &OsStr,
+    ) -> Result<bool, String> {
+        return self.inner.no_branch_or_tag_reaches_commit(revision);
+    }
+
     fn main_worktree_root(&mut self) -> Result<PathBuf, String> {
         return self.inner.main_worktree_root();
     }
@@ -403,6 +410,13 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         target: &OsStr,
     ) -> Result<bool, String> {
         return (**self).remote_guess_creates_branch(target);
+    }
+
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        revision: &OsStr,
+    ) -> Result<bool, String> {
+        return (**self).no_branch_or_tag_reaches_commit(revision);
     }
 
     fn main_worktree_root(&mut self) -> Result<PathBuf, String> {
