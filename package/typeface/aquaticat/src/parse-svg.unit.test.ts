@@ -398,6 +398,29 @@ await describe({
         },),
 
         it({
+          name: 'expands extra coordinate pairs after M into line commands',
+          fn: async () => {
+            expect(parseSvgPathD('M10 10 20 20 30 30',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 10,
+                y: 10,
+              },
+              {
+                type: 'L',
+                x: 20,
+                y: 20,
+              },
+              {
+                type: 'L',
+                x: 30,
+                y: 30,
+              },
+            ],);
+          },
+        },),
+
+        it({
           name: 'keeps horizontal and vertical commands as single-axis commands',
           fn: async () => {
             expect(parseSvgPathD('M10 20 H30 V40',),).toStrictEqual([

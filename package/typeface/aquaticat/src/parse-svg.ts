@@ -463,6 +463,9 @@ export function parseSvgPathD(d: string,): SVGPathCommand[] {
         x: num,
         y: Number(yToken.text,),
       },);
+      // Extra coordinate pairs after a moveto pair are implicit lineto commands.
+      if (currentCmd === 'M')
+        currentCmd = 'L';
     }
     else if (currentCmd === 'H') {
       commands.push({
