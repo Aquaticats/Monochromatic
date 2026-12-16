@@ -1,16 +1,19 @@
 /**
- What a run's free-form Pi arguments mean, decided by Pi's own argument reader, and which of them resume a session this package
- cannot mask before the start.
+ What a run's free-form Pi arguments mean, read with the option grammar Pi's command line uses, and which of them resume a session
+ this package cannot mask before the start.
 
  The driver masks the session it is told about with its own `--session` option. Pi's command line is also open to free-form words, and
  Pi's own parser reads `--session`, `--session-id`, `--fork`, `--continue` and `--resume` there: a run started with one of those
- resumes entries that this run's hooks never saw, and Pi's compaction builds a request from them. So the words are read here with the
- same parser Pi uses, and one that resumes a session is refused with its reason instead of started.
+ resumes entries that this run's hooks never saw, and Pi's compaction builds a request from them. So the words are read here as Pi's
+ parser reads them, and one that resumes a session is refused with its reason instead of started.
+
+ The reading is this package's own rather than an import of Pi's package: importing `@earendil-works/pi-coding-agent` for its
+ `parseArgs` loaded 72 MB of proportional memory into the driver, which waits beside every run for the whole run (issue 6991). The
+ grammar below is the part of Pi's reader that decides these words and consumes the values of Pi's own options, so an option whose
+ value is a word that looks like a session flag is read as Pi reads it.
 
  @module
  */
-
-import { parseArgs, } from '@earendil-works/pi-coding-agent';
 
 //region The words that resume
 
@@ -43,6 +46,34 @@ const WORDS_THAT_RESUME: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The Pi options that always take the word after them as their value, even when that word begins with a dash.
+ */
+const OPTIONS_THAT_TAKE_THE_NEXT_WORD: ReadonlySet<string> = new Set([
+  '--api-key',
+  '--append-system-prompt',
+  '-e',
+  '--exclude-tools',
+  '--export',
+  '--extension',
+  '--fork',
+  '-n',
+  '--models',
+  '--name',
+  '--prompt-template',
+  '--provider',
+  '--session',
+  '--session-dir',
+  '--session-id',
+  '--skill',
+  '--system-prompt',
+  '-t',
+  '--theme',
+  '--thinking',
+  '--tools',
+  '-xt',
+]);
+
+/**
  The reason every refused word is refused with, which says where the masking happens instead.
  */
 const REFUSAL = 'it resumes a session this package cannot mask before Pi reads it, because the driver masks only the session its own '
@@ -51,6 +82,136 @@ const REFUSAL = 'it resumes a session this package cannot mask before Pi reads i
 //endregion The words that resume
 
 //region Reading them
+
+/**
+ What Pi's reader makes of the words this package asks about.
+ */
+type FreeFormReading = {
+  /**
+   Whether the words name or resume a session.
+   */
+  readonly resumes: boolean;
+
+  /**
+   Whether the words tell Pi to keep no session at all.
+   */
+  readonly noSession: boolean;
+};
+
+/**
+ Says whether one of Pi's options that take a value consumes the next word, as Pi's reader does for that option.
+
+ @param word - the option as written
+
+ @param words - all the words, whose next word is read
+
+ @param index - the option's place in the words
+
+ @returns whether the next word belongs to this option
+
+ @example
+ ```ts
+ const consumed = consumesNextWord({ word: '--provider', words: ['--provider', '--continue'], index: 0 });
+ ```
+ */
+function consumesNextWord({
+  word,
+  words,
+  index,
+}: {
+  readonly word: string;
+  readonly words: readonly string[];
+  readonly index: number;
+}): boolean {
+  /**
+   The word after the option, or nothing at the end of the words.
+   */
+  const next = words[index + 1];
+  if (next === undefined) {
+    return false;
+  }
+  if (OPTIONS_THAT_TAKE_THE_NEXT_WORD.has(word,)) {
+    return true;
+  }
+  if (word === '--mode') {
+    return !next.startsWith('-',);
+  }
+  if ((word === '--print') || (word === '-p')) {
+    return !next.startsWith('@',) && (!next.startsWith('-',) || next.startsWith('---',));
+  }
+  if (word === '--use-theme') {
+    return !next.startsWith('-',);
+  }
+  if (word === '--list-models') {
+    return !next.startsWith('-',) && !next.startsWith('@',);
+  }
+  if (word === '--tui-mode') {
+    return (next === 'regular') || (next === 'fullscreen') || !next.startsWith('-',);
+  }
+  if (word.startsWith('--',)) {
+    return !word.includes('=',) && !next.startsWith('-',) && !next.startsWith('@',);
+  }
+  return false;
+}
+
+/**
+ Reads the free-form words the way Pi's argument reader reads them, for the words that name a session and the one that keeps none.
+
+ @param words - the free-form words the run was given
+
+ @returns whether they resume a session and whether they keep no session
+
+ @example
+ ```ts
+ const reading = readFreeFormWords(['--session', '/tmp/old.jsonl']);
+ ```
+ */
+function readFreeFormWords(words: readonly string[],): FreeFormReading {
+  /**
+   Whether any word names or resumes a session.
+   */
+  let resumes = false;
+  /**
+   Whether any word tells Pi to keep no session.
+   */
+  let noSession = false;
+  for (let index = 0; index < words.length; index += 1) {
+    /**
+     The word being read.
+     */
+    const word = words[index];
+    if (word === undefined) {
+      break;
+    }
+    if (word === '--') {
+      break;
+    }
+    if ((word === '--continue') || (word === '-c') || (word === '--resume') || (word === '-r')) {
+      resumes = true;
+      continue;
+    }
+    if (word === '--no-session') {
+      noSession = true;
+      continue;
+    }
+    if (((word === '--session') || (word === '--session-id') || (word === '--fork')) && (index + 1 < words.length)) {
+      resumes = true;
+      index += 1;
+      continue;
+    }
+    if (consumesNextWord({
+      word,
+      words,
+      index,
+    },)) {
+      index += 1;
+    }
+  }
+  return {
+    resumes,
+    noSession,
+  };
+}
 
 /**
  Reads a run's free-form Pi words and says which of them resume a session.
@@ -66,23 +227,10 @@ const REFUSAL = 'it resumes a session this package cannot mask before Pi reads i
  */
 export function refusedFreeFormWords({ words, }: { readonly words: readonly string[] },): readonly RefusedFreeFormWord[] {
   /**
-   What Pi's own reader makes of the words.
+   What Pi's reader makes of the words.
    */
-  const parsed = parseArgs([...words,],) as {
-    readonly session?: string;
-    readonly sessionId?: string;
-    readonly fork?: string;
-    readonly continue?: boolean;
-    readonly resume?: boolean;
-  };
-  /**
-   Whether the words name or resume a session at all.
-   */
-  const resumes = (parsed.session !== undefined) || (parsed.sessionId !== undefined)
-    || (parsed.fork !== undefined)
-    || (parsed.continue === true)
-    || (parsed.resume === true);
-  if (!resumes) {
+  const parsed = readFreeFormWords(words,);
+  if (!parsed.resumes) {
     return [];
   }
   /**
@@ -114,11 +262,7 @@ export function refusedFreeFormWords({ words, }: { readonly words: readonly stri
  ```
  */
 export function keepsNoSession({ words, }: { readonly words: readonly string[] },): boolean {
-  /**
-   What Pi's own reader makes of the words.
-   */
-  const parsed = parseArgs([...words,],) as { readonly noSession?: boolean };
-  return parsed.noSession === true;
+  return readFreeFormWords(words,).noSession;
 }
 
 //endregion Reading them

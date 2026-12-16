@@ -35,6 +35,11 @@ const LISTS: readonly {
   { called: 'a system prompt', words: ['--system-prompt', 'carry on',], resumes: false, },
   { called: 'no session at all', words: ['--no-session',], resumes: false, },
   { called: 'a session directory alone, which resumes nothing', words: ['--session-dir', '/tmp/sessions',], resumes: false, },
+  { called: 'a short flag that only looks like the resume flag after a value an option took', words: ['--provider', '--continue',], resumes: false, },
+  { called: 'a resume flag after the options ended', words: ['--', '--continue',], resumes: false, },
+  { called: 'a resume flag after a flag that took no word', words: ['--help', '--continue',], resumes: true, },
+  { called: 'a resume flag after an unknown flag whose value was not a flag', words: ['--some-flag', 'a value', '--continue',], resumes: true, },
+  { called: 'a resume flag right after an unknown flag, which takes no flag as its value', words: ['--some-flag', '--continue',], resumes: true, },
 ];
 
 await describe({
@@ -61,6 +66,13 @@ await describe({
       fn: async () => {
         expect(keepsNoSession({ words: ['--no-session',], },),).toBe(true,);
         expect(keepsNoSession({ words: ['--model', 'x',], },),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'does not read a no-session flag as a flag when the option before it took it as its value',
+      fn: async () => {
+        expect(keepsNoSession({ words: ['--name', '--no-session',], },),).toBe(false,);
+        expect(keepsNoSession({ words: ['--name', 'a name', '--no-session',], },),).toBe(true,);
       },
     },),
   ],
