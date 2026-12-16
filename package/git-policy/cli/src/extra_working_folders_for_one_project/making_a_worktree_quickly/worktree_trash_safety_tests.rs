@@ -2176,8 +2176,8 @@ fn a_kept_trash_with_its_copied_administration_is_recorded_and_names_only_that_c
 #[test]
 fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_the_service_runs() {
     struct WaitingHandler {
-        arrived: std::sync::Arc<std::sync::Barrier>,
-        release: std::sync::Arc<std::sync::Barrier>,
+        arrived: std::sync::mpsc::Sender<()>,
+        release: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
     }
     impl WorkHandlers for WaitingHandler {
         fn push(
@@ -2202,8 +2202,13 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
             &self,
             item: &WorkItem,
         ) -> Verdict {
-            self.arrived.wait();
-            self.release.wait();
+            let _sent: Result<(), _> = self.arrived.send(());
+            let _released = self
+                .release
+                .lock()
+                .expect("the release channel")
+                .recv_timeout(std::time::Duration::from_secs(30))
+                .expect("the control releases the service within its bound");
             return empty_trash(item);
         }
     }
@@ -2234,22 +2239,20 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
     .expect("the trash says what it is");
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     enqueue(work_directory(git_dir.as_path()).as_path(), &item).expect("the record");
-    let arrived: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(2));
-    let release: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(2));
+    let (arrived, arrived_at) = std::sync::mpsc::channel();
+    let (release, released) = std::sync::mpsc::channel();
     let service_git_dir: PathBuf = git_dir.clone();
-    let service_arrived: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&arrived);
-    let service_release: std::sync::Arc<std::sync::Barrier> = std::sync::Arc::clone(&release);
     let service = std::thread::spawn(move || {
         let handler: WaitingHandler = WaitingHandler {
-            arrived: service_arrived,
-            release: service_release,
+            arrived,
+            release: std::sync::Mutex::new(released),
         };
         let _round: Option<std::time::Duration> =
             drain(service_git_dir.as_path(), &handler, &ClaimTime::read());
     });
-    arrived.wait();
+    arrived_at
+        .recv_timeout(std::time::Duration::from_secs(30))
+        .expect("the service reaches the trash handler within its bound");
     assert!(
         trash.is_dir(),
         "the clone's kept trash still stands when the removal starts"
@@ -2264,7 +2267,7 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
         None,
     )
     .expect("the worktree removal succeeds at the first try while the service runs");
-    release.wait();
+    let _released: Result<(), _> = release.send(());
     service.join().expect("the service thread ends");
     assert!(
         !worktree.join(TRASH_PARENT).exists(),

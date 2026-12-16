@@ -94,14 +94,14 @@ pub struct TrashManifest {
     pub entries: Vec<ObjectId>,
     /// Whether the set-aside directories stay in the trash until the worktree is removed,
     /// as a ZFS clone's do.
-    pub kept: bool,
+    pub(crate) kept: bool,
     /// The identity of the copied Git administration the clone's exchange moved into the trash,
     /// when the manifest still records it.
     /// Its entry is named `entry_name(self.entries.len())`, after the entries.
-    pub copied_git: Option<ObjectId>,
+    pub(crate) copied_git: Option<ObjectId>,
     /// How many of the leading entries were moved out of an earlier add's trash that the source
     /// carried, rather than set aside by this add.
-    pub inherited: usize,
+    pub(crate) inherited: usize,
 }
 
 /// The name,
@@ -157,7 +157,7 @@ impl TrashManifest {
 
     /// The name inside the trash of the copied Git administration's entry,
     /// which is the entry after the set-aside ones.
-    pub fn copied_entry_name(&self) -> String {
+    pub(crate) fn copied_entry_name(&self) -> String {
         return entry_name(self.entries.len());
     }
 
@@ -174,7 +174,7 @@ impl TrashManifest {
     /// ```ts
     /// manifest.removalTargets() // [{ name: 'd0', id }, ...] or [{ name: entryName(entries.length), id: copiedGit }]
     /// ```
-    pub fn removal_targets(&self) -> Vec<(String, ObjectId)> {
+    pub(crate) fn removal_targets(&self) -> Vec<(String, ObjectId)> {
         let mut targets: Vec<(String, ObjectId)> = Vec::new();
         let ordinary: usize = if self.kept {
             self.inherited.min(self.entries.len())
