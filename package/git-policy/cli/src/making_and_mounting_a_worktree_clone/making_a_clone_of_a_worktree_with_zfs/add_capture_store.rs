@@ -226,7 +226,7 @@ pub fn marker_is_ours(
             ));
         }
     };
-    if bytes != marker_bytes(nonce) && bytes != waiver_marker_bytes(nonce) {
+    if bytes != marker_bytes(nonce) {
         let found: String = String::from_utf8_lossy(bytes.as_slice()).trim().to_string();
         return Err(format!(
             "the proof marker {} says `{found}`, and this add's nonce is {}",
