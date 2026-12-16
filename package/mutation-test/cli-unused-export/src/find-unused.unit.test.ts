@@ -49,6 +49,8 @@ type FixtureWorkspace = AsyncDisposable & Readonly<{
 /**
  Writes one disposable workspace with three scoped fixture packages.
  
+ @param files - Fixture files overriding the default workspace files.
+ 
  @returns Disposable fixture removing itself on dispose.
  
  @example
@@ -56,7 +58,11 @@ type FixtureWorkspace = AsyncDisposable & Readonly<{
  await using fixture = await fixtureWorkspace();
  ```
  */
-async function fixtureWorkspace(): Promise<FixtureWorkspace> {
+async function fixtureWorkspace({
+  files: overrides,
+}: Readonly<{
+  files?: Readonly<Record<string, string>>;
+}> = {},): Promise<FixtureWorkspace> {
   /**
    Fresh fixture root under the platform temp directory.
    */
@@ -79,6 +85,7 @@ async function fixtureWorkspace(): Promise<FixtureWorkspace> {
     'pkg/three/src/index.ts': 'export const probed = 9;\nexport const bareProbed = 10;\n',
     'pkg/three/src/probed.unit.test.ts':
       "import { probed } from '../dist/final/node/index.mjs';\nimport { bareProbed } from '@monochromatic-dev/fixture-three';\nconsole.log(probed, bareProbed);\n",
+    ...overrides,
   };
 
   await Promise.all(Object.entries(files,)
@@ -158,6 +165,52 @@ await describe({
               caught = error;
             }
             expect(caught,).toBeInstanceOf(Error,);
+          },
+        },),
+        it({
+          name: 'names the manifest path when a package manifest is malformed',
+          fn: async () => {
+            await using fixture = await fixtureWorkspace({
+              files: { 'pkg/one/package.json': '{ not json', },
+            },);
+            let caught: unknown;
+            try {
+              await discoverWorkspacePackages({ workspaceRoot: fixture.root, },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain(
+              join(
+                fixture.root,
+                'pkg/one/package.json',
+              ),
+            );
+            expect((caught as Error).cause,).toBeInstanceOf(SyntaxError,);
+          },
+        },),
+        it({
+          name: 'names the manifest path when the workspace manifest is malformed',
+          fn: async () => {
+            await using fixture = await fixtureWorkspace({
+              files: { 'pnpm-workspace.yaml': 'packages: [unclosed\n', },
+            },);
+            let caught: unknown;
+            try {
+              await discoverWorkspacePackages({ workspaceRoot: fixture.root, },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain(
+              join(
+                fixture.root,
+                'pnpm-workspace.yaml',
+              ),
+            );
+            expect((caught as Error).cause,).toBeInstanceOf(Error,);
           },
         },),
       ],
