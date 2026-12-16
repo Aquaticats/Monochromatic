@@ -471,9 +471,12 @@ fn encode_unprefixed_key(
 }
 
 /// What:
-///      `fn encode_control_key(...) -> Option<Vec<u8>>` handles Ctrl+letter.
+///      `fn encode_control_key(...) -> Option<Vec<u8>>` handles Ctrl with one
+///           printable key text,
+///  including letters and the punctuation that has a C0 or DEL control meaning.
 /// Why:
-///       Shell shortcuts such as Ctrl+C and Ctrl+D are control bytes,
+///       Shell shortcuts such as Ctrl+C,
+///  Ctrl+Space and Ctrl+open-bracket are control bytes,
 ///  not text.
 fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
     // What:     `let mut chars = key_text.chars()` creates a Unicode character iterator.
@@ -487,15 +490,47 @@ fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
     if chars.next().is_some() {
         return None;
     }
-    // What:     `if !first.is_ascii_alphabetic() { return None; }` limits mapping to A-Z.
-    // Why:      Letter control shortcuts cover the common terminal control-byte set.
-    if !first.is_ascii_alphabetic() {
-        return None;
-    }
-    // What:     `first.to_ascii_uppercase() as u8 - b'A' + 1` computes Ctrl+A through
-    //           Ctrl+Z as bytes 1 through 26.
-    // Why:      POSIX terminals encode control letters this way.
-    let control_byte = first.to_ascii_uppercase() as u8 - b'A' + 1;
+    // What:     `let control_byte = match first { ... }` maps one character to
+    //           its control byte. `match` is a switch that returns one arm's value.
+    // Why:      Letters, space, punctuation and digits with a C0 meaning must become
+    //           control bytes rather than fall through to literal text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const controlByte = ctrlByte(first);
+    // ```
+    let control_byte = match first {
+        // What:     `'a'..='z'` is an inclusive character range.
+        // Why:      Ctrl+A through Ctrl+Z are bytes 1 through 26.
+        'a'..='z' => first as u8 - b'a' + 1,
+        // What:     `'A'..='Z'` handles shifted or uppercase letters.
+        // Why:      Slint may report an uppercase letter text while Ctrl is held.
+        'A'..='Z' => first as u8 - b'A' + 1,
+        // What:     `' ' | '@' | '2'` ORs alternatives that send NUL.
+        // Why:      Space, @ and 2 are the common ways a keyboard sends Ctrl+Space or Ctrl+@.
+        ' ' | '@' | '2' => 0x00,
+        // What:     `'[' | '3'` includes the open-bracket key that sends ESC.
+        // Why:      Ctrl+open-bracket is the standard Escape control byte.
+        '[' | '3' => 0x1b,
+        // What:     `'\\' | '4'` includes backslash that sends FS.
+        // Why:      Ctrl+backslash must reach the shell as 0x1c.
+        '\\' | '4' => 0x1c,
+        // What:     `']' | '5'` includes close-bracket that sends GS.
+        // Why:      Ctrl+close-bracket must reach the shell as 0x1d.
+        ']' | '5' => 0x1d,
+        // What:     `'^' | '6' | '~'` ORs the caret key and its shifted sibling.
+        // Why:      Ctrl+caret must reach the shell as 0x1e.
+        '^' | '6' | '~' => 0x1e,
+        // What:     `'_' | '7' | '/'` ORs underscore, 7 and slash.
+        // Why:      Ctrl+underscore and Ctrl+slash are the standard US control byte 0x1f.
+        '_' | '7' | '/' => 0x1f,
+        // What:     `'?' | '8'` includes question mark and 8.
+        // Why:      Ctrl+question mark sends DEL.
+        '?' | '8' => 0x7f,
+        // What:     `_ => return None` leaves other characters to the printable path.
+        // Why:      Characters with no control meaning stay literal.
+        _ => return None,
+    };
     // What:     `Some(vec![control_byte])` returns a one-byte vector.
     // Why:      The caller writes this control byte to the PTY.
     return Some(vec![control_byte]);

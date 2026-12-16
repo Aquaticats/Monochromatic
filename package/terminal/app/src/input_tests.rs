@@ -24,6 +24,28 @@ fn encodes_control_letter() {
 }
 
 #[test]
+fn encodes_c0_punctuation_controls() {
+    let cases = [
+        (" ", 0x00),
+        ("@", 0x00),
+        ("/", 0x1f),
+        ("[", 0x1b),
+        ("\\", 0x1c),
+        ("]", 0x1d),
+        ("^", 0x1e),
+        ("_", 0x1f),
+        ("?", 0x7f),
+    ];
+    for (key_text, control_byte) in cases {
+        assert_eq!(
+            encode_terminal_key(key_text, true, false),
+            Some(vec![control_byte]),
+            "Ctrl+{key_text:?} should send the C0 byte",
+        );
+    }
+}
+
+#[test]
 fn encodes_alt_prefix() {
     assert_eq!(
         encode_terminal_key("x", false, true),
