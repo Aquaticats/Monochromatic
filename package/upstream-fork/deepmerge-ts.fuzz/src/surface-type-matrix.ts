@@ -189,7 +189,7 @@ function copyName(name: string,): string {
  const files = await copySidecar('/scratch',);
  ```
  */
-async function copySidecar(scratch: string,): Promise<readonly string[]> {
+export async function copySidecar(scratch: string,): Promise<readonly string[]> {
   /**
    Destination directory.
    */
