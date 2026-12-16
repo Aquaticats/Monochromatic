@@ -188,7 +188,7 @@ fn the_handler_named_another_mount(stop: &RemovalStop) -> bool {
         RemovalStop::UnmountFailed {
             step,
             ..
-        } if step == RefusalWord::HolderHeld.word() && false
+        } if step == RefusalWord::HolderHeld.word()
     );
 }
 

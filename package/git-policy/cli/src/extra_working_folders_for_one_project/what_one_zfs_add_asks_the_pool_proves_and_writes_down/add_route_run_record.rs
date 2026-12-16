@@ -99,8 +99,10 @@ fn the_same_request(
     recorded: &Request,
     current: &Request,
 ) -> bool {
-    return recorded == current
-        && recorded.form() == RequestForm::Branch
+    if recorded == current {
+        return true;
+    }
+    return recorded.form() == RequestForm::Branch
         && current.form() == RequestForm::Commit
         && recorded.argument() == current.argument();
 }
