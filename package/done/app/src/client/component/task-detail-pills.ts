@@ -5,6 +5,7 @@ import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import type { Task, } from '../../lib/types.ts';
 import { formatRunningTrackedTime, } from '../lib/task-card.ts';
 import {
+  type BlockerSummary,
   METADATA_UNSET,
   type MetadataState,
 } from './task-detail-types.ts';
@@ -26,11 +27,13 @@ export function buildPillElements({
   metadata,
   autofillLoading,
   autofilled,
+  blockerSummaries,
 }: {
   readonly task: Task;
   readonly metadata: MetadataState;
   readonly autofillLoading: boolean;
   readonly autofilled: ReadonlySet<string>;
+  readonly blockerSummaries: readonly BlockerSummary[];
 },): HTMLElement[] {
   /**
    Ordered pill descriptors; field names align with the autofilled set lookup below.
@@ -80,17 +83,25 @@ export function buildPillElements({
       text: task.reminders
         .length
         > 0
-        ? `reminders: ${task.reminders[0]}`
+        ? `reminders: ${task.reminders
+          .join(', ',)}`
         : 'reminders: None',
     },
     {
       field: 'blockedBy',
       text: task.blockedBy
         .length
-        > 0
-        ? `blockedBy: ${String(task.blockedBy
-          .length,)}`
-        : 'blockedBy: none',
+        === 0
+        ? 'blockedBy: none'
+        : blockerSummaries.length
+          > 0
+          ? `blockedBy: ${blockerSummaries
+            .map(function describeBlocker(summary,): string {
+              return `${summary.title} (${summary.status})`;
+            },)
+            .join(', ',)}`
+          : `blockedBy: ${String(task.blockedBy
+            .length,)}`,
     },
   ] as const;
 

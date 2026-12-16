@@ -88,7 +88,7 @@ class SettingGroup extends HTMLElement {
           h({
             tag: 'slot',
             attrs: { name: 'action', },
-            text: 'connect?',
+            text: 'Connect',
           },),
         ],
       },)

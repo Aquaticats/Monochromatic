@@ -117,7 +117,8 @@ export function buildChipTexts(task: Task,): string[] {
   if (task.reminders
     .length
     > 0)
-    chips.push(`reminders: ${task.reminders[0]}`,);
+    chips.push(`reminders: ${task.reminders
+      .join(', ',)}`,);
   if (task.blockedBy
     .length
     > 0)
