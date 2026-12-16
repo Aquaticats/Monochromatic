@@ -244,6 +244,8 @@ function shortFileName(filePath: string,): string {
  
  @param l - Logger tagged with the caller's scope
  
+ @param timeout - Milliseconds the combination's process may run before it is killed; absent means no time bound
+ 
  @returns stdout from the execution
  
  @throws Error when the combination fails or uses an unimplemented protocol
@@ -253,11 +255,13 @@ function executeCombination({
   monorepoRoot,
   cachyosImage,
   l: parentLogger,
+  timeout,
 }: {
   readonly combination: Combination;
   readonly monorepoRoot: string;
   readonly cachyosImage?: string;
   readonly l: Logger;
+  readonly timeout?: number;
 },): Promise<string> {
   /**
    Logger tagged with this function, so a backend's forwarded stderr line names the dispatch that reached it.
@@ -276,6 +280,7 @@ function executeCombination({
     return runHost({
       combination,
       l,
+      ...(timeout === undefined ? {} : { timeout, }),
     },);
 
   if (parsed.protocol
@@ -285,6 +290,7 @@ function executeCombination({
       monorepoRoot,
       ...(cachyosImage === undefined ? {} : { cachyosImage, }),
       l,
+      ...(timeout === undefined ? {} : { timeout, }),
     },);
   }
 
@@ -318,7 +324,12 @@ const DEFAULT_CONCURRENCY = 4;
  
  @param exclude - Combinations to exclude from the cartesian product
  
- @param concurrency - Maximum concurrent combination executions (defaults to 4)
+ @param concurrency - Maximum concurrent combination executions within each file's suite (defaults to 4)
+ 
+ @param timeout - Milliseconds each combination's process may run before it is killed; absent means no time bound
+ 
+ @throws Error when an axis, the explicit files list, the concurrency or the timeout is invalid, or when no
+ combination remains after excludes
  
  @throws Error (via describe/it) when any combination fails
  
@@ -337,6 +348,7 @@ export async function matrix({
   runtime = ['bun',],
   exclude = [],
   concurrency = DEFAULT_CONCURRENCY,
+  timeout,
 }: MatrixOptions,): Promise<void> {
   /**
    Tagged logger so each line in this function carries the `matrix` scope.
@@ -345,6 +357,21 @@ export async function matrix({
     tag: matrix.name,
     l: defaultLogger,
   },);
+
+  //region Validate options
+  if (os.length === 0)
+    throw new Error('matrix: the "os" axis is empty; pass at least one OS specification such as "host:".',);
+  if (user.length === 0)
+    throw new Error('matrix: the "user" axis is empty; pass at least one user context such as "root".',);
+  if (runtime.length === 0)
+    throw new Error('matrix: the "runtime" axis is empty; pass at least one runtime such as "bun".',);
+  if (filesOption !== undefined && filesOption.length === 0)
+    throw new Error('matrix: the explicit "files" list is empty; pass at least one file or omit files to discover them.',);
+  if (!Number.isInteger(concurrency,) || (concurrency < 1))
+    throw new Error(`matrix: "concurrency" must be a positive integer, got ${String(concurrency,)}.`,);
+  if ((timeout !== undefined) && (!Number.isInteger(timeout,) || (timeout < 1)))
+    throw new Error(`matrix: "timeout" must be a positive integer of milliseconds, got ${String(timeout,)}.`,);
+  //endregion Validate options
 
   //region Validate OS specifications
   for (const osSpec of os) {
@@ -433,6 +460,13 @@ export async function matrix({
           .length,)
       } excluded)`,
   );
+
+  if (combinations.length === 0) {
+    throw new Error(
+      `matrix: no combinations remain to run (${String(allCombinations.length,)} total, `
+        + `${String(allCombinations.length - combinations.length,)} excluded); check the axes and exclude entries.`,
+    );
+  }
   //endregion Generate and filter combinations
 
   //region Execute via describe/it
@@ -491,6 +525,7 @@ export async function matrix({
                   monorepoRoot,
                   ...cachyosOption,
                   l,
+                  ...(timeout === undefined ? {} : { timeout, }),
                 },);
                 if (output !== '')
                   l.info(output,);

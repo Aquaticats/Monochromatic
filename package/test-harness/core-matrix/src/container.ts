@@ -14,7 +14,6 @@ import {
   tagged,
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
-import spawn from 'nano-spawn';
 import {
   detectPackageManager,
   prerequisiteCommand,
@@ -26,6 +25,7 @@ import {
   runtimeExecCommand,
   runtimeInstallCommand,
 } from './runtime.ts';
+import { runCellCommand, } from './running-one-cell-command.ts';
 import type {
   Combination,
   ParsedOs,
@@ -414,8 +414,9 @@ export function containerRunArguments({
  Mounts the monorepo root read-only at `/workspace` and executes the command built by {@link buildContainerCommand} via
  `sh -c`. The cell cannot change the checkout it started from; anything it writes belongs to that cell's own container
  filesystem.
- A run that exits successfully forwards its stderr to `l` as a warning, so the caller decides where it goes and
- whether it is shown at all; the return value carries its stdout.
+ A successful run forwards its stderr to `l` as a warning and returns its stdout. A failed run's captured stdout and
+ stderr are placed in the thrown error's message; a run that outlives `timeout` is killed with SIGKILL and its error
+ names the bound.
  
  @param combination - Fully resolved combination to execute
  
@@ -425,9 +426,11 @@ export function containerRunArguments({
  
  @param l - Logger; defaults to the shared logger
  
+ @param timeout - Milliseconds the cell's process may run before it is killed; absent means no time bound
+ 
  @returns stdout from the container execution
  
- @throws Error with container stderr when the command fails
+ @throws Error when the command fails or the timeout kills it, with captured output and any bound in the message
  
  @example
  ```ts
@@ -447,11 +450,13 @@ export async function runContainer({
   monorepoRoot,
   cachyosImage,
   l: parentLogger = defaultLogger,
+  timeout,
 }: {
   readonly combination: Combination;
   readonly monorepoRoot: string;
   readonly cachyosImage?: string;
   readonly l?: Logger;
+  readonly timeout?: number;
 },): Promise<string> {
   /**
    Logger tagged with this function, so a forwarded stderr line names the backend that ran.
@@ -484,23 +489,14 @@ export async function runContainer({
     monorepoRoot,
   },);
 
-  /**
-   Spawn result kept in a binding so stderr can be forwarded before returning stdout.
-   */
-  const result = await spawn(
-    'podman',
-    [
-      ...containerRunArguments({
-        image,
-        monorepoRoot,
-        command,
-      },),
-    ],
-  );
-
-  if (result.stderr
-    !== '')
-    l.warn(result.stderr,);
-
-  return result.stdout;
+  return await runCellCommand({
+    file: 'podman',
+    args: containerRunArguments({
+      image,
+      monorepoRoot,
+      command,
+    },),
+    l,
+    ...(timeout === undefined ? {} : { timeout, }),
+  },);
 }
