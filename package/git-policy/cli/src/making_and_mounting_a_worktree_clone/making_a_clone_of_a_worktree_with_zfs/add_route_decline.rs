@@ -121,6 +121,23 @@ impl Decline {
     }
 
     /// What:
+    ///  The decline of a source with an unfinished merge.
+    /// Why:
+    ///  The clone would carry the open merge's `MERGE_HEAD` and unmerged index, which the fill's restore does not prove;
+    ///  the ladder settles its own source check and gives the add to Git's own checkout.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const decline = aSourceInAnUnfinishedMerge(reason);
+    /// ```
+    pub(crate) fn a_source_in_an_unfinished_merge(reason: String) -> Decline {
+        return Decline {
+            check: "the source has an unfinished merge:",
+            found: reason,
+        };
+    }
+
+    /// What:
     ///  The decline of a source whose shapes the fill's proof could not read.
     /// Why:
     ///  A question the proof could not answer proves nothing about the source,

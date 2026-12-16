@@ -58,7 +58,6 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
     snapshot_blocker,
     source_or_dirty,
 };
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_refusal::Refusal as SourceRefusal;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_facts::CloneObjectFacts;
@@ -133,12 +132,39 @@ pub(crate) fn preflight_the_add(
     //  This replaces the interim of 2026-11-19 (issue 6452), which sent such an add
     //  to rung 3 until this step landed.
     let source: SnapshotSource =
-        source_or_dirty(context, &identity).map_err(|refusal: SourceRefusal| {
-            return StepRefusal::refused(format!(
-                "the main checkout cannot be the source of a clone: {}",
-                refusal.reason
-            ));
-        })?;
+        match source_or_dirty(context, &identity) {
+            Ok(found) => found,
+            // What: an open merge makes the route decline to the ladder, which finishes the add with Git's own checkout.
+            // Why:  the clone would carry the open merge's state, and the fill's restore does not prove a source whose index has unmerged entries.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (refusal.kind.kind === 'unclean' && refusal.kind.reason === 'operation-in-progress' && refusal.reason.includes('MERGE_HEAD')) return declined(aSourceInAnUnfinishedMerge(refusal.reason));
+            // ```
+            Err(refusal)
+                if matches!(
+                    refusal.kind,
+                    crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_refusal::RefusalKind::Unclean(
+                        crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind::OperationInProgress("MERGE_HEAD")
+                    )
+                ) =>
+            {
+                return Ok(Answered::Declined(
+                    Decline::a_source_in_an_unfinished_merge(
+                        format!(
+                            "the main checkout cannot be the source of a clone: {}",
+                            refusal.reason
+                        ),
+                    ),
+                ));
+            }
+            Err(refusal) => {
+                return Err(StepRefusal::refused(format!(
+                    "the main checkout cannot be the source of a clone: {}",
+                    refusal.reason
+                )));
+            }
+        };
     if let Some(reason) = snapshot_blocker(&source) {
         return Err(StepRefusal::refused(format!(
             "the main checkout cannot be the source of a clone: {reason}"
