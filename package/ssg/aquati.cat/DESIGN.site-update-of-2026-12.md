@@ -1,5 +1,10 @@
 # The aquati.cat site update of December 2026: one design
 
+Note 2026-12-15T19:07:00-05:00:
+`toolchain.plan.jsonc` and `toolchain.lock.json` are now `chromapm.plan.jsonc` and `chromapm.lock.json`
+(renamed on 2026-12-14 in `f6f0e0ef8b`);
+where this page says what was done it keeps the old names.
+
 **Unapproved and non-final.**
 The owner has declared nothing here complete.
 Its source is the owner's own decisions,
@@ -248,7 +253,7 @@ so Node answered `spawn pagefind ENOENT`.
 The `sweep` job would have met the same gap,
 because `test:caddy-block` and `test:sweep` start `caddy` and `agent-browser`.
 So every job of the workflow that runs a task now installs the programs that task starts,
-at the versions `toolchain.lock.json` records,
+at the versions `chromapm.lock.json` records,
 with `./.github/actions/repo-tools-setup` after the Node setup:
 `pagefind` in `build`,
 and `caddy` with `agent-browser` in `sweep`.

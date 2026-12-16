@@ -19,6 +19,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     branch_creation_message,
     decide_branch_worktree,
 };
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_create::BranchCreationCommand;
 /// The engine's outcome,
 ///  and the facts interface every check asks.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
@@ -51,6 +52,21 @@ pub(crate) fn check_branch_worktree(
         BranchWorktreeDecision::Pass => return clean(),
         BranchWorktreeDecision::Creates(command) => {
             return rejected(BRANCH_CREATION_CODE, branch_creation_message(command, None));
+        }
+        BranchWorktreeDecision::NeedsStrandedCommitCheck {
+            start_point,
+        } => {
+            // `.as_os_str()` lends the owned start point as a borrowed one.
+            match facts.no_branch_or_tag_reaches_commit(start_point.as_os_str()) {
+                Err(message) => return fact_unavailable(message),
+                Ok(true) => return clean(),
+                Ok(false) => {
+                    return rejected(
+                        BRANCH_CREATION_CODE,
+                        branch_creation_message(BranchCreationCommand::Branch, None),
+                    );
+                }
+            }
         }
         BranchWorktreeDecision::NeedsRemoteGuess {
             command,

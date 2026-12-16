@@ -234,6 +234,53 @@ impl ScanFile {
         dataset: DatasetGuid,
         nonce: &RequestNonce,
     ) -> Result<HolderScan, ScanFileRefusal> {
+        return self.read_the_scan_file_answering(dataset, Some(nonce));
+    }
+
+    /// What:
+    ///  Read the scan file for the last request one clone has,
+    ///  without demanding a nonce when no request stands.
+    /// Why:
+    ///  `doctor` names the holders root's last scan of a clone found,
+    ///  and a clone with no standing removal request has no nonce to compare with;
+    ///  a clone whose request stands passes it and an older file is refused by name.
+    ///  The folder,
+    ///  file,
+    ///  owner,
+    ///  mode and size proofs are the same as `read_the_scan_file` makes.
+    ///
+    /// # Errors
+    /// The folder is not the designed root-owned `0755` one,
+    /// the file is absent or not a root-owned `0644` regular file,
+    /// the text is not a result,
+    /// or the result answers another dataset or an older request.
+    pub(crate) fn read_the_scan_file_for_last_request(
+        &self,
+        dataset: DatasetGuid,
+        last_request: Option<&RequestNonce>,
+    ) -> Result<HolderScan, ScanFileRefusal> {
+        return self.read_the_scan_file_answering(dataset, last_request);
+    }
+
+    /// What:
+    ///  The one reader both callers use:
+    ///  the proved folder and file,
+    ///  the bounded text,
+    ///  and the dataset and nonce it must answer.
+    /// Why:
+    ///  One body keeps the proofs of place and owner on both the removal's read
+    ///  and the report reader's read,
+    ///  so neither trusts the file more than the other.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function readTheScanFileAnswering(dataset: string, nonce?: string): HolderScan
+    /// ```
+    fn read_the_scan_file_answering(
+        &self,
+        dataset: DatasetGuid,
+        nonce: Option<&RequestNonce>,
+    ) -> Result<HolderScan, ScanFileRefusal> {
         let directory: std::fs::File = self.open_the_folder()?;
         let name: String = self.entry_name(dataset);
         let path: PathBuf = self.folder.join(name.as_str());
@@ -311,16 +358,33 @@ impl ScanFile {
                 refusal,
             };
         })?;
-        scan.accept(&ScanExpectation {
-            dataset,
-            nonce,
-        })
-        .map_err(|stale| {
+        // What: compare the parsed result with the dataset the caller asked for and, when one stands, its request's nonce.
+        // Why:  a file for another clone and a file for an earlier request of this clone must both be refused by name,
+        //  while `doctor` with no standing request still reads the clone's last filed scan.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stale = scan.acceptDataset(dataset) ?? (nonce === undefined ? undefined : scan.acceptNonce(nonce));
+        // if (stale) throw new ScanFileRefusal.Stale(path, stale);
+        // ```
+        scan.accept_dataset(dataset).map_err(|stale| {
             return ScanFileRefusal::Stale {
                 path: path.clone(),
                 stale,
             };
         })?;
+        if let Some(expected) = nonce {
+            scan.accept(&ScanExpectation {
+                dataset,
+                nonce: expected,
+            })
+            .map_err(|stale| {
+                return ScanFileRefusal::Stale {
+                    path: path.clone(),
+                    stale,
+                };
+            })?;
+        }
         return Ok(scan);
     }
 

@@ -462,6 +462,7 @@ export {
   ovhSshBaseOpts,
   ovhSshExecArgs,
 } from './backend/ovh/ssh.ts';
+export * from './backend/beam/exports-for-built-artifact-verification.ts';
 export * from './backend/registry.ts';
 export * from './backend/size-request.ts';
 /**

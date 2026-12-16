@@ -433,7 +433,6 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
             blind: blind.as_slice(),
             unenterable: &[],
             locked: locked.as_slice(),
-            locked_units: &[],
             parents_not_the_checkout: &[],
             structural: &[],
             unendable: &[],

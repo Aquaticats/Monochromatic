@@ -72,6 +72,36 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 // import { WORKTREE_REMOVAL_REFERENCE } from './worktree_remove_hand_over_queue_and_wake';
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
+/// Import the leftover provenance record and its queueing.
+/// Why:
+///  The failed record is taken once,
+/// so this step first leaves durable proof of the folder and queues the service lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureLeftoverQueued, leftoverWorkItem } from './worktree_removal_leftover_records';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_records::{
+    LeftoverStanding,
+    LeftoverState,
+    leftover_work_item,
+    remember_leftover,
+    standing_of_leftover,
+    state_of_leftover,
+};
+/// Import the proof record that proves the folder's provenance after the failed record goes.
+/// Why:
+///  The failed record is taken once,
+/// and the small proof folder is what later commands read without walking the work queue.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProofIfAbsent, LeftoverProof } from './worktree_removal_leftover_proofs';
+/// ```
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leftover_proofs::{
+    LeftoverProof,
+    create_proof_if_absent,
+};
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;` imports the
 //           question which registration serves a directory, and the reason none does.
 // Why:      A folder the repository still registers is a worktree the removal's own
@@ -256,13 +286,15 @@ pub(crate) fn a_folders_first_names(folder: &Path) -> (Vec<String>, bool) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheStepsAnswer = { read: number; taken: number };
+/// type TheStepsAnswer = { read: number; taken: number; queued: boolean };
 /// ```
 pub(crate) struct TheStepsAnswer {
     /// The records this pass opened and decoded.
     pub(crate) read: u32,
     /// The records this command took with its sentence.
     pub(crate) taken: u32,
+    /// Whether this pass queued a leftover lookup the service must be woken for.
+    pub(crate) queued: bool,
 }
 
 /// What:
@@ -298,11 +330,12 @@ pub(crate) fn the_folders_a_failed_removal_left(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answer: TheStepsAnswer = { read: 0, taken: 0 };
+    // const answer: TheStepsAnswer = { read: 0, taken: 0, queued: false };
     // ```
     let mut answer: TheStepsAnswer = TheStepsAnswer {
         read: 0,
         taken: 0,
+        queued: false,
     };
     // What:     the folder the queue keeps its records in, and the one state of it this step reads.
     // Why:      a repository with no such folder pays one failed open and nothing else.
@@ -421,6 +454,16 @@ pub(crate) fn the_folders_a_failed_removal_left(
         // ```
         match std::fs::symlink_metadata(target.as_path()) {
             Ok(found) if found.is_dir() => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                // What: the folder is gone, so the removal finished and its failed record has done its work.
+                // Why: a record for a finished removal would otherwise stand for ever and be read by every command.
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // rmSync(record, { force: true }); continue;
+                // ```
+                let _removed: Result<(), std::io::Error> = std::fs::remove_file(record.as_path());
+                continue;
+            }
             _ => continue,
         }
         // What:     whether the worktree's own pointer file stands at the path, which is the first
@@ -455,6 +498,91 @@ pub(crate) fn the_folders_a_failed_removal_left(
             Ok(_served) => continue,
             Err(reason) => reason,
         };
+        // What: whether a registration names this path even without the folder's own pointer.
+        // Why: a worktree the repository still lists is the queue's and the service's, not a leftover.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (aRegistrationNames(commonDir, target)) continue;
+        // ```
+        if crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::a_registration_names(
+            common_dir,
+            target.as_path(),
+        ) {
+            continue;
+        }
+        // What:     whether this directory is a Git repository that can compare the folder against main.
+        // Why:      a folder without a repository has nothing on disk to prove provenance or read main's rules,
+        //           and the old report says so once rather than queueing work that can never run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const repositoryStands = existsSync(join(commonDir, 'HEAD'));
+        // ```
+        if common_dir.join("HEAD").is_file() {
+            // What:     the durable provenance and queued lookup for this leftover folder.
+            // Why:      the failed record goes once its sentence is out, and this record is what lets a later
+            //           command find the folder again without guessing a folder beside the worktrees is ours.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const item = leftoverWorkItem(commonDir, target); if (!item) continue;
+            // ```
+            let Some(leftover) =
+                leftover_work_item(common_dir, target.display().to_string().as_str())
+            else {
+                continue;
+            };
+            // What:     what stands at the record's path compared with the folder it names.
+            // Why:      a replaced folder or a worktree registered again is not this record's leftover.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (standingOfLeftover(commonDir, leftover) !== 'still-leftover') continue;
+            // ```
+            if !matches!(
+                standing_of_leftover(common_dir, &leftover),
+                LeftoverStanding::StillLeftover
+            ) {
+                continue;
+            }
+            // What:     what the queue holds for this leftover lookup.
+            // Why:      an unqueued folder queues once, a queued one waits for the service,
+            //           and a settled one is the kept answer whose sentence the person now reads.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // switch (stateOfLeftover(commonDir, leftover)) {
+            //   case 'none': if (rememberLeftover(commonDir, leftover)) answer.queued = true; break;
+            //   case 'queued': continue;
+            //   case 'done': case 'failed': break;
+            // }
+            // ```
+            // What: the proof record that outlives the failed removal record.
+            // Why: a later command reads this small folder, and a kill before the queue write still leaves the proof.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const proof = { target, identity: leftover.oid, main: undefined, blocker: undefined };
+            // createProofIfAbsent(commonDir, proof);
+            // ```
+            let proof: LeftoverProof = LeftoverProof {
+                target: target.display().to_string(),
+                identity: leftover.oid.clone(),
+                main: None,
+                blocker: None,
+            };
+            if create_proof_if_absent(common_dir, &proof).is_err() {
+                continue;
+            }
+            match state_of_leftover(common_dir, &leftover) {
+                LeftoverState::None => {
+                    if matches!(remember_leftover(common_dir, &leftover), Ok(true)) {
+                        answer.queued = true;
+                    }
+                }
+                LeftoverState::Queued => continue,
+                LeftoverState::Done | LeftoverState::Failed => {}
+            }
+        }
         // What:     the names standing at the top of the folder, and whether the list was cut.
         // Why:      the sentence says what stands there, which is what a person checks before taking it.
         //

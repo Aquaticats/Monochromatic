@@ -840,3 +840,103 @@ fn the_interrupted_adds_finish_command_runs_with_submodule_recursion_enabled() {
     );
     remove(&fixture);
 }
+
+/// What:
+///  A refused removal of a worktree whose detached `HEAD` holds the only name of a commit prints a
+///  `git branch` command, and that command runs as printed, after the person chooses the name it leaves
+///  to them, then the removal succeeds and a collection keeps the commit.
+/// Why:
+///  The sentence used to name a branch creation the wrapper's own branch-worktree rule refused,
+///  so a person following the refusal could not keep the commit at all;
+///  this control reads the command out of a real refusal rather than restating it,
+///  so a later wording change keeps being checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refused = runWrapped(fixture, repo, ['worktree', 'remove', '../topic']);
+/// const printed = backtickedCommands(refused.stderr).find((one) => one.includes(' branch '));
+/// runAsPrinted(fixture, worktree, printed.replace('<a name you choose>', 'rescue-the-commit'));
+/// expect(runWrapped(fixture, repo, ['worktree', 'remove', '../topic']).code).toBe(0);
+/// ```
+#[test]
+fn the_worktree_removals_branch_command_runs_as_printed_then_the_removal_goes() {
+    let fixture: Fixture = fixture("printed-worktree-removal-branch");
+    let repo: PathBuf = repository_with_a_tracked_file(&fixture, "repo");
+    let worktree: PathBuf = fixture.root.join("topic");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../topic"],
+    );
+    std::fs::write(worktree.join("tracked.txt"), b"its own commit\n")
+        .expect("an edit to a tracked file");
+    git(&fixture, worktree.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        &fixture,
+        worktree.as_path(),
+        &["commit", "--quiet", "--message=its own commit"],
+    );
+    let commit: String = git_line(&fixture, worktree.as_path(), &["rev-parse", "HEAD"]);
+    let refused: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "../topic"],
+    );
+    let text: String = stderr_of(&refused);
+    assert_eq!(refused.code, Some(1), "the removal is refused: {text}");
+    assert!(
+        text.contains(&commit[..12]),
+        "the refusal names the commit: {text}"
+    );
+    let printed: Vec<String> = backticked_commands(text.as_str());
+    let branch_command: &String = printed
+        .iter()
+        .find(|one| return one.contains(" branch "))
+        .unwrap_or_else(|| panic!("the refusal names a branch command: {text}"));
+    assert!(
+        branch_command.contains("<a name you choose>"),
+        "the command leaves the name to the person: {branch_command}"
+    );
+    const CHOSEN: &str = "rescue-the-commit";
+    let chosen_command: String = branch_command.replace("<a name you choose>", CHOSEN);
+    let kept: Observed = run_as_printed(&fixture, worktree.as_path(), chosen_command.as_str());
+    assert!(
+        !refused_by_policy(&kept),
+        "the command the refusal names was refused: {chosen_command}\n{}",
+        stderr_of(&kept)
+    );
+    assert_eq!(kept.code, Some(0), "{chosen_command}: {}", stderr_of(&kept));
+    let branch_ref: String = format!("refs/heads/{CHOSEN}");
+    assert_eq!(
+        git_line(
+            &fixture,
+            repo.as_path(),
+            &["rev-parse", branch_ref.as_str()]
+        ),
+        commit,
+        "the branch names the commit the refusal named"
+    );
+    let removed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "../topic"],
+    );
+    assert!(
+        !refused_by_policy(&removed),
+        "the removal after the printed command was refused: {}",
+        stderr_of(&removed)
+    );
+    assert_eq!(removed.code, Some(0), "{}", stderr_of(&removed));
+    assert!(!worktree.exists(), "the worktree is gone after the removal");
+    git(&fixture, repo.as_path(), &["gc", "--prune=now"]);
+    assert_eq!(
+        git_line(
+            &fixture,
+            repo.as_path(),
+            &["cat-file", "-t", commit.as_str()]
+        ),
+        "commit",
+        "the commit is reachable after the removal and a collection"
+    );
+    remove(&fixture);
+}

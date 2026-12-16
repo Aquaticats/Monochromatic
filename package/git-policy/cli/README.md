@@ -145,7 +145,9 @@ run the real Git unchanged.
    and out of a linked worktree while it holds uncommitted work,
   except a `git checkout` that overwrites in a main worktree whose status lists nothing at all,
    which runs there (see "Discarding commands").
-  `branch-worktree-only` sends branch creation through `git worktree add`.
+  `branch-worktree-only` sends branch creation through `git worktree add`,
+   and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no
+   branch, tag or remote-tracking branch reaches.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
    however that pathspec is spelled (`git add .`,
@@ -839,6 +841,24 @@ run the real Git unchanged.
   and so is an add whose commit is not the checkout's `HEAD`:
   the new worktree holds what Git's own checkout of that commit holds,
   plus the ignored files the snapshot carried.
+  When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
+  the add settles only the clone and origin snapshot it made and recorded,
+  resets the record at the same slot,
+  and takes a new capture,
+  snapshot,
+  clone and proof once more,
+  trying the proof twice in all.
+  Only a proof refusal retries;
+  a full pool,
+  a refused mount or a source the route declines keeps its answer.
+  The person sees each attempt,
+  its reason and which route finishes the worktree.
+  If both attempts are refused,
+  the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
+  naming that route,
+  the last refusal and what to do at that name,
+  including a new name such as `<slot>-2` for a later ZFS clone.
+  A kill during either settle leaves a marker the next add at the same name finishes.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
@@ -1232,6 +1252,17 @@ run the real Git unchanged.
      so one repository's service empties one worktree's trashes one at a time and different worktrees' side by side;
      the claim the drain takes is the lease every other kind of work already uses,
      so no lock is added.
+   A ZFS clone's trash is marked kept in its manifest,
+     because its set-aside directories share blocks with the source snapshot and removing them frees no space.
+     The service removes only the copied Git administration the clone's exchange moved there,
+     which is small and names the main repository's refs, remotes and hooks,
+     and leaves the trash directory,
+     its manifest and the directories the add set aside until the worktree is removed.
+     The manifest records that copy apart from the set-aside entries,
+     and counts apart any leading entries moved out of an earlier add's trash the source carried,
+     which the service still empties so the next add does not inherit them.
+     A trash made by a btrfs snapshot or by copying is emptied as before,
+     and removing a worktree takes a kept trash with it even when the service is not running.
      Each removal runs at I/O priority class `idle`,
      the lowest Linux offers,
      on the thread that removes,
@@ -1265,6 +1296,7 @@ run the real Git unchanged.
      then names each directory in `.claude/cli-git-trash` that no pending or claimed record accounts for,
      with its path,
      and deletes nothing.
+   A kept trash whose copied Git administration and inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
    It does decline when a registered nested worktree holds a file the main checkout tracks.
      A copy of the ignored state leaves the trash parent out of its source as well,
      so no copied worktree carries another command's trash.
@@ -1343,11 +1375,17 @@ run the real Git unchanged.
      so rung 1 needs no migration after the first one.
   Git's `post-checkout` hook runs on no rung,
      because every real Git start of the wrapper switches hooks off.
-  `git worktree remove <directory>` (no option,
-     or one `-f`/`--force`) destroys an unlocked subvolume worktree with one
+  `git worktree remove <directory>` whose force Git counts as zero or one
+   (the plain spelling,
+     `--no-force`,
+     a prefix such as `--forc`,
+     or combinations whose count is zero or one);
+   it destroys an unlocked subvolume worktree with one
    ioctl and deletes its administrative directory when the mount has `user_subvol_rm_allowed`
    (the doctor prints the commands that set it);
-   in every other case Git removes it.
+   in every other case,
+   a second force among them,
+   Git removes it.
   The line the removal prints for a destroyed subvolume says where the destroy ran:
      one that was handed to the commit service names the delete still to come,
      and one the command made itself,
@@ -1761,6 +1799,36 @@ If you run the command again after both are gone,
 Git can report `fatal: '<path>' is not a working tree`.
 That new command never saw a registered worktree there.
 
+A failed removal can leave the worktree folder standing after its `.git` pointer and its registration are gone.
+The next command in the repository names that folder once as it does today,
+and before taking the failed record writes a durable proof of the folder in the small folder `monochromatic-git-policy-cli/leftover-folders`.
+The work queue holds only the request to look at the folder,
+and a command whose repository has no proof there pays one failed open and reads no queue record.
+The command that writes the proof queues one background lookup for the commit service,
+so the command a person types never waits for the comparison.
+A later command queues another lookup only when `main` moved since the proof's last look,
+or when the entry that kept the folder changed or went.
+The service removes the folder when every path `main` holds equals `main`'s bytes at the same path and same entry kind,
+even when an ignore rule also covers that path,
+and every path `main` does not hold is ignored by `main`'s ignore rules;
+`main`'s ignore rules never judge a path `main` holds.
+Symlinks are compared by target and never followed,
+and ignored files are judged by `main`'s ignore rules and never by an ignore file inside the leftover folder.
+A mount point,
+subvolume or nested repository inside the folder,
+a process working inside it,
+a folder still registered as a worktree or holding a `.git` pointer,
+a folder the proof no longer matches,
+or any file that is neither ignored nor equal to `main` keeps the whole folder exactly as it stands.
+The removal follows no link,
+repeats the comparison immediately before unlinking,
+and compares the opened folder's identity with the proof's recorded identity before taking it,
+so a file that changes between the two looks is not lost and a replacement folder is not removed.
+A file written into the folder after the second look has passed its place goes with the folder.
+The next command says once that the folder was removed.
+A kill at any instruction leaves the queue record for a later service round or the failed record that names the folder;
+a folder that no record on disk proves is never removed.
+
 The service proves every condition above again,
 in its own process,
 immediately before it destroys anything:
@@ -1912,6 +1980,12 @@ each keep the worktree too,
 because neither can be paired with Git's own answer.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
+The refusal prints a `git branch -- <name> <commit>` command for a person to give that commit a surviving name,
+and chooses no name for them.
+The `branch-worktree-only` policy allows that command when no branch,
+tag or remote-tracking branch reaches the commit,
+so the command runs as printed after the person chooses its name,
+and the removal succeeds afterwards.
 The same holds for an edit to a tracked file that a mark hides from Git:
 `git update-index --assume-unchanged` and `--skip-worktree` tell every command of Git to believe the index entry
 rather than the file,
@@ -1935,6 +2009,8 @@ and a registration whose record cannot be read keeps the outer worktree rather t
 A `git worktree remove` you type without `--force` keeps the worktree it names when another worktree stands inside it,
 as the two automatic routes do,
 so no route takes a nested worktree's tracked edit and its own record with the outer one.
+A `--no-force` spelling is such an unforced removal and takes the same route as the plain spelling,
+so it asks every question before the destroy that the plain spelling asks.
 A name that differs from the registered path only by case is Git's own to resolve:
 this repository does not set `core.ignorecase`,
 and where a checkout's file system sets it,
@@ -2303,8 +2379,12 @@ git --no-optional-locks status --short
 
 If the caller can set only the child process environment,
 set `GIT_OPTIONAL_LOCKS=0` for that child.
-Both forms let Git report the working tree without taking the optional index lock.
-The wrapper can then skip looking for abandoned locks.
+Both forms let Git report the working tree without taking the optional index lock,
+and the wrapper then skips both the full lock walk and its own record write and index-lock lookup.
+An ordinary `git status` no longer walks the Git directory for abandoned locks either:
+it writes its own record and judges only its worktree's `index.lock` when that lock stands,
+then lets Git take its optional lock or skip refreshing the index when the lock is held.
+Other abandoned locks wait for a command that must take a lock.
 For a [lost ZFS mount event](#which-zfs-events-run-a-sweep),
 use an ordinary status call in the original checkout.
 A background poll with the global option can skip the retry.
@@ -2977,14 +3057,25 @@ what the origin cleanup did and what a person still has to do,
 in the same invocation.
 Before asking the handler to unmount a clone,
 Git prepares a private `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder.
-It records the folder identity and request in the common Git directory.
+It records the folder identity, request and removal attempt in the common Git directory.
 A removal can finish an interrupted request in that same folder.
 Git leaves an older folder without a claim alone.
+The attempt marks its claim ended when it returns without removing the clone,
+so the next `git worktree remove` takes over a claim a service attempt left,
+even while the service runs on.
+A claim whose attempt is still at work refuses the next removal,
+names the owning process and claim file,
+and says to wait or to end this checkout's background commit service with `git monochromatic-git-policy-cli service stop`.
+A service killed at any instruction leaves a claim whose process is gone,
+which the next removal takes as before.
 
 Git removes the empty folder,
 record and claim only after it verifies the handler's answer and checks for mounts.
 An open file can force Git to put the clone back.
 Close the file before retrying removal.
+What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
+its empty folder, record and claim go under the same proofs, or stay with the reason,
+while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
 If cancellation has already restored the clone and you want to keep it,
 leave the files in place and check `git monochromatic-git-policy-cli doctor`.
 
@@ -3152,9 +3243,15 @@ There is no need to move a working clone just to inspect what is underneath.
 
 If `git worktree remove` stops at `holder-held`,
 read the scan time and the mounts in other namespaces in the refusal.
-Each task number identifies the process or thread whose mount table the root service read.
-It can be reused and several tasks can share a namespace.
+Each holder names the program,
+its process number,
+and when it started running for the task path the root service read its mount table through.
+A task number can be reused and several tasks can share a namespace.
 Check what still holds the copy before stopping a job.
+An absent,
+unreadable or older root scan file is said as absent,
+unreadable or older,
+never as no holder.
 If the wrapper cannot verify the scan for this unmount,
 it says so and leaves the task list out.
 Once the copies are gone,
@@ -3163,8 +3260,15 @@ A retry checks whether a rollback has already put the clone back at the worktree
 An empty staging folder alone cannot prove that the unmount finished.
 
 In the holder report,
-`doctor` lists each confirmed mount with its namespace and a representative process.
+`doctor` reads root's scan file for the clone's last unmount request
+and lists each confirmed mount with its namespace and the program,
+process number and start time of the process the scan read it through.
+An absent,
+unreadable or older file leaves the answer unknown and says that state plainly.
 It counts incomplete reads separately.
+One place in `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_sentence_for_a_known_holder.rs`
+is left for another run's sentence about a holder that is Podman's idle process;
+this build writes none there.
 For consecutive unreadable namespace links it shows `/proc/PID/task/TID` once,
 followed by each process and thread as `PID/TID`.
 A single number means the IDs match.
@@ -5545,6 +5649,25 @@ Commands without a table of their own (`rm`,
 `read-tree`,
 `restore` and the `--abort` commands) take the hatch directly after the subcommand.
 
+#### States the guards do not cover
+
+Each was seen in a throwaway repository on 2026-12-15,
+is rare,
+and costs less than a guard for it would.
+They are known limits and not faults to mend:
+
+- The executable bit of a file marked `assume-unchanged`:
+  a forced checkout sets it back to what the index holds and says nothing.
+  `chmod +x` brings it back (issue 6980).
+- A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
+  it is overwritten as you typed it (issue 6981).
+- A removal typed inside a container or a sandbox with a process namespace of its own:
+  it sees the programs of that namespace alone,
+  so it takes a worktree a program outside works in.
+  Uncommitted files still stop it;
+  that program's folder and the ignored files go (issue 6982).
+  Remove worktrees from an ordinary shell of the machine.
+
 ### The remote settings every worktree shares
 
 The owner chose "Refuse in worktrees (Recommended)" on 2026-11-10
@@ -7296,6 +7419,18 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`.
 - `branch-worktree-only`:
    default `error`.
+  A new branch belongs in its own linked worktree,
+   through `git worktree add -b`.
+  Branch creation in the current checkout is refused,
+   through `git branch`,
+   `git checkout -b`,
+   `git switch -c` and Git's guess of one remote branch.
+  A plain `git branch <name> <start-point>` is allowed when no branch,
+   tag or remote-tracking branch reaches `<start-point>`:
+   that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise
+   strand.
+  A start point that a branch,
+   tag or remote-tracking branch already reaches stays refused.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.
@@ -10173,6 +10308,19 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   and a check still running then has its scope ended by name and is reported as stopped at its deadline
   rather than waited on:
   killing the `systemd-run` client alone would leave the command running in the scope.
+  A check's command ending is the client's own exit,
+  not its streams closing:
+  a descendant that inherits standard output or standard error and outlives the check no longer holds the runner until
+  the deadline.
+  When the check's command ends,
+  the runner reads the processes still in the scope (`bin/native-check-scope-leftover-processes.ts`),
+  ends the scope by its name when any process remains,
+  waits bounded until the scope's control group is empty,
+  and names each program it ended beside the check's result.
+  The check's own exit status stays its verdict:
+  a passing check that left a process still passes,
+  and its line says what the runner ended.
+  Nothing outside the scope is signalled.
   The deadline is refused when it is 0,
   because a step started with no bound could wait forever,
   and when it is longer than 2147483 seconds,
@@ -10245,6 +10393,14 @@ mise run //package/git-policy/cli:native:install -- --dry-run 0.6.1-alpha.10
   The exit status is 0 when every check passed and 2 when one failed or ran past its deadline,
   so a coordinator can branch on it;
   a command line or a cap that is refused exits 1 and prints the reason.
+- A commit service with no client ends by itself after three hours with nothing to do
+  (`IDLE_EXIT` in the Rust service),
+  and while it runs it asks once a minute whether its worktree is gone and ends when it is.
+  On a session with a user manager the wrapper starts a service in a transient scope of its own,
+  so that service is outside any check's scope;
+  a fixture that starts a service directly without a manager places it in the cgroup of whatever started it,
+  including a check's scope,
+  and the runner ends that scope when the check's command ends.
 - `native:install <version>` moves the installed wrapper to a released version and takes one real commit sample with
   it (`bin/native-install.ts`,
   whose steps and texts live in `bin/native-install-steps.ts`):

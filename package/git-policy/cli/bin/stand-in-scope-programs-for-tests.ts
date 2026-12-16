@@ -54,14 +54,18 @@ export const scopeStandInStopFailureVariable = 'CHECK_STAND_IN_STOP_FAIL';
 
 /**
  The stand-in `systemd-run`: records its arguments, refuses a unit name another live scope holds, then runs the command
- after `--` with the caller's streams and answers with its status.
+ after `--` in its own process group with the caller's streams and answers with its status.
 
  Refusing an active unit name is what the real manager does, and it is the whole reason two runs must never ask for the
  same name: `systemd-run --unit=X --scope` while `X.scope` is active answers `Unit X.scope already exists`.
+
+ The command's process group stands in for the scope's control group: the stand-in writes the group's live process
+ numbers into a fixture cgroup at the path the runner reads, and answers after the command exits while leaving the group
+ and that file in place when a descendant outlived the command. A stand-in `systemctl` kills those listed processes.
  */
 const standInSystemdRunProgram = `const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const directory = process.env.${scopeStandInDirectoryVariable};
 const args = process.argv.slice(2);
 fs.appendFileSync(path.join(directory, 'systemd-run.jsonl'), JSON.stringify(args) + '\\n');
@@ -94,14 +98,51 @@ if (separator === -1) {
   process.exit(2);
 }
 const [program, ...rest] = args.slice(separator + 1);
-const done = spawnSync(program, rest, { stdio: 'inherit' });
-fs.closeSync(leaseDescriptor);
-fs.rmSync(lease, { force: true });
-process.exit(done.status === null ? 1 : done.status);
+const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
+const cgroup = path.join(directory, 'cgroup', 'user.slice', 'user-' + String(uid) + '.slice', 'user@' + String(uid) + '.service', 'app.slice', unit + '.scope');
+function processesInGroup(pgid) {
+  const found = [];
+  for (const entry of fs.readdirSync('/proc')) {
+    if (!/^[0-9]+$/.test(entry)) continue;
+    try {
+      const stat = fs.readFileSync(path.join('/proc', entry, 'stat'), 'utf8');
+      const close = stat.lastIndexOf(')');
+      const fields = stat.slice(close + 2).split(' ');
+      if (Number(fields[2]) === pgid) found.push(Number(entry));
+    }
+    catch {}
+  }
+  return found;
+}
+function cleanUpScope() {
+  fs.rmSync(cgroup, { recursive: true, force: true });
+  fs.rmSync(path.join(active, unit), { force: true });
+  try { fs.closeSync(leaseDescriptor); } catch {}
+}
+const child = spawn(program, rest, { stdio: 'inherit', detached: true });
+fs.mkdirSync(cgroup, { recursive: true });
+fs.writeFileSync(path.join(cgroup, 'cgroup.procs'), String(child.pid) + '\\n');
+child.once('error', function failed(error) {
+  cleanUpScope();
+  process.stderr.write('the stand-in systemd-run could not start ' + program + ': ' + error.message + '\\n');
+  process.exit(1);
+});
+child.once('exit', function childEnded(code, signal) {
+  const remaining = processesInGroup(child.pid).filter(function other(pid) { return pid !== child.pid; });
+  if (remaining.length > 0) {
+    fs.writeFileSync(path.join(cgroup, 'cgroup.procs'), remaining.map(String).join('\\n') + '\\n');
+  }
+  else {
+    cleanUpScope();
+  }
+  if (code !== null) process.exit(code);
+  process.exit(1);
+});
 `;
 
 /**
- The stand-in `systemctl`: records the stop it was asked for and answers as a manager whose scope is over.
+ The stand-in `systemctl`: records the stop it was asked for, kills the processes the fixture cgroup of the named scope
+ lists and answers as a manager whose scope is over. Nothing outside that list is signalled.
  */
 const standInSystemctlProgram = `const fs = require('node:fs');
 const path = require('node:path');
@@ -111,6 +152,44 @@ fs.appendFileSync(path.join(directory, 'systemctl.jsonl'), JSON.stringify(args) 
 if (process.env.${scopeStandInStopFailureVariable} === '1') {
   process.stderr.write('Failed to stop unit: the stand-in was asked to refuse this stop\\n');
   process.exit(1);
+}
+const stopped = args[args.length - 1];
+if (typeof stopped === 'string' && stopped.endsWith('.scope')) {
+  const unit = stopped.slice(0, -'.scope'.length);
+  const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
+  const cgroup = path.join(directory, 'cgroup', 'user.slice', 'user-' + String(uid) + '.slice', 'user@' + String(uid) + '.service', 'app.slice', unit + '.scope');
+  let listed = '';
+  try {
+    listed = fs.readFileSync(path.join(cgroup, 'cgroup.procs'), 'utf8');
+  }
+  catch {}
+  const pids = [];
+  for (const line of listed.split('\\n')) {
+    const pid = Number(line.trim());
+    if (Number.isInteger(pid) && (pid > 0)) pids.push(pid);
+  }
+  for (const pid of pids) {
+    try {
+      process.kill(pid, 'SIGKILL');
+    }
+    catch {}
+  }
+  const cell = new Int32Array(new SharedArrayBuffer(4));
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    let alive = false;
+    for (const pid of pids) {
+      try {
+        process.kill(pid, 0);
+        alive = true;
+      }
+      catch {}
+    }
+    if (!alive) break;
+    Atomics.wait(cell, 0, 0, 10);
+  }
+  fs.rmSync(cgroup, { recursive: true, force: true });
+  fs.rmSync(path.join(directory, 'active-units', unit), { force: true });
 }
 `;
 
@@ -122,6 +201,10 @@ export type ScopeStandIn = AsyncDisposable & {
    The fixture's own directory, which the stand-ins write their calls into.
    */
   readonly directory: string;
+  /**
+   The fixture's cgroup root, at which the stand-in `systemd-run` writes each scope's `cgroup.procs`.
+   */
+  readonly cgroupRoot: string;
   /**
    The environment a check runs with when it should use the stand-ins.
    */
@@ -169,6 +252,10 @@ export async function createScopeStandIn(): Promise<ScopeStandIn> {
   });
   return {
     directory,
+    cgroupRoot: join(
+      directory,
+      'cgroup',
+    ),
     environment: {
       ...environmentAFixtureChildMayInherit(),
       // The stand-ins, the running Node, and the system tools: never this repository's PATH, whose `git` is the wrapper.

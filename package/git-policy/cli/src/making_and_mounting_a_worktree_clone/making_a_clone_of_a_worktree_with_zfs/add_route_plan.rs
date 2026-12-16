@@ -49,6 +49,10 @@ pub const HOLD_STEP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP";
 /// The variable naming the file whose appearance releases a held control add.
 pub const HOLD_UNTIL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL";
 
+/// The variable that makes a held control add remove its release file as it leaves each hold,
+/// so a control that writes on every attempt can release each attempt's hold in turn.
+pub(crate) const HOLD_CONSUME_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME";
+
 /// The bound on one control's hold,
 /// so a test that dies before releasing it ends the add rather than the suite.
 pub const HOLD_BOUND: std::time::Duration = std::time::Duration::from_secs(120);
@@ -235,6 +239,8 @@ pub struct Stops {
     hold_step: Option<String>,
     /// The file whose appearance releases the wait.
     hold_until: Option<std::path::PathBuf>,
+    /// Whether leaving a hold removes its release file for the next hold.
+    hold_consume: bool,
 }
 
 impl Stops {
@@ -244,27 +250,32 @@ impl Stops {
     /// # Errors
     /// The variable names a step the add does not know.
     pub fn from_environment() -> Result<Stops, String> {
-        // The three switches a control of the add arms, which a release build never reads.
+        // The stop switch is read alone, so a control build that also arms a hold does not read the
+        // hold switches as it stops after a step.
+        if let Some(value) =
+            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(STOP_AFTER_VARIABLE)
+        {
+            let text: String = value
+                .into_string()
+                .map_err(|_raw| return format!("{STOP_AFTER_VARIABLE} is not text"))?;
+            return Stops::named(text.as_str());
+        }
+        // The hold switches a control of the add arms, which a release build never reads.
         let hold_step: Option<String> =
             crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE)
                 .and_then(|value| return value.into_string().ok());
         let hold_until: Option<std::path::PathBuf> =
             crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_UNTIL_VARIABLE)
                 .map(std::path::PathBuf::from);
-        let Some(value) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(STOP_AFTER_VARIABLE) else {
-            return Ok(Stops {
-                step: None,
-                hold_step,
-                hold_until,
-            });
-        };
-        let text: String = value
-            .into_string()
-            .map_err(|_raw| return format!("{STOP_AFTER_VARIABLE} is not text"))?;
-        let mut stops: Stops = Stops::named(text.as_str())?;
-        stops.hold_step = hold_step;
-        stops.hold_until = hold_until;
-        return Ok(stops);
+        let hold_consume: bool =
+            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_CONSUME_VARIABLE)
+                .is_some();
+        return Ok(Stops {
+            step: None,
+            hold_step,
+            hold_until,
+            hold_consume,
+        });
     }
 
     /// A switch that stops after `step`.
@@ -282,6 +293,7 @@ impl Stops {
             step: Some(String::from(step)),
             hold_step: None,
             hold_until: None,
+            hold_consume: false,
         });
     }
 
@@ -291,6 +303,7 @@ impl Stops {
             step: None,
             hold_step: None,
             hold_until: None,
+            hold_consume: false,
         };
     }
 
@@ -320,12 +333,15 @@ impl Stops {
             return Ok(());
         };
         let waiting: std::path::PathBuf = until.with_extension("waiting");
-        std::fs::write(waiting.as_path(), b"waiting\n").map_err(|error| {
-            return format!(
-                "the control's waiting marker {} cannot be written ({error})",
-                waiting.display()
-            );
-        })?;
+        let began: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso_never_the_same_twice();
+        std::fs::write(waiting.as_path(), format!("waiting {began}\n").as_bytes()).map_err(
+            |error| {
+                return format!(
+                    "the control's waiting marker {} cannot be written ({error})",
+                    waiting.display()
+                );
+            },
+        )?;
         let started: std::time::Instant = std::time::Instant::now();
         while !until.exists() {
             if started.elapsed() > HOLD_BOUND {
@@ -335,6 +351,9 @@ impl Stops {
                 ));
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        if self.hold_consume {
+            let _removed: std::io::Result<()> = std::fs::remove_file(until.as_path());
         }
         return Ok(());
     }

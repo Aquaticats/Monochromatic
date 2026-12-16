@@ -154,6 +154,11 @@ pub fn delete_trash(
         //  them apart, so what the trash holds is not shown to be the snapshot's own.
         return Err(TrashLeft::kept(left.join("; ")));
     }
+    // A kept trash keeps its set-aside directories until the worktree is removed; the service took only the copied Git
+    //  administration and leaves the trash directory, its manifest and its entries in place.
+    if manifest.kept {
+        return Ok(());
+    }
     return settle_trash_removal(held);
 }
 
@@ -211,6 +216,11 @@ pub async fn delete_trash_awaiting(
         // An entry that stayed is either not the recorded object or one whose removal failed, and the line cannot tell
         //  them apart, so what the trash holds is not shown to be the snapshot's own.
         return Err(TrashLeft::kept(left.join("; ")));
+    }
+    // A kept trash keeps its set-aside directories until the worktree is removed; the service took only the copied Git
+    //  administration and leaves the trash directory, its manifest and its entries in place.
+    if manifest.kept {
+        return Ok(());
     }
     return match run_a_slow_job_or_in_turn(held, settle_trash_removal).await {
         Ok(outcome) => outcome,

@@ -1,6 +1,12 @@
 # watchexec `v2.9.0` publishes its GitHub release before its binaries,
 so a lookup for its Linux archives finds a release with no asset at all
 
+Note 2026-12-15T18:59:01-05:00:
+the plan and lock files this record names as `toolchain.plan.jsonc` and
+`toolchain.lock.json` are now `chromapm.plan.jsonc` and `chromapm.lock.json`
+(renamed 2026-12-14 in `f6f0e0ef8b`);
+the verification and the quoted output keep the names of the run they record.
+
 ## Symptom
 
 The toolchain nightly of 2026-12-10 held `watchexec` (issue 6935) and left it at `2.8.0`:
@@ -165,7 +171,7 @@ It is still the way to put a version back after a fallback picked one a person d
 
 Write the tag into the entry beside a comment saying why,
 as the `llama.cpp` entry does
-(`toolchain.plan.jsonc`,
+(`chromapm.plan.jsonc`,
 `"request": "github:ggml-org/llama.cpp@b9829"`):
 
 ```jsonc

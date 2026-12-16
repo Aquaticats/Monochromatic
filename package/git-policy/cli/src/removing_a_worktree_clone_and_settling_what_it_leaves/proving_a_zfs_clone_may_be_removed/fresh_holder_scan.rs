@@ -41,10 +41,15 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan_text::escape_path;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_holder_words_a_report_prints::{
+    the_holder_line_for_a_report,
+    the_process_words_for_a_process_number,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::{
     the_only_podman_idle_pause,
     the_podman_pause_holder_line,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
 use std::path::Path;
@@ -164,9 +169,19 @@ pub(crate) fn the_holder_lines_in(
     records_root: &Path,
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
+    // What: the words naming this process behind the mounts of this process's own namespace.
+    // Why:  a person acting on a holder line needs the program, its process number and when it started,
+    //  and this process is the one whose table those mounts came from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ownProcess = theProcessWordsForAProcessNumber(process.pid, '/proc');
+    // ```
+    let own_process: String =
+        the_process_words_for_a_process_number(std::process::id(), Path::new(PROC_ROOT));
     for mount in &scan.own_mounts {
         lines.push(format!(
-            "this process's own namespace holds it at {}",
+            "this process's own namespace holds it at {} ({own_process})",
             escape_path(&mount.mount_point)
         ));
     }
@@ -199,18 +214,26 @@ fn add_other_namespaces(
     // const pausePid = scan.holders.length === 1 ? theOnlyPodmanIdlePause(scan.holders[0], recordsRoot) : undefined;
     // ```
     let pause_pid: Option<i32> = match scan.holders.as_slice() {
-        [holder] => the_only_podman_idle_pause(
-            holder.task.as_path(),
-            holder.namespace.as_str(),
-            records_root,
-        ),
+        [holder] => {
+            the_only_podman_idle_pause(holder.task.as_path(), holder.namespace(), records_root)
+        }
         _ => None,
     };
     for holder in &scan.holders {
         for mount in &holder.mounts {
+            // What: Podman's idle pause process alone, which no removal signals, and every other holder through the
+            //  report line that names its program, process number and start time.
+            // Why:  prefer the words that give a person the command for Podman's own holder, and keep main's report
+            //  line for every holder that is not that one process alone.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (pausePid !== undefined) lines.push(thePodmanPauseHolderLine(holder.namespace(), ..., pausePid));
+            // else lines.push(theHolderLineForAReport(holder.namespace(), holder.task, mount.mountId, mount.mountPoint, '/proc'));
+            // ```
             if let Some(pid) = pause_pid {
                 lines.push(the_podman_pause_holder_line(
-                    holder.namespace.as_str(),
+                    holder.namespace(),
                     escape_path(&mount.mount_point).as_str(),
                     mount.mount_id,
                     escape_path(&holder.task).as_str(),
@@ -218,12 +241,12 @@ fn add_other_namespaces(
                 ));
                 continue;
             }
-            lines.push(format!(
-                "namespace {} holds it at {} (mount {}, read through task {})",
-                holder.namespace,
-                escape_path(&mount.mount_point),
+            lines.push(the_holder_line_for_a_report(
+                holder.namespace(),
+                holder.task.as_path(),
                 mount.mount_id,
-                escape_path(&holder.task),
+                mount.mount_point.as_path(),
+                Path::new(PROC_ROOT),
             ));
         }
     }
@@ -248,7 +271,7 @@ pub(super) fn the_root_scan_for_the_receipt(
 ) -> String {
     return match the_other_mounts_at_unmount(files, dataset, nonce, source) {
         Ok(Some(report)) | Err(report) => report,
-        Ok(None) => no_matching_list(files, dataset, source),
+        Ok(None) => the_scan_named_no_other_namespace(files, dataset, source),
     };
 }
 
@@ -275,16 +298,49 @@ pub(super) fn check_the_root_scan_before_a_delete(
     };
 }
 
-/// The file can have been replaced by the next request,
-/// so do not name its tasks.
-fn no_matching_list(
+/// What:
+///  The words for a root scan file that answered this request and named no other mount namespace.
+/// Why:
+///  The next attempt replaces the scan for this dataset,
+///  so the report names what the verified file said without naming another request's tasks,
+///  and it never calls a valid clear answer an absent or older file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = scanFolder.join(entryName(dataset));
+/// return `the root holder scan file at ${path} answers this request and named no other mount namespace holding ${source}`;
+/// ```
+fn the_scan_named_no_other_namespace(
     files: &ScanFile,
     dataset: DatasetGuid,
     source: &str,
 ) -> String {
-    let path = files.folder().join(files.entry_name(dataset));
+    let path: std::path::PathBuf = files.folder().join(files.entry_name(dataset));
     return format!(
-        "No matching holder list for `{source}` was verified at {}. Retry the removal to request a fresh scan.",
+        "the root holder scan file at `{}` answers this request and named no other mount namespace holding `{source}`, so the holder the handler named is not named by another namespace of that scan.",
+        escape_path(&path)
+    );
+}
+
+/// What:
+///  The words for a root scan file that named another clone than the one at hand.
+/// Why:
+///  The file is named by the GUID the reader asked for,
+///  and one whose own text names another clone cannot name this clone's holders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return `the root holder scan file at ${path} is unreadable for ${source}: it names ${found}`;
+/// ```
+fn the_scan_file_names_another_clone(
+    files: &ScanFile,
+    dataset: DatasetGuid,
+    source: &str,
+    found: &str,
+) -> String {
+    let path: std::path::PathBuf = files.folder().join(files.entry_name(dataset));
+    return format!(
+        "the root holder scan file at `{}` is unreadable for `{source}`: it names `{found}` instead.",
         escape_path(&path)
     );
 }
@@ -308,16 +364,33 @@ fn the_other_mounts_at_unmount(
     nonce: &RequestNonce,
     source: &str,
 ) -> Result<Option<String>, String> {
-    let unavailable = || return no_matching_list(files, dataset, source);
     let scan = match files.read_the_scan_file(dataset, nonce) {
         Ok(scan) if scan.source == source => scan,
-        Ok(_) => return Err(unavailable()),
+        Ok(other) => {
+            return Err(the_scan_file_names_another_clone(
+                files,
+                dataset,
+                source,
+                other.source.as_str(),
+            ));
+        }
         Err(refusal) => {
             debug(
                 "theOtherMountsAtUnmount",
                 format!("the holder scan for {source} was refused: {refusal:?}").as_str(),
             );
-            return Err(unavailable());
+            // What: the sentence saying the file is absent, unreadable or older, never that no holder exists.
+            // Why:  the holder that stopped the unmount is unknown when its file did not answer,
+            //  and a person must look at the file rather than trust a clear answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return Err(`${theWordsOfAScanFileRefusal(refusal)} Retry the removal to request a fresh scan.`);
+            // ```
+            return Err(format!(
+                "the holders of `{source}` are not named because {} Retry the removal to request a fresh scan.",
+                the_words_of_a_scan_file_refusal(&refusal)
+            ));
         }
     };
     let mut lines = Vec::new();
@@ -326,7 +399,7 @@ fn the_other_mounts_at_unmount(
         return Ok(None);
     }
     let report = format!(
-        "At {} the root scan of `{}` reported the following mounts. {} namespace read(s) were incomplete.\n{}\nA task identifies the namespace at scan time. Check what still holds the mount before stopping a job.",
+        "At {} the root scan of `{}` reported the following mounts. {} namespace read(s) were incomplete.\n{}\nEach holder names the process its task path names, with the program and the time it started. A task number can be reused after the process ends, so check what still holds the mount before stopping a job.",
         scan.time,
         scan.source,
         scan.incomplete_reads(),

@@ -76,7 +76,7 @@ so the selection-permalink check ran against the API response rather than a brow
 
 Version under test:
 node v26.13.0
-(pinned in `toolchain.lock.json`),
+(pinned in `chromapm.lock.json`),
 upstream tag `v26.13.0` at commit `18b32a3b1552e199a01f1a8d9fd64aa756d3b75b`.
 
 Runnable harness:

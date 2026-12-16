@@ -5,6 +5,10 @@
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import { css, } from './asset.ts';
 import type { ItemWDate, } from './item-type.ts';
+import {
+  FALLBACK_FEED_LINK,
+  normalizeFeedLink,
+} from './link.ts';
 
 /**
  Renders a single feed item as an HTML list item.
@@ -39,6 +43,12 @@ export function itemToFeed(
     pubDateDate,
     feed,
   } = itemWDate;
+  /**
+   Validated navigation target, or the fallback when the item carries no link.
+   */
+  const renderedLink = item.link === undefined
+    ? FALLBACK_FEED_LINK
+    : normalizeFeedLink(item.link,);
   /**
    Optional iframe markup omitted when description is absent so empty content stays unrendered.
    */
@@ -76,8 +86,7 @@ export function itemToFeed(
               h({
                 tag: 'a',
                 class: 'feed__link',
-                attrs: { href: item.link
-                  ?? '#', },
+                attrs: { href: renderedLink, },
                 text: item.title
                   ?? 'Untitled',
               },),

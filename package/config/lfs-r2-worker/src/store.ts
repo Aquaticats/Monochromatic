@@ -29,6 +29,23 @@ export type StoredObject = StoredObjectHead & {
 };
 
 /**
+ Error code R2 appends to `put()`'s error message when the uploaded bytes do not
+ hash to the `sha256` checksum given (BadDigest, HTTP 400).
+ */
+export const R2_BAD_DIGEST_CODE = '(10037)';
+
+/**
+ Options for one store write.
+ */
+export type ObjectStorePutOptions = {
+  /**
+   SHA-256 digest the platform checks while receiving the body; a lowercase
+   64-character hex string as the Worker passes its oid, or the raw 32 digest bytes.
+   */
+  readonly sha256?: ArrayBuffer | string;
+};
+
+/**
  Minimal key-value object store the handlers need.
 
  The method signatures mirror `R2Bucket` so the binding is assignable without
@@ -49,11 +66,14 @@ export type ObjectStore = {
   // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors Cloudflare R2Bucket.get, which resolves to null for an absent key and is bound by the platform, not constructed here
   readonly get: (key: string,) => Promise<StoredObject | null>;
   /**
-   Store `body` under `key`, replacing any previous object.
+   Store `body` under `key`, replacing any previous object; when `options.sha256`
+   is given, the platform verifies the bytes against it while receiving the body
+   and rejects a mismatch without storing anything.
    */
   readonly put: (
     key: string,
     body: ReadableStream<Uint8Array>,
+    options?: ObjectStorePutOptions,
   ) => Promise<unknown>;
 };
 

@@ -657,6 +657,17 @@ The selected candidate scores 31 out of 40 under the frozen equal weights:
   3 out of 5,
   because package metadata covers target platforms but runtime probes ran only on Linux x64.
 
+Note added 2026-12-15T19:19:26-05:00:
+this audit recorded its eight ratings out of five,
+while the governing skill at commit `3b6d1bd6ac0c6eb5704152ddb00e2b69ddcf653b`
+rates finalists from 0 through 4 and sets `maximum = sum(weight * 4)`
+(`.agents/skills/choosing-technology/SKILL.md`,
+`Ratings` and `Calculation`).
+Capped at the skill's ceiling of 4,
+the recorded ratings total 30 out of 32 instead of 31 out of 40,
+so this audit's percentage is not comparable with sibling audits scored on the 0-to-4 scale.
+The recorded ratings and total stand as this audit's own.
+
 Sensitivity does not change the result because TypeScript 7 is the only candidate permitted by the user constraint that
 also matches the installed compiler semantics.
 The reduced ratings become explicit implementation acceptance work rather than grounds to substitute TypeScript 6.

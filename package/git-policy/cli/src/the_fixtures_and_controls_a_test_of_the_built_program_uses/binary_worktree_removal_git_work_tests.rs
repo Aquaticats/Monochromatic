@@ -33,9 +33,38 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
+// What:     `spawn_owned_quiet` starts a helper in a process group of its own, with its streams on the null device,
+//           and hands that group to the test thread's fixtures.
+// Why:      the helper this control stands in the worktree must be ended however the control ends,
+//           and it must hold none of this run's output open.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { spawnOwnedQuiet } from './disposable_test_folders';
+// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet;
+// What:     `wait_within` waits for a child with a ceiling of its own.
+// Why:      a helper this control killed is reaped under a bound, never left to a wait with no end.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { waitWithin } from './child_waited_for_within_a_ceiling';
+// ```
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::path::{
     Path,
     PathBuf,
+};
+// What:     `Child` is a running process, and `Command` is the line that starts one.
+// Why:      the helper standing in the worktree is a `sleep` this control starts and then ends by its own handle.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { type ChildProcess, spawn } from 'node:child_process';
+// ```
+use std::process::{
+    Child,
+    Command,
 };
 
 /// What:
@@ -513,4 +542,361 @@ fn a_submodule_repository_in_the_registration_is_reported_once_and_kept() {
     assert!(topic.join("tracked.txt").is_file());
     assert!(submodule.join("HEAD").is_file());
     remove(&fixture);
+}
+
+/// What:
+///  A repository and one clean linked worktree of it,
+///  with a process this control starts standing inside that worktree.
+/// Why:
+///  The working process is a question the planned route asks before anything is handed to Git,
+///  and real Git's own unforced removal would take the folder out from under it;
+///  the fixture lets both spellings be asked that question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = aWorktreeWithAProcessWorkingInIt('binary-removal-process');
+/// ```
+struct AWorktreeWithAProcessWorkingInIt {
+    /// The fixture folder that holds the repository.
+    fixture: Fixture,
+    /// The repository the command is run in.
+    repo: PathBuf,
+    /// The worktree the command names.
+    outer: PathBuf,
+}
+
+/// What:
+///  The fixture the process question runs on.
+/// Why:
+///  The worktree holds only its tracked file,
+///  so no other refusal of the planned route can be the reason its removal is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = aWorktreeWithAProcessWorkingInIt('binary-removal-process');
+/// ```
+fn a_worktree_with_a_process_working_in_it(name: &str) -> AWorktreeWithAProcessWorkingInIt {
+    let fixture: Fixture = fixture(name);
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
+    git(&fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../outer"],
+    );
+    let outer: PathBuf = fixture.root.join("outer");
+    return AWorktreeWithAProcessWorkingInIt {
+        fixture,
+        repo,
+        outer,
+    };
+}
+
+/// What:
+///  The two unforced spellings of a removal refuse the same working process with the same words,
+///  and both leave the worktree standing.
+/// Why:
+///  `--no-force` is Git's reset of the force count to zero,
+///  so it is the same unforced removal as the plain spelling
+///  and must reach every question the plain spelling reaches;
+///  a spelling handled by another route asked only two of them and let real Git remove a worktree
+///  whose folder a process was working in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plain = runWrapped(fixture, repo, ['worktree', 'remove', '../outer']);
+/// const noForce = runWrapped(fixture, repo, ['worktree', 'remove', '--no-force', '../outer']);
+/// expect(noForce).toEqual(plain); expect(exists(`${outer}/tracked.txt`)).toBe(true);
+/// ```
+#[test]
+fn a_no_force_removal_asks_every_question_a_plain_removal_asks() {
+    let made: AWorktreeWithAProcessWorkingInIt =
+        a_worktree_with_a_process_working_in_it("binary-removal-process-no-force");
+    // What: the helper process, standing inside the worktree the commands name.
+    // Why:  a readable working folder there is the answer the process walk reports as working inside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const helper = spawn('sleep', ['60'], { cwd: outer });
+    // ```
+    let mut helper: Command = Command::new("sleep");
+    helper.arg("60").current_dir(made.outer.as_path());
+    // What: the running helper, owned by this test thread through `spawn_owned_quiet`.
+    // Why:  the control ends it by this handle and the test thread's fixtures end it if a later assertion panics.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = await spawnOwnedQuiet(helper);
+    // ```
+    let mut child: Child =
+        spawn_owned_quiet(&mut helper).expect("a helper standing in the worktree");
+    let plain: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../outer"],
+    );
+    let plain_said: String = stderr_of(&plain);
+    assert_eq!(
+        plain.code,
+        Some(1),
+        "the plain spelling refuses a process working in the worktree: {plain_said}"
+    );
+    assert!(
+        plain_said.contains(format!("process {} is working in it", child.id()).as_str()),
+        "the refusal names the process working in the worktree: {plain_said}"
+    );
+    assert!(
+        made.outer.join("tracked.txt").is_file(),
+        "the plain spelling leaves the worktree standing"
+    );
+    let no_force: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "--no-force", "../outer"],
+    );
+    let no_force_said: String = stderr_of(&no_force);
+    assert_eq!(
+        no_force.code,
+        Some(1),
+        "the --no-force spelling refuses the same working process: {no_force_said}"
+    );
+    assert_eq!(
+        no_force_said, plain_said,
+        "the two spellings print the same refusal for the same question"
+    );
+    assert!(
+        made.outer.join("tracked.txt").is_file(),
+        "the --no-force spelling leaves the worktree standing"
+    );
+    // What: the helper this control started, ended by its own handle.
+    // Why:  no child outlives the control that started it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // child.kill(); await waitWithin(child, REAPING);
+    // ```
+    let _ended = child.kill();
+    let _reaped = wait_within(child, crate::support_observation_bound::REAPING)
+        .expect("the killed helper is reaped");
+    remove(&made.fixture);
+}
+
+/// What:
+///  A worktree this repository registers inside the one removed keeps the outer one in both spellings,
+///  and the two spellings print the same refusal.
+/// Why:
+///  The control the brief names:
+///  the same outer worktree with a registered worktree inside it is removed once with `--no-force`
+///  and once without it,
+///  and both removals are refused with both worktrees and the nested tracked edit kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const words of [[], ['--no-force']]) {
+///   const run = runWrapped(fixture, repo, ['worktree', 'remove', ...words, '../outer']);
+///   expect(run.code).toBe(1); expect(exists(`${nested}/tracked.txt`)).toBe(true);
+/// }
+/// ```
+#[test]
+fn a_worktree_inside_keeps_the_outer_one_with_and_without_the_word() {
+    let made: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-both-spellings");
+    let plain: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../outer"],
+    );
+    let plain_said: String = stderr_of(&plain);
+    assert_eq!(
+        plain.code,
+        Some(1),
+        "the plain spelling is refused for the worktree inside: {plain_said}"
+    );
+    assert!(
+        made.outer.join("tracked.txt").is_file() && made.nested.join("tracked.txt").is_file(),
+        "both worktrees stand after the plain spelling"
+    );
+    let no_force: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "--no-force", "../outer"],
+    );
+    let no_force_said: String = stderr_of(&no_force);
+    assert_eq!(
+        no_force.code,
+        Some(1),
+        "the --no-force spelling is refused for the worktree inside: {no_force_said}"
+    );
+    assert_eq!(
+        no_force_said, plain_said,
+        "the two spellings print the same refusal for the worktree inside"
+    );
+    let listed: String =
+        String::from_utf8(git(&made.fixture, made.repo.as_path(), &["worktree", "list"]).stdout)
+            .expect("the listing Git prints");
+    assert!(
+        listed.contains(made.outer.to_str().expect("utf8")),
+        "the worktree the commands name is still listed: {listed}"
+    );
+    assert!(
+        listed.contains(made.nested.to_str().expect("utf8")),
+        "the worktree inside it is still listed: {listed}"
+    );
+    assert_eq!(
+        String::from_utf8(
+            std::fs::read(made.nested.join("tracked.txt")).expect("the tracked edit")
+        )
+        .expect("the bytes of the tracked edit"),
+        "one\na nested edit\n",
+        "the nested worktree's tracked edit still holds its bytes"
+    );
+    remove(&made.fixture);
+}
+
+/// What:
+///  A later `--force` after `--no-force` counts as one force and takes the outer worktree,
+///  while a `--no-force` after `--force` resets the count to none and keeps it.
+/// Why:
+///  Git's parser adds one for each `--force` and resets the count to zero for `--no-force`,
+///  so a reader that ignored the order would treat both lines as the same removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runWrapped(..., ['--no-force', '--force', '../outer']).code).toBe(0);
+/// expect(runWrapped(..., ['--force', '--no-force', '../outer']).code).toBe(1);
+/// ```
+#[test]
+fn a_later_force_means_one_force_and_a_later_no_force_resets_it() {
+    let taken: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-later-force");
+    let observed: Observed = run_wrapped(
+        &taken.fixture,
+        taken.repo.as_path(),
+        &["worktree", "remove", "--no-force", "--force", "../outer"],
+    );
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "a later --force after --no-force is one force and real Git's forced removal ends well: {}",
+        stderr_of(&observed)
+    );
+    assert!(
+        !taken.outer.exists(),
+        "the later --force takes the worktree, as real Git does"
+    );
+    remove(&taken.fixture);
+    let kept: AnOuterWorktreeHoldingARegisteredOne =
+        an_outer_worktree_holding_a_registered_one("binary-removal-inside-later-no-force");
+    let reset: Observed = run_wrapped(
+        &kept.fixture,
+        kept.repo.as_path(),
+        &["worktree", "remove", "--force", "--no-force", "../outer"],
+    );
+    let said: String = stderr_of(&reset);
+    assert_eq!(
+        reset.code,
+        Some(1),
+        "a later --no-force resets the count to none and the worktree inside keeps the outer one: {said}"
+    );
+    assert!(
+        said.contains("another worktree this repository registers is inside it"),
+        "the refusal names the worktree inside: {said}"
+    );
+    assert!(
+        kept.outer.join("tracked.txt").is_file() && kept.nested.join("tracked.txt").is_file(),
+        "both worktrees stand after the reset"
+    );
+    remove(&kept.fixture);
+}
+
+/// What:
+///  A locked worktree goes with two forces and not with one,
+///  in every two-force spelling Git accepts.
+/// Why:
+///  Git refuses a locked worktree at one force and removes it at two (`if (force < 2)` in `builtin/worktree.c`),
+///  so a plan that swallowed the second force as one would change what the command means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const words of [['-f', '-f'], ['--force', '--force'], ['-ff']]) {
+///   expect(runWrapped(fixture, repo, ['worktree', 'remove', ...words, '../topic']).code).toBe(0);
+/// }
+/// ```
+#[test]
+fn a_locked_worktree_needs_both_forces() {
+    let one: Fixture = fixture("binary-locked-one-force");
+    let one_repo: PathBuf = repository(&one, std::ffi::OsStr::new("repo"));
+    std::fs::write(one_repo.join("tracked.txt"), b"one\n").expect("a tracked file");
+    git(&one, one_repo.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        &one,
+        one_repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
+    git(
+        &one,
+        one_repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../topic"],
+    );
+    git(&one, one_repo.as_path(), &["worktree", "lock", "../topic"]);
+    let one_topic: PathBuf = one.root.join("topic");
+    let refused: Observed = run_wrapped(
+        &one,
+        one_repo.as_path(),
+        &["worktree", "remove", "--force", "../topic"],
+    );
+    assert_ne!(
+        refused.code,
+        Some(0),
+        "one force leaves a locked worktree alone: {}",
+        stderr_of(&refused)
+    );
+    assert!(
+        one_topic.join("tracked.txt").is_file(),
+        "the locked worktree stands after one force"
+    );
+    remove(&one);
+    for (index, words) in [vec!["-f", "-f"], vec!["--force", "--force"], vec!["-ff"]]
+        .into_iter()
+        .enumerate()
+    {
+        let name: String = format!("binary-locked-two-forces-{index}");
+        let fixture: Fixture = fixture(name.as_str());
+        let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+        std::fs::write(repo.join("tracked.txt"), b"one\n").expect("a tracked file");
+        git(&fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=tracked"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["worktree", "add", "--quiet", "--detach", "../topic"],
+        );
+        git(&fixture, repo.as_path(), &["worktree", "lock", "../topic"]);
+        let topic: PathBuf = fixture.root.join("topic");
+        let mut arguments: Vec<&str> = vec!["worktree", "remove"];
+        arguments.extend(words.iter().copied());
+        arguments.push("../topic");
+        let removed: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
+        assert_eq!(
+            removed.code,
+            Some(0),
+            "{words:?} are two forces and take the locked worktree: {}",
+            stderr_of(&removed)
+        );
+        assert!(
+            !topic.exists(),
+            "{words:?} took the locked worktree, as real Git does"
+        );
+        remove(&fixture);
+    }
 }

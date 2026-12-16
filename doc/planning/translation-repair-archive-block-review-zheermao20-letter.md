@@ -1,5 +1,22 @@
 # Translation repair: the archive block review and the zheermao20 letter
 
+Note 2026-12-15T19:28:31-05:00:
+the three gaps this record found were closed later on 2026-10-21,
+so the fixes are no longer queued.
+The review round is classified as a writer round and runs on the writers' window:
+`package-paused/translation-repair/archive/src/archive-block-review-stage.ts` passes `grace.writerMs`
+(ledger B713,
+landed in `96d9d0be32`),
+and `doc/decision/translation-repair-straggler-grace.md` records the classification
+in its Addendum 2026-10-21 (`84710a6fc1`).
+A composite candidate of disjoint revisions landed in `46f2959d96`
+(ledger B712;
+`compositeOfDisjointRevisions` in `archive-block-review-stage.ts`).
+And `repairArchiveBlocks` keeps the review stage's findings
+(`package-paused/translation-repair/page-check/src/corpus-run/archive-block-repair.ts`,
+ledger B714,
+landed in `ae37ee5a97`).
+
 On 2026-10-21 the read of run `zheermao20`
 ([the pass log of 2026-10-21](translation-repair-openrouter-2026-09-03-2026-10-21.md))
 found the email letter of entry `zheermao101` worse than in `zheermao19`.
@@ -7,6 +24,14 @@ A read-only investigation of the two runs' logs and the source then traced how t
 This file records what it found;
 the fixes it led to are queued in
 [the NeuralWatt handover](../handover/translation-repair-handover-2026-09-06-neuralwatt-provider-2026-10-20-zheermao20-to-zheermao21-reads-and-the-w253-to-w257-fix-rounds.md#next).
+
+Note 2026-12-15T19:28:58-05:00:
+all three of those remedies landed on 2026-10-21,
+so the queue is history:
+the composite candidate in `46f2959d96` (ledger B712),
+the review round's writers' window in `96d9d0be32` with the decision addendum in `84710a6fc1` (ledger B713),
+and the review stage's findings in `ae37ee5a97` (ledger B714).
+Each is named with its file in the note under this document's title.
 
 ## What the first account got wrong
 

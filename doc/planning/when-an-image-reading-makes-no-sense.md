@@ -39,6 +39,15 @@ and it follows from the costs rather than from taste.
 A reading is used only when every clause holds.
 Otherwise the block falls back to structural protection.
 
+Note added 2026-12-15T18:58:50-05:00:
+the numbered sections below include section Four,
+which records the withdrawn anchor-overlap clause and the measurement that withdrew it and states no test a reading must pass.
+The clauses that test a reading are One,
+Two,
+Three,
+Five and Six;
+Three and Five both state that an uncorroborated reading is unavailable.
+
 ### One: the reading has to say something
 
 A reading under 16 characters after trimming is refused.

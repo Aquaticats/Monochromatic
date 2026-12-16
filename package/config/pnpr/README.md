@@ -99,10 +99,20 @@ or the workflow.
 2.   reads each package's published versions anonymously,
 3.   builds (`task-run //<dir>:build` when the package's `task.ts` declares `build`;
       the CI has no mise,
+      and `mise.toml` is read as TOML to decide that,
       so a package that declares `build` only in `mise.toml` fails with a diagnostic
-      instead of publishing a tarball without its `dist`),
+      instead of publishing a tarball without its `dist`,
+      as does a package whose `mise.toml` does not parse
+      and a package whose manifest points at built files while neither file declares a build task),
       packs with pnpm,
-      and rewrites the packed manifest for every missing version in dependency order,
+      rewrites the packed manifest for every missing version in dependency order,
+      and inspects the rewritten archive:
+      a tarball whose packed manifest names an absent `exports`,
+      `main`,
+      `module`,
+      `types`,
+      `typings`,
+      or `bin` target fails before upload,
 4.   publishes each tarball with a fresh OIDC workload token,
       moving `latest` only forward (older versions get `backfill`).
 
@@ -110,6 +120,10 @@ A failed package fails the run and blocks its dependents.
 The job sets `pnpm_config_dedupe_direct_deps=false`,
 because pnpm 12.3.4 ignores the `--config.` form
 (`doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md`).
+`.github/workflows/npm-release.yml` and `.github/workflows/npm-publish.yml` run
+`//package/config/pnpr:inspect:tarballs`
+after packing and before upload,
+so a public release refuses the same missing entry target.
 
 Run a named subset from **Actions**,
 **pnpr-publish**,

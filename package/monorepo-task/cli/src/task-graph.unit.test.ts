@@ -30,6 +30,21 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 const repositoryRoot = resolve(import.meta.dirname, '../../../..',);
 
 /**
+ The repository's own exemption list, copied into each fixture root so the task template reads the real declaration.
+ */
+const exemptionListText = await readFile(join(repositoryRoot, 'unit_test_exempt_packages.json',), 'utf8',);
+
+/**
+ The package path the repository's exemption list names.
+ */
+const LISTED_PACKAGE = 'package/pi-plugin/auto-mode';
+
+/**
+ The repository-root file holding the unit-test exemption list.
+ */
+const EXEMPTION_LIST_NAME = 'unit_test_exempt_packages.json';
+
+/**
  Subprocess adapter for the consumer command.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
@@ -74,48 +89,89 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', ${line});`,
 }
 
 /**
- Runs the configured source consumer against isolated task files.
+ Builds a unit test file that records its name as one JSONL event.
 
- @param tasks - Dependency graph under test.
- @param target - Entry task in the fixture package.
+ @param name - Event name the test records.
 
- @returns Identities actually executed by the task CLI.
+ @returns Script source for the disposable package.
  */
-async function recordedExecutions(
-  { tasks, target, consumer = 'source', argv = [], taskSource, rootTarget = false, }: {
-    readonly tasks: FixtureTasks;
-    readonly target: string;
-    readonly consumer?: 'source' | 'built';
-    readonly argv?: readonly string[];
-    readonly taskSource?: string;
-    readonly rootTarget?: boolean;
-  },
-): Promise<readonly unknown[]> {
+function recordingTest(name: string,): string {
+  const encoded = JSON.stringify(name,);
+  const line = JSON.stringify(`${encoded}\n`,);
+  return `import { appendFileSync } from 'node:fs';
+if (!process.env.TASK_TEST_FIXTURE_ROOT) throw new Error('Missing fixture root');
+appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', ${line});
+`;
+}
+
+/**
+ Inputs one disposable task CLI invocation takes.
+ */
+type RecordedFixtureOptions = {
+  readonly tasks: FixtureTasks;
+  readonly target: string;
+  readonly consumer?: 'source' | 'built';
+  readonly argv?: readonly string[];
+  readonly taskSource?: string;
+  readonly rootTarget?: boolean;
+  readonly packagePath?: string;
+  readonly packageFiles?: Readonly<Record<string, string>>;
+};
+
+/**
+ Runs the configured source or built consumer against isolated task files.
+
+ @param options - dependency graph, target, arguments and fixture package layout
+
+ @returns exited identities and both output streams of the invocation
+ */
+async function runRecordedFixture(
+  { tasks, target, consumer = 'source', argv = [], taskSource, rootTarget = false, packagePath = 'package/fixture/subject', packageFiles = {}, }: RecordedFixtureOptions,
+): Promise<{ readonly events: readonly unknown[]; readonly output: string }> {
   await using directory = await mkdtempDisposable(join(scratchRoot(), 'task-graph-',),);
   const root = await realpath(directory.path,);
-  const fixturePackage = join(root, 'package/fixture/subject',);
+  const fixturePackage = join(root, packagePath,);
   const cliSource = join(root, 'package/monorepo-task/cli/src',);
   await mkdir(fixturePackage, { recursive: true, },);
   await cp(import.meta.dirname, cliSource, { recursive: true, },);
   await cp(join(repositoryRoot, 'task.ts',), join(root, 'task.ts',),);
   await writeFile(join(root, 'pnpm-workspace.yaml',), 'packages: ["package/*/*"]\n',);
   await writeFile(join(root, 'package.json',), '{"type":"module"}\n',);
+  await writeFile(join(root, EXEMPTION_LIST_NAME,), exemptionListText,);
+  await writeFile(join(root, 'calls',), '',);
   await writeFile(join(fixturePackage, 'package.json',), '{"name":"fixture-subject","type":"module"}\n',);
   const serialized = JSON.stringify(JSON.stringify(tasks,),);
   await writeFile(join(fixturePackage, 'task.ts',), taskSource ?? `export default JSON.parse(${serialized});\n`,);
+  await Promise.all(Object.entries(packageFiles,)
+    .map(([name, content]) => writeFile(join(fixturePackage, name,), content,),),);
   const entry = consumer === 'source'
     ? join(cliSource, 'run.ts',)
     : join(repositoryRoot, 'package/monorepo-task/cli/dist/final/node/run.mjs',);
   if (consumer === 'built') {
     await writeFile(join(cliSource, 'run.ts',), "throw new Error('The built command delegated to the fixture source entry');\n",);
   }
-  await executeFile(process.execPath, [
+  const result = await executeFile(process.execPath, [
     entry,
-    rootTarget ? target : `//package/fixture/subject:${target}`,
+    rootTarget ? target : `//${packagePath}:${target}`,
     '--',
     ...argv,
   ], { cwd: root, env: { ...process.env, TASK_TEST_FIXTURE_ROOT: root, }, },);
-  return (await readFile(join(root, 'calls',), 'utf8',)).trim().split('\n',).map((line,): unknown => JSON.parse(line,));
+  const events = (await readFile(join(root, 'calls',), 'utf8',))
+    .split('\n',)
+    .filter((line) => line !== '',)
+    .map((line,): unknown => JSON.parse(line,));
+  return { events, output: `${result.stdout}\n${result.stderr}`, };
+}
+
+/**
+ Runs the configured source consumer against isolated task files.
+
+ @param options - dependency graph, target, arguments and fixture package layout
+
+ @returns Identities actually executed by the task CLI.
+ */
+async function recordedExecutions(options: RecordedFixtureOptions,): Promise<readonly unknown[]> {
+  return (await runRecordedFixture(options,)).events;
 }
 
 //endregion The actual source entrypoint consumed by task-cli-setup
@@ -277,6 +333,165 @@ await appendFile(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({
         expect(String(caught.stderr,),).toContain('constructor',);
       },
     },),),
+    ...(['source', 'built',] as const).flatMap(consumer => [
+      it({
+        name: `${consumer} fails when a package test:unit pattern finds no file, naming the package and what to do`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          let caught: unknown;
+          try {
+            await recordedExecutions({ tasks, target: 'test:unit', consumer, },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          if ((!Error.isError(caught,)) || (!('stderr' in caught)))
+            throw new Error('Expected the test:unit template to refuse an empty package',);
+          const stderr = String(caught.stderr,);
+          expect(stderr,).toContain('package/fixture/subject',);
+          expect(stderr,).toContain('add a *.unit.test.ts file',);
+          expect(stderr,).toContain(EXEMPTION_LIST_NAME,);
+          expect(stderr,).toContain('remove',);
+        },
+      },),
+      it({
+        name: `${consumer} passes a listed package with no unit test file and prints its reason`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const result = await runRecordedFixture({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            packagePath: LISTED_PACKAGE,
+          },);
+          expect(result.events,).toEqual([],);
+          expect(result.output,).toContain('is exempt in',);
+          expect(result.output,).toContain(LISTED_PACKAGE,);
+          expect(result.output,).toContain(EXEMPTION_LIST_NAME,);
+          expect(result.output,).toContain('placeholder',);
+        },
+      },),
+      it({
+        name: `${consumer} refuses a listed package that has gained a unit test file`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          let caught: unknown;
+          try {
+            await recordedExecutions({
+              tasks,
+              target: 'test:unit',
+              consumer,
+              packagePath: LISTED_PACKAGE,
+              packageFiles: { 'sample.unit.test.ts': recordingTest('should-not-run'), },
+            },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          if ((!Error.isError(caught,)) || (!('stderr' in caught)))
+            throw new Error('Expected the test:unit template to refuse a stale exemption',);
+          const stderr = String(caught.stderr,);
+          expect(stderr,).toContain(EXEMPTION_LIST_NAME,);
+          expect(stderr,).toContain('remove the entry',);
+        },
+      },),
+      it({
+        name: `${consumer} never second-guesses an explicit argument for a listed package`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const actual = await recordedExecutions({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            packagePath: LISTED_PACKAGE,
+            argv: ['explicit.ts',],
+            packageFiles: { 'explicit.ts': recordingTest('explicit'), },
+          },);
+          expect(actual,).toEqual(['explicit',],);
+        },
+      },),
+      it({
+        name: `${consumer} passes an expensive-only package and says why nothing ran`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const result = await runRecordedFixture({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            packageFiles: { 'sample.expensive.unit.test.ts': recordingTest('expensive'), },
+          },);
+          expect(result.events,).toEqual([],);
+          expect(result.output,).toContain('runs no file',);
+        },
+      },),
+      it({
+        name: `${consumer} runs a matching unit test file`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const actual = await recordedExecutions({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            packageFiles: { 'covered.unit.test.ts': recordingTest('covered'), },
+          },);
+          expect(actual,).toEqual(['covered',],);
+        },
+      },),
+      it({
+        name: `${consumer} keeps a named file request's meaning when no file matches the pattern`,
+        fn: async () => {
+          const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+          const actual = await recordedExecutions({
+            tasks,
+            target: 'test:unit',
+            consumer,
+            argv: ['named.test.ts',],
+            packageFiles: { 'named.test.ts': recordingTest('named'), },
+          },);
+          expect(actual,).toEqual(['named',],);
+        },
+      },),
+      it({
+        name: `${consumer} refuses an empty file list in the shared prelude runner itself`,
+        fn: async () => {
+          const tasks = {
+            probe: {
+              run: {
+                shell: 'node --input-type=module-typescript -e',
+                run: 'await runTestFiles([], [])',
+              },
+            },
+          } satisfies FixtureTasks;
+          let caught: unknown;
+          try {
+            await recordedExecutions({ tasks, target: 'probe', consumer, },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          if ((!Error.isError(caught,)) || (!('stderr' in caught)))
+            throw new Error('Expected the shared runner to refuse an empty file list',);
+          expect(String(caught.stderr,),).toContain('no test files to run',);
+        },
+      },),
+    ],),
+    ...(['source', 'built',] as const).map(consumer => it({
+      name: `${consumer} root test:unit fanout passes the listed package and prints its reason`,
+      fn: async () => {
+        const tasks = { 'test:unit': { extends: 'test:unit', }, } satisfies FixtureTasks;
+        const result = await runRecordedFixture({
+          tasks,
+          target: 'test:unit',
+          consumer,
+          rootTarget: true,
+          packagePath: LISTED_PACKAGE,
+        },);
+        expect(result.events,).toEqual([],);
+        expect(result.output,).toContain('is exempt in',);
+        expect(result.output,).toContain(LISTED_PACKAGE,);
+        expect(result.output,).toContain(EXEMPTION_LIST_NAME,);
+      },
+    },)),
   ],
 },);
 

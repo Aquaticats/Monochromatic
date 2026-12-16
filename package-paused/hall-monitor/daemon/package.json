@@ -22,8 +22,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
-    "directory": "package/hall-monitor/daemon"
+    "directory": "package-paused/hall-monitor/daemon"
   },
   "sideEffects": true,
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/hall-monitor/daemon"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package-paused/hall-monitor/daemon"
 }

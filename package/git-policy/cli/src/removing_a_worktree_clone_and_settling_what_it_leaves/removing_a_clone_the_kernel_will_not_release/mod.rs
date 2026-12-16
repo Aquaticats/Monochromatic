@@ -7,8 +7,8 @@
 //! each using only files listed before it:
 //!
 //! - `a_locked_holders_own_unit.rs`:
-//!   the reads that tell whether a locked holder runs in a service unit of this account's own user manager,
-//!   and so whether a stop of that unit may end it.
+//!   the read that names the service unit of this account's own user manager a task's control-group line belongs to,
+//!   and why a line names no such unit.
 //! - `descriptor_calls.rs`:
 //!   the descriptor-relative opens,
 //!   creates,
@@ -35,6 +35,18 @@
 //!   the staging name,
 //!   the bytes,
 //!   and the rename over the dataset's own name.
+//! - `a_sentence_for_a_known_holder.rs`:
+//!   the one place another run adds a sentence for a holder that is Podman's idle process,
+//!   which this build leaves returning nothing.
+//! - `the_words_of_a_scan_file_refusal.rs`:
+//!   the words an absent,
+//!   unreadable or older root holder scan file is said in.
+//! - `the_holder_words_a_report_prints.rs`:
+//!   the words that name one holder by its namespace,
+//!   mount,
+//!   task,
+//!   program,
+//!   process number and start time.
 //! - `namespace_owner.rs`:
 //!   the user namespace that owns a mount namespace,
 //!   and the read that tells a locked holder.
@@ -355,6 +367,16 @@ pub mod the_never_end_set;
 
 /// How root's finding reaches the wrapper.
 pub mod holder_scan_file;
+
+/// The one place another run adds a sentence for a known holder program.
+pub(crate) mod a_sentence_for_a_known_holder;
+
+/// The words an absent,
+/// unreadable or older root holder scan file is said in.
+pub(crate) mod the_words_of_a_scan_file_refusal;
+
+/// The words that name one holder a person can act on.
+pub(crate) mod the_holder_words_a_report_prints;
 
 /// The mounts an unmount reaches.
 pub mod receiver_closure;

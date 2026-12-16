@@ -30,6 +30,8 @@ const asRoot = [
   'a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes',
   'a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration',
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
+  'a_write_between_the_capture_and_the_snapshot_still_makes_a_clone',
+  'a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',

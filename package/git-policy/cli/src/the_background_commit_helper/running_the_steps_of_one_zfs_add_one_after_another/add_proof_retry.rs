@@ -1,0 +1,376 @@
+//! What:
+//!  How many times one ZFS add proves a fresh snapshot after the frozen proof refused,
+//!  the durable marker that tells a later command which settle it interrupts,
+//!  and the lines a person reads while it happens.
+//! Why:
+//!  One write to the main checkout between a capture and its snapshot refuses the clone
+//!  (`doc/decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md`),
+//!  and a batch of adds meets such a write in ordinary work (issue 6974).
+//!  Settling only what this add made and proving a second record and snapshot
+//!  costs far less than the ignored-file copy it avoids,
+//!  while the proof keeps its whole strength.
+//!  The marker is written before any destructive step,
+//!  so a command killed during a retry or a fallback settle is finished by the next add at the slot,
+//!  and it names this add's nonce so another add's marker proves nothing.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const next = nextAfterProofRefusal(attempt, PROOF_ATTEMPT_BOUND); // 'retry' | 'fallback'
+//! const marker = readSettleMarker(home, slot, nonce);
+//! ```
+
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::settle_name;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
+    ReadRefusal,
+    read_regular_file,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+///  How many attempts one add makes before it finishes with Git's own checkout.
+/// Why:
+///  Two:
+///  the first attempt and one retry.
+///  The incident of 2026-12-15 measured two adds finishing the clone route in 42 s each,
+///  while nine adds whose clone the proof refused took 268 s each and copied 308,351 ignored entries each
+///  (issue 6974).
+///  One retry costs a clone-sized wait and up to one extra clone to avoid a 268 s ignored-file copy,
+///  and a successful second snapshot also keeps the copied tree out of every later snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROOF_ATTEMPT_BOUND = 2;
+/// ```
+pub(crate) const PROOF_ATTEMPT_BOUND: u32 = 2;
+
+/// The most bytes of one settle marker this reader takes.
+const SETTLE_MARKER_LIMIT: u64 = 8 * 1024;
+
+/// The most bytes of the refusal reason the marker keeps.
+const SETTLE_REASON_LIMIT: usize = 1024;
+
+/// What:
+///  Which settle a marker says an interrupted add was in.
+/// Why:
+///  A retry settles only this attempt and takes a new record and snapshot;
+///  a fallback destroys what the add made and finishes with Git's own checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SettleNext = 'retry' | 'fallback';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SettleNext {
+    /// Settle this attempt and take a new record and snapshot.
+    Retry,
+    /// Destroy what the add made and finish with Git's own checkout.
+    Fallback,
+}
+
+impl SettleNext {
+    /// The word the marker writes.
+    pub(crate) fn word(self) -> &'static str {
+        return match self {
+            SettleNext::Retry => "retry",
+            SettleNext::Fallback => "fallback",
+        };
+    }
+
+    /// The arm one marker word names.
+    pub(crate) fn parse(word: &str) -> Option<SettleNext> {
+        return match word {
+            "retry" => Some(SettleNext::Retry),
+            "fallback" => Some(SettleNext::Fallback),
+            _ => None,
+        };
+    }
+}
+
+/// What:
+///  The one settle marker a killed add left.
+/// Why:
+///  A later add at the slot reads which settle it continues
+///  and how many attempts the killed command had already made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SettleMarker = { next: SettleNext; attempt: number; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct SettleMarker {
+    /// Which settle the interrupted add was in.
+    pub(crate) next: SettleNext,
+    /// The attempt the refused proof belonged to.
+    pub(crate) attempt: u32,
+    /// The proof refusal's own words,
+    /// on one line.
+    pub(crate) reason: String,
+}
+
+/// What:
+///  Whether a proof refusal at `attempt` retries or falls back.
+/// Why:
+///  The bound is one rule in one place,
+///  so no caller can retry past it or fall back early.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const next = nextAfterProofRefusal(attempt, bound);
+/// ```
+pub(crate) fn next_after_proof_refusal(
+    attempt: u32,
+    bound: u32,
+) -> SettleNext {
+    return match attempt < bound {
+        true => SettleNext::Retry,
+        false => SettleNext::Fallback,
+    };
+}
+
+/// The one line of text a marker's reason field carries.
+fn reason_on_one_line(reason: &str) -> String {
+    let mut kept: String = String::new();
+    for character in reason.chars() {
+        if kept.len() + character.len_utf8() > SETTLE_REASON_LIMIT {
+            break;
+        }
+        kept.push(match character {
+            '\n' | '\r' => ' ',
+            other => other,
+        });
+    }
+    return kept;
+}
+
+/// What:
+///  Publish this add's settle marker before its first destructive step.
+/// Why:
+///  A kill after this write leaves a state the next add finishes,
+///  and the marker carries the nonce,
+///  the next settle and the proof refusal's words.
+///
+/// # Errors
+/// The marker cannot be written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeSettleMarker(home, slot, nonce, next, attempt, reason);
+/// ```
+pub(crate) fn write_settle_marker(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+    next: SettleNext,
+    attempt: u32,
+    reason: &str,
+) -> Result<PathBuf, String> {
+    let path: PathBuf = home.join(settle_name(slot));
+    let text: String = format!(
+        "nonce={}\nnext={}\nattempt={}\nreason={}\n",
+        nonce.as_str(),
+        next.word(),
+        attempt,
+        reason_on_one_line(reason)
+    );
+    replace_private_file(path.as_path(), text.as_bytes()).map_err(|error| {
+        return format!(
+            "the settle marker {} cannot be written ({error}), so the add changed nothing",
+            path.display()
+        );
+    })?;
+    return Ok(path);
+}
+
+/// What:
+///  Read the settle marker this add's nonce names,
+///  or nothing when no marker of this add stands.
+/// Why:
+///  Another add's leftover marker is not this add's state,
+///  and a marker whose lines do not parse is refused rather than guessed at.
+///
+/// # Errors
+/// The marker cannot be read or its lines are not this grammar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const marker = readSettleMarker(home, slot, nonce); // null when none or another's
+/// ```
+pub(crate) fn read_settle_marker(
+    home: &Path,
+    slot: &str,
+    nonce: &RequestNonce,
+) -> Result<Option<SettleMarker>, String> {
+    let path: PathBuf = home.join(settle_name(slot));
+    let bytes: Vec<u8> = match read_regular_file(path.as_path(), SETTLE_MARKER_LIMIT) {
+        Ok(found) => found,
+        Err(ReadRefusal::Missing) => return Ok(None),
+        Err(refusal) => {
+            return Err(format!(
+                "the settle marker {} cannot be read ({refusal:?})",
+                path.display()
+            ));
+        }
+    };
+    let text: String = String::from_utf8(bytes)
+        .map_err(|_not_text| return format!("the settle marker {} is not text", path.display()))?;
+    let mut marker_nonce: Option<String> = None;
+    let mut next: Option<SettleNext> = None;
+    let mut attempt: Option<u32> = None;
+    let mut reason: String = String::new();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(format!(
+                "the settle marker {} holds a line without `=`",
+                path.display()
+            ));
+        };
+        match key {
+            "nonce" => marker_nonce = Some(String::from(value)),
+            "next" => {
+                next = Some(SettleNext::parse(value).ok_or_else(|| {
+                    return format!(
+                        "the settle marker {} names next `{value}`, which is neither retry nor fallback",
+                        path.display()
+                    );
+                })?);
+            }
+            "attempt" => {
+                attempt = Some(value.parse::<u32>().map_err(|_not_number| {
+                    return format!(
+                        "the settle marker {} names attempt `{value}`, which is not a number",
+                        path.display()
+                    );
+                })?);
+            }
+            "reason" => reason = String::from(value),
+            _other => {}
+        }
+    }
+    if marker_nonce.as_deref() != Some(nonce.as_str()) {
+        return Ok(None);
+    }
+    return Ok(Some(SettleMarker {
+        next: next.ok_or_else(|| {
+            return format!("the settle marker {} names no next settle", path.display());
+        })?,
+        attempt: attempt.ok_or_else(|| {
+            return format!("the settle marker {} names no attempt", path.display());
+        })?,
+        reason,
+    }));
+}
+
+/// Remove the settle marker at the slot,
+/// reading a name already gone as done.
+pub(crate) fn remove_settle_marker(
+    home: &Path,
+    slot: &str,
+) -> Result<(), String> {
+    let path: PathBuf = home.join(settle_name(slot));
+    return match std::fs::remove_file(path.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!(
+            "the settle marker {} cannot be removed ({error})",
+            path.display()
+        )),
+    };
+}
+
+/// What:
+///  The line a person waiting on the add sees when it settles a refused attempt and runs the next.
+/// Why:
+///  It names which attempt runs,
+///  what refused the one before,
+///  and what the add does before the next proof,
+///  so a long wait is never silent about a retry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = retry_started_line(slot, attempt, bound, reason);
+/// ```
+pub(crate) fn retry_started_line(
+    slot: &str,
+    refused_attempt: u32,
+    next_attempt: u32,
+    bound: u32,
+    reason: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the frozen proof refused attempt {refused_attempt} of {bound} for `{slot}`: {reason}\nmonochromatic-git-policy-cli: settling this attempt's clone and snapshot and taking a new record and snapshot for attempt {next_attempt} of {bound}\n"
+    );
+}
+
+/// What:
+///  The line a person waiting on the add sees when the bound is spent and Git's own checkout starts.
+/// Why:
+///  The fallback can take as long as a checkout,
+///  so the person reads that every proof attempt was refused and which route is now making the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = fallback_started_line(slot, bound, reason);
+/// ```
+pub(crate) fn fallback_started_line(
+    slot: &str,
+    bound: u32,
+    reason: &str,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: the frozen proof refused all {bound} attempts for `{slot}`; settling this attempt's clone and snapshot and finishing the worktree with Git's own checkout (last refusal: {reason})\n"
+    );
+}
+
+/// What:
+///  The last line of an add that finished with Git's own checkout after every proof attempt refused.
+/// Why:
+///  It names the route that made the worktree,
+///  how many attempts refused,
+///  the last refusal,
+///  and what a person can do at this name now;
+///  it never sends them to repeat the add with nothing writing the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = fallback_route_line(slot, bound, reason);
+/// ```
+pub(crate) fn fallback_route_line(
+    slot: &str,
+    bound: u32,
+    reason: &str,
+) -> String {
+    let next_name: String = format!("{slot}-2");
+    return format!(
+        "monochromatic-git-policy-cli: made the worktree at `{slot}` with Git's own checkout, because the frozen proof refused all {bound} attempts; the last refusal was: {reason}. Nothing more is needed for this worktree. A ZFS clone later needs a different worktree name such as `{next_name}`, because the root record keeps this folder's identity and `git worktree remove` does not clear it.\n"
+    );
+}
+
+/// What:
+///  The refusal when the fallback settle could not finish,
+///  naming the same slot for the next add and where to inspect it.
+/// Why:
+///  The marker makes the next add at the same name continue the settle,
+///  so the advice is followable at the same name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = fallback_failed_line(slot, reason);
+/// ```
+pub(crate) fn fallback_failed_line(
+    slot: &str,
+    reason: &str,
+) -> String {
+    return format!(
+        "{reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle; if it still refuses, inspect the slot with `git worktree list` and `git monochromatic-git-policy-cli doctor`"
+    );
+}
+
+/// Controls stay out of the release executable.
+#[cfg(test)]
+#[path = "add_proof_retry_tests.rs"]
+mod tests;

@@ -356,6 +356,10 @@ fn branch_creation_is_rejected_in_the_current_worktree() {
         vec!["switch", "-c", "created"],
         vec!["checkout", "-b", "created"],
         vec!["branch", "created"],
+        // A commit an existing branch reaches is still refused: that branch would start new work.
+        vec!["branch", "created", "main"],
+        // A branch copy names two branches, not a commit to keep.
+        vec!["branch", "-c", "other", "copied"],
         // Git would create `feature` from the one remote that has it.
         vec!["switch", "feature"],
         vec!["checkout", "feature"],

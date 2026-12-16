@@ -143,6 +143,12 @@ shared core through a one-shot stdio client:
   mistral.ai,
   the typebox repository).
 
+Note added 2026-12-15T18:58:50-05:00:
+the parenthetical names nine hits for the ten queries above.
+This record names no tenth hit,
+and the rest of the benchmark gives only ranges and counts,
+so the tenth winner cannot be recovered from this record.
+
 Search arm,
 built-in `connector_web_search` (Brave):
 

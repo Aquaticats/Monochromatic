@@ -337,8 +337,9 @@ slices-7:
 `holdsPhrase` pads both phrases with spaces before the substring test,
 in both the document and the adjacent check.
 Guard:
-plain `includes` restored fails `KEEPS a phrase that is a character substring of a longer finding across a word
-boundary` and `KEEPS wording that is a character substring of longer shared wording across a word boundary`;
+plain `includes` restored fails
+`KEEPS a phrase that is a character substring of a longer finding across a word boundary`
+and `KEEPS wording that is a character substring of longer shared wording across a word boundary`;
 restored,
 passes.
 slices-8:
@@ -506,8 +507,8 @@ Guards:
 the shallow check disabled fails `REFUSES TO ANSWER THE SAME NEGATIVE IN A SHALLOW CLONE`;
 `malformedIds`
 dropped from the filter fails `CARRIES A MALFORMED ARTIFACT THROUGH` and `KEEPS AND DROPS IN ONE LISTING`;
-the count-versus-claims throw disabled fails `REFUSES A COUNT THAT DISAGREES WITH THE CLAIM LIST` and `HOLDS A DECLARED
-preExisting COUNT TO THE CLAIMS TOO`.
+the count-versus-claims throw disabled fails `REFUSES A COUNT THAT DISAGREES WITH THE CLAIM LIST`
+and `HOLDS A DECLARED preExisting COUNT TO THE CLAIMS TOO`.
 The six mutations were applied together on one build;
 each suite failed only its own cases and the whole-artifact and eligibility suites stayed green as controls;
 all restored,
@@ -633,8 +634,8 @@ addition slice) tuples and the heading reads `claim pairs=N slice pairs=M`;
 the read suite carries the three-by-two case (six claim pairs,
 one slice pair).
 Guard:
-the slice-pair count made to add the claim count fails `COUNTS the candidates in its heading` and `PRINTS
-FEWER SLICE PAIRS THAN CLAIM PAIRS`;
+the slice-pair count made to add the claim count fails `COUNTS the candidates in its heading`
+and `PRINTS FEWER SLICE PAIRS THAN CLAIM PAIRS`;
 restored,
 passes.
 rendering-6:
@@ -712,8 +713,8 @@ so both commands printed nothing and exited 0 for that one commit.
 with the probe name shared from the row module,
 and keeps the entries as entries.
 Guard:
-a marker export from each entry re-added to the barrel fails `REPORTS A NAMED RUN and exits 0` and `REFUSES A
-FILE THAT IS NOT A RUN`,
+a marker export from each entry re-added to the barrel fails `REPORTS A NAMED RUN and exits 0`
+and `REFUSES A FILE THAT IS NOT A RUN`,
 with both built files carrying no `import.meta.main`;
 restored,
 passes.

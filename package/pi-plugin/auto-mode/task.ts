@@ -13,5 +13,8 @@ export default {
   },
   "build:js:node": {
     "extends": "build:js:node"
+  },
+  "test:unit": {
+    "extends": "test:unit"
   }
 } as const;

@@ -2141,6 +2141,18 @@ the reference `refs/cli-git/trash`,
 the trash's forty hexadecimal digits as its object and the manifest as its parent.
 The service empties one worktree's trashes in order at idle I/O priority.
 It can work on different worktrees side by side.
+A ZFS clone's trash is marked kept in its manifest,
+because its set-aside directories share blocks with the source snapshot and removing them frees no space.
+For a kept trash the service removes only the copied Git administration the clone's exchange moved there,
+which is small and names the main repository's refs, remotes and hooks,
+and leaves the trash directory,
+its manifest and the directories the add set aside until the worktree is removed.
+The manifest records that copied administration apart from the set-aside entries,
+and counts apart any leading entries moved out of an earlier add's trash the source carried:
+those are not what this add set aside, so the service still empties them and the next add does not inherit them.
+A trash made by a btrfs snapshot or by copying is not marked kept and is emptied as before,
+and a worktree removal destroys a clone's dataset or removes the worktree folder with its kept trash in one step,
+also when the service is not running.
 A routine handover is silent.
 An add that took over directories left by a previous add reports them unless asked to be quiet.
 A failed recording or wake reports what remains and who can remove it.
@@ -2191,6 +2203,9 @@ and each entry removed is the recorded object (a replacement,
 a link or anything unrecorded is left alone and named in the failure).
 A worktree that is no longer there is done rather than failed:
 a removal of it took the trash with it.
+For a kept trash the recorded copied Git administration and the counted inherited entries are the targets,
+and a trash with only its kept entries left is done without removing the trash directory,
+its manifest or those entries.
 Nothing is found by scanning the trash parent for names,
 so a directory the main checkout carried there is never touched.
 The recorded entries are separate directories that share only the trash handle,
@@ -2235,6 +2250,7 @@ a record still pending after one claim lease is one no service ever looked at,
 and a directory nothing recorded cannot be proven to be one the leave-out moved;
 nothing there is deleted,
 and a worktree with no trash parent costs the command one lookup.
+A kept trash whose copied Git administration and inherited entries are gone is ordinary state of the worktree and is not named or recorded again.
 A trash that says what it is,
 because the snapshot wrote its manifest inside it before the swap published it,
 is offered to the queue again when no record the service still works on accounts for it,
@@ -3670,7 +3686,8 @@ The cost:
 an interrupted or failed add keeps naming the same worktree and stage in every command that runs the recovery,
 until the person finishes or removes it.
 
-`git worktree remove <directory>` with at most one `-f`/`--force` and a non-empty directory name,
+`git worktree remove <directory>` with a non-empty directory name and whose every option is a force spelling Git counts as zero or one force
+(a second force stays Git's own),
 for an unlocked linked worktree
 that is a subvolume root,
 clean unless the person forced the removal,
@@ -3796,7 +3813,11 @@ with the same force:
   leaves the removal to Git.
 - No process stands in the worktree,
   and none holds a file open inside it,
-  unless the person passed `-f` or `--force`.
+  unless Git counts a force from the command's words
+  (`-f`,
+  `--force`,
+  or another spelling counted the same way,
+  while `--no-force` resets the count to zero).
   A build,
   an agent's session or a pager that stood there keeps running with a folder that is gone,
   and the program fails the moment it opens a file,
@@ -3810,7 +3831,7 @@ with the same force:
   A process that hides its working folder and opened a file in the worktree after it was made is the miss the same
   module names.
 - The worktree is clean by the proof of `worktree_clean.rs`,
-  unless the person passed `-f` or `--force`.
+  unless Git counts a force from the command's words.
   Git's own removal makes that proof only when the force is zero
   (`builtin/worktree.c`,
   `remove_worktree`:
@@ -3829,7 +3850,7 @@ with the same force:
   which refuses it in Git's own words.
   A second force stays Git's own:
   `if (force < 2) reason = worktree_lock_reason(wt)` is what lets `-f -f` remove a locked worktree,
-  and the wrapper reads one force only.
+  and the wrapper serves at most one force only.
 - A subvolume or a mount point below the worktree's root is removed around,
   never destroyed and never handed to Git
   (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_goes_around_a_foreign_volume.rs`,
@@ -4026,7 +4047,8 @@ a `HEAD` that names neither a branch nor a commit,
 and a registration whose `gitdir` cannot be read or is not text are each the reason nothing is removed,
 because each may name Git work this reading cannot see.
 The reason names the object and the command that keeps it:
-`git branch` for a commit a record holds,
+`git branch -- <name> <commit>` for a commit a record holds,
+which `branch-worktree-only` allows when no branch, tag or remote-tracking branch reaches the commit,
 and for one a stopped `git notes merge` holds,
 `git notes merge --commit`,
 which writes the notes reference the merge carries,
@@ -4062,6 +4084,9 @@ which is the state issue 6428 reproduced.
 A typed unforced removal asks the same question through the same reading
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`),
 and keeps the worktree it names when a registered worktree stands inside it.
+The plan reads every force spelling Git reads and serves a command whose count is zero or one,
+so a `--no-force` spelling,
+a `--force --no-force` spelling and the plain spelling all take the planned route and ask every question before the destroy.
 A nested repository that goes is not guarded:
 the decision says it goes with the worktree,
 and the record the removal writes names its path and the tips of its branches,
@@ -4295,6 +4320,42 @@ What is promised is that the reading is made there,
 in the process that destroys,
 immediately before the destruction,
 and that a worktree it keeps is named rather than kept in silence.
+
+A failed removal whose worktree folder remains while the worktree's pointer and its registration are gone leaves the folder as a leftover of a landed worktree.
+The next command that reads such a failed record says the sentence it says today,
+and before taking the record writes a durable proof of the folder in the small folder `monochromatic-git-policy-cli/leftover-folders` that names the folder by path and by the device and inode of the folder itself.
+The work queue holds only the request to look at the folder,
+and a command whose repository has no proof in that small folder pays one failed open and reads no queue record.
+The command that writes the proof queues one lookup on the commit service's slow lane,
+so the command a person types never waits for the comparison.
+A later command queues another lookup only when `main` names another commit than the proof's last look compared with,
+or when the entry that kept the folder changed or went;
+a folder kept because one file differs is not walked again by commands that change neither.
+The commit service compares the folder with `main`:
+a path `main` holds is always compared with `main`'s bytes at the same path and same entry kind,
+even when an ignore rule also covers it,
+and `main`'s ignore rules judge only a path `main` does not hold.
+A symlink is compared by its target and never followed.
+`main`'s ignore rules are materialized from its `.gitignore` files in a private temporary work tree,
+never by an ignore file inside the leftover folder.
+The proof records `main`'s commit and the entry that kept the folder,
+and the whole folder stays exactly as it stands when any file is neither ignored nor equal to `main`,
+when the proof no longer matches the folder or the repository still registers a worktree there or a `.git` pointer stands in it,
+when a process works inside it,
+when a mount point,
+subvolume or nested repository lies inside or below it,
+or when the rules or bytes of `main` cannot be read.
+A folder whose files all pass is removed by the held-handle tree walk that follows no link,
+and the next command shows a notice once that the folder was removed.
+The comparison runs again immediately before anything is unlinked,
+and the removal compares the opened object's identity with the proof's recorded identity before taking it,
+so a file that changes between the two looks keeps the folder and is not lost,
+and a folder that took the path after the second look is never removed as the compared one.
+A file written into the folder after the second look has passed its place goes with the folder:
+no run has met that,
+and a process working inside the folder keeps it.
+A kill at any instruction leaves either the queue record for a later service round or the failed removal record that names the folder,
+and a folder that no record on disk proves is never removed.
 
 The remedy the refusal names depends on how far that conversion got:
 a copy whose journal is at or past the exchange is finished by the conversion itself (which resumes,
@@ -5321,7 +5382,8 @@ This is plan steps 10 and 11's route:
 the frozen proof of every add,
 the restore that makes the clone equal to a checkout of the commit the caller asked for,
 and the delegation split the owner chose on 2026-11-24.
-The fallback that finishes a failed add with Git's own checkout,
+The fallback that finishes a proof-refused add with Git's own checkout is built here;
+the settle for a failed restore that is not a proof refusal,
 the removal's own steps and the pending worktree's report are plan steps 11 and 14's and are stated as missing below.
 
 The route serves one `git worktree add`:
@@ -5658,6 +5720,58 @@ and every step reads the state a kill at the step before it leaves:
   a version 1 record holds none of these digests and is refused rather than read.
   A difference refuses and names the path and the field.
   The proof's phase marker is published once.
+  That refusal is the one refusal that earns another attempt (issue 6974),
+  and the add makes at most two attempts in all:
+  the first and one retry.
+  The incident of 2026-12-15 measured two adds finishing the clone route in 42 s each
+  while nine adds whose clone the proof refused took 268 s each and copied 308,351 ignored entries each,
+  so one retry costs a clone-sized wait and up to one extra clone to avoid a 268 s copy;
+  the bound is a count so a slow host cannot refuse the retry before it is made.
+  Every other step refusal keeps its records and its answer.
+  On a proof refusal with an attempt left,
+  the add first publishes the settle marker `<slot>.settle` under the records folder with the add's nonce,
+  `next=retry`,
+  the refused attempt and the refusal's words on one line,
+  then unmounts the clone through the handler and verifies its receipt and this command's mount view,
+  destroys the clone only after proving its live GUID and creation transaction group match the record
+  and its origin is the recorded snapshot,
+  clears the clone fields in the record and removes the clone inventory,
+  destroys the origin snapshot only after proving its live GUID and creation transaction group match the record,
+  resets the binding to `registered` with the origin fields cleared,
+  removes the origin inventory,
+  the capture and the settle marker,
+  and runs the capture,
+  snapshot,
+  clone,
+  mount and fill steps again at the same slot,
+  keeping the slot's folder,
+  its identity and its Git registration.
+  A person waiting sees a line naming the refused attempt,
+  its reason and the next attempt of the bound.
+  After the last attempt's proof refusal,
+  the add writes the binding at `settling` with reason `proof` and the settle marker with `next=fallback`,
+  unmounts the clone,
+  destroys the clone and the origin snapshot by the identities the record names,
+  writes the managed lock again when it is gone,
+  proves the recorded clone gone,
+  releases the managed lock,
+  proves the slot's identity,
+  binds the registration,
+  runs Git's own checkout at the same slot,
+  removes the proof marker,
+  the capture,
+  the settle marker,
+  the two inventories and the binding last,
+  and prints a line naming Git's own checkout as the route that made the worktree,
+  the spent bound and the last refusal,
+  with advice a person can follow at that same name:
+  nothing more is needed for this worktree,
+  and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  A kill during either settle leaves its marker and a later add at the same slot,
+  after proving the same request and nonce,
+  finishes that settle before any step of a new attempt;
+  another add's marker is ignored.
+  A settle that cannot finish leaves its marker and records for the same name and tells the person to run the add again at that slot.
 - The leave-outs remove the copies of other worktrees' stubs and the copies of other adds' trash,
   and set the inherited trash aside for the disposal.
 - The fill writes the captured index under `index.pending` in the new worktree's administrative directory,
@@ -5751,7 +5865,9 @@ and a plan the add cannot read keeps its refusal and names no command.
 The record is `<common>/monochromatic-git-policy-cli/worktree-clones/v1/<slot>.binding`,
 one `key=value` line per field,
 flushed on every write,
-with the two inventories beside it and the capture under its own name.
+with the two inventories beside it,
+the capture under its own name,
+and the proof settle's `<slot>.settle` marker beside them while a settle is running.
 A record this release cannot read,
 a record of another add at this slot,
 and a record whose phase is ahead of the live facts all refuse and change nothing.
@@ -5795,27 +5911,23 @@ so the check refuses them too,
 naming the `zfs unallow -c` or `zfs unallow -s` command that clears the permission.
 A named set's members come from the kernel's own entry for the set,
 so a set the account can come to hold is expanded and its permission named rather than reported only as unreadable.
-The permissions the add's own steps use are the six the unprivileged lifecycle needs
+The permissions the add's own steps use are the eight the unprivileged lifecycle needs
 (`snapshot` on the checkout,
-`clone` on its descendants,
+`clone` and `destroy` on its descendants,
 `create` and `mount` on the clone container,
-`mount` and `userprop` on the container's descendants).
+`mount`,
+`userprop` and `destroy` on the container's descendants).
 The refusal prints that check's finding,
 which names each failing permission with the `zfs allow` or `zfs unallow` command that settles it,
 and the add writes nothing.
-Three decided permissions are not the add's,
-because no step of it destroys or mounts a checkout snapshot:
-`destroy` on the container's descendants,
-which a removal uses to destroy a clone,
-and `mount` and `destroy` on the checkout's descendants,
-which a removal uses to clear an origin snapshot.
-When one of those is missing the add prints one line naming the `zfs allow` command,
+The two `destroy` grants on the checkout's descendants and the container's descendants are the add's own,
+because its proof-refusal settle destroys the clone and origin snapshot it made and recorded.
+Only `mount` on the checkout's descendants is not the add's:
+a removal uses it to mount a snapshot while clearing an origin snapshot.
+When it is missing the add prints one line naming the `zfs allow` command,
 says the add will finish,
 and goes on,
 so a person does not run a root command and repeat the add for a permission no step of it uses.
-A failed add keeps the clone and the origin snapshot,
-so the settle that would use both `destroy` grants is not this release's,
-and the two `destroy` grants join the six at the step that gives the add's own failure path its destroy.
 The kernel's `ZFS_IOC_GET_FSACL` needs no privilege for this read:
 OpenZFS `zfs-2.4.4` registers it with `zfs_secpolicy_read`,
 which returns zero in the global zone
@@ -5840,7 +5952,7 @@ What this release does not yet do:
   or a reset a conversion driver or a full disk stops,
   is a failure of the filesystem or of a tool that no read of the source can rule out,
   and the settle below is its answer.
-- A failed proof or a failed restore does not finish the add with Git's own checkout,
+- A failed restore that is not the frozen proof's refusal does not finish the add with Git's own checkout,
   and nothing is destroyed or unmounted by it:
   the claim,
   the slot,
@@ -5848,10 +5960,11 @@ What this release does not yet do:
   the clone and the snapshot stay
   as they were,
   the add prints the failure and the next add at the slot resumes it.
-  The settle that destroys what the add made and finishes with Git's own
-  checkout needs the origin cleanup record's writer,
-  which is plan step 14's,
-  and is not built.
+  The frozen proof's refusal retries once and then finishes with Git's own checkout,
+  as the proof-refusal paragraph above states;
+  the settle for every other failed restore,
+  which needs the origin cleanup record's writer,
+  is plan step 14's and is not built.
 - Nothing prints the pending worktree's text or `doctor`'s line for it,
   because no step of this release leaves that state;
   the withdrawal of an unmount request,
@@ -5861,10 +5974,11 @@ What this release does not yet do:
   the count is measurement M4's,
   which has not been run,
   and a shipped bound cites a measurement (rule `LQM`).
-- A record that says an add is settling,
-  the lost-lock installer,
-  removal and the settling command are plan steps 11,
-  13 and 16.
+- The settling command,
+  a removal's own steps and the pending worktree's text are plan steps 11,
+  13 and 16;
+  this release writes the settling phase and the settle marker only for a proof refusal,
+  and the next add at the same slot finishes that settle.
 
 ### Unmounted, pruned and moved ZFS worktree clones
 
@@ -7219,12 +7333,15 @@ takes one of two routes on its kind of holder:
 
 - A locked holder that is a service unit of the account's own user manager is stopped through that manager,
   and the removal then goes on.
-  The four reads that tell it apart are the namespace's owner by `NS_GET_USERNS`,
-  the unit's name in the task's unified control-group line,
+  The reads that tell it apart are the namespace's owner by `NS_GET_USERNS`
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/namespace_owner.rs`),
+  the unit's name in the task's unified control-group line
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`),
   the manager's own answer for that name,
+  which is its answer to the stop itself,
   and the caller's protected set,
   which the preflight reads first
-  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_locked_holders_own_unit.rs`).
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`).
   The stop is the manager's `StopUnit`,
   a wait for the task to leave that control group and for the namespace to go,
   and the three answers whose tasks the act then ends itself:
@@ -7724,14 +7841,11 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
 
 The receipt's eight refusal words name what stopped the act.
 A locked holder is met by one refusal in this release,
-which the act's weighing makes and no command's preflight does:
-a task of a locked namespace refuses the whole act,
-where it is a service unit of this account's own user manager,
-because the stop through that manager is not made here
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
-`names_the_accounts_own_unit`),
-and the word the preflight answers is `holder-locked`,
-which no command reads.
+which the handler's own preflight makes:
+a locked namespace with no task this act may end refuses with `holder-locked`
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/holder_preflight.rs`),
+and a locked holder that is a service unit of this account's own user manager is stopped through that manager after the act's last refusal
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_stops_the_act_makes.rs`).
 Every other locked namespace's copy goes when the act ends the tasks of that namespace,
 which the act counts as its copy's freeers whether or not a read shows one holding the clone
 (`namespace_owner.rs`).
@@ -7866,11 +7980,26 @@ A removal whose requester sits inside what the act would end stops twice in this
 At `holder-held` the wrapper checks the protected scan file for the clone GUID,
 the nonce of this unmount and the expected dataset name.
 The refusal prints the scan time,
-the number of incomplete namespace reads and each other namespace's task and mount points.
-If the file fails validation or names no other namespace,
-the message omits the list.
-Task numbers are only for diagnosis.
+the number of incomplete namespace reads and each other namespace's mount points,
+with the program,
+its process number and when it started running for the task path the scan read it through,
+(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holder_words_a_report_prints.rs`).
+An absent,
+unreadable or older scan file is said as absent,
+unreadable or older,
+never as a scan that found no holder.
+A valid scan that names no other namespace says so.
+A task number is only for diagnosis.
 A task can exit after the scan and another can acquire its number.
+The one place a sentence for a known holder program is written is
+`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/a_sentence_for_a_known_holder.rs`,
+which this build leaves empty for another run's sentence about Podman's idle process.
+`doctor` reads the same root scan file for the clone's last request
+(the standing plan's unmount nonce or the clone's unmount intent),
+names its holders the same way,
+and reports an absent,
+unreadable or older file as unknown with that state said plainly
+(`src/the_doctor_report_of_your_setup/the_doctor_report_of_the_zfs_route/clone_facts_gathering_holders.rs`).
 Before each snapshot request and the head destroy,
 the client also requires a service report matching this plan's unmount nonce,
 dataset GUID and name.
@@ -11171,6 +11300,14 @@ and the repository's staging claim is `<guid>.staged` under
 `<common>/monochromatic-git-policy-cli-worktree-copy/staging/`.
 No request and no receipt carries any of these names,
 and no nonce is a file name.
+The claim also names the removal attempt that made it by a token of its own,
+and whether that attempt has ended.
+An attempt gives its claim back when it ends without removing the clone by marking it ended,
+and the next removal takes over a claim whose attempt ended even while the process that ran the attempt lives on.
+An active claim is taken over only when the process it names has ended,
+so a service killed at any instruction leaves a claim the next command can take, as before.
+A claim an earlier release wrote carries no attempt token or state,
+and this release reads it by its process owner alone.
 
 The record is one JSON object holding the folder's component,
 the clone's dataset and GUID,
@@ -11374,6 +11511,13 @@ a person who needs one follows
 [the one-time cache setup](../../../doc/runbook/zfs-checkout-migration-and-boot-setup.md#record-the-checkout-accounts-cache-dataset-before-the-first-removal)
 as root before the removal.
 Both paths into removal prepare the folder and its claim before publishing the `unmount` intent.
+The removal attempt holds its claim until it ends,
+whether the removal finishes, refuses or cancels:
+a returning attempt marks the claim ended,
+while a killed attempt leaves the owner token and the death of its process frees it.
+While an attempt is at work its process is live and its attempt has not ended,
+so another removal refuses and names the owning process, the claim file and the ways forward:
+wait for that process, or end this checkout's commit service with `git monochromatic-git-policy-cli service stop`.
 At the end of a bound removal Git checks the staging claims in that repository.
 A separate attempt can complete even when an unreadable claim remains.
 No idle timer or forwarded command scans these claims.
@@ -11406,7 +11550,12 @@ so that case needs no live receipt.
 
 Cleanup reserves the individual claim and checks its owner,
 the pinned cache and the folder identity.
-It reads the entire mount table,
+An ended attempt is an ended owner,
+so a removal's report of another clone's staging folder treats a service attempt that ended as it treats a command that ended:
+it may remove the empty folder, record and claim under the same proofs,
+or keep them with the proof's own step,
+and a claim whose attempt is still at work is kept with a sentence naming that process and what the person can do.
+Cleanup reads the entire mount table,
 rejects a covering mount or any directory entry,
 then checks the claim,
 record and live identity again before one `rmdir`.
@@ -17309,13 +17458,23 @@ which is why the removal needs no repair afterwards.
 
 #### Where it runs, and what it costs
 
-The pass runs once in the wrapper's own process before the command reaches Git
+The full pass runs once in the wrapper's own process before a command that must take a lock reaches Git
 (`entry.rs`,
 `meet_the_locks_of_the_working_directory`),
-so every command that reaches Git meets a clear repository,
+so every command that must take a lock meets a clear repository,
 and the commit service runs it before its landing waits for the index
 (`service_land_take_index_lock.rs`),
 so a commit is not withdrawn over a lock the service can prove dead.
+A command that takes only Git's optional index lock has its own lighter pass
+(`meet_the_optional_locks_of_the_working_directory`,
+`clear_abandoned_locks_of_the_optional_index_lock`):
+it remembers the repository and writes this process's record,
+looks only for its worktree's `index.lock`,
+and judges that one lock through the same proof and a bounded record window only when it stands.
+It sweeps no record, because it has not seen every standing lock of the Git directories;
+a record that can explain another standing lock stays until a full pass.
+It walks no reference, linked worktree or other folder of the Git directory,
+so its cost does not grow with what the repository holds.
 The walk reads directory entries by their own file type.
 It skips object storage,
 logs,
@@ -17364,7 +17523,13 @@ which is 40,000 reads of its 200 files,
 and the pass reads it once.
 Those reads are cheap while the folder is in the page cache,
 which is why the ratio stays at one at these sizes.
-The invocations the pass skips are the answers that take no lock of the repository,
+`wrapper_invocation::locks_an_answer_may_take` is the one question the start asks:
+it reads the words the way Git's own global options leave them,
+asks the namespace's grammar whether they are its help question,
+and answers `None`,
+`OptionalIndexOnly` or `Required`.
+`None` skips both passes.
+Its invocations are the answers that take no lock of the repository,
 listed with the evidence for each word in `doc/which-forwarded-commands-take-no-lock.md`:
 Git's own global queries,
 which Git answers before it reads a repository,
@@ -17380,21 +17545,31 @@ and the walk cost it 1,158.2 ms of a 1,163.3 ms answer on 2026-11-29 while the s
 5.1 ms
 (`doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md`,
 "A start refused because the wrapper answered slowly").
-`wrapper_invocation::the_answer_takes_no_lock` is the one question the start asks:
-it reads the words the way Git's own global options leave them,
-asks the namespace's grammar whether they are its help question,
-and compares the subcommand against the words that take no lock,
-so no spelling of a command that writes or meets a lock is skipped.
-For `status` the pass is skipped with a global `--no-optional-locks` option
-or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules.
+Ordinary `status` with optional locks enabled is `OptionalIndexOnly`:
+Git's `cmd_status` refreshes its in-memory index and asks for `index.lock` only when `use_optional_locks()` is true,
+and goes on without refreshing the index on disk when it cannot take that lock.
+Its start writes its own record,
+so a status killed while holding its optional index lock leaves a lock a later command can prove abandoned,
+and judges only its worktree's `index.lock` when it stands.
+When no index lock stands it reads no record and lists no directory;
+when one stands it reads one bounded record window and judges that lock through the same proof as the full pass,
+and sweeps no record because it has not seen every standing lock.
+It never walks references, linked worktrees or the record folder for all of them.
+`Required` keeps the full walk,
+so no spelling of a command that writes or meets a lock is skipped,
+and an abandoned lock is still found and cleared by the command it would stop.
+For `status` a global `--no-optional-locks` option
+or a single `GIT_OPTIONAL_LOCKS` value the wrapper recognizes as false under Git's boolean rules answers `None`.
 An absent,
 unrecognized or repeated setting leaves the decision to the option.
 The wrapper reads the option names separately from their values.
 With no environment setting,
-`git -C --no-optional-locks -C .. status` still runs the pass because the first directory is named like the option.
+`git -C --no-optional-locks -C .. status` still answers `OptionalIndexOnly` because the first directory is named like the option.
 A path after `status --` cannot disable it either.
-Ordinary `status` can refresh the index on disk and keeps the pass.
-A mandatory index write such as `git --no-optional-locks add` keeps it too.
+Ordinary status still takes its optional index lock when it can,
+and clears only its own `index.lock` when its holder is proven gone;
+a lock of another name waits for the command that must take it.
+A mandatory index write such as `git --no-optional-locks add` keeps the full pass.
 A command that removed a lock prints one line naming the file,
 the number its PID file held,
 and what the record proved,
@@ -19604,6 +19779,25 @@ but any final error still blocks real Git.
 Engine failures always stop immediately.
 The wrapper recognizes its flag only before Git's `--` separator and removes it before forwarding.
 
+### Branch worktree only
+
+`branch-worktree-only` refuses branch creation in the current checkout,
+through `git branch`,
+`git checkout` and `git switch`,
+and sends new branch work to `git worktree add -b`.
+A plain `git branch <name> <start-point>` that names a commit no branch,
+tag or remote-tracking branch reaches starts no work in a checkout:
+it only gives a surviving name to a commit a worktree removal would otherwise strand,
+and the policy asks one `git rev-list --max-count=1 --not --branches --tags --remotes --not --end-of-options <start-point>` query
+before allowing it.
+A start point some branch,
+tag or remote-tracking branch already reaches stays refused,
+as do a branch created from the current commit,
+a copy,
+`git checkout` and `git switch`.
+An unresolvable start point and a query Git refuses answer false,
+so the branch creation stays refused.
+
 ### Bulk staging
 
 `add-explicit` refuses a `git add` whose pathspec selects every path it could reach,
@@ -20307,6 +20501,10 @@ nor charged to,
 the command that started it;
 that is an enhancement,
 and a machine with no manager commits as well as any other.
+A commit service with no client ends by itself at its idle bound (three hours with nothing to do),
+and asks once a minute whether its worktree is gone and ends when it is.
+A service a test fixture starts directly without a service manager lands in the cgroup of the process that started it;
+in a check's scope it belongs to that check's work and ends with the scope when the check's command ends.
 No unit file is written and the release sets no resource limits of its own
 (no `MemoryMax`,
 `CPUQuota`,
@@ -29316,6 +29514,21 @@ For each scenario:
 
 A performance budget is accepted only after at least one measured baseline on each enforced operating system.
 CI compares like-for-like scenarios and reports both absolute and relative regression.
+
+## TypeScript check scopes
+
+The package's TypeScript checks (`bin/native-ts-checks.ts`) run one task per capped transient systemd user scope.
+A check's command ends when its `systemd-run` client exits,
+not when its standard output and standard error streams close,
+so a descendant that inherits those streams cannot hold the runner until its deadline.
+When the check's command ends,
+the runner reads the processes still in the scope's control group,
+ends the scope by its name when any process remains,
+waits bounded until the control group is empty,
+and reports each leftover program beside the check's own result.
+The check's exit status remains its verdict,
+so a passing check that left a process still passes,
+and nothing outside the scope is ever signalled.
 
 ## Package and user-boundary verification
 

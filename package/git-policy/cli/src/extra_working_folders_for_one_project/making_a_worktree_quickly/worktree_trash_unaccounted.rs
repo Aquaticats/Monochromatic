@@ -233,6 +233,28 @@ fn settle_unrecorded_trash(
             );
             continue;
         };
+        let kept: bool = manifest.kept;
+        // A kept trash belongs to a ZFS clone, whose set-aside directories stay until the worktree is removed; the service
+        //  only takes the copied Git administration away. Once that copy is gone the trash is ordinary state of the
+        //  worktree, so no record is written and nothing is named as a failure.
+        if kept {
+            let copied: PathBuf = entry.path().join(manifest.copied_entry_name());
+            let copied_stands: bool = manifest.copied_git.is_some()
+                && std::fs::symlink_metadata(copied.as_path()).is_ok();
+            let inherited_stands: bool = (0..manifest.inherited.min(manifest.entries.len())).any(
+                |index| {
+                    return std::fs::symlink_metadata(
+                        entry
+                            .path()
+                            .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index)),
+                    )
+                    .is_ok();
+                },
+            );
+            if !copied_stands && !inherited_stands {
+                continue;
+            }
+        }
         let pending: PendingTrash = PendingTrash {
             destination: worktree.to_path_buf(),
             common_dir: git_dir.to_path_buf(),
@@ -247,17 +269,33 @@ fn settle_unrecorded_trash(
                 // A record nobody is told about waits for a wake that need never come, so the writing of one is what the
                 //  repository's service is told; a record that was already there tells it nothing new.
                 waiting = true;
-                format!(
-                    "monochromatic-git-policy-cli: {} holds directories a snapshot left out that no record named, and the trash says what it is, so it is recorded now and the commit service empties it, one worktree's trashes at a time.",
-                    entry.path().display()
-                )
+                if kept {
+                    format!(
+                        "monochromatic-git-policy-cli: {} holds the copied Git administration of a ZFS clone's trash that no record named, and the trash says what it is, so it is recorded now and the commit service takes that copy away, one worktree's trashes at a time; the rest of the trash stays until the worktree is removed.",
+                        entry.path().display()
+                    )
+                } else {
+                    format!(
+                        "monochromatic-git-policy-cli: {} holds directories a snapshot left out that no record named, and the trash says what it is, so it is recorded now and the commit service empties it, one worktree's trashes at a time.",
+                        entry.path().display()
+                    )
+                }
             }
             // The queue's id is the trash's name, so a record it already holds is this trash's record: one that waits is
             //  emptied by the service, and one it gave up on never is; only the second is news, and the words say which.
-            Ok(Recorded::There) => format!(
-                "monochromatic-git-policy-cli: {} holds directories a snapshot left out, and the trash says what it is, and a record of it is already in the queue, so the commit service empties it when it next runs for this repository, one trash at a time.",
-                entry.path().display()
-            ),
+            Ok(Recorded::There) => {
+                if kept {
+                    format!(
+                        "monochromatic-git-policy-cli: {} holds the copied Git administration of a ZFS clone's trash, and the trash says what it is, and a record of it is already in the queue, so the commit service takes that copy away when it next runs for this repository, one trash at a time; the rest of the trash stays until the worktree is removed.",
+                        entry.path().display()
+                    )
+                } else {
+                    format!(
+                        "monochromatic-git-policy-cli: {} holds directories a snapshot left out, and the trash says what it is, and a record of it is already in the queue, so the commit service empties it when it next runs for this repository, one trash at a time.",
+                        entry.path().display()
+                    )
+                }
+            }
             Ok(Recorded::GivenUp) => left_words(
                 entry.path().as_path(),
                 "the commit service gave up on the record of this trash and never claims it again",

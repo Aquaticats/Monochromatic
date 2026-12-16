@@ -216,3 +216,8 @@ Use package tasks through `mise run //package/pi-plugin/auto-mode:<task>`.
 The `build` task builds the placeholder entry.
 The `lint:types` and `lint:oxlint` tasks cover the package;
 no native verification task exists.
+The `test:unit` task is declared so every route reaches the package and records the gap loudly:
+the placeholder entry exports nothing to test,
+so the package stands in the repository-root `unit_test_exempt_packages.json` exemption list with that reason.
+Its `test:unit` run passes without executing a file and prints the reason;
+a `*.unit.test.ts` file added to the package would make the entry be refused until it is removed.

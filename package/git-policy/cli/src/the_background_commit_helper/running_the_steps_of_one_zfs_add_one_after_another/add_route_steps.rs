@@ -339,7 +339,7 @@ pub fn step_fill(
         ));
     })?;
     let filled: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled =
-        super::add_fill::fill_the_clone(
+        super::add_fill::fill_the_clone_telling_a_proof_refusal(
             &crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput {
                 source: steps.source,
                 plan: steps.plan,
@@ -359,7 +359,12 @@ pub fn step_fill(
                 stops: steps.stops,
             },
         )
-        .map_err(StepRefusal::refused)?;
+        .map_err(|refusal| {
+            return match refusal.proof {
+                true => StepRefusal::proof(refusal.message),
+                false => StepRefusal::refused(refusal.message),
+            };
+        })?;
     record.phase = Phase::Filled;
     write_the_record(steps, record)?;
     steps.stops.after("filled");

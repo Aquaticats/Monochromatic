@@ -70,12 +70,73 @@ pub(crate) fn hold_claim(
     return Ok(Some(held));
 }
 
-/// An unparseable token proves no death.
-/// The general copy queue uses a different recovery rule for its own old records.
+/// What:
+///  The process a claim names,
+///  written for a refusal a person reads.
+/// Why:
+///  A refused removal names who holds the claim and where its file stands,
+///  so the person can wait for that command or end the commit service that holds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const words = liveOwnerWords(claim, path); // 'process 1234 of the staging claim <path>'
+/// ```
+pub(crate) fn live_owner_words(
+    claim: &StagingClaim,
+    path: &Path,
+) -> String {
+    // What: `CopyOwner::from_token` parses the process id, birth and namespace a claim's owner line carries.
+    // Why:  a refusal reports the process number only when the token names one this route can read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const owner = CopyOwner.fromToken(claim.owner);
+    // return owner ? `process ${owner.pid} of the staging claim ${path}` : `the unreadable owner of the staging claim ${path}`;
+    // ```
+    return match CopyOwner::from_token(claim.owner.as_str()) {
+        Some(owner) => format!(
+            "process {} of the staging claim {}",
+            owner.pid,
+            path.display()
+        ),
+        None => format!(
+            "the unreadable owner of the staging claim {}",
+            path.display()
+        ),
+    };
+}
+
+/// What:
+///  Whether the attempt that made a claim has ended.
+/// Why:
+///  An attempt gives its claim back when it ends by marking that attempt ended in the claim,
+///  while a service process that made it goes on;
+///  an active claim ends only when its process is gone,
+///  and an unparseable token proves no death.
+///  The general copy queue uses a different recovery rule for its own old records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const owner = CopyOwner.fromToken(claim.owner);
+/// if (!owner) throw new Error(`the owner of ${path} is unreadable`);
+/// if (claim.attemptEnded) return true;
+/// return tokenOwnerIsDead(claim.owner, path);
+/// ```
 pub(crate) fn owner_has_ended(
     claim: &StagingClaim,
     path: &Path,
 ) -> Result<bool, String> {
+    // What: `claim.attempt_ended` says the attempt that made the claim gave it back.
+    // Why:  the next removal takes such a claim over even while the service process that ran the attempt lives on,
+    //       and an ended attempt leaves no work for an unreadable process token to protect.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (claim.attemptEnded) { return true; }
+    // ```
+    if claim.attempt_ended {
+        return Ok(true);
+    }
     if CopyOwner::from_token(&claim.owner).is_none() {
         return Err(format!("the owner of {} is unreadable", path.display()));
     }

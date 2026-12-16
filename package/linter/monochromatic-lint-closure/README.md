@@ -244,13 +244,25 @@ Measured on `nightly-2026-11-16`:
   A compile failure after a bump is therefore first a question about this crate's own source,
   not about the version floor.
 - `src/lib.rs` enables `#![feature(default_field_values)]`.
-  The `declare_late_lint!` macro expands to rustc's own `declare_lint!`,
-  which builds its `Lint` record with a struct update that leaves defaulted fields out,
+  The `declare_lint!` macro builds its `Lint` record with a struct update that leaves defaulted fields out,
   and that macro does not carry a permission of its own for the feature,
   so the crate that expands it must enable the feature.
 - `src/static_bound.rs` reads the callee's environment through `non_trait_clauses().iter()`.
   `ParamEnv::caller_bounds()` returns a caller-bounds accessor over clause filters rather than a list,
   and the outlives clauses this lint reads are non-trait clauses.
+
+Added on 2026-12-15 for `nightly-2026-12-15`:
+
+- `dylint_linting` 6.6.0's combined `declare_late_lint!` passes the lint description to
+  rustc's `declare_lint!` without the comma after it that the compiler's macro requires
+  (`dylint_linting-6.6.0/src/lib.rs:322`).
+  `src/declaration.rs` calls `dylint_library!`, `declare_lint!`, and `declare_lint_pass!`
+  separately and writes the comma, then registers the pass through `register_lints`.
+- `Ty::kind()` returns the `DefId` by value, so `src/placement.rs` passes it to `def_kind`
+  and returns it without dereferencing.
+- The compiler's E0658 diagnostic for an expression attribute gained the note
+  `attributes can be applied to statements`; the golden output of
+  `suppression_let_initializer.rs` carries that note.
 
 The driver the tests and the linter build can fail before either reaches this package's code;
 `doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md` (repository root) records that failure and its workaround.
@@ -418,14 +430,14 @@ The driver and results are not part of the package.
 `src/test_scratch_tests.rs` carries an `#[expect(clippy::disallowed_methods)]`
 on the test that compares the scratch root against the system temporary directory without writing there.
 The repository root `clippy.toml` bans `std::result::Result::unwrap` through `disallowed-methods`.
-`dylint_linting::declare_late_lint!` expands to `dylint_library!`,
-which calls `CString::new(..).unwrap()` (`dylint_linting` 6.2.0,
+`dylint_linting::dylint_library!` calls `CString::new(..).unwrap()`
+(`dylint_linting` 6.2.0,
 `src/lib.rs`,
 line 262).
 Clippy's configuration has no per-path exemption,
 and a package-level `clippy.toml` would replace the fleet-wide ban for this whole package.
 An allow attribute on a macro call is itself rejected by rustc (`unused_attributes`),
-so the macro sits alone in its own module and the module carries the allow.
+so the calls live in one module and that module carries the allow.
 
 ## Stage-1 measurements on the IDE
 

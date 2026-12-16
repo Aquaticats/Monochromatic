@@ -3433,6 +3433,9 @@ and exits non-zero.
 A round whose prompt names no branch is refused in one line rather than waited on for ever.
 `--bound-seconds` is 86,400 and `--period-seconds` is 120,
 the session's own pause.
+Every git call it makes is bounded by what remains of its own bound and runs in a process group of its own,
+which the bound ends,
+as `wait-for-the-rounds-a-session-acts-on` does.
 
 ### `wait-for-the-rounds-a-session-acts-on`
 
@@ -3511,6 +3514,9 @@ and a run's driver writes a whole summary or none.
 It ends at the first pass in which something came true,
 or at its bound,
 when it prints `none of 2 items came true before the bound of 600 seconds` and exits non-zero.
+Every git call a wait makes is bounded by what remains of the wait's own bound and runs in a process group of its own,
+which the bound ends; the sleep between two looks takes no more than what remains of the bound as well.
+So a wait ends at its own bound and leaves neither the command it started nor a child of that command behind.
 An item kind it does not read is refused rather than read as a merge,
 which is how the session's own script read every unknown kind.
 `--period-seconds` is 60,
@@ -3819,13 +3825,18 @@ the path the session's unit uses,
 `~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt`,
 is that unit's business and no path this package ships.
 
-#### The session switches its unit to this command after the branch merges
+#### The session's resume loop is this command, and no scratch file
 
 No round switches it (`AGENTS.md`,
 rules `PX2` and `SGO`).
-The command is built by a merge to this package's `src` but does not replace a unit by itself,
-and the session's own unit still runs the scratch file until the session stops it and starts one that runs
-`dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs` instead,
+The command is built by a merge to this package's `src` and does not replace a unit by itself.
+The session switched its unit off the scratch file to
+`dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs`,
+and the stopgap unit is stopped and no longer installed:
+on 2026-12-15 the stopgap unit,
+the old pass unit,
+the old resume-loop unit and the queue unit all read inactive with `systemctl --user is-active` and not-found with `is-enabled`.
+The command line the switch used is kept as the record,
 with its log appended where the old unit wrote it:
 
 ```sh
@@ -4034,10 +4045,17 @@ and this command is not their owner.
 
 ## Moving the session's queue from its scratch scripts to these commands
 
-The scratch scripts stay where they are until this branch has merged;
-the session switches after that,
-in this order.
-Nothing here is switched by a round (`AGENTS.md`,
+The session's queue moved from its scratch scripts to these commands after those commands merged,
+and the stopgap unit `keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02` is stopped
+and no longer installed.
+No unit runs a scratch copy of the pass,
+the launcher,
+the resume loop or a wait:
+on 2026-12-15 the stopgap unit and the old pass,
+resume-loop and queue units all read inactive with `systemctl --user is-active` and not-found with `is-enabled`,
+and the scratch folders those scripts read are gone.
+The numbered steps of this section are the record of the move;
+nothing here is switched by a round (`AGENTS.md`,
 rule `PX2`).
 
 At the first real batch of 2026-12-04,
@@ -4068,10 +4086,10 @@ and kept that entry's file.
    which the section "The driver's own built files,
    rebuilt before a batch starts" describes,
    and the paragraph above is kept as the record of what the session did at its second move.
-   Leave the stopgap unit that keeps the scratch tools alive running
-   (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`):
-   the resume loop and the wait scripts are scratch files until steps 5 and 6 are done,
-   so that unit is stopped last.
+   The stopgap unit that kept the scratch tools alive
+   (`keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`)
+   was left running until steps 5 and 6 were done,
+   and was stopped then.
 2.
    Stop the unit that runs the pass (`start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01`).
    Its queue folder,
@@ -4139,11 +4157,11 @@ so its own commands read the repository the rounds belong to.
    Read a round's whole report with `print-the-whole-final-message-of-a-run`,
    and read which finished rounds are still unmerged with `list-unmerged-branches-of-finished-rounds`
    instead of the listing script.
-   The scratch copies are then no longer what runs and may be deleted,
-   and the session deletes them once this branch has merged,
+   The scratch copies are no longer what runs,
+   and the session deleted them once the switch was done,
    never a round (`AGENTS.md`,
 rules `PX2` and `SGO`).
-   The stopgap unit named in step 1 is stopped then,
+   The stopgap unit named in step 1 was stopped then,
    and not before.
 
 ## The write-and-sync probe of the search for the drive's ceiling

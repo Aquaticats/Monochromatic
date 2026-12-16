@@ -42,11 +42,9 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     run_ordered_awaiting_on_the_runtime,
 };
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError;
-use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::{
-    TrashManifest,
-    entry_name,
-};
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::Removal;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::future::Future;
@@ -146,8 +144,9 @@ struct RemoveEachEntry {
     /// held open;
     /// every entry is opened by name below it.
     trash: Arc<File>,
-    /// What the leave-out recorded.
-    manifest: Arc<TrashManifest>,
+    /// The entries this manifest says the emptying may remove,
+    /// each with the name it has inside the trash and the identity recorded for it.
+    targets: Arc<Vec<(String, ObjectId)>>,
     /// The removal of one entry.
     remove: Arc<RemoveOne>,
 }
@@ -169,13 +168,12 @@ struct OneEntryRemoval<'a> {
     /// held open;
     /// every entry is opened by name below it.
     trash: &'a File,
-    /// What the leave-out recorded.
-    manifest: &'a TrashManifest,
+    /// The entry's name inside the trash.
+    name: &'a str,
+    /// The identity recorded for the entry.
+    expected: ObjectId,
     /// The removal of one entry.
     remove: &'a RemoveOne,
-    /// The entry's index in the manifest,
-    ///  which names it inside the trash.
-    entry: usize,
 }
 
 /// What:
@@ -189,8 +187,8 @@ fn remove_that_entry(state: OneEntryRemoval<'_>) -> Result<Removal, String> {
     return (state.remove)(
         state.inside,
         state.trash,
-        OsStr::new(entry_name(state.entry).as_str()),
-        Some(state.manifest.entries[state.entry]),
+        OsStr::new(state.name),
+        Some(state.expected),
     );
 }
 
@@ -216,9 +214,9 @@ fn remove_that_entry(state: OneEntryRemoval<'_>) -> Result<Removal, String> {
 fn remove_one(
     inside: &Path,
     trash: &File,
-    manifest: &TrashManifest,
+    name: &str,
+    expected: ObjectId,
     remove: &RemoveOne,
-    entry: usize,
 ) -> Result<Removal, String> {
     // The reason the removal gives is the person's, word for word: the entry's name is in it already, and a prefix would say it
     //  twice.
@@ -226,9 +224,9 @@ fn remove_one(
         OneEntryRemoval {
             inside,
             trash,
-            manifest,
+            name,
+            expected,
             remove,
-            entry,
         },
         remove_that_entry,
     );
@@ -244,23 +242,27 @@ impl OrderedAwaitingWork<usize, Result<Removal, String>> for RemoveEachEntry {
         return Box::pin(async move {
             let inside: PathBuf = self.inside.clone();
             let trash: Arc<File> = Arc::clone(&self.trash);
-            let manifest: Arc<TrashManifest> = Arc::clone(&self.manifest);
+            let targets: Arc<Vec<(String, ObjectId)>> = Arc::clone(&self.targets);
             let remove: Arc<RemoveOne> = Arc::clone(&self.remove);
             let entry: usize = *index;
+            let Some((name, expected)) = targets.get(entry).cloned() else {
+                return Err(format!("the removal names no entry {entry}"));
+            };
+            let shown: String = name.clone();
             let removal = run_a_slow_job_within_the_budget(move || {
                 return remove_one(
                     inside.as_path(),
                     trash.as_ref(),
-                    manifest.as_ref(),
+                    name.as_str(),
+                    expected,
                     remove.as_ref(),
-                    entry,
                 );
             })
             .await;
             return match removal {
                 Ok(outcome) => outcome,
                 // Which entry this was is what makes the reason usable, since the list keeps no index.
-                Err(refused) => Err(format!("{}: {refused}", entry_name(entry))),
+                Err(refused) => Err(format!("{shown}: {refused}")),
             };
         });
     }
@@ -348,13 +350,13 @@ pub fn remove_entries(request: &EntryRemoval) -> Vec<String> {
 /// ```
 fn remove_entries_in_turn(request: &EntryRemoval) -> Vec<String> {
     let mut left: Vec<String> = Vec::new();
-    for entry in 0..request.manifest.entries.len() {
+    for (name, expected) in request.manifest.removal_targets() {
         if let Err(reason) = remove_one(
             request.inside.as_path(),
             request.trash.as_ref(),
-            request.manifest.as_ref(),
+            name.as_str(),
+            expected,
             request.remove.as_ref(),
-            entry,
         ) {
             left.push(reason);
         }
@@ -377,8 +379,8 @@ fn remove_entries_in_turn(request: &EntryRemoval) -> Vec<String> {
 /// async function removeEntriesAwaiting(request: EntryRemoval): Promise<string[]>;
 /// ```
 pub async fn remove_entries_awaiting(request: &EntryRemoval) -> Vec<String> {
-    let indices: Arc<[usize]> =
-        Arc::from((0..request.manifest.entries.len()).collect::<Vec<usize>>());
+    let targets: Arc<Vec<(String, ObjectId)>> = Arc::new(request.manifest.removal_targets());
+    let indices: Arc<[usize]> = Arc::from((0..targets.len()).collect::<Vec<usize>>());
     // One lane per entry, so no entry waits for another.
     let mut lanes: Vec<Vec<usize>> = Vec::new();
     for index in indices.iter() {
@@ -404,7 +406,7 @@ pub async fn remove_entries_awaiting(request: &EntryRemoval) -> Vec<String> {
         work: Arc::new(RemoveEachEntry {
             inside: request.inside.clone(),
             trash: Arc::clone(&request.trash),
-            manifest: Arc::clone(&request.manifest),
+            targets,
             remove: Arc::clone(&request.remove),
         }),
         on_event: &mut KeepReasonsOfEntriesThatStay {

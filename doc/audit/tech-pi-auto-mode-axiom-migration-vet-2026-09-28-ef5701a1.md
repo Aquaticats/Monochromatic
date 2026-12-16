@@ -39,6 +39,13 @@
    not scored;
    no finalist ranking or production adoption.
 
+Note added 2026-12-15T19:19:26-05:00:
+the metadata's `Last updated` field reads `2026-09-28`,
+while `Completed fresh Jev qualification result` in this report records validation completed on 2026-09-29
+in `~/temp/agent/jev-native-qualification-2026-09-29/instrumented`,
+added in commit `1f0fd0d6bb` on 2026-09-29;
+the metadata date was not advanced with that section.
+
 Fingerprint input,
 with sorted keys and set-valued arrays:
 

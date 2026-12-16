@@ -29,7 +29,7 @@
  Not every backend `mvm` knows: a backend belongs here once the recipe's steps run on it, and `mvm`'s own registry
  carries the rest (`package/mvm/cli/src/backend/registry.ts`).
  */
-export type GuestBackendKind = 'libvirt' | 'ovh';
+export type GuestBackendKind = 'beam' | 'libvirt' | 'ovh';
 
 /**
  One backend, as every step of the recipe needs it.
@@ -120,6 +120,36 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     defaultGuestImage: undefined,
     powerCycles: true,
     imageIsBaked: true,
+  },
+  beam: {
+    kind: 'beam',
+    mvmArgumentWords: ['--backend', 'beam',],
+    // Beam names the machine `mvm-<name>` and its own hostname is the VM's name, measured on a live run on 2026-12-16.
+    hostnameOf: (name: string,): string => `mvm-${name}`,
+    // `beam vm exec` runs commands as root, measured on the same run (`id -un` answered `root`).
+    rootWords: [],
+    // A push writes the absolute path it is given through `beam vm exec`, so the word is the file's whole path.
+    pushDestinationOf: (file: string,): string => `${LIBVIRT_SHARED_FOLDER}/${file}`,
+    // The same folder a libvirt guest mounts its share at, so every script that names it runs on either backend.
+    pushedFolder: LIBVIRT_SHARED_FOLDER,
+    // Owned by the account the recipe's delegated arms run as, reached with `runuser` from the root command.
+    makesThePushedFolder: [
+      'install',
+      '--directory',
+      '--owner',
+      OVH_ACCOUNT,
+      '--group',
+      OVH_ACCOUNT,
+      '--mode',
+      '0755',
+      LIBVIRT_SHARED_FOLDER,
+    ],
+    // `mvm`'s own Beam default is Beam's Ubuntu 24.04 image, which is the release the recipe prepares.
+    defaultGuestImage: undefined,
+    // `mvm` never stops, pauses, shelves or resumes a Beam machine, so nothing can power-cycle one.
+    powerCycles: false,
+    // The guest boots Beam's own Ubuntu image, whose kernel Beam moves without asking.
+    imageIsBaked: false,
   },
   ovh: {
     kind: 'ovh',

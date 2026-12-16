@@ -718,7 +718,7 @@ The 44 unparseable files are three kinds:
 
 Version under test:
 dprint 0.64.3,
-the version `toolchain.lock.json` locks,
+the version `chromapm.lock.json` locks,
 with the plugins `package/config/dprint/index.json` pins (`toml-0.7.0`,
 `g-plane/markup_fmt-v0.23.1`,
 `g-plane/malva-v0.14.1`,

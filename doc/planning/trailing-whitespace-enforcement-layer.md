@@ -79,6 +79,13 @@ git grep --count --extended-regexp '^[[:blank:]]+$'
   Binary files matched by `git grep` are byte coincidences,
   not line findings.
 
+Note 2026-12-15T19:25:04-05:00:
+the patch-attachment figure has grown since this measurement.
+On 2026-12-15,
+`git grep --count --extended-regexp '^[[:blank:]]+$' -- '*.patch'`
+over the tracked tree finds 435 lines in 84 `*.patch` files.
+The 248 lines in 50 files are the state on 2026-10-22.
+
 So the enforceable debt is TypeScript,
 and every non-TypeScript hit is content a trimmer must not touch.
 
@@ -155,6 +162,12 @@ Surfaces inspected for this recommendation on 2026-10-22:
 - The monochromatic-lint rule inventory and its semantic-line-break source,
   used as the probe target for this doc's own rendered check.
 
+Note 2026-12-15T19:25:04-05:00:
+the catalog now pins `oxlint` at `>=1.97.0` (`pnpm-workspace.yaml`),
+and the installed 1.97.0 lists 889 rules through `oxlint --rules`,
+none of them a trailing-whitespace rule.
+The 1.89.0 rules table and its 814 rules are what this record measured on 2026-10-22.
+
 Deeper digs available on request:
 the removed incumbent TypeScript wrapper's history,
 the exact fixable set of `monochromatic-lint --fix`,
@@ -208,6 +221,16 @@ and per-formatter trailing-whitespace behaviour of the active dprint plugins.
   Nothing in CI runs `lint:oxlint`,
   `format:oxlint`,
   or dprint.
+
+Note 2026-12-15T19:25:04-05:00:
+`@monochromatic-dev/oxlint-plugin-stylistic` registers 19 rules now
+(`package/oxlint-plugin/stylistic/src/index.ts`).
+The nineteenth is `indentation`,
+added in `bee2e27eb7` on 2026-10-22;
+it rewrites leading indentation only and exempts blank lines,
+and none of the 19 reads end-of-line whitespace.
+The pinned `oxlint` is `>=1.97.0` (`pnpm-workspace.yaml`),
+and its `oxlint --rules` listing of 889 rules includes none for trailing whitespace.
 
 ## Options
 
@@ -415,6 +438,11 @@ A > C > D > B.
   which is the diff-noise cause the issue reports.
 - A rule from upstream oxlint.
   The 1.89.0 rules table has no trailing-whitespace rule to enable.
+
+Note 2026-12-15T19:25:04-05:00:
+the pinned `oxlint` range is `>=1.97.0` (`pnpm-workspace.yaml`),
+and `oxlint --rules` on the installed 1.97.0 lists 889 rules with no trailing-whitespace rule to enable;
+the 1.89.0 rules table is what was probed on 2026-10-22.
 
 ## Outcome
 

@@ -860,6 +860,23 @@ which is `health/doctor_tests.rs`'s control of issue 6351.
 A control whose subject is what such a run does keeps `repository()`,
 whose configuration is exactly what a person's Git writes.
 
+## A verdict on the repository waits until no Git of it is at work
+
+A verdict on the repository reads `git count-objects -v` for garbage in the pack directory,
+and Git's own maintenance writes temporary pack, index and reverse-index files there while it runs.
+A poll that waits for the directory to stop changing for a fixed time can see two looks agree
+between two writes of a maintenance that is still running,
+so `binary_commit_tests.rs`'s `read_the_pack_directory` waits for the process table instead:
+`binary_support_git_processes_of_a_repository.rs` reads `/proc` for real Git processes whose working directory or arguments name the fixture repository,
+and the verdict is taken only once none is at work,
+with a new count whenever a Git appears during the count or a name counted has gone from the listing.
+A Git still at work at the wait's sixty-second bound fails the control with its process ID, command line and working directory,
+rather than judging around it.
+Garbage the wrapper itself leaves stays red because the read still excuses no name in `assert_nothing_left`.
+The control `commit::a_verdict_waits_until_a_running_git_maintenance_of_the_repository_has_ended`
+plants a real `git maintenance run --no-detach --task=gc` held at its first `openat`,
+and fails if the verdict returns before the hook sees that process at work.
+
 ## Every wait has a deadline
 
 A test waits for a condition with a bound and fails at the bound with what it waited for,
@@ -1643,7 +1660,7 @@ so no round spells the tool itself:
 `mise run //package/git-policy/cli:format:rust` formats,
 and `mise run //package/git-policy/cli:format:rust -- --check` is the check.
 The root `rustfmt.toml` sets two unstable options,
-so the toolchain is the nightly `rustfmt` that `toolchain.lock.json` pins.
+so the toolchain is the nightly `rustfmt` that `chromapm.lock.json` pins.
 Nothing but a round's own habit ran that check before this task existed,
 and seventeen files of this crate drifted that way
 (`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
@@ -1827,6 +1844,11 @@ The backend is named the way every guest task of this package names it:
 `--backend <kind>` after the action,
 or `MVM_BACKEND` in the environment,
 and a call that names neither is refused before anything reaches a provider.
+The kinds are `beam`, `libvirt` and `ovh`;
+`beam` makes the machine through the `beam` command with the default floors of
+4 vCPUs and 8 GiB, asks for spot first, and its kernel has no btrfs support,
+so the preparation prints that the btrfs fixture root is a plain directory and
+the controls that need btrfs report the filesystem they found.
 The size is the one the decision fixes,
 which is `c3-16-flex`:
 its eight vCPUs built one driver's tests in 267 to 311 seconds,
@@ -2228,7 +2250,7 @@ and it replaces an answer that came from another action's build.
 
 The preparation installs the packages both test targets' controls use,
 the SSH programs a real SSH question needs,
-and the releases `toolchain.lock.json` already pins,
+and the releases `chromapm.lock.json` already pins,
 which it reads out of that file rather than typing them into the script:
 
 - `build-essential`,
@@ -2361,7 +2383,7 @@ so each count below is the controls one fact removed from that figure:
   One control starts a real `pnpm` in a fixture and fails,
   naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`,
   where the image has none;
-  the machine installs the release `toolchain.lock.json` names,
+  the machine installs the release `chromapm.lock.json` names,
   from the tarball and digest that lock records,
   so no version is typed here.
   No Node is installed beside it,
@@ -2942,7 +2964,7 @@ and each needs a program the four everyday actions never start:
   which is the file the gate's containers derive theirs from.
 - the three TypeScript checks are the workspace's tasks,
   started by `mise run` and run by Node,
-  so the machine needs the Node release `toolchain.lock.json` pins,
+  so the machine needs the Node release `chromapm.lock.json` pins,
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
   and a `mise` of the release this workstation runs.
   The tree the call pushes holds no `node_modules`,

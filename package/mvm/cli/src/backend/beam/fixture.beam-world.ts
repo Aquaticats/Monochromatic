@@ -1,0 +1,275 @@
+/**
+ Test helpers for the Beam backend's stand-in: the state directory, the world it
+ answers from, and the calls it recorded.
+
+ The stand-in is `fixture.beam-cli-stand-in.ts`, run as the `MVM_BEAM_COMMAND`
+ JSON array. Each case gets its own sandbox and state directory, so cases touch
+ neither the real `beam` command nor one another.
+
+ @module
+ */
+
+import {
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import type { Sandbox, } from '../../fixture.cli-harness.ts';
+
+/**
+ Absolute path of the stand-in command.
+ */
+export const BEAM_STAND_IN_PATH: string = join(
+  import.meta.dirname,
+  'fixture.beam-cli-stand-in.ts',
+);
+
+/**
+ One machine the stand-in's world holds.
+ */
+export type WorldMachine = {
+  readonly name: string;
+  readonly status: string;
+  readonly spec: {
+    readonly cpu: number;
+    readonly memory: number;
+    readonly cpu_tier: string;
+    readonly ssh?: boolean;
+    readonly desktop?: boolean;
+    readonly idle_timeout?: number;
+    readonly disk_size?: string;
+  };
+};
+
+/**
+ The scenario and machines a case writes for the stand-in.
+ */
+export type BeamWorld = {
+  readonly machines: Readonly<Record<string, WorldMachine>>;
+  readonly unavailableTiers?: readonly string[];
+  readonly newHangs?: boolean;
+  readonly rmFails?: boolean;
+  readonly rmLeaves?: boolean;
+  readonly execReply?: {
+    readonly exit_code: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+};
+
+/**
+ Creates a machine record the stand-in's world holds.
+
+ @param name - full machine name, with mvm's prefix
+ 
+ @param vcpus - virtual CPUs the machine has
+ 
+ @param memoryGiB - memory the machine has, in gibibytes
+ 
+ @param tier - CPU tier word
+ 
+ @returns the record
+
+ @example
+ ```ts
+ const machine = standInMachine({ memoryGiB: 8, name: 'mvm-dev', tier: 'spot', vcpus: 4 });
+ ```
+ */
+export function standInMachine({
+  memoryGiB,
+  name,
+  tier,
+  vcpus,
+}: {
+  readonly name: string;
+  readonly vcpus: number;
+  readonly memoryGiB: number;
+  readonly tier: string;
+},): WorldMachine {
+  return {
+    name,
+    spec: {
+      cpu: vcpus * 1_000,
+      cpu_tier: tier,
+      desktop: false,
+      disk_size: '53687091200',
+      idle_timeout: 43_200,
+      memory: memoryGiB * 1_024,
+      ssh: false,
+    },
+    status: 'running',
+  };
+}
+
+/**
+ Writes the world for one case and answers the directory its state lives in.
+
+ @param machines - machines the world holds
+ 
+ @param scenario - the rest of the world's scenario
+ 
+ @param sandbox - sandbox whose state directory holds the world
+ 
+ @returns the state directory
+
+ @example
+ ```ts
+ const state = await prepareBeamWorld({ machines: {}, sandbox });
+ ```
+ */
+export async function prepareBeamWorld({
+  machines,
+  scenario = {},
+  sandbox,
+}: {
+  readonly machines: Readonly<Record<string, WorldMachine>>;
+  readonly scenario?: Omit<BeamWorld, 'machines'>;
+  readonly sandbox: Sandbox;
+},): Promise<string> {
+  /**
+   State directory this case's stand-in reads and writes.
+   */
+  const state = join(
+    sandbox.state,
+    'beam',
+  );
+  await mkdir(
+    state,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      state,
+      'world.json',
+    ),
+    JSON.stringify({
+      machines,
+      ...scenario,
+    },),
+  );
+  return state;
+}
+
+/**
+ The environment a case's `mvm` needs to reach the stand-in.
+
+ @param state - state directory the case wrote its world in
+ 
+ @returns variables naming the stand-in and its state
+
+ @example
+ ```ts
+ const env = beamEnv({ state });
+ ```
+ */
+export function beamEnv({ state, }: { readonly state: string; },): {
+  readonly MVM_BEAM_COMMAND: string;
+  readonly MVM_FAKE_BEAM_DIR: string;
+} {
+  return {
+    MVM_BEAM_COMMAND: JSON.stringify([
+      process.execPath,
+      BEAM_STAND_IN_PATH,
+    ],),
+    MVM_FAKE_BEAM_DIR: state,
+  };
+}
+
+/**
+ Whether a parsed value carries a machines object.
+
+ @param value - parsed JSON value
+
+ @returns whether the value has the world's machines shape
+ */
+function isBeamWorld(value: unknown,): value is BeamWorld {
+  if ((typeof value) !== 'object')
+    return false;
+  if (value === null)
+    return false;
+  if (!('machines' in value))
+    return false;
+  if ((typeof value.machines) !== 'object')
+    return false;
+  if (value.machines === null)
+    return false;
+  return !Array.isArray(value.machines,);
+}
+
+/**
+ Reads the world the stand-in has written.
+
+ @param state - state directory of the case
+ 
+ @returns the world as it stands now
+
+ @example
+ ```ts
+ const world = await readBeamWorld({ state });
+ ```
+ */
+export async function readBeamWorld({ state, }: { readonly state: string; },): Promise<BeamWorld> {
+  /**
+   Parsed value of the world file, before its shape is checked.
+   */
+  const parsed: unknown = JSON.parse(await readFile(
+    join(
+      state,
+      'world.json',
+    ),
+    'utf8',
+  ),);
+  if (!isBeamWorld(parsed,))
+    throw new Error('the stand-in world file holds no machines object',);
+  return parsed;
+}
+
+/**
+ Every invocation the stand-in recorded, oldest first.
+
+ @param state - state directory of the case
+ 
+ @returns one argument vector per invocation
+
+ @example
+ ```ts
+ const calls = await beamCalls({ state });
+ ```
+ */
+export async function beamCalls({ state, }: { readonly state: string; },): Promise<readonly (readonly string[])[]> {
+  try {
+    return (await readFile(
+      join(
+        state,
+        'calls.jsonl',
+      ),
+      'utf8',
+    )).split('\n',)
+      .filter(function notEmpty(line,) {
+        return line !== '';
+      },)
+      .map(function parseCall(line,) {
+        /**
+         Parsed call record.
+         */
+        const parsed: unknown = JSON.parse(line,);
+        if (((typeof parsed) === 'object') && (parsed !== null)
+          && ('args' in parsed)
+          && Array.isArray(parsed.args,)) {
+          return parsed.args
+            .filter(function isText(word: unknown,): word is string {
+              return (typeof word) === 'string';
+            },);
+        }
+        throw new Error(`the stand-in wrote a call record this helper cannot read: ${line}`,);
+      },);
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return [];
+    throw error;
+  }
+}

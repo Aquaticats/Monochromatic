@@ -624,6 +624,9 @@ fn plant_trash(
         name: String::from(name),
         trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of(&trash).expect("trash identity"),
         entries,
+        kept: false,
+        copied_git: None,
+        inherited: 0,
     };
 }
 
@@ -1053,6 +1056,9 @@ fn plant_a_big_trash_item(
                 )
                 .expect("entry identity"),
             ],
+            kept: false,
+            copied_git: None,
+            inherited: 0,
         };
     let item: WorkItem = WorkItem {
         kind: WorkKind::Trash,

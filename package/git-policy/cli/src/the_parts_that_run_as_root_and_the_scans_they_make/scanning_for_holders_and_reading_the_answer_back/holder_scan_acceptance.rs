@@ -108,16 +108,38 @@ impl HolderScan {
         &self,
         expectation: &ScanExpectation<'_>,
     ) -> Result<(), StaleResult> {
-        if self.dataset != expectation.dataset {
-            return Err(StaleResult::ForeignDataset {
-                expected: expectation.dataset,
-                found: self.dataset,
-            });
-        }
+        self.accept_dataset(expectation.dataset)?;
         if self.nonce.as_str() != expectation.nonce.as_str() {
             return Err(StaleResult::AnotherNonce {
                 expected: String::from(expectation.nonce.as_str()),
                 found: String::from(self.nonce.as_str()),
+            });
+        }
+        return Ok(());
+    }
+
+    /// What:
+    ///  Whether this result is about the dataset a caller asked for,
+    ///  without comparing the request nonce.
+    /// Why:
+    ///  `doctor` reads the clone's last filed scan with no standing request to compare,
+    ///  and still refuses a file whose content names another dataset.
+    ///
+    /// # Errors
+    /// The result names another dataset.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// scan.acceptDataset(dataset); // throws StaleResult.ForeignDataset
+    /// ```
+    pub(crate) fn accept_dataset(
+        &self,
+        dataset: DatasetGuid,
+    ) -> Result<(), StaleResult> {
+        if self.dataset != dataset {
+            return Err(StaleResult::ForeignDataset {
+                expected: dataset,
+                found: self.dataset,
             });
         }
         return Ok(());

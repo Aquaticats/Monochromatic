@@ -298,10 +298,11 @@ export function detachedScriptFiles({
    would leave the host asking until the script's own bound passed.
    */
   /**
-   The step's own words: root when the backend needs asking for it, then the script under the guest's timeout.
+   The step's own words: the account words when the backend separates them from its root words, otherwise its root
+   words, then the script under the guest's timeout.
    */
   const stepWords: readonly string[] = [
-    ...backend.rootWords,
+    ...(backend.actionWords ?? backend.rootWords),
     'timeout',
     String(guestSecondsOf({ timeoutMilliseconds, },),),
     'sh',

@@ -21,7 +21,9 @@ import {
   environmentForTheChild,
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
+import { runCommandEndingWithItsProcessGroup, } from './a-command-that-ends-with-its-process-group.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import { millisecondsLeftUntil, } from './deadline.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { endingOfANewestRun, } from './ending-of-a-rounds-newest-run.ts';
@@ -36,7 +38,6 @@ import {
   isThere,
 } from './newest-finished-run-of-a-name.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
 import {
   branchInPrompt,
   itemsOf,
@@ -205,6 +206,11 @@ const periodSeconds = (periodGiven === '')
   },);
 
 /**
+ When this wait's bound runs out, which bounds every git call inside it as well.
+ */
+const deadline = Date.now() + (boundSeconds * MILLISECONDS_PER_SECOND);
+
+/**
  The checkout the command was run in.
  */
 const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
@@ -231,12 +237,20 @@ async function logged({ call, }: {
   };
 },): Promise<{ readonly shown?: string }> {
   /**
+   How much of this wait's bound is left for this call.
+   */
+  const timeoutMilliseconds = millisecondsLeftUntil(deadline,);
+  if (timeoutMilliseconds === 0) {
+    return {};
+  }
+  /**
    What the command printed.
    */
-  const answered = await runCommandWithChildProcess({
+  const answered = await runCommandEndingWithItsProcessGroup({
     ...call,
     folder: checkoutFolder,
     environment: childEnvironment,
+    timeoutMilliseconds,
   },);
   return (answered.status === 0) ? { shown: answered.stdout, } : {};
 }

@@ -3,6 +3,12 @@
 Part of [Two features were built and never wired, and what to do about the aligner](wire-the-heading-aligner.md),
 which lists every file of this record.
 
+Note added 2026-12-15T18:58:50-05:00:
+the production path measured here was replaced on 2026-08-13:
+`alignHeadingsForced` was wired into `alignDocumentSections` in `4a4a8b6bcb`,
+and the proportional merge was deleted in `3d34b72e26`;
+the family moved to `package-paused/translation-repair` in `7626767621`.
+
 ## The finding
 
 `alignHeadings` in `align-sections-order.ts` is a Needleman-Wunsch aligner that allows gaps on either side.
@@ -46,6 +52,17 @@ after merging source sections 0 through 1 and 2 through 3 into the first two pai
   ### 其七：wing       || ### Shinonome
   ### 其八：白毛 suki    || ### Mikä
 ```
+
+Note added 2026-12-15T18:58:50-05:00:
+this production block has seven rows,
+not the twelve target headings the record states.
+It omits five target headings that appear in the aligner block:
+`Lingyu`,
+`HiYku`,
+`wing`,
+`Baimao suki` and `__`.
+Its first row shows a single source heading (`## 参与救助`) where the caption says source sections 0 through 1 and 2 through 3 were merged,
+so the shift by two cannot be checked from this block.
 
 What `alignHeadings` produces on the same input:
 

@@ -147,6 +147,14 @@ and manual approval UI remain incumbent responsibilities,
 not disposable behavior.
 The incumbent is not an alternative being evaluated for selection.
 
+Note added 2026-12-15T19:19:26-05:00:
+`src/evaluate.ts` and `src/judge.ts` were removed from `package/pi-plugin/auto-mode` on 2026-10-17
+in commit `a3955898f1`,
+and the remaining legacy source was removed on 2026-10-19 in commit `7ac15b19b4`;
+`package/pi-plugin/auto-mode/src/index.ts` is now an export-free placeholder while the ground-up rebuild is reviewed
+(`package/pi-plugin/auto-mode/README.md`,
+`Rebuild status`).
+
 ## Research scope
 
 Only inspect Laya's repository,

@@ -1,5 +1,13 @@
 # below 0.9.0 from crates.io differs from GitHub v0.11.0 during global installation
 
+Note 2026-12-15T18:59:01-05:00:
+the machine-global plan and lock this record names as `toolchain.plan.jsonc` and
+`toolchain.lock.json` are now `chromapm.plan.jsonc` and `chromapm.lock.json`,
+and the toolchain tasks are now `mise run chromapm:update:global`,
+`mise run chromapm:list:global` and `mise run chromapm:install:global`
+(renamed 2026-12-14 in `f6f0e0ef8b`);
+the quoted plan lines and the commands recorded from past runs keep the names they had.
+
 ## Version selection at 2026-11-03T01:38:01-05:00
 
 The requested installation uses the machine-global mpm toolchain.
@@ -162,7 +170,7 @@ systemd-run --user --scope \
   env TMPDIR="${HOME}/temp/agent/below-install-jJBQNI" \
   CARGO_BUILD_JOBS=2 RUSTUP_TOOLCHAIN=stable \
   CCC_OVERRIDE_OPTIONS=+-Wno-error=incompatible-pointer-types \
-  mise run toolchain:install:global -- --frozen-lockfile
+  mise run chromapm:install:global -- --frozen-lockfile
 ```
 
 ## Failed-install directory at 2026-11-03T01:45:58-05:00

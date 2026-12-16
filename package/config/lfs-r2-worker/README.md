@@ -78,6 +78,12 @@ Routes:
 - `PUT /<oid>`:
   store an object in R2 (requires a write credential).
   A path suffix is rejected on `PUT`.
+  The Worker passes the oid to R2's `put()` as the upload's SHA-256 checksum,
+  so R2 verifies the streamed bytes while receiving them:
+  a body that does not hash to the oid is answered `400` (`Digest mismatch`),
+  nothing of it is stored or recorded in the presence index,
+  and an existing object under that oid is left as it was.
+  A matching upload stores the bytes and answers the same empty `200` as before.
 
 ## Presence index
 
@@ -319,8 +325,9 @@ with the inventory of copies and the design decisions
 read and write scopes,
 CI through GitHub OIDC),
 is in `doc/troubleshooting/lfs-credential-in-url.md`.
-The per-machine credentials are built here and not deployed;
-that record's status says which step of the change-over is whose.
+The per-machine credentials have been live since 2026-11-29T17:17:57-05:00,
+and the shared secret is removed:
+that record's "The per-machine Worker went live on 2026-11-29" shows each check.
 
 ## CI note
 

@@ -70,7 +70,7 @@ Unapproved and non-final:
 the owner declares completion.
 Measured by the round for issue 6474 on a rented OVH machine (`c3-16-flex`,
 Ubuntu 24.04),
-with `package/git-policy/cli` 0.6.1-alpha.67 and the toolchain `toolchain.lock.json` pins.
+with `package/git-policy/cli` 0.6.1-alpha.67 and the toolchain `chromapm.lock.json` pins.
 
 Three starts of this crate's fixture commit service were still bare starts,
 and `package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt` recorded each of them with the same

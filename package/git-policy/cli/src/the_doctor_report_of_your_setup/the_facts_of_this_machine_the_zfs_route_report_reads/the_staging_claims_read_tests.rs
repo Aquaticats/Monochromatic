@@ -69,6 +69,8 @@ fn a_claim() -> StagingClaim {
         guid: a_guid(),
         nonce: String::from(NONCE),
         owner: String::from("a-removal"),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity: StagedFolderIdentity {
             device: 1,
             inode: 2,

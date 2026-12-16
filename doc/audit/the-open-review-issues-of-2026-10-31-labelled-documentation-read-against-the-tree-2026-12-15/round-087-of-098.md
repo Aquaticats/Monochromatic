@@ -1,5 +1,9 @@
 # Review of the documentation issues of round 087 of 098
 
+Note 2026-12-15T19:44:05-05:00:
+`package/hall-monitor/daemon` is now `package-paused/hall-monitor/daemon`
+(paused 2026-11-16).
+
 This file records the verdicts,
 evidence,
 real-run status and loss classes for the twenty open `documentation` issues of round 087 of 098,

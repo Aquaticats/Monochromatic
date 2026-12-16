@@ -53,6 +53,10 @@ import {
 } from './native-check-answers.ts';
 import { commitLinesOf, } from './native-check-commit-line.ts';
 import { boundLinesOf, } from './native-check-scope-bound-lines.ts';
+import {
+  NO_LEFTOVER_PROCESS,
+  leftoverProcessesLine,
+} from './native-check-scope-leftover-processes.ts';
 import { ranWhatItSaysOf, } from './native-check-ran-what-it-says.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import {
@@ -251,6 +255,18 @@ export async function resultLinesOf({
       .accounting,
     passed,
   });
+  /**
+   What the check left in its scope after its command ended, when it left anything.
+   */
+  const leftover = leftoverProcessesLine({
+    task: check.task,
+    processes: check.outcome
+      .leftoverProcesses,
+  },);
+  /**
+   That line when the check left a process, and nothing when it left none.
+   */
+  const leftoverLines = leftover === NO_LEFTOVER_PROCESS ? [] : [leftover,];
   if (check.outcome
     .timedOut)
     return {
@@ -260,6 +276,7 @@ export async function resultLinesOf({
           .stdout}\n${check.outcome
             .stderr}`, }),
         ...boundLines,
+        ...leftoverLines,
       ],
       passed: false,
     };
@@ -272,6 +289,7 @@ export async function resultLinesOf({
           .stdout}\n${check.outcome
             .stderr}`, }),
         ...boundLines,
+        ...leftoverLines,
       ],
       passed: false,
     };
@@ -290,6 +308,7 @@ export async function resultLinesOf({
       `${check.task}: exit 0`,
       ...ran.lines,
       ...boundLines,
+      ...leftoverLines,
     ],
     passed: !ran.refused,
   };

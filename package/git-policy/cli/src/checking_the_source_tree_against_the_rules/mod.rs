@@ -425,15 +425,6 @@ mod packaged_uses_links_tests;
 #[path = "no_library_file_names_a_program_step_record_tests.rs"]
 mod no_library_file_names_a_program_step_record_tests;
 
-/// The add route names no entry that destroys a clone,
-/// an origin snapshot or a snapshot set,
-/// which is why its grant table refuses six and warns on the three a removal uses:
-/// the step that gives the add a destroying failure path moves those two `destroy` grants into the add's own table,
-/// and it removes this check with them.
-#[cfg(test)]
-#[path = "add_route_issues_no_destroy_tests.rs"]
-mod add_route_issues_no_destroy_tests;
-
 /// Every release call that replaces this process puts back the action this process had for
 /// `SIGPIPE` when the replacement fails,
 /// because every path that goes on after it writes the wrapper's own words.

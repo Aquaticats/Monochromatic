@@ -64,6 +64,37 @@ fn a_scan() -> HolderScan {
     };
 }
 
+/// What:
+///  A holder line carries the process number,
+///  program and start time of the task the scan names.
+/// Why:
+///  A namespace number and a task path alone leave a person without the program to close
+///  or the time it started,
+///  so the line names all three for a live process.
+#[test]
+fn a_holder_line_names_the_process_program_and_start_time() {
+    let ours: u32 = std::process::id();
+    let mut scan: HolderScan = a_scan();
+    scan.holders = vec![NamespaceHolder {
+        namespace: String::from("mnt:[4026532001]"),
+        task: PathBuf::from(format!("/proc/{ours}/task/{ours}")),
+        mounts: vec![HeldMount {
+            mount_id: 41,
+            root: PathBuf::from("/"),
+            mount_point: PathBuf::from("/srv/holder"),
+        }],
+    }];
+    let lines: Vec<String> = the_holder_lines(&scan);
+    let line: &str = lines.last().expect("one holder line");
+    assert!(line.contains(format!("process {ours}").as_str()), "{line}");
+    assert!(line.contains("has run since"), "{line}");
+    let comm: String = std::fs::read_to_string(format!("/proc/{ours}/comm"))
+        .expect("the test process's comm is readable")
+        .trim()
+        .to_owned();
+    assert!(line.contains(comm.as_str()), "{line}");
+}
+
 #[test]
 fn the_scan_names_its_own_mount_and_every_holders_mount() {
     let lines: Vec<String> = the_holder_lines(&a_scan());
@@ -191,19 +222,26 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
             .expect_err("a refusal remains a refusal even without a matching scan")
             .message();
     };
-    let unavailable = "No matching holder list";
     let source = scan.source.clone();
-    assert!(refusal(&answer, &source).contains(unavailable));
+    // What: the sentence for a root scan file that is not there.
+    // Why:  an absent file must be said as absent and never as an answer that no holder exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(refusal(&answer, &source)).toContain('is absent');
+    // ```
+    let absent = "is absent";
+    let missing = refusal(&answer, &source);
+    assert!(missing.contains(absent), "{missing}");
+    assert!(!missing.contains("no holder"), "{missing}");
     let check = |name: &str| {
         return crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::check_the_root_scan_before_a_delete(
             &files, expected.clone_guid, &expected.nonce, name,
         );
     };
-    assert!(
-        check(&source)
-            .expect_err("missing report")
-            .contains(unavailable)
-    );
+    let missing_check = check(&source).expect_err("missing report");
+    assert!(missing_check.contains(absent), "{missing_check}");
+    assert!(!missing_check.contains("no holder"), "{missing_check}");
     let holder = scan.holders[0].clone();
     let task = holder.task.display().to_string();
     let mut extra = holder.mounts[0].clone();
@@ -235,14 +273,23 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     );
     for mismatched in ["another/clone", ""] {
         let text = refusal(&answer, mismatched);
+        let mismatched_check = check(mismatched).expect_err("another dataset name");
+        // What: both reports say the file names another clone than the one at hand.
+        // Why:  a file written for another clone cannot be read as this clone's holder list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // expect(text).toContain('is unreadable for');
+        // expect(mismatched_check).toContain('is unreadable for');
+        // ```
+        assert!(text.contains("is unreadable for"), "{text}");
         assert!(
-            check(mismatched)
-                .expect_err("another dataset name")
-                .contains(unavailable)
+            mismatched_check.contains("is unreadable for"),
+            "{mismatched_check}"
         );
         assert!(
-            text.contains(unavailable) && !text.contains(&task),
-            "{text}"
+            !text.contains(&task) && !mismatched_check.contains(&task),
+            "{text} / {mismatched_check}"
         );
     }
     let mut foreign = answer.clone();
@@ -255,20 +302,25 @@ fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
         .expect("a later result occupies the same name");
     let stale = refusal(&answer, &source);
     let no_report = check(&source).expect_err("another request");
+    // What: the sentence for a file that answers another request of this clone.
+    // Why:  an older file must be said as older and never as a clear scan.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(stale).toContain('is older than the request at hand');
+    // ```
+    let older = "is older than the request at hand";
     assert!(
-        stale.contains(no_report.as_str()) && no_report.contains(unavailable),
+        stale.contains(no_report.as_str()) && no_report.contains(older),
         "{no_report}"
     );
-    assert!(
-        stale.contains(unavailable) && !stale.contains(&task),
-        "{stale}"
-    );
+    assert!(stale.contains(older) && !stale.contains(&task), "{stale}");
     scan.nonce = answer.nonce.clone();
     scan.holders.clear();
     files
         .publish_the_scan_file(&scan)
         .expect("a result with only the ordinary root mount");
-    assert!(refusal(&answer, &source).contains(unavailable));
+    assert!(refusal(&answer, &source).contains("named no other mount namespace"));
     assert!(!scan.own_mounts.is_empty() && scan.incomplete_reads() > 0);
     check(&source).expect("the ordinary slot and an incomplete read are not private mounts");
     answer.outcome = ReceiptOutcome::Done;

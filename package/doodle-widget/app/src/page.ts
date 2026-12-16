@@ -156,6 +156,14 @@ export function renderPage(
                 'Click to zoom in \u00B7 Shift+click or long-press to zoom out \u00B7 Drag to pan',
             },),
             h({
+              tag: 'div',
+              attrs: {
+                id: 'export-error',
+                role: 'alert',
+                hidden: '',
+              },
+            },),
+            h({
               tag: 'script',
               attrs: {
                 id: 'page-backgrounds',

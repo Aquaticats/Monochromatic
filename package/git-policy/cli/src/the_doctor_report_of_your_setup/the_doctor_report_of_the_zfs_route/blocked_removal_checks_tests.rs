@@ -80,6 +80,9 @@ fn one_holder() -> HolderFacts {
             representative_pid: 4242,
             source: String::from(CLONE),
             mount_point: PathBuf::from("/home/u/repo/.claude/worktrees/topic"),
+            process_words: String::from(
+                "process 4242 (catatonit), which has run since 2026-12-15T17:20:14.000Z",
+            ),
         }],
         incomplete: Vec::new(),
     };
@@ -356,6 +359,8 @@ fn a_holder_is_a_finding_naming_the_loss_and_the_holder() {
     assert_eq!(field, "removal");
     assert!(detail.contains("mnt:[4026532001]"), "{detail}");
     assert!(detail.contains("4242"), "{detail}");
+    assert!(detail.contains("catatonit"), "{detail}");
+    assert!(detail.contains("has run since"), "{detail}");
     assert!(detail.contains(NONCE), "{detail}");
     assert!(
         detail.contains("1 snapshot(s) are recorded as destroyed"),
@@ -397,6 +402,39 @@ fn an_incomplete_scan_is_unknown() {
     };
     assert!(reason.contains("task 90"), "{reason}");
     assert!(reason.contains("unproved"), "{reason}");
+    assert!(!reason.contains("no holder"), "{reason}");
+}
+
+/// What:
+///  An absent root scan file leaves a blocked removal unproved and says it is absent.
+/// Why:
+///  The scan file root writes is the source of the holders,
+///  and its absence must be named as absence rather than as no holder.
+#[test]
+fn a_missing_root_scan_file_is_said_as_absent_and_never_as_no_holder() {
+    let held: BlockedRemovalFacts = facts(
+        vec![recorded(
+            "tank/wt/fix-flaky-test@own",
+            SnapshotOutcome::Planned,
+        )],
+        HolderFacts {
+            clone: String::from(CLONE),
+            holders: Vec::new(),
+            incomplete: vec![String::from(
+                "the root holder scan file at `/run/git-worktree-clone-mount-results/7.holder-scan` is absent",
+            )],
+        },
+    );
+    let answer: CheckOutcome = check_blocked_removal(&held);
+    let CheckOutcome::Unknown {
+        reason,
+    } = answer
+    else {
+        panic!("an absent root scan file is unknown: {answer:?}");
+    };
+    assert!(reason.contains("is absent"), "{reason}");
+    assert!(reason.contains("unproved"), "{reason}");
+    assert!(!reason.contains("no holder"), "{reason}");
 }
 
 /// A session match alone cannot tell whether a second force can stop this holder.

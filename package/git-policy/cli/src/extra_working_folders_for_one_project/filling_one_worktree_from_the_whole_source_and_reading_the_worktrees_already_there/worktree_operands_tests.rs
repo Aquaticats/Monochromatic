@@ -37,6 +37,8 @@ fn the_options_leave_the_worktree_as_the_operand() {
         (&["--", "one"], &["one"]),
         (&["-f", "--", "one"], &["one"]),
         (&["--force", "--force", "--", "one"], &["one"]),
+        (&["--end-of-options", "one"], &["one"]),
+        (&["--no-force", "one"], &["one"]),
         (&["-f", "one", "two"], &["one", "two"]),
     ] {
         assert_eq!(read(values), expected, "{values:?}");
@@ -55,6 +57,11 @@ fn the_separator_and_a_single_dash_keep_words_as_operands() {
         read(&["--", "-f", "--force"]),
         vec!["-f", "--force"],
         "every word after the separator is an operand"
+    );
+    assert_eq!(
+        read(&["--end-of-options", "-f", "--force"]),
+        vec!["-f", "--force"],
+        "every word after the end-of-options mark is an operand too"
     );
     assert_eq!(
         read(&["-", "one"]),

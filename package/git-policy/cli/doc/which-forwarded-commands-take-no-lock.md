@@ -9,7 +9,7 @@ section "Where it runs,
 and what it costs",
 and beside the one function that decides it,
 `wrapper_invocation.rs`,
-`the_answer_takes_no_lock`.
+`locks_an_answer_may_take`.
 
 Unapproved and non-final:
 the owner declares completion.
@@ -28,8 +28,9 @@ In this repository's main checkout the record folder held 1,756,015 records on 2
 the walk listed `.git/rr-cache` and every directory below `.git/worktrees`,
 and the whole pass cost about 1.2 s of every Git command (issue 6923).
 
-`wrapper_invocation::the_answer_takes_no_lock` is the one question that decides whether that pass runs at all.
-It answers yes for two kinds of invocation:
+`wrapper_invocation::locks_an_answer_may_take` is the one question that decides which pass runs.
+It answers `None`, `OptionalIndexOnly` or `Required`.
+`None` skips both passes for two kinds of invocation:
 
 - the namespace's own help question,
   `git monochromatic-git-policy-cli --help` in either spelling of its word and its flag,
@@ -38,9 +39,36 @@ It answers yes for two kinds of invocation:
   unchanged,
   called from inside this answer);
 - an invocation whose whole answer is one of Git's own global queries,
-  or the answer of a read-only subcommand that takes no lock of the repository.
+  or the answer of a read-only subcommand that takes no lock of the repository,
+  or `status` with optional locks disabled.
 
-A `no` keeps the pass exactly as it was.
+`OptionalIndexOnly` is ordinary `status` with optional locks enabled:
+it writes the process's own record and judges only its worktree's `index.lock` when it stands,
+through the same proof and bounded record window as the full pass,
+without walking references, worktrees or the record folder and without sweeping records,
+because it has not seen every standing lock of the Git directories.
+`Required` keeps the full pass exactly as it was,
+so an abandoned lock is still found by the command it would stop.
+
+## Ordinary status asks only for the optional index lock
+
+In Git 2.56.1,
+`cmd_status` refreshes its in-memory index and asks for `index.lock` only when `use_optional_locks()` is true
+(`builtin/commit.c`),
+and it calls `repo_update_index_if_able` only when it acquired a descriptor.
+So when `index.lock` cannot be taken,
+Git goes on without refreshing the index on disk and still reports the working tree.
+The wrapper therefore does not need the full walk before an ordinary `status`:
+it remembers the repository,
+writes its own record in the holder folder
+(so a status killed while holding its optional index lock leaves a lock a later lock-taking command can prove gone),
+checks `<git-dir>/index.lock`,
+and runs only the one-lock proof when that lock stands.
+With no index lock standing it reads no record window and lists no directory.
+It sweeps no record, because it has not seen every standing lock of the Git directories,
+and a record that can explain another standing lock stays until a full pass.
+A lock of another name waits for the command that must take it,
+whose full pass still finds and clears it.
 
 ## Git's own global queries
 
@@ -213,6 +241,12 @@ see [Checking status in the background](../README.md#checking-status-in-the-back
 
 ## What the pass costs, from a trace
 
+The division measured on 2026-12-15 for the bounded-window pass,
+before the optional-index-lock change,
+is in
+[what the abandoned-lock pass spends its time on][pass-division]:
+7.5 percent of the pass's syscall time in the walk and 92.3 percent in the record window read.
+
 The issue's trace of one wrapped `git --version` in this repository's main checkout shows two long silences,
 and each is a named piece of work:
 
@@ -284,8 +318,9 @@ These look read-only and are not skipped,
 because a form of theirs writes,
 or because Git's library takes the lock for them:
 
-- Ordinary `status` can take the index lock after refreshing the index in memory.
-  The global `--no-optional-locks` option and the `GIT_OPTIONAL_LOCKS` setting have their own checks.
+- Ordinary `status` takes only the optional `index.lock` and is handled by the optional-index pass above,
+  not by the no-lock list.
+  Its global `--no-optional-locks` option and the `GIT_OPTIONAL_LOCKS` setting have their own checks.
 - `diff` can take the index lock through `refresh_index_quietly` in `builtin/diff.c`.
 - `symbolic-ref`:
   `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes.
@@ -328,7 +363,7 @@ or because Git's library takes the lock for them:
 
 ## What the skip gives up
 
-A command in the list no longer clears a lock a killed command left,
+A command in the no-lock list no longer clears a lock a killed command left,
 and it no longer writes its own record in the repository's record folder.
 The Git child a skipped `--version` or `--help` still starts is noted in no record either,
 since the repository is remembered only by the pass that was skipped;
@@ -338,11 +373,15 @@ and nothing needs its record.
 Nothing is lost but the repair's moment:
 the next command that takes a lock runs the pass and clears it,
 and a command that writes no lock needed no record to explain one.
+Ordinary `status` is not in the list:
+it writes its own record and clears its own abandoned `index.lock`,
+and another abandoned lock waits for the command that must take it.
 The record folder is not swept by a skipped command either,
-and a repository whose every command is on the list keeps its records
+and a repository whose every command is on the no-lock list keeps its records
 until one that takes a lock runs.
 The record folder still costs every command that takes a lock,
-and what it costs there is a bounded window of the folder's entries rather than the whole folder
+and an ordinary status pays it only when its own index lock stands;
+what it costs there is a bounded window of the folder's entries rather than the whole folder
 (`MOST_ENTRIES_READ`,
 `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`),
 which is why issue 6923 stays open after this change.
@@ -405,3 +444,5 @@ and it is still paid by the command that takes a lock.
 The fixture holds 20,000 records where this repository's main checkout held 1,756,015,
 so these ratios are a fraction of the issue's,
 not a bound on them.
+
+[pass-division]: what-the-abandoned-lock-pass-spends-its-time-on-2026-12-15T19-02-18-05-00.md

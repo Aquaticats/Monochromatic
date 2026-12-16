@@ -208,6 +208,18 @@ Each rule is the project's own requirement.
   a bare `virsh` starts the session daemon inside the capped scope of whichever command called it,
   and every guest on the machine then lives and dies with that scope
   (`doc/troubleshooting/libvirt-session-daemon-runs-in-the-capped-scope-of-whichever-command-starts-it.md`).
+- Never make a machine on OVH.
+  The owner:
+  "Do not provision OVH."
+  A rented machine is one of Beam's (`mvm --backend beam`,
+  or `beam` itself),
+  spot first.
+  What a Beam machine cannot do,
+  such as ZFS when its kernel brings no module,
+  runs in a guest on this machine (`mvm --backend libvirt`),
+  or is named in the report as not run.
+  On 2026-12-15 a run measured on an OVH machine,
+  because no rule here forbade it.
 - `mvm destroy` answers done only after it has seen the machine gone.
   A destroy that could not see that says so in a line,
   ends nonzero,
@@ -352,11 +364,14 @@ Each rule is the project's own requirement.
   (issue 6339).
   If something a build needs is missing,
   name it in the report.
-- Never run `mise run toolchain:install`,
-  not even for one tool in the run's own worktree:
-  it waits for issue 6316
-  (`mpm-shadow` is to prefer the system's package manager on distributions that are not atomic first).
-  If a tool is missing,
+- When a tool the worktree's `chromapm.lock.json` names is missing,
+  `mise run chromapm:install` in the run's own worktree puts it there,
+  beside the versions other worktrees use.
+  Never run `chromapm:update`,
+  nor any `chromapm` task for the machine-wide tools (`:global`,
+  `--global`):
+  those change what every other run uses.
+  When a tool is still missing,
   write the exact error into the report and run what can run without it.
 - Call Git as plain `git`,
   never `/usr/bin/git`:
@@ -476,6 +491,25 @@ Each rule is the project's own requirement.
   (one `find` for a dependency's source ran twenty-eight minutes on 2026-11-12 before it was ended).
   A dependency's source is under `~/.cargo/registry/src/`,
   and `cargo metadata --format-version=1 --locked --offline` gives each one's `manifest_path`.
+- Never search this repository with a command that follows links:
+  no `grep -R` (`--dereference-recursive`),
+  `rg --follow`,
+  `fd --follow` or `find -L`.
+  Use `rg`,
+  which follows none.
+  The `uses/` folders of the Rust packages link source folders to one another,
+  so the 569 folders below `package/git-policy/cli/src` are more than 800 million paths to a walk that follows them
+  (counted on 2026-12-15 to a depth of 24).
+  One `grep -R` there held a run for over an hour that day.
+  `oxlint --rules` started in the checkout walks the same links and held another:
+  run it in an empty folder,
+  where it prints its list at once;
+  see [the oxlint --rules page][oxlint-rules-uses-symlink-walk].
+- Never search with `git grep` and a pattern that holds `.*`.
+  Some tracked pages hold one line of twenty million characters,
+  and on 2026-12-15 such a search over `doc` and `package` ran fifteen minutes before it was ended.
+  Use `rg`,
+  or `git grep --fixed-strings` when the search reads a revision.
 - On 2026-11-12 an integration run ended a turn with its build running in a `process` job,
   expecting to be brought back,
   and was closed as `idle` 129 seconds later.
@@ -740,3 +774,5 @@ Desktop notifications are the exception and are wanted:
 never disable,
 silence or work around the Pi plugin that sends one when an agent settles
 (`package/pi-plugin/agent-settled-notification`).
+
+[oxlint-rules-uses-symlink-walk]: ../../../../doc/troubleshooting/oxlint-rules-walks-uses-symlinks-before-listing-rules.md

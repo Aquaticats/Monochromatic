@@ -31,25 +31,22 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 /// which a fixture grants a permission on when the design scopes it lower.
 const ANCESTOR_DATASET: &str = "zpcachyos/ROOT/cos/home";
 
-/// The six permissions choice 3C says the add's own steps use,
-/// written from the design's "Scoped delegation" so a table that moves one of
-/// them is read against the record rather than against itself.
+/// The eight permissions the add's own steps use,
+/// including the two `destroy` grants its proof-refusal settle needs (issue 6974).
 const THE_ADDS_GROUP: &[(GrantPlace, &str)] = &[
     (GrantPlace::Checkout, "snapshot"),
     (GrantPlace::CheckoutDescendants, "clone"),
+    (GrantPlace::CheckoutDescendants, "destroy"),
     (GrantPlace::Container, "create"),
     (GrantPlace::Container, "mount"),
     (GrantPlace::ContainerDescendants, "mount"),
     (GrantPlace::ContainerDescendants, "userprop"),
+    (GrantPlace::ContainerDescendants, "destroy"),
 ];
 
-/// The three permissions choice 3C says only a removal uses,
-/// which the add warns about and never refuses for while no step of its own issues a `destroy`.
-const A_REMOVALS_GROUP: &[(GrantPlace, &str)] = &[
-    (GrantPlace::ContainerDescendants, "destroy"),
-    (GrantPlace::CheckoutDescendants, "mount"),
-    (GrantPlace::CheckoutDescendants, "destroy"),
-];
+/// The one permission only a removal uses,
+/// which the add warns about and never refuses for.
+const A_REMOVALS_GROUP: &[(GrantPlace, &str)] = &[(GrantPlace::CheckoutDescendants, "mount")];
 
 /// Facts whose one required permission is gone,
 /// named so a control reads as the change it makes.
@@ -91,16 +88,16 @@ fn the_decided_delegation_passes() {
     );
 }
 
-/// The release's two tables are the record's six and three.
+/// The release's two tables are the add's eight and the removal's one.
 #[test]
-fn the_split_is_the_records_six_and_three() {
+fn the_split_is_the_records_eight_and_one() {
     assert_eq!(
         THE_ADDS_OWN_STEPS, THE_ADDS_GROUP,
-        "the add's own steps are the six the design's \"Scoped delegation\" gives the unprivileged lifecycle"
+        "the add's own steps are the eight the design's \"Scoped delegation\" gives the unprivileged lifecycle and the proof-refusal settle"
     );
     assert_eq!(
         A_REMOVALS_STEPS, A_REMOVALS_GROUP,
-        "a removal's steps are the three the add never runs, and both `destroy` grants stay here while the add's own failure path issues none"
+        "a removal's steps are the one the add never runs, which mounts a checkout snapshot"
     );
 }
 
@@ -132,8 +129,7 @@ fn every_permission_the_add_uses_refuses_when_it_is_missing() {
     }
 }
 
-/// A permission only a removal uses warns with its `zfs allow` command and the add goes on,
-/// both `destroy` grants and the checkout-origin `mount` among them.
+/// A permission only a removal uses warns with its `zfs allow` command and the add goes on.
 #[test]
 fn every_permission_only_a_removal_uses_warns_and_the_add_goes_on() {
     for &(place, permission) in A_REMOVALS_GROUP {
@@ -210,25 +206,19 @@ fn the_whole_removal_group_missing_prints_one_line_with_every_command() {
 /// because the breadth is a finding whatever group the missing permission is in.
 #[test]
 fn a_wide_grant_refuses_even_beside_a_missing_removal_permission() {
-    let mut facts: DelegationFacts =
-        without("destroy", CONTAINER_DATASET, Inheritance::Descendants);
+    let mut facts: DelegationFacts = without("mount", CHECKOUT_DATASET, Inheritance::Descendants);
     facts.grants.push(grant(
         ANCESTOR_DATASET,
         "mount",
         Who::User(ACCOUNT),
         Inheritance::Descendants,
     ));
-    facts.grants.retain(|allowed| {
-        return !(allowed.permission == "mount"
-            && allowed.carried_by == CONTAINER_DATASET
-            && allowed.inheritance == Inheritance::Descendants);
-    });
     let refusal: String = refuse_unless_the_decided_ones(&facts)
         .expect_err("a wider grant refuses whatever group the missing permission is in")
         .message;
     assert!(
         refusal.contains(&format!(
-            "zfs allow -d -u {ACCOUNT} mount {CONTAINER_DATASET}"
+            "zfs allow -d -u {ACCOUNT} mount {CHECKOUT_DATASET}"
         )),
         "the decided grant comes first: {refusal}"
     );

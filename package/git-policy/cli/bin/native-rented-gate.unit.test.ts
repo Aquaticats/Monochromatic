@@ -184,7 +184,7 @@ const STAND_IN_BACKEND_WORD = 'libvirt';
  `resolveGuestBackend`, which builds it from the kinds `GUEST_BACKENDS` names and `GUEST_BACKEND_ENV_VAR`.
  */
 const NO_BACKEND_SENTENCE
-  = 'no backend named: a guest driver drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those';
+  = 'no backend named: a guest driver drives libvirt, beam, ovh, and MVM_BACKEND or --backend must name one of those';
 
 /**
  The line a call prints at the step that makes the machine, copied from

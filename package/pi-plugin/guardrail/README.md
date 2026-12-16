@@ -8,6 +8,7 @@ refuses Bash tool calls that run a mutating Git subcommand through a path to a r
 refuses Bash,
 `write`,
 `edit` and `codemode` calls that delete a path the shell computes instead of spelling it,
+adds the agent slice to slice-less `systemd-run --user` Bash calls or refuses when it cannot place the option without doubt,
 and refuses `edit` or `write` calls for protected paths matched with `.gitignore` semantics.
 
 ## Pi dependency trust
@@ -298,8 +299,64 @@ no session under this tool has a use for an editor that waits,
 so no configuration value could make `vim` a sensible thing to start,
 and the `blockBunTest` switch keeps its meaning unchanged.
 
-### Literal deletion path blocking
+### `systemd-run --user` slice rewriting
 
+The polkit rule on this machine knows the agent slice,
+`agent.slice`,
+because the rule checks the requester's control group against that tree.
+A `systemd-run --user` call without a slice puts its new unit in `app.slice`,
+outside the tree the rule matches,
+so a request that needs authorization from that unit can put a password dialog on the desktop.
+
+The guardrail therefore rewrites a Bash tool call whose command holds a slice-less
+`systemd-run --user` invocation by inserting `--slice=agent.slice` at one place:
+just after that invocation's `systemd-run` program word.
+Every other byte stays as written,
+so quotes,
+variables in option values,
+option order,
+and the rest of the command keep their exact spelling.
+When one command holds several calls,
+each call gets the word at its own program word,
+including calls reached through a program wrapper such as `env`,
+through an absolute path,
+or inside a command substitution.
+
+These calls are left exactly as written:
+
+- a call that names `--slice`, `--slice-inherit`, or a `Slice=` property through `--property` or `-p`,
+- a call whose last manager scope option is `--system`,
+or that names no `--user` at all,
+- a call that only prints help or its version,
+- a string that mentions `systemd-run` without running it,
+such as `echo "systemd-run --user x"`,
+a commit message,
+or a shell string that only prints the words.
+
+When the guardrail cannot place the option without doubt,
+it refuses the Bash call with text naming what stopped it,
+the inserted word,
+and a call the model can type instead:
+
+- the command does not parse as shell grammar,
+- an option word or command word expands at run time,
+- an option is not in the systemd 262 `systemd-run` table this package carries,
+- a property name expands at run time,
+so it might be `Slice` or might not,
+- the call stands inside a shell string such as `bash -c` or `eval`,
+where insertion would change the string boundary.
+
+The reading stops at `--`,
+at the first non-option word,
+and at any word that expands at run time.
+Like the editor and absolute real-Git guards,
+this one has no config switch:
+a slice-less `--user` unit misses the slice the machine's polkit rule knows,
+so no configuration value makes that call safe.
+A script file's own body is not read or rewritten by this guard,
+and an alias or function that runs `systemd-run` is seen only through the `systemd-run` it spells.
+
+{anchor}
 The repository's rule is that a deletion command writes every path literally,
 and what the rule covers is the owner's decision in
 [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
@@ -463,7 +520,12 @@ Use `.gitignore` negation to unguard a built-in rule:
 ```text
 src/
   index.ts                         # Extension entry point and tool_call registration
-  bash-guard.ts                    # Shared analyzer backed `bun test`, editor, absolute real-Git, and literal-`rm` checks
+  bash-guard.ts                    # Shared analyzer backed `bun test`, editor, absolute real-Git, literal-`rm`, and `systemd-run` slice checks
+  systemd-run-slice.ts             # Rewrites slice-less `systemd-run --user` calls or refuses with the call to type
+  systemd-run-call-reading.ts      # Reads one `systemd-run` call's options and scope
+  systemd-run-short-option-reading.ts # Reads short option words and their attached or next values
+  systemd-run-property-reading.ts  # Reads `--property` and `-p` values for whether they name a slice
+  options-the-systemd-run-table.data.ts # Systemd 262 `systemd-run` options and their value arity
   editor-that-waits-in-command.ts  # Reads a command for the editors whose start under the tool never ends
   script-file-guard.ts             # Literal-`rm` check for `write` and `edit` on shell scripts
   codemode-script-guard.ts         # Refuses a code-mode script that builds an `rm` command at run time

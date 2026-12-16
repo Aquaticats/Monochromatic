@@ -121,5 +121,6 @@ export type {
   ShellParseError,
   ShellRedirect,
   ShellRedirectKind,
+  ShellSourceSpan,
   ShellWordSource,
 } from './types.ts';

@@ -330,7 +330,15 @@ fn a_missing_root_scan_stops_the_first_delete_despite_a_clear_caller_scan() {
     assert!(device.sent.borrow().is_empty(), "no snapshot delete");
     assert!(head.sent.borrow().is_empty(), "no head delete");
     let words = stop.message();
-    assert!(words.contains("No matching holder list"), "{words}");
+    // What: the stop says the root scan file is absent, not that no holder exists.
+    // Why:  a missing file is a missing answer, and a person must look at the file rather than trust a clear answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(words).toContain('is absent');
+    // ```
+    assert!(words.contains("is absent"), "{words}");
+    assert!(!words.contains("no holder"), "{words}");
     assert!(
         words.contains(fixture.recorded().clone_dataset.as_str()),
         "{words}"

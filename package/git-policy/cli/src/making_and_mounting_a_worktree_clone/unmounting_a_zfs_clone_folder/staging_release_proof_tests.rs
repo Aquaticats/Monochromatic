@@ -52,6 +52,8 @@ fn attempt() -> (StagingClaim, StagedFolderRecord, CloneMountReceipt) {
         guid: record.guid,
         nonce: record.nonce.clone(),
         owner: String::from("only the owner gate reads this token"),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity: record.identity.clone(),
     };
     let receipt = CloneMountReceipt {
