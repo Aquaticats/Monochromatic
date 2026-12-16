@@ -367,6 +367,7 @@ export async function watchSessionsAndMemory({
       procRoot: paths.procRoot,
       ending,
       l: sl,
+      claimsDir: paths.hookClaimsDir,
     },),
   };
 }

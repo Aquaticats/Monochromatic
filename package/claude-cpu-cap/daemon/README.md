@@ -97,7 +97,8 @@ for the session watch.
 `_IO_BFQ_WEIGHT_FILE`,
 `_HWMON_ROOT`,
 `_PROC_ROOT`,
-`_SAMPLE_DIR` point the watcher at other locations,
+`_SAMPLE_DIR`,
+`_HOOK_CLAIMS_DIR` point the watcher at other locations,
 which is how the tests run it on a disposable host.
 A limit of 0,
 for example `CPU_WATCH_LIMIT_CPU_SOME=0`,
@@ -445,6 +446,34 @@ both named in the determination:
 The unit is not restarted by a change to this package;
 the coordinating session restarts `claude-cpu-watch.service` after a merge,
 and `doc/runbook/claude-cpu-cap.md` says how to plant the positive control once.
+
+### A deciding hook run and its own bound
+
+A hook that decides whether a call may run passes `deadlineAnswer` to the hook runtime
+(`package/claude-code-plugin/source/src/runtime/handler-runtime.ts`), so its silence would let the call run unjudged.
+The runtime writes one claim file in the background while its handler works, at
+`<XDG_RUNTIME_DIR>/monochromatic/hook-run-claims/<pid>.json` when `XDG_RUNTIME_DIR` names a folder,
+and under `~/.local/state/monochromatic/hook-run-claims/<pid>.json` only when that variable is unset or empty
+(or at `MONOCHROMATIC_HOOK_RUN_CLAIMS_DIR` when overridden), holding `pid`, `startTicks` and `deadlineMs`,
+and removes it when the run ends.
+The watcher reads that file through `CPU_WATCH_HOOK_CLAIMS_DIR`, defaulting to the same runtime folder
+and the same home fallback.
+
+When the claim names the run the process table judged (same process id and start time),
+the watcher leaves the run alone while its process has lived less than the claimed bound plus one of the watcher's own
+intervals. That interval lets a hook that answers when its bound ends write its refusal and be seen gone before the watcher
+would end it. Every other run, and one whose claim file is absent, unreadable, malformed or names another start time, is
+ended after two quiet intervals as before.
+
+A deciding run still standing past its bound and one watcher interval is ended as today, and its line adds
+`; the run stood past its own <deadline> ms bound, so a call went through unjudged by it` in `end` mode or
+`a call would go through unjudged by it` in `report` mode. The claimed bound is the one the hook runtime owns; the watcher
+types no second copy.
+
+What this way gives up: any process of the session's own user can write a claim file, which is the same trust boundary as
+the session; a hook that calls its own deadline without passing `deadlineAnswer` writes no claim and is ended as before; and a
+hook that crashes before writing its claim is ended as before. A name typed into the watcher was rejected because it goes
+stale when a second deciding hook arrives and because it would not carry the hook's own bound.
 
 ## IO weight
 
