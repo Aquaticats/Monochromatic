@@ -40,12 +40,15 @@ use super::{
     short_cluster_has_letter,
     short_cluster_uses_next_word,
 };
+/// Imports the reader that cuts a long flag name from its `=value`.
 use crate::rg_flags::long_flag_name;
 
 /// What:
 /// `const FD_VALUE_SHORT: &str` lists the fd short options that take a value.
 /// Why:
-/// A letter after one of these is that value, not a flag, and the next word may be the value.
+/// A letter after one of these is that value,
+/// not a flag,
+/// and the next word may be the value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,7 +94,8 @@ const FD_VALUE_LONG: &[&str] = &[
 /// `fn is_a_directory(working_directory: &Path, display: &OsString) -> bool` answers whether an added link path
 /// reaches a directory.
 /// Why:
-/// `fd` accepts only directories as search paths, so a file link is not added as one.
+/// `fd` accepts only directories as search paths,
+/// so a file link is not added as one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

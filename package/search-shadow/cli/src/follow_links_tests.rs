@@ -42,7 +42,8 @@ fn arguments(words: &[&str]) -> Vec<OsString> {
     return owned;
 }
 
-/// A command that follows no link returns no rewrite, so it pays no walk.
+/// A command that follows no link returns no rewrite,
+/// so it pays no walk.
 #[test]
 fn a_command_that_follows_no_link_returns_nothing() {
     let scratch = crate::test_scratch::scratch();
@@ -115,8 +116,8 @@ fn a_following_grep_removes_the_follow_flag_and_adds_only_the_outside_link() {
     );
 }
 
-/// Each tool's own follow flag is rewritten to a non-following walk, and the outside link path is added where that
-/// tool accepts paths.
+/// Each tool's own follow flag is rewritten to a non-following walk,
+/// and the outside link path is added where that tool accepts paths.
 #[test]
 fn each_tool_rewrites_its_own_follow_flag() {
     let scratch = crate::test_scratch::scratch();
@@ -178,7 +179,8 @@ fn a_tree_with_no_link_adds_nothing_and_prints_nothing() {
     assert!(rewrite.notice.is_none());
 }
 
-/// A `find` whose `-follow` is an expression option is rewritten too, with the option dropped.
+/// A `find` whose `-follow` is an expression option is rewritten too,
+/// with the option dropped.
 #[test]
 fn a_find_follow_expression_option_is_rewritten() {
     let scratch = crate::test_scratch::scratch();
@@ -221,7 +223,8 @@ fn ripgrep_configuration_following_is_seen() {
     assert!(!configuration_follows_links(&words_off));
 }
 
-/// A link to a file inside a walked root is not added as a second path, because the root already reaches that file.
+/// A link to a file inside a walked root is not added as a second path,
+/// because the root already reaches that file.
 #[test]
 fn an_inside_file_link_is_not_added() {
     let scratch = crate::test_scratch::scratch();

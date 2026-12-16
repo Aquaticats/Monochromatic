@@ -1,5 +1,11 @@
 //! What:
-//! The rewrite of the grep-like searchers: `grep`, `egrep`, `fgrep`, `ugrep`, `ug`, `ag` and `ack`.
+//! The rewrite of the grep-like searchers:
+//! `grep`,
+//! `egrep`,
+//! `fgrep`,
+//! `ugrep`,
+//! `ug`,
+//! `ag` and `ack`.
 //! It removes the flag that follows links,
 //! adds the link paths whose targets lie outside the walked folders,
 //! and keeps every other word of the command line byte for byte.
@@ -40,6 +46,7 @@ use super::{
     short_cluster_has_letter,
     short_cluster_uses_next_word,
 };
+/// Imports the reader that cuts a long flag name from its `=value`.
 use crate::rg_flags::long_flag_name;
 
 /// What:
@@ -63,11 +70,13 @@ use crate::rg_flags::long_flag_name;
 struct GrepLikeSpec {
     /// The short letter that turns link following on.
     follow_short: Option<char>,
-    /// The short letter that replaces the follow letter, or nothing to drop it.
+    /// The short letter that replaces the follow letter,
+    /// or nothing to drop it.
     non_follow_short: Option<char>,
     /// The long flags that turn link following on.
     follow_long: &'static [&'static str],
-    /// The long flag that replaces a follow long flag, or nothing to drop it.
+    /// The long flag that replaces a follow long flag,
+    /// or nothing to drop it.
     non_follow_long: Option<&'static str>,
     /// Short letters that turn following off wherever they appear,
     /// such as ugrep's `-p`.
@@ -90,7 +99,10 @@ struct GrepLikeSpec {
     pattern_is_first: bool,
 }
 
-/// The grep, egrep and fgrep flags: `-R` and `--dereference-recursive` follow links, and `-r` recurses without.
+/// The grep,
+/// egrep and fgrep flags:
+/// `-R` and `--dereference-recursive` follow links,
+/// and `-r` recurses without.
 const GREP_SPEC: GrepLikeSpec = GrepLikeSpec {
     follow_short: Some('R'),
     non_follow_short: Some('r'),
@@ -123,7 +135,8 @@ const GREP_SPEC: GrepLikeSpec = GrepLikeSpec {
     pattern_is_first: true,
 };
 
-/// The ugrep and ug flags: the grep flags plus `-p`/`--no-dereference` turning following off anywhere.
+/// The ugrep and ug flags:
+/// the grep flags plus `-p`/`--no-dereference` turning following off anywhere.
 const UGREP_SPEC: GrepLikeSpec = GrepLikeSpec {
     follow_short: Some('R'),
     non_follow_short: Some('r'),
@@ -156,7 +169,9 @@ const UGREP_SPEC: GrepLikeSpec = GrepLikeSpec {
     pattern_is_first: true,
 };
 
-/// The ag flags: `-f` and `--follow` follow links, and `--follow` has no replacement.
+/// The ag flags:
+/// `-f` and `--follow` follow links,
+/// and `--follow` has no replacement.
 const AG_SPEC: GrepLikeSpec = GrepLikeSpec {
     follow_short: Some('f'),
     non_follow_short: None,
@@ -178,7 +193,8 @@ const AG_SPEC: GrepLikeSpec = GrepLikeSpec {
     pattern_is_first: true,
 };
 
-/// The ack flags: `--follow` follows links and `--nofollow` turns it off.
+/// The ack flags:
+/// `--follow` follows links and `--nofollow` turns it off.
 const ACK_SPEC: GrepLikeSpec = GrepLikeSpec {
     follow_short: None,
     non_follow_short: None,
@@ -233,8 +249,8 @@ fn spec_for(name: &str) -> Option<&'static GrepLikeSpec> {
 /// `pub(super) fn rewrite_grep_like(name, arguments, working_directory) -> Option<FollowingRewrite>` rewrites one
 /// grep-like command line.
 /// Why:
-/// A command line without a follow flag must return `None` before any directory is read, which keeps the normal
-/// search's start cost.
+/// A command line without a follow flag must return `None` before any directory is read,
+/// which keeps the normal search's start cost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

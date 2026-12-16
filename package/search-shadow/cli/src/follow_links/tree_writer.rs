@@ -40,6 +40,7 @@ use super::{
     short_cluster_uses_next_word,
     simple_operands,
 };
+/// Imports the reader that cuts a long flag name from its `=value`.
 use crate::rg_flags::long_flag_name;
 
 /// What:

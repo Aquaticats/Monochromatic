@@ -47,7 +47,8 @@ use crate::policy_find::{
 /// What:
 /// `const LEADING_SWITCHES: &[&str]` lists the leading finder options that take no value.
 /// Why:
-/// One of them is `-L`, the following switch this rewrite replaces,
+/// One of them is `-L`,
+/// the following switch this rewrite replaces,
 /// and the others must be copied without being taken for a start point.
 ///
 /// In TS you'd write (pseudocode):

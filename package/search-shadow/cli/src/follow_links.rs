@@ -10,7 +10,8 @@
 //! the `uses/` folders of the Git wrapper and `node_modules` hold links in circles,
 //! and a walk that follows them reaches one file over more and more paths until it never ends (issue 6999).
 //! The owner answered the same day:
-//! "We control search shadow, so this is a our problem."
+//! "We control search shadow,
+//! so this is a our problem."
 //! A walk that follows no link (most searches) must not pay for this,
 //! so nothing here runs unless the argument list asks to follow links.
 //!
@@ -27,7 +28,8 @@ use std::ffi::OsString;
 /// Imports `Path` and `PathBuf` for the folders the walk reads and the paths it names.
 use std::path::Path;
 
-/// Imports the long-flag name reader of ripgrep's vocabulary, which the operands reader uses to cut `--flag=value`.
+/// Imports the long-flag name reader of ripgrep's vocabulary,
+/// which the operands reader uses to cut `--flag=value`.
 use crate::rg_flags::long_flag_name;
 
 /// The walk that finds the link paths to add when links are not followed.
@@ -77,7 +79,8 @@ pub struct FollowingRewrite {
 /// Why:
 /// The existing argument readers take `String`,
 /// while the launch keeps the original bytes;
-/// flags are ASCII, so a lossy copy reads them without changing what is launched.
+/// flags are ASCII,
+/// so a lossy copy reads them without changing what is launched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,7 +119,9 @@ pub(crate) fn lossy(arguments: &[OsString]) -> Vec<String> {
 /// `pub(crate) fn roots_or_current_directory(mut roots: Vec<OsString>) -> Vec<OsString>` adds `.` when no path word was
 /// typed.
 /// Why:
-/// `grep`, `find`, `du` and `tree` search the working directory when no path word is given,
+/// `grep`,
+/// `find`,
+/// `du` and `tree` search the working directory when no path word is given,
 /// and the rewrite must walk that same folder to find links inside it.
 ///
 /// In TS you'd write (pseudocode):
@@ -275,9 +280,11 @@ pub(crate) fn short_cluster_uses_next_word(
 /// `pub(crate) fn rewrite_short_follow(token, follow_letter, replacement, value_letters) -> Option<OsString>`
 /// rewrites one short-flag cluster,
 /// replacing or removing the follow letter and keeping any glued value.
-/// `None` answers a cluster that held only the follow letter, which is dropped entirely.
+/// `None` answers a cluster that held only the follow letter,
+/// which is dropped entirely.
 /// Why:
-/// A short flag can stand alone (`-R`), in a cluster (`-Rn`) or before a glued value (`-m5`),
+/// A short flag can stand alone (`-R`),
+/// in a cluster (`-Rn`) or before a glued value (`-m5`),
 /// and all three spellings have to lose only the follow letter.
 ///
 /// In TS you'd write (pseudocode):
@@ -416,7 +423,10 @@ pub(crate) fn rewrite_short_follow(
 /// `pub(crate) fn simple_operands(...)` reads the non-option words of a tool's command line,
 /// skipping each option's value.
 /// Why:
-/// `du`, `tree`, `fd`, `ag` and `ack` each name their search paths as ordinary words,
+/// `du`,
+/// `tree`,
+/// `fd`,
+/// `ag` and `ack` each name their search paths as ordinary words,
 /// and a value that happens to look like a path must not be taken for one.
 ///
 /// In TS you'd write (pseudocode):
@@ -543,8 +553,8 @@ pub(crate) fn simple_operands(
 /// `pub(crate) fn non_following_notice(name, added, skipped) -> Option<String>` builds the line printed when links
 /// were reached and the shadow replaced the real tool's link-following walk.
 /// Why:
-/// A person who asked for `-R`, `-L` or `--follow` should learn that links whose targets the walked folders already
-/// hold were not followed,
+/// A person who asked for `-R`,
+/// `-L` or `--follow` should learn that links whose targets the walked folders already hold were not followed,
 /// which link paths were added,
 /// and that a tree-shaped tool's output may differ.
 ///
@@ -595,8 +605,8 @@ pub(crate) fn non_following_notice(
 /// What:
 /// `pub(crate) fn is_a_tool_this_module_knows(name) -> bool` lists the tools whose follow flags this module rewrites.
 /// Why:
-/// A name outside the list has no follow flag this module knows, so the fast path answers at once without touching
-/// the file system.
+/// A name outside the list has no follow flag this module knows,
+/// so the fast path answers at once without touching the file system.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -621,10 +631,12 @@ pub(crate) fn is_a_tool_this_module_knows(name: &str) -> bool {
 /// What:
 /// `pub fn rewrite_following_walk(name, arguments, working_directory) -> Option<FollowingRewrite>` is the one entry
 /// the shim calls before launching the real tool.
-/// `None` answers a run that follows no link; that answer comes from the flags alone and touches no directory.
+/// `None` answers a run that follows no link;
+/// that answer comes from the flags alone and touches no directory.
 /// Why:
 /// Most searches follow no link and must keep their two-millisecond start,
-/// while a walk that follows links must end, read each file once and still search a file only a link reaches.
+/// while a walk that follows links must end,
+/// read each file once and still search a file only a link reaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

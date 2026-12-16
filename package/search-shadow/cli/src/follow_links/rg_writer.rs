@@ -35,6 +35,8 @@ use super::{
     roots_or_current_directory,
 };
 
+/// Imports the record of ripgrep's configuration file,
+/// whose words can ask for link following.
 use crate::rg_config::RipgrepConfig;
 /// Imports ripgrep's complete flag vocabulary,
 /// so an unknown flag makes this rewrite decline rather than guess what word is a path.

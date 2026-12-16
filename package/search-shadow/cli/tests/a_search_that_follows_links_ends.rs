@@ -7,7 +7,8 @@
 //! only a real run shows that the shadow's rewritten walk ends,
 //! reads each file once,
 //! and still searches a file that only a link reaches.
-//! Every fixture has its own `PATH` and `HOME`, so nothing of this machine's shadow links takes part.
+//! Every fixture has its own `PATH` and `HOME`,
+//! so nothing of this machine's shadow links takes part.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,7 +17,9 @@
 //! expect(result.timedOut).toBe(false);
 //! ```
 
-/// Imports the file-system module, used to make the folder tree, links and capture files.
+/// Imports the file-system module,
+/// used to make the folder tree,
+/// links and capture files.
 use std::fs;
 
 /// Imports the owned operating-system text type the process argument list holds.
@@ -28,7 +31,8 @@ use std::path::Path;
 /// Imports `PathBuf` for the owned paths kept in the test.
 use std::path::PathBuf;
 
-/// Imports `Command` (start the shadow), `Stdio` (capture files) and `ExitStatus` (how it ended).
+/// Imports `Command` (start the shadow),
+/// `Stdio` (capture files) and `ExitStatus` (how it ended).
 use std::process::{
     Command,
     Stdio,
@@ -43,7 +47,8 @@ use std::time::{
 /// What:
 /// `const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");` is the built binary under test.
 /// Why:
-/// The test must run the real shadow, not a stand-in.
+/// The test must run the real shadow,
+/// not a stand-in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,7 +61,8 @@ const SHADOW_EXECUTABLE: &str = env!("CARGO_BIN_EXE_search-shadow");
 /// walk that does not end.
 /// Why:
 /// Without a guard a regression would hang the whole suite;
-/// the fixed search takes about forty milliseconds, so five seconds is over a hundred times it.
+/// the fixed search takes about forty milliseconds,
+/// so five seconds is over a hundred times it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -66,9 +72,12 @@ const DEADLINE: Duration = Duration::from_secs(5);
 
 /// What:
 /// `struct RunResult` is what one run gave the test:
-/// whether the deadline ended it, its exit code, and its two streams.
+/// whether the deadline ended it,
+/// its exit code,
+/// and its two streams.
 /// Why:
-/// A timed-out run has no useful status to assert on, and separating that flag keeps the failure message clear.
+/// A timed-out run has no useful status to assert on,
+/// and separating that flag keeps the failure message clear.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -77,7 +86,8 @@ const DEADLINE: Duration = Duration::from_secs(5);
 struct RunResult {
     /// Whether the test killed the child because it did not end inside its deadline.
     timed_out: bool,
-    /// The exit code, or nothing for a child a signal ended.
+    /// The exit code,
+    /// or nothing for a child a signal ended.
     code: Option<i32>,
     /// Everything the search wrote on standard output.
     stdout: String,
@@ -103,7 +113,8 @@ fn os_words(words: &[&str]) -> Vec<OsString> {
 }
 
 /// What:
-/// `struct World` holds the scratch folder, the shadow link folder and the `PATH` one test runs with.
+/// `struct World` holds the scratch folder,
+/// the shadow link folder and the `PATH` one test runs with.
 /// Why:
 /// Each case needs a folder of its own and a `PATH` that starts with the shadow and then the real `/usr/bin`.
 ///
@@ -118,7 +129,8 @@ struct World {
     shadow_directory: PathBuf,
     /// The `PATH` value handed to the child.
     path_variable: String,
-    /// The `HOME` value handed to the child, so no test reads the account's own folder.
+    /// The `HOME` value handed to the child,
+    /// so no test reads the account's own folder.
     home: PathBuf,
 }
 
