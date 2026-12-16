@@ -211,7 +211,8 @@ Each rule is the project's own requirement.
 - Never make a machine on OVH.
   The owner:
   "Do not provision OVH."
-  A rented machine is one of Beam's (`mvm --backend beam`, or `beam` itself),
+  A rented machine is one of Beam's (`mvm --backend beam`,
+  or `beam` itself),
   spot first.
   What a Beam machine cannot do,
   such as ZFS when its kernel brings no module,
