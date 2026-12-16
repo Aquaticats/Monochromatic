@@ -1789,6 +1789,9 @@ It also checks that `title` and `app-id` follow the client's own title change.
 - `record DIR [FPS] [FORMAT]` starts recording a frame sequence into `DIR` at `FPS` frames
   per second (default `60`) in `FORMAT` (`png` default,
    or `bmp`).
+   `DIR` must be absent or empty;
+   the command refuses a directory that already holds any entry,
+   so a second recording never replaces an earlier recording's frames.
    See [60fps recording](#60fps-recording).
 - `record stop` stops recording and answers with the measured statistics,
    for example `ok captured=180 dropped=0 failures=0 seconds=3.004 fps=59.9`.

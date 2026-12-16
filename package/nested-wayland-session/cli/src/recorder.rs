@@ -33,7 +33,10 @@ use crate::lazy_error_text::{
 /// ```
 use std::{
     fs::create_dir_all,
-    path::PathBuf,
+    path::{
+        Path,
+        PathBuf,
+    },
     time::{
         Duration,
         Instant,
@@ -184,11 +187,72 @@ pub struct Recorder {
     dropped: u64,
 }
 
+/// Prepare the capture directory,
+///  creating it when missing and refusing one that already holds anything.
+///
+/// What:
+///      `fn prepare_capture_directory(dir: &Path) -> Result<()>`.
+///  Creates `dir` and its parents if needed,
+///  then reads the directory once:
+///  an empty directory returns `Ok`,
+///  any entry is refused with an error naming the directory and the entry,
+///  and a read error is returned with context.
+/// Why:
+///       The recorder always starts at frame index zero and its workers create frame
+///       files with `File::create`, so recording into a directory that already holds
+///       frames replaces an earlier session's files; refusing a non-empty directory
+///       keeps that recording intact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareCaptureDirectory(dir: string): void {
+///   mkdirSync(dir, { recursive: true });
+///   const entries = readdirSync(dir);
+///   if (entries.length > 0) throw new Error(`refusing to record into ${dir}: it is not empty (holds ${entries[0]})`);
+/// }
+/// ```
+fn prepare_capture_directory(dir: &Path) -> Result<()> {
+    // What:     `create_dir_all(dir)` wrapped with context naming the directory.
+    // Why:      Workers write frame files into it, and an existing empty directory is fine.
+    with_message(
+        create_dir_all(dir),
+        format_args!("creating capture directory {}", dir.display()),
+    )?;
+    // What:     `std::fs::read_dir(dir)` wrapped with context naming the directory.
+    // Why:      Inspect whether an earlier recording or any other file already lives there.
+    let mut entries = with_message(
+        std::fs::read_dir(dir),
+        format_args!("listing capture directory {}", dir.display()),
+    )?;
+    // What:     `match entries.next() { None => return Ok(()), Some(Ok(entry)) => bail!, Some(Err(error)) => return Err(...) }`.
+    //           The first directory entry decides: none is an empty directory, one refuses,
+    //           and an error reading it is returned with context.
+    // Why:      Any existing entry would be overwritten or mixed with the new frame sequence.
+    match entries.next() {
+        None => return Ok(()),
+        Some(Ok(entry)) => {
+            let name = entry.file_name();
+            anyhow::bail!(
+                "refusing to record into {}: it is not empty (holds {}); record into an empty directory so an earlier recording is not overwritten",
+                dir.display(),
+                name.to_string_lossy()
+            );
+        }
+        Some(Err(error)) => {
+            return Err(anyhow::Error::new(error).context(format!(
+                "listing capture directory {}",
+                dir.display()
+            )));
+        }
+    }
+}
+
 /// Start recording to `dir` at `fps` frames per second in `format`.
 ///
 /// What:
 ///      `pub fn start(state: &mut Compositor, dir: PathBuf, fps: f64, format: Format) -> Result<()>`.
-///  Creates the directory,
+///  Requires `dir` to be missing or empty,
+///  creating it when missing,
 ///  sizes and spawns the encoder pool,
 ///           registers the capture timer,
 ///  and stores the `Recorder` in the state.
@@ -218,13 +282,11 @@ pub fn start(
         anyhow::bail!("fps must be between 0 and 1000");
     }
 
-    // What:     `create_dir_all(&dir).with_context(...)?;`. Ensure the output directory
-    //           exists (creating parents).
-    // Why:      Workers write frame files into it.
-    with_message(
-        create_dir_all(&dir),
-        format_args!("creating capture directory {}", dir.display()),
-    )?;
+    // What:     `prepare_capture_directory(&dir)?;`. Ensure the output directory exists
+    //           and holds no earlier recording's frames.
+    // Why:      Workers create frame files with `File::create`, so a non-empty directory
+    //           would have its frames replaced.
+    prepare_capture_directory(&dir)?;
 
     // What:     `let workers = worker_count();`. Choose the encoder thread count.
     // Why:      Size the pool to the machine, leaving cores for the app and render thread.
@@ -496,6 +558,11 @@ impl Recorder {
         }
     }
 }
+
+/// Unit tests for the recorder's capture-directory preflight.
+#[cfg(test)]
+#[path = "recorder_tests.rs"]
+mod tests;
 
 /// Choose the encoder worker count for this machine.
 ///
