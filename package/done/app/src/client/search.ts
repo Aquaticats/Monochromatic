@@ -4,6 +4,7 @@
  Same hydration pattern as inbox.ts: injectCSS -> readPageData -> build DOM into #app.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from './lib/app-path.ts';
 import type { SearchTask, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
@@ -42,7 +43,7 @@ type SearchPageData = {
  */
 function handleOpen(taskId: string,): void {
   globalThis.location
-    .href = `/tasks/${taskId}`;
+    .href = appPath(`tasks/${taskId}`,);
 }
 
 /**
@@ -58,8 +59,8 @@ function handleSearch(event: CustomEvent<{ query: string; }>,): void {
   globalThis.location
     .href = query.length
       === 0
-      ? '/search'
-      : `/search?q=${encodeURIComponent(query,)}`;
+      ? appPath('search',)
+      : appPath(`search?q=${encodeURIComponent(query,)}`,);
 }
 
 /**
@@ -69,7 +70,7 @@ function handleSearch(event: CustomEvent<{ query: string; }>,): void {
  */
 async function handleComplete(taskId: string,): Promise<void> {
   await api({
-    path: `/api/tasks/${taskId}/complete`,
+    path: `api/tasks/${taskId}/complete`,
     options: { method: 'POST', },
   },);
   globalThis.location
@@ -133,7 +134,7 @@ if (pageData.query
             on: {
               click: function handleTagClick() {
                 globalThis.location
-                  .href = `/search?q=${encodeURIComponent(`#${tag}`,)}`;
+                  .href = appPath(`search?q=${encodeURIComponent(`#${tag}`,)}`,);
               },
             },
           },);

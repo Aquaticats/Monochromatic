@@ -13,6 +13,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { APP_ROUTES, } from '../lib/base-path.ts';
 import {
   logger,
   tagged,
@@ -94,7 +95,7 @@ async function getMetadata(id: string,): Promise<StaticMeta> {
  
  @example
  ```ts
- app.get('/dist/client/**', staticHandler);
+ app.get(APP_ROUTES.clientAssets, staticHandler);
  ```
  */
 export const staticHandler: EventHandlerWithFetch = defineHandler(

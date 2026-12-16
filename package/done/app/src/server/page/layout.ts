@@ -11,6 +11,8 @@
  because they need a different shell structure (e.g. search-bar replaces top-nav).
  */
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { joinBasePath, } from '../../lib/base-path.ts';
+import { basePathMeta, } from './base-path-meta.ts';
 
 /**
  Options for rendering a full HTML page with the standard layout shell.
@@ -19,7 +21,11 @@ type LayoutOptions = {
   readonly title: string;
   readonly heading: string;
   /**
-   Path to the bundled client entry script, e.g. "/dist/client/inbox.js"
+   Normalized browser-visible mount prefix for this request, `''` at the root
+   */
+  readonly basePath: string;
+  /**
+   Logical path to the bundled client entry script, e.g. "dist/client/inbox.js"
    */
   readonly entryScriptPath: string;
   /**
@@ -73,7 +79,7 @@ const MENU_OPEN_SCRIPT = `document.addEventListener('menu-open', function() {
  
  @example
  ```ts
- const response = renderPage({ title: 'Inbox', heading: 'Inbox', entryScriptPath: '/dist/client/inbox.js', pageData: {} });
+ const response = renderPage({ title: 'Inbox', heading: 'Inbox', basePath: '', entryScriptPath: 'dist/client/inbox.js', pageData: {} });
  ```
  */
 export function renderPage(options: LayoutOptions,): Response {
@@ -115,6 +121,7 @@ ${
               tag: 'title',
               text: options.title,
             },),
+            basePathMeta(options.basePath,),
           ],
         },),
         h({
@@ -147,7 +154,10 @@ ${
               tag: 'script',
               attrs: {
                 type: 'module',
-                src: options.entryScriptPath,
+                src: joinBasePath({
+                  basePath: options.basePath,
+                  path: options.entryScriptPath,
+                },),
               },
             },),
             h({

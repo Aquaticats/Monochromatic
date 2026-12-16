@@ -123,6 +123,11 @@ function fakeElement(tagName: string,): FakeElement {
 }
 
 /**
+ Prefix the stand-in meta element reports, empty for a root page.
+ */
+const documentMeta: { content: string; } = { content: '', };
+
+/**
  Installs a document stand-in so the builders' `createElement` calls reach
  {@link fakeElement}, and returns everything created in call order.
 
@@ -148,6 +153,15 @@ function installDocumentStandIn(): FakeElement[] {
         const element = fakeElement(tagName,);
         created.push(element,);
         return element;
+      },
+      querySelector(): {
+        readonly getAttribute: (name: string,) => string;
+      } {
+        return {
+          getAttribute(name: string,): string {
+            return name === 'content' ? documentMeta.content : '';
+          },
+        };
       },
     },
   },);
@@ -231,6 +245,19 @@ await describe({
              */
             const nav = buildNav() as unknown as FakeElement;
             expect(hrefsUnder(nav,),).toEqual(['/', '/in-progress', '/settings',],);
+          },
+        },),
+        it({
+          name: 'keeps every link under the mount prefix the page carries',
+          fn: async () => {
+            createdElements.length = 0;
+            documentMeta.content = '/u/test-user';
+            /**
+             Navigation element under a prefixed deployment.
+             */
+            const nav = buildNav() as unknown as FakeElement;
+            documentMeta.content = '';
+            expect(hrefsUnder(nav,),).toEqual(['/u/test-user/', '/u/test-user/in-progress', '/u/test-user/settings',],);
           },
         },),
         it({
