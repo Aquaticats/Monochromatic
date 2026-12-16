@@ -37,15 +37,15 @@ const FIXTURE_OPTIONS = {
  */
 type RewriteFixture = {
   /**
-   * What the command shape is, named in the test.
+   What the command shape is, named in the test.
    */
   readonly label: string;
   /**
-   * Command handed to the guard.
+   Command handed to the guard.
    */
   readonly command: string;
   /**
-   * Command the guard leaves in the tool input.
+   Command the guard leaves in the tool input.
    */
   readonly expected: string;
 };
@@ -55,11 +55,11 @@ type RewriteFixture = {
  */
 type UnchangedFixture = {
   /**
-   * What the command shape is, named in the test.
+   What the command shape is, named in the test.
    */
   readonly label: string;
   /**
-   * Command handed to the guard.
+   Command handed to the guard.
    */
   readonly command: string;
 };
@@ -69,11 +69,11 @@ type UnchangedFixture = {
  */
 type RefusedFixture = {
   /**
-   * What the command shape is, named in the test.
+   What the command shape is, named in the test.
    */
   readonly label: string;
   /**
-   * Command handed to the guard.
+   Command handed to the guard.
    */
   readonly command: string;
 };
@@ -173,7 +173,7 @@ const UNCHANGED_COMMANDS: readonly UnchangedFixture[] = [
   { label: 'a call that is not --user', command: 'systemd-run --scope -- true', },
   { label: 'a call whose last scope option is --system', command: 'systemd-run --user --system -- true', },
   { label: 'a mention of systemd-run in double quotes', command: 'echo "systemd-run --user --scope -- true"', },
-  { label: 'a mention of systemd-run in single quotes', command: "printf '%s\\n' 'systemd-run --user x'", },
+  { label: 'a mention of systemd-run in single quotes', command: String.raw`printf '%s\n' 'systemd-run --user x'`, },
   { label: 'a mention of systemd-run in a commit message', command: 'git commit --message "fix systemd-run --user"', },
   { label: 'a mention of systemd-run in a shell string that only prints', command: "bash -c 'echo \"systemd-run --user hi\"'", },
   { label: 'a command that names no systemd-run', command: 'true', },

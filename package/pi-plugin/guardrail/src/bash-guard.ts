@@ -59,6 +59,27 @@ type BashGuardCheck = {
 
 //endregion Types
 
+//region Input narrowing
+
+/**
+ Returns whether a record carries a string `command`, so the guard can both read and
+ rewrite the Bash tool input it was handed.
+
+ @param value - record read defensively from external tool input
+
+ @returns whether the record carries a writable string `command` property
+
+ @example
+ ```typescript
+ isCommandRecord({ command: 'true' });
+ ```
+ */
+function isCommandRecord(value: Readonly<Record<string, unknown>>,): value is { command: string } {
+  return (typeof value.command) === 'string';
+}
+
+//endregion Input narrowing
+
 //region Bash guard evaluation
 
 /**
@@ -87,15 +108,13 @@ async function evaluateBashGuard({
   realGitBasenames,
   cwd,
 }: BashGuardCheck,): Promise<GuardrailDecision> {
-  if (!isRecord(input,))
+  if ((!isRecord(input,)) || (!isCommandRecord(input,)))
     return GUARDRAIL_NOT_BLOCKED;
 
   /**
-   Command candidate read defensively from external tool input.
+   Command read defensively from external tool input.
    */
   const { command, } = input;
-  if ((typeof command) !== 'string')
-    return GUARDRAIL_NOT_BLOCKED;
 
   if (hasNotUnderstoodShellSyntax(command,)) {
     return {
@@ -162,13 +181,8 @@ async function evaluateBashGuard({
       reason: sliceOutcome.reason,
     };
   }
-  if (sliceOutcome.kind === 'rewritten') {
-    /**
-     Tool input whose command the guard changes in place, as Pi reads the event after the hook.
-     */
-    const mutableInput = input as { command: string; };
-    mutableInput.command = sliceOutcome.command;
-  }
+  if (sliceOutcome.kind === 'rewritten')
+    input.command = sliceOutcome.command;
   return GUARDRAIL_NOT_BLOCKED;
 }
 
