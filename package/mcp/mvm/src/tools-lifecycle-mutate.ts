@@ -43,7 +43,7 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine always has an interface the provider starts it with.',
+      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. A clone boots the source\'s own disk and carries no location of its own, so `from` refuses `image` and `location` too. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine always has an interface the provider starts it with.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
@@ -151,6 +151,31 @@ export const createTool: ToolEntry = defineTool({
               + `\`server_type\` cannot be honoured with it: "${serverType}" was named. `
               + 'A clone\'s size is named by MVM_OVH_FLAVOR on OVHcloud or MVM_HCLOUD_SERVER_TYPE on Hetzner, '
               + 'so name it there, or drop `server_type` and clone as the source is.',
+        },);
+      }
+      // A clone boots its source machine's own disk, so an image named for it
+      // cannot be honoured. Refused before a backend is resolved, rather than
+      // silently dropped and leaving the caller believing the clone took it.
+      if ((from !== undefined) && (image !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text:
+            `\`from\` clones the existing VM "${from}" and a clone boots that machine's own disk, so `
+              + `\`image\` cannot be honoured with it: "${image}" was named. `
+              + 'Drop `from` to create a machine from an image, or drop `image` and clone as the source is.',
+        },);
+      }
+      // A clone carries no location of its own: OVHcloud makes it in its
+      // source's region and Hetzner resolves locations from its environment or
+      // defaults, so a location named for it cannot be honoured.
+      if ((from !== undefined) && (location !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text:
+            `\`from\` clones the existing VM "${from}" and a clone carries no location of its own, so `
+              + `\`location\` cannot be honoured with it: "${location}" was named. `
+              + 'On OVHcloud a clone is made in its source\'s region, and on Hetzner MVM_HCLOUD_LOCATIONS names the locations, '
+              + 'so name it there, or drop `location` and clone where the backend places it.',
         },);
       }
       try {

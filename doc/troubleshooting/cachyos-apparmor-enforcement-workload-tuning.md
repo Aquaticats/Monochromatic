@@ -4385,9 +4385,25 @@ The clean did its work on every other folder all that time:
 the status says that something was left,
 not that nothing was cleaned.
 
+The run of 2026-12-16 at 07:07 ended with status 73 again,
+after 19 seconds.
+It could not open folders under six scratch folders:
+test fixtures that take the right to read from their owner on purpose,
+a container's files that belong to a subordinate id,
+the mount folder of a container build,
+and a folder of copies that `root` owns.
+A session removed four of the six that morning.
+The folder of `root` stays,
+because removing it takes `root`,
+and so does the mount folder of one build inside the runs folder of the Pi driver,
+where nothing is deleted by hand.
+So the status stays 73 until those two are gone.
+
 Not shown:
-a run that ends with status 0,
-which the one of 2026-12-16 can be.
+a run that ends with status 0.
+Not read on 2026-12-16:
+whether the audit log holds a later denial that names `systemd-tmpfiles` or `pacman`,
+because only `root` can open `/var/log/audit` now.
 
 ## Batch of 2026-12-01T07:26:21-05:00: `systemd-tmpfiles` may read a process confined as `pacman`
 

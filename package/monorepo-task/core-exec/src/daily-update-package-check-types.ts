@@ -459,6 +459,10 @@ export type BeforeUpdate = {
    */
   readonly unitTestPackages: readonly string[];
   /**
+   Packages whose task listing declares `lint:oxlint`, run when the update moves the linter.
+   */
+  readonly oxlintPackages: readonly string[];
+  /**
    Text of `pnpm-lock.yaml` before the update, compared with its text after the update for originals that moved.
    */
   readonly pnpmLockBefore: string;

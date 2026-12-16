@@ -4,9 +4,9 @@
 
  Beam has no catalogue of fixed sizes: a machine is made at the virtual CPUs and
  memory asked for, and each CPU tier is billed from the same published per-vCPU
- and per-GiB rates. A create asks for spot first; when spot is unavailable it
- falls back to a tier that cannot be interrupted, shared when the machine fits
- shared's 8 vCPU and 16 GiB ceiling and performance otherwise.
+ and per-GiB rates. A create asks for spot first, then shared, then performance;
+ Beam's refusal of the machine's size on shared is what moves it to performance,
+ and no ceiling for a tier is written here.
 
  @module
  */
@@ -22,12 +22,11 @@ import {
   TAKEN_MARK,
 } from '../sizes-listing.ts';
 import {
+  BEAM_RATES_READ_ON,
   BEAM_TIER_RATES_USD,
   beamHourUsd,
   formatBeamHour,
   PREFERRED_TIER,
-  SHARED_MAX_MEMORY_GIB,
-  SHARED_MAX_VCPUS,
   type BeamTier,
 } from './config.ts';
 
@@ -91,49 +90,24 @@ export function beamAllocation({
 }
 
 /**
- Whether a machine of this size fits the shared tier.
+ Every tier a create tries, in order: spot first, then shared, then performance.
 
- @param allocation - the machine's size
-
- @returns whether shared can hold it, at most 8 vCPUs and 16 GiB
-
- @example
- ```ts
- fitsShared({ memoryGiB: 16, vcpus: 8 }); // true
- fitsShared({ memoryGiB: 32, vcpus: 16 }); // false
- ```
- */
-export function fitsShared(allocation: BeamAllocation,): boolean {
-  return (allocation.vcpus <= SHARED_MAX_VCPUS)
-    && (allocation.memoryGiB <= SHARED_MAX_MEMORY_GIB);
-}
-
-/**
- Every tier a create of this size tries, in order: spot first, then shared when
- the size fits shared, then performance; a size that does not fit shared skips
- shared and tries performance after spot.
-
- @param allocation - the machine's size
+ Beam's refusal of the machine's size on shared is what moves a create on to
+ performance; no size skips a tier before Beam is asked.
 
  @returns the tiers to try, in order
 
  @example
  ```ts
- beamTiersToTry({ memoryGiB: 4, vcpus: 2 }); // ['spot', 'shared', 'performance']
- beamTiersToTry({ memoryGiB: 32, vcpus: 16 }); // ['spot', 'performance']
+ beamTiersToTry(); // ['spot', 'shared', 'performance']
  ```
  */
-export function beamTiersToTry(allocation: BeamAllocation,): readonly BeamTier[] {
-  return fitsShared(allocation,)
-    ? [
-      'spot',
-      'shared',
-      'performance',
-    ]
-    : [
-      'spot',
-      'performance',
-    ];
+export function beamTiersToTry(): readonly BeamTier[] {
+  return [
+    PREFERRED_TIER,
+    'shared',
+    'performance',
+  ];
 }
 
 //endregion Allocation
@@ -206,10 +180,12 @@ export function describeBeamMachine({
     ? ''
     : (tier === 'shared')
       ? ` (${requestedTier} was unavailable, so shared, which cannot be interrupted, was taken)`
-      : ` (${requestedTier} was unavailable, so performance, which cannot be interrupted and is not limited to shared's ${String(SHARED_MAX_VCPUS,)} vCPUs and ${String(SHARED_MAX_MEMORY_GIB,)} GiB, was taken)`;
+      : ` (${requestedTier} was unavailable, so performance, which cannot be interrupted, was taken)`;
   return `size ${describeFloors(floors,)} fits ${String(allocation.vcpus,)} vCPUs and ${
     describeBeamMemory(allocation.memoryGiB,)
-  } of memory on Beam's ${tier} tier, ${formatBeamHour(hour,)} USD per hour at Beam's published ${tier} rates, excluding tax${fallback}`;
+  } of memory on Beam's ${tier} tier, ${
+    formatBeamHour(hour,)
+  } USD per hour at Beam's published ${tier} rates read on ${BEAM_RATES_READ_ON}, excluding tax${fallback}`;
 }
 
 /**
@@ -251,8 +227,8 @@ function beamTierRow({
   const role = (tier === PREFERRED_TIER)
     ? 'the tier a create asks for first'
     : (tier === 'shared')
-      ? `taken when spot is unavailable and the size fits shared, at most ${String(SHARED_MAX_VCPUS,)} vCPUs and ${String(SHARED_MAX_MEMORY_GIB,)} GiB`
-      : 'taken when spot is unavailable and the size does not fit shared';
+      ? 'taken when spot is unavailable and Beam accepts the size on shared'
+      : 'taken when spot is unavailable and shared refuses the size or is unavailable';
   /**
    Published rates of this tier.
    */
@@ -261,7 +237,9 @@ function beamTierRow({
     formatBeamHour(hour,)
   } USD per hour for ${String(allocation.vcpus,)} vCPUs and ${
     describeBeamMemory(allocation.memoryGiB,)
-  } of memory at the published rates (${String(rates.cpuPerHour,)} USD per vCPU-hour and ${
+  } of memory at the published rates read on ${BEAM_RATES_READ_ON} (${
+    String(rates.cpuPerHour,)
+  } USD per vCPU-hour and ${
     String(rates.memoryGiBHour,)
   } USD per GiB-hour), excluding tax${(taken) ? TAKEN_MARK : ''}`;
 }
@@ -292,11 +270,11 @@ export function beamSizesLines({
   /**
    Tiers a create of this size may take, in the order it tries them.
    */
-  const tiers = beamTiersToTry(allocation,);
+  const tiers = beamTiersToTry();
   return [
     `Beam has no fixed server types: a create asks for ${String(allocation.vcpus,)} vCPUs and ${
       describeBeamMemory(allocation.memoryGiB,)
-    } of memory to satisfy ${describeFloors(floors,)}; it asks for spot first, and when spot is unavailable it takes shared if the size fits shared (at most ${String(SHARED_MAX_VCPUS,)} vCPUs and ${String(SHARED_MAX_MEMORY_GIB,)} GiB), otherwise performance:`,
+    } of memory to satisfy ${describeFloors(floors,)}; it asks for spot first, then shared, then performance, which is taken when spot or shared is unavailable or shared refuses the machine's size:`,
     ...tiers.map(function oneRow(tier,) {
       return beamTierRow({
         allocation,

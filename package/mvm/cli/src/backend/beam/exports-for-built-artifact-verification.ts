@@ -12,6 +12,7 @@
  */
 export {
   BEAM_COMMAND_ENV,
+  BEAM_RATES_READ_ON,
   BEAM_TIER_RATES_USD,
   beamCommand,
   beamHourUsd,
@@ -22,8 +23,6 @@ export {
   formatBeamHour,
   PREFERRED_TIER,
   SETTLED_GONE_READS,
-  SHARED_MAX_MEMORY_GIB,
-  SHARED_MAX_VCPUS,
   TTL_ENV,
   validateBeamName,
   type BeamTier,
@@ -38,7 +37,6 @@ export {
   beamSizesLines,
   beamTiersToTry,
   describeBeamMachine,
-  fitsShared,
   type BeamAllocation,
 } from './size.ts';
 /**
@@ -71,6 +69,7 @@ export { beamSizes, } from './sizes.ts';
 export {
   beamFailureText,
   isCapacityRefusal,
+  isSharedSizeRefusal,
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';

@@ -99,6 +99,11 @@ and tests import the sources directly.
     follows that one to its end too,
     and checks crates.io and the GitHub release.
     For a version that never goes to crates.io (see "Labels and crates.io") it leaves crates.io out and says so.
+    For a library crate,
+    which publishes no GitHub release,
+    it leaves the release assets out too and says so;
+    such a release passes on the publish run and the crates.io line,
+    or on the publish run alone when the version never goes to crates.io.
 
 A release therefore runs two workflows,
 and both matter to whoever waits for it:
@@ -311,8 +316,8 @@ A release of an alpha runs
   which has no binary job and no GitHub release,
   is not compiled again at all before its bump reaches `main`,
   and the next release's check is its first compile
-  (nine of the sixteen registered crates ship a binary;
-  the other seven are libraries).
+  (nine of the seventeen registered crates publish GitHub release archives;
+  the other eight are libraries).
   A crate that does not compile therefore leaves its bump on `main` with no release,
   and the fix lands in the next alpha,
   which is what "fixes in alpha.11" asks for.
@@ -415,8 +420,12 @@ and the tools `forbidden-strings`,
 `monochromatic-cargo-shadow`,
 `monochromatic-git-policy-cli` and `monochromatic-chromapm`.
 A library has no GitHub release,
-so the `release:wait` check of a library ends with `PUBLISH CHECK FAILED` that names only the missing release assets,
-and its `crates.io` line is the result.
+so the waits check no release assets for a library:
+`checkBins` is empty for it and non-empty for every crate whose publish workflow creates a release,
+which a unit test in `release-workflow.unit.test.ts` holds against the workflow.
+The report says `release <tag>: none, a library crate has no GitHub release`,
+and the result rests on the publish run and the crates.io line;
+an alpha library release passes when its publish run succeeded.
 The release job installs the Wayland build libraries only when the crate is `monochromatic-nested-wayland-session`,
 which links them.
 A pin and a lock directory are found by scanning every tracked `Cargo.toml` and `Cargo.lock` for the crate
@@ -825,6 +834,9 @@ mise run //package/crate-release/cli:release:wait:commit -- --crate-name <name> 
 The command waits for the publish workflow run of commit `<sha>` (a prefix of at least seven hexadecimal digits),
 follows the run to its own end,
 then checks crates.io for `<version>` (unless the version never goes there) and the GitHub release for the expected assets.
+A crate that the registry lists with no check binary is a library,
+so it checks no release assets and exits 0 on the run and crates.io alone;
+an unlisted crate keeps the asset check.
 It is for a publish that something other than the release workflow started,
 such as a push to `main`.
 It prints
@@ -837,7 +849,8 @@ PUBLISHED monochromatic-git-policy-cli-v0.4.3
 ```
 
 and exits 0 only when the run ended with success,
-crates.io has the version and the release holds every expected asset.
+crates.io has the version and the release holds every expected asset,
+or, for a library crate, on the run and crates.io alone.
 A run that has not ended is reported as such and looked at again:
 
 ```text

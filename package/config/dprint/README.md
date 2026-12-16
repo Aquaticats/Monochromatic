@@ -21,7 +21,8 @@ Shared [dprint](https://dprint.dev/) configuration for Monochromatic repositorie
    single quotes,
    no indented block sequences
 - **TOML**:
-   default settings with optional leading spaces in comments
+   default settings with optional leading spaces in comments,
+   using the plugin's TOML 1.1 parser for multi-line inline tables and trailing commas
 - **JSON**:
    trailing commas in `tsconfig.json` and editor settings
 - **Post-format linting**:

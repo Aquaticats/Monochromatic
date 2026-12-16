@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 
+import type { CrateRegistry } from './crate-registry.ts';
 import {
   defaultAssetTemplates,
   defaultAttempts,
@@ -78,6 +79,11 @@ export type PublishCheckSettings = {
    Seconds before `curl` gives up.
    */
   readonly maxTimeSeconds: number;
+  /**
+   Whether the crate ships GitHub release archives. A library crate has no GitHub release, so the check leaves the
+   release assets out; the await command reads this from the registry entry's check binaries.
+   */
+  readonly shipsReleaseArchives: boolean;
 };
 
 /**
@@ -260,6 +266,7 @@ export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettin
       name: 'max-time',
       fallback: defaultCurlMaxTimeSeconds
     }),
+    shipsReleaseArchives: true,
   };
 }
 
@@ -269,6 +276,9 @@ export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettin
  @param argv - arguments after the script path: options, then `<sha> <version>`
 
  @param root - repository root used when `--root` is absent, or a function that finds it only when needed
+
+ @param registry - the registry of releasable crates, when known: a crate whose entry names no check binary is a
+ library and its wait checks no GitHub release archives; an unlisted crate keeps the archive check
 
  @returns the validated options
 
@@ -282,9 +292,11 @@ export function parsePublishCheckSettings(raw: RawArguments): PublishCheckSettin
 export function parseWaitArguments({
   argv,
   root,
+  registry,
 }: {
   readonly argv: readonly string[];
   readonly root: string | (() => string);
+  readonly registry?: () => CrateRegistry;
 }): WaitOptions {
   /**
    Options and positionals, split but not yet validated.
@@ -303,18 +315,31 @@ export function parseWaitArguments({
       `Expected exactly two arguments <sha> <version> after the options, got ${String(raw.positionals
         .length)}.`,
     );
+  /**
+   The crate, checked as a name.
+   */
+  const crateName = parseCrateName({
+    option: '--crate-name',
+    value: requiredValue({
+      raw,
+      name: 'crate-name'
+    })
+  });
+  /**
+   The registry entry, absent when no registry was given or the crate is not listed.
+   */
+  const entry = registry?.()
+    .get(crateName);
+  /**
+   The binaries the crate's check builds; absent when no registry names the crate, which keeps the archive check.
+   */
+  const checkBins = entry?.checkBins;
   return {
     root: resolve(rootOf({
       raw,
       root
     })),
-    crateName: parseCrateName({
-      option: '--crate-name',
-      value: requiredValue({
-        raw,
-        name: 'crate-name'
-      })
-    }),
+    crateName,
     sha: parseSha({
       option: '<sha>',
       value: sha
@@ -324,5 +349,6 @@ export function parseWaitArguments({
       value: version
     }),
     ...parsePublishCheckSettings(raw),
+    shipsReleaseArchives: (checkBins === undefined) || (checkBins.length > 0),
   };
 }

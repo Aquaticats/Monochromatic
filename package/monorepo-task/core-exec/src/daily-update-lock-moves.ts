@@ -6,7 +6,11 @@
  @module
  */
 
-import type { LockMove, } from './daily-update-package-check-types.ts';
+import type {
+  CheckEffects,
+  LockMove,
+  MoveSource,
+} from './daily-update-package-check-types.ts';
 
 /**
  Repository-relative path of the lock that records the versions of every TypeScript package's dependencies.
@@ -526,4 +530,68 @@ export function toolchainLockMoves({
     before: groupVersions(was,),
     after: groupVersions(is,),
   },);
+}
+
+/**
+ Finds how the toolchain locks moved: the repository's lock between two commits and the outside locks between two
+ readings.
+
+ @param checkEffects - the outside world of the checks
+
+ @param commits - the commit before the update and the last commit of the update
+
+ @param externalBefore - outside files before the update
+
+ @param externalAfter - outside files after the update
+
+ @returns the moves per lock, including locks where nothing moved
+
+ @example
+ ```ts
+ const shared = await toolchainMoves({ checkEffects, commits, externalBefore, externalAfter, },);
+ ```
+ */
+export async function toolchainMoves({
+  checkEffects,
+  commits,
+  externalBefore,
+  externalAfter,
+}: {
+  readonly checkEffects: CheckEffects;
+  readonly commits: {
+    readonly before: string;
+    readonly after: string
+  };
+  readonly externalBefore: ReadonlyMap<string, string>;
+  readonly externalAfter: ReadonlyMap<string, string>;
+},): Promise<readonly MoveSource[]> {
+  /**
+   Moves of the outside locks.
+   */
+  const outside: MoveSource[] = [];
+  for (const [path, text,] of externalBefore) {
+    outside.push({
+      source: 'machine-global toolchain lock',
+      moves: toolchainLockMoves({
+        before: text,
+        after: externalAfter.get(path,) ?? '',
+      },),
+    },);
+  }
+  return [
+    {
+      source: 'chromapm.lock.json',
+      moves: toolchainLockMoves({
+        before: await checkEffects.fileAt({
+          commit: commits.before,
+          path: 'chromapm.lock.json',
+        },),
+        after: await checkEffects.fileAt({
+          commit: commits.after,
+          path: 'chromapm.lock.json',
+        },),
+      },),
+    },
+    ...outside,
+  ];
 }
