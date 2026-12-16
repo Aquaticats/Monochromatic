@@ -19,6 +19,7 @@ import {
   knownRedOxlintPackageOf,
 } from './known-red-oxlint-packages.ts';
 import {
+  buildDependencyFolders,
   capturedProgram,
   hasBuildTask,
   hasOxlintTask,
@@ -404,6 +405,67 @@ async function prepareNothing(): Promise<void> {
 }
 
 /**
+ The folders whose builds a package's lint needs before it runs, dependencies first and the package last.
+
+ A package whose own lint imports no built output and no dependency's built output gets an empty plan, so no build runs
+ for it.
+
+ @param folder - repository-relative package folder
+
+ @param cwd - the checkout root
+
+ @param hasBuild - whether a folder's own lint imports its built output or generated source
+
+ @param dependencyFoldersOf - workspace folders whose built output the package imports
+
+ @returns the folders to build, in order
+
+ @example
+ ```ts
+ const layout = await buildFoldersOf({ folder: 'package/a/b', cwd, hasBuild, dependencyFoldersOf });
+ ```
+ */
+async function buildFoldersOf({
+  folder,
+  cwd,
+  hasBuild,
+  dependencyFoldersOf,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly hasBuild: OxlintTaskLookup;
+  readonly dependencyFoldersOf: (request: {
+    readonly folder: string;
+    readonly cwd: string;
+  }) => Promise<readonly string[]>;
+},): Promise<readonly string[]> {
+  /**
+   Whether the changed package's own lint imports built output or generated source.
+   */
+  const ownNeedsBuild = await hasBuild({
+    folder,
+    cwd,
+  },);
+  /**
+   Workspace dependencies whose built output the package's lint imports.
+   */
+  const dependencyFolders = await dependencyFoldersOf({
+    folder,
+    cwd,
+  },);
+  /**
+   Every folder to build, dependencies before the package.
+   */
+  const layout = [
+    ...dependencyFolders.filter(function notSelf(candidate,) {
+      return candidate !== folder;
+    },),
+    ...(ownNeedsBuild ? [folder,] : []),
+  ];
+  return [...new Set(layout,),];
+}
+
+/**
  Runs `lint:oxlint` once for each changed package that declares it and judges every run.
 
  @param since - the plan's own range value for this check
@@ -416,9 +478,11 @@ async function prepareNothing(): Promise<void> {
 
  @param hasTask - whether a package folder declares `lint:oxlint`
 
- @param hasBuild - whether a package folder declares a build task
+ @param hasBuild - whether a package folder's lint needs its own build output
 
  @param runBuild - what runs one package's build task
+
+ @param dependencyFoldersOf - the workspace packages whose built output a package's lint imports
 
  @param print - where the step's lines go
 
@@ -441,6 +505,7 @@ export async function oxlintChangedPackages({
   hasTask = hasOxlintTask,
   hasBuild = hasBuildTask,
   runBuild = runBuildTask,
+  dependencyFoldersOf = buildDependencyFolders,
   print = say,
   printError = sayOnStandardError,
   prepare = prepareNothing,
@@ -452,6 +517,10 @@ export async function oxlintChangedPackages({
   readonly hasTask?: OxlintTaskLookup;
   readonly hasBuild?: OxlintTaskLookup;
   readonly runBuild?: OxlintTaskRunner;
+  readonly dependencyFoldersOf?: (request: {
+    readonly folder: string;
+    readonly cwd: string;
+  }) => Promise<readonly string[]>;
   readonly print?: OxlintCheckPrinter;
   readonly printError?: OxlintCheckPrinter;
   readonly prepare?: OxlintPrepare;
@@ -508,6 +577,14 @@ export async function oxlintChangedPackages({
    Listed packages that have become clean, reported together after every run.
    */
   const cleanListed: string[] = [];
+  /**
+   Packages whose build the check could not do on this mise-free runner, reported as not looked at.
+   */
+  const notLookedAt: { readonly folder: string; readonly reason: string }[] = [];
+  /**
+   Build results already seen in this run, so a package built as a dependency is not built again for its own lint.
+   */
+  const builtAnswers = new Map<string, OxlintProgramAnswer>();
   // One package's task runs at a time: the builds and stores it reads are shared by the checkout.
   /* oxlint-disable eslint/no-await-in-loop -- each package task shares the checkout's pnpm store and build outputs, so the runs are ordered. */
   for (const folder of packages) {
@@ -516,30 +593,71 @@ export async function oxlintChangedPackages({
      */
     const listed = knownRedOxlintPackageOf(folder,);
     /**
-     Whether this package declares a build task whose output its tests import.
+     The folders to build before this package's lint, dependencies first and the package last when it needs one.
      */
-    const needsBuild = await hasBuild({
+    const buildLayout = await buildFoldersOf({
       folder,
       cwd,
+      hasBuild,
+      dependencyFoldersOf,
     },);
     /**
-     What building this package left, absent when it declares no build task.
+     Why this package cannot be linted on this runner, when a needed build cannot run there.
      */
-    const built = needsBuild
-      ? await runBuild({
-        folder,
-        cwd,
-      },)
-      : undefined;
-    if ((built !== undefined) && (built.status !== 0)) {
-      if (listed.present) {
-        print(`Left out ${folder}: its build exited with status ${String(built.status,)} before lint:oxlint; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
+    let unavailableReason: string | undefined;
+    for (const buildFolder of buildLayout) {
+      /**
+       What building this folder left, reused when an earlier package needed the same build.
+       */
+      let built = builtAnswers.get(buildFolder,);
+      if (built === undefined) {
+        built = await runBuild({
+          folder: buildFolder,
+          cwd,
+        },);
+        builtAnswers.set(
+          buildFolder,
+          built,
+        );
       }
-      else {
-        failedPackages.push(folder,);
-        printError(`::error::${folder} failed its build before lint:oxlint with exit status ${String(built.status,)}`,);
-        if (built.stdout !== '') {
-          print(withoutTrailingNewline({ text: built.stdout, },),);
+      if (built.unavailable !== undefined) {
+        unavailableReason = buildFolder === folder
+          ? built.unavailable
+          : `its imported dependency ${buildFolder} needs a build and ${built.unavailable}`;
+        break;
+      }
+      if (built.status !== 0) {
+        if (listed.present && buildFolder === folder) {
+          print(`Left out ${folder}: its build exited with status ${String(built.status,)} before lint:oxlint; listed with ${findingsTextOf({ counts: listed.value, },)}`,);
+        }
+        else {
+          failedPackages.push(folder,);
+          /**
+           The build that failed, named when it is an imported dependency rather than the package.
+           */
+          const owner = buildFolder === folder ? '' : `its imported dependency ${buildFolder} failed its build`;
+          printError(buildFolder === folder
+            ? `::error::${folder} failed its build before lint:oxlint with exit status ${String(built.status,)}`
+            : `::error::${folder} failed before lint:oxlint: ${owner} with exit status ${String(built.status,)}`,);
+          if (built.stdout !== '') {
+            print(withoutTrailingNewline({ text: built.stdout, },),);
+          }
+        }
+        unavailableReason = '';
+        break;
+      }
+    }
+    if (unavailableReason !== undefined) {
+      if (unavailableReason !== '') {
+        if (listed.present) {
+          print(`Left out ${folder}: its build cannot run on this mise-free runner (${unavailableReason}); listed with ${findingsTextOf({ counts: listed.value, },)}`,);
+        }
+        else {
+          notLookedAt.push({
+            folder,
+            reason: unavailableReason,
+          },);
+          printError(`::error::${folder} was not looked at: its build cannot run on this mise-free runner (${unavailableReason}); that is neither a pass nor a finding of the package`,);
         }
       }
       continue;
@@ -596,7 +714,8 @@ export async function oxlintChangedPackages({
     );
   }
   if ((failedPackages.length > 0)
-    || (cleanListed.length > 0)) return 1;
+    || (cleanListed.length > 0)
+    || (notLookedAt.length > 0)) return 1;
   return 0;
 }
 
