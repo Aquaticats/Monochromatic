@@ -49,6 +49,8 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
     save_behind_an_open_merge,
     save_for_a_later_finish,
 };
+/// What the start of the apply does when another live merge holds this worktree's install mark.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_before_writing::another_installs_or_the_record;
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_stops::{
     a_clear_that_met_newer_bytes,
     the_end_of_a_failed_step,
@@ -133,9 +135,21 @@ pub fn apply(
     //  checkout changes; the look at the lock then decides whether that record is what a later command finishes or what this
     //  command does now.
     let recorded: TheRecordAndTheLockLook = write_the_record_and_look_at_the_index(session, plan)?;
-    let (transaction_id, intent, record): (String, MergeIntent, PathBuf) =
-        (recorded.transaction_id, recorded.intent, recorded.record);
-    if let Some(reason) = recorded.not_now {
+    let recorded: TheRecordAndTheLockLook =
+        another_installs_or_the_record(recorded, session, plan, reference.as_str())?;
+    let (transaction_id, intent, record, not_now): (
+        String,
+        MergeIntent,
+        PathBuf,
+        Option<WhyTheMergeIsSaved>,
+    ) = (
+        recorded.transaction_id,
+        recorded.intent,
+        recorded.record,
+        recorded.not_now,
+    );
+    let _guard = recorded.guard;
+    if let Some(reason) = not_now {
         // The owner's answer for a live foreign `index.lock` (`SPEC.md`, "Merges and commits never fail"): the merge saves its
         //  result on a side ref, exits 0, and the next command finishes the checkout when the lock is free.
         // Nothing of the clear has run at this instant, so the files hold the person's own bytes where they were.

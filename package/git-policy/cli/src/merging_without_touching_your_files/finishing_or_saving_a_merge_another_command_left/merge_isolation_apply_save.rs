@@ -147,7 +147,7 @@ const SIDE_REF_ATTEMPTS: u128 = 8;
 /// ```ts
 /// keepOnASideRef(session, mergeOid): string | undefined; // update-ref --no-deref refs/cli-git/kept/<ms+n> <oid> 0000...
 /// ```
-fn keep_on_a_side_ref(
+pub(crate) fn keep_on_a_side_ref(
     session: &Session,
     merge_oid: &str,
 ) -> Option<String> {

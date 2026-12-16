@@ -17,6 +17,8 @@
 //! - `merge_isolation_apply_stops.rs`:
 //!   what a step of an isolated merge that stopped means for the command's ending,
 //!   and what a clear that met newer bytes does about them.
+//! - `merge_isolation_apply_before_writing.rs`:
+//!   what the start of an isolated merge's apply does when another live merge holds this worktree's install mark.
 //! - `merge_isolation_apply.rs`:
 //!   the writing half of an isolated merge:
 //!   the clear of the person's paths,
@@ -56,6 +58,9 @@ pub mod merge_isolation_round;
 /// A true merge completed in isolation while the index holds staged changes,
 /// read as the entry every merge comes through and the rounds it makes again when the branch moved.
 pub mod merge_isolation;
+
+/// What the start of an isolated merge's apply does when another live merge holds this worktree's install mark.
+pub mod merge_isolation_apply_before_writing;
 
 /// The writing half of an isolated merge:
 /// the clear of the person's paths,

@@ -15,6 +15,12 @@
 //! const outcomes = await recoverInterruptedMerges({ place, gitDir, stderr });
 //! ```
 
+/// The mark of an install whose merge is gone,
+/// which recovery clears before the records are walked.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
+    a_dead_install_guard,
+    clear_install_guard,
+};
 /// The one job of the blocking pool that reads the records,
 /// so a disk that makes a read wait holds no worker of the runtime
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
@@ -125,12 +131,17 @@ fn a_record_this_command_cannot_read(
 ///   The common case needs one failed directory read and no lock.
 ///  A record of a merge that still runs is not recovered,
 /// so a nested command does not touch its ancestor's merge.
+///  A mark whose merge was killed before it wrote its record is the one state a record walk would never look at,
+///  and every command would wait its ceiling for a merge that does not exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// (await listMergeIntents(gitDir)).some((record) => !isLive(record))
+/// (await listMergeIntents(gitDir)).some((record) => !isLive(record)) || await aDeadInstallGuard(gitDir)
 /// ```
 pub fn merge_intents_to_recover(git_dir: &Path) -> Result<bool, RecoveryError> {
+    if a_dead_install_guard(git_dir)? {
+        return Ok(true);
+    }
     for record in list_merge_intents(git_dir)? {
         let bytes: Vec<u8> = match read_plain_file(record.as_path(), SMALL_FILE_LIMIT) {
             Ok(found) => found,
@@ -186,6 +197,12 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     out: &mut W,
 ) -> Result<Vec<MergeRecoveryOutcome>, RecoveryError> {
     let mut outcomes: Vec<MergeRecoveryOutcome> = Vec::new();
+    // The mark of an install whose merge is gone holds nothing: its merge is found by its record, and a merge killed
+    //  before it wrote one leaves nothing else that names it. It goes first, so the wait below never takes it for an
+    //  install that still runs (`merge_install_guard.rs`).
+    if a_dead_install_guard(git_dir)? {
+        clear_install_guard(git_dir)?;
+    }
     // Every record is read and its owner judged before any is settled, so a record of another namespace older than the patience
     //  stops the command with nothing changed (owner, 2026-11-04, "Refuse and name it (Recommended)"; sol-1 round 3, P1 C).
     // Listing the records and reading each record's bytes are file calls that can wait on a disk, so one job of the blocking
