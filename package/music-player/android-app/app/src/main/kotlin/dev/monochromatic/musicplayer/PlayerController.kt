@@ -277,6 +277,10 @@ class PlayerController(private val engine: AudioEngine) {
      */
     private var isLoading: Boolean = true
 
+    // What:     `private var libraryUnavailable: Boolean = false` records that the last read failed.
+    // Why:      The first-run pane must not call a failed device-library query a device with no audio.
+    private var libraryUnavailable: Boolean = false
+
     // What:     `private var uris: List<String> = emptyList()` declares a private,
     //           reassignable read-only `List<String>` field, initialised empty.
     // Why:      Playback URIs aligned by load-order index with the display paths fed to
@@ -561,6 +565,7 @@ class PlayerController(private val engine: AudioEngine) {
      * its call shape and effects.
      */
     fun beginLoad() {
+        libraryUnavailable = false
         // What:     `isLoading = true` sets the loading flag.
         // Why:      Tell the next snapshot a scan is running.
         //
@@ -576,6 +581,13 @@ class PlayerController(private val engine: AudioEngine) {
         // ```ts
         // this.refresh();
         // ```
+        refresh()
+    }
+
+    /** Ends a failed load without claiming the library is empty; the first-run pane reports the unread library. */
+    fun libraryLoadFailed() {
+        isLoading = false
+        libraryUnavailable = true
         refresh()
     }
 
@@ -629,6 +641,7 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
     private fun installParts(built: BuiltLibrary) {
+        libraryUnavailable = false
         uris = built.uris
         queue.setTracks(built.rawPaths, built)
         pages = built.pages
@@ -2671,6 +2684,7 @@ class PlayerController(private val engine: AudioEngine) {
             // loading: this.isLoading,
             // ```
             loading = isLoading,
+            libraryUnavailable = libraryUnavailable,
         )
         // What:     `onStateChanged?.invoke()` SAFE-CALLs `.invoke()` on the nullable
         //           function field `onStateChanged`: if a callback is attached, call it (a

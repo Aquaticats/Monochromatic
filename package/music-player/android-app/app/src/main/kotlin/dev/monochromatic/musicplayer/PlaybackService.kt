@@ -139,6 +139,7 @@ import androidx.media3.session.MediaSessionService
 // ```ts
 // import { CoroutineScope } from "kotlinx/coroutines"; // ~ owner of async tasks
 // ```
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 
 // What:     `import kotlinx.coroutines.Dispatchers` pulls in `Dispatchers`; we use
@@ -1283,7 +1284,16 @@ class PlaybackService : MediaSessionService() {
     private fun launchLoad(block: suspend CoroutineScope.() -> Unit): Job {
         rescanPlan.loadStarted()
         /** The load or rescan that runs [block]. */
-        val job: Job = scope.launch(block = block)
+        val job: Job = scope.launch {
+            try {
+                block()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (expected: Exception) {
+                Log.w(LOG_TAG, "library load failed", expected)
+                controller.libraryLoadFailed()
+            }
+        }
         job.invokeOnCompletion {
             handler.post {
                 if (rescanPlan.loadFinished()) {
