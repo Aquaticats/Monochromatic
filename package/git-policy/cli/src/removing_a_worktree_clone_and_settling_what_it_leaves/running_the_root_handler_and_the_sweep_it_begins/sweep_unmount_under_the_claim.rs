@@ -203,25 +203,24 @@ fn answer_unmount_under_the_claim(
             );
         }
     };
-    let (recorded, missing): (Option<CloneFolderIdentity>, Option<StoreRefusal>) = match store
-        .slot(verified.slot.as_str())
-    {
-        Ok(recorded) => (Some(recorded), None),
-        Err(
-            refusal @ StoreRefusal::NoSlotRecord {
-                ..
-            },
-        ) => (None, Some(refusal)),
-        Err(refusal) => {
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
+    let (recorded_before_recovery, missing): (Option<CloneFolderIdentity>, Option<StoreRefusal>) =
+        match store.slot(verified.slot.as_str()) {
+            Ok(recorded) => (Some(recorded), None),
+            Err(
+                refusal @ StoreRefusal::NoSlotRecord {
+                    ..
+                },
+            ) => (None, Some(refusal)),
+            Err(refusal) => {
+                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
                     context,
                     verified,
                     request,
                     "slot-identity",
                     refusal.message(),
                 );
-        }
-    };
+            }
+        };
     let before_the_staged_finish = |step: &str, said: String| -> CloneOutcome {
         if let Some(refusal) = missing.as_ref() {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
@@ -344,7 +343,7 @@ fn answer_unmount_under_the_claim(
             );
         }
     }
-    let recorded: CloneFolderIdentity = match recorded {
+    let recorded: CloneFolderIdentity = match recorded_before_recovery {
         Some(recorded) => recorded,
         None => {
             let said: String = missing
