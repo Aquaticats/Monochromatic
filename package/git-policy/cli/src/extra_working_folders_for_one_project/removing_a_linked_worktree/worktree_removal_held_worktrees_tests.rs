@@ -192,7 +192,8 @@ fn a_repository_with_a_linked_worktree(name: &str) -> (PathBuf, PathBuf, PathBuf
 /// What:
 ///  A held worktree is queued again only once its recorded holder has ended.
 /// Why:
-///  Every command checks the record; a holder that still runs keeps the removal away,
+///  Every command checks the record;
+///  a holder that still runs keeps the removal away,
 ///  and the first command after it ends hands the removal back to the commit service.
 #[test]
 fn a_held_worktree_is_retried_only_after_its_recorded_holder_ends() {
