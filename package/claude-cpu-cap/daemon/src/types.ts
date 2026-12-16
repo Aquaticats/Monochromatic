@@ -48,6 +48,10 @@ export type Paths = Readonly<{
    Directory of the daily sample CSV files.
    */
   sampleDir: string;
+  /**
+   Folder the deciding hook runs write their claims to.
+   */
+  hookClaimsDir: string;
 }>;
 
 /**
@@ -278,6 +282,11 @@ export type HookRunQuiet =
        Program name of the run, kept for the same line.
        */
       program: string;
+      /**
+       The deadline the run stood past before the watcher ended it, when its claim named one. The line then says a call
+       went through unjudged by it.
+       */
+      unjudgedDeadlineMs?: number;
     }>;
 
 /**

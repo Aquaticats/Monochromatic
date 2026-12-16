@@ -84,6 +84,7 @@ await describe({
               hwmonRoot: '/sys/class/hwmon',
               procRoot: '/proc',
               sampleDir: '/home/x/.local/share/claude-cpu-cap/samples',
+              hookClaimsDir: '/home/x/.local/state/monochromatic/hook-run-claims',
             },);
           },
         },),
@@ -99,6 +100,7 @@ await describe({
                 CPU_WATCH_HWMON_ROOT: '/c',
                 CPU_WATCH_PROC_ROOT: '/d',
                 CPU_WATCH_SAMPLE_DIR: '/e',
+                CPU_WATCH_HOOK_CLAIMS_DIR: '/h',
               },
               uid: 1,
               home: '/home/x',
@@ -110,6 +112,7 @@ await describe({
               hwmonRoot: '/c',
               procRoot: '/d',
               sampleDir: '/e',
+              hookClaimsDir: '/h',
             },);
           },
         },),

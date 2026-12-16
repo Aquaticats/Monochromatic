@@ -221,5 +221,12 @@ export function resolvePaths({
       'claude-cpu-cap',
       'samples',
     ),
+    hookClaimsDir: env.CPU_WATCH_HOOK_CLAIMS_DIR ?? join(
+      home,
+      '.local',
+      'state',
+      'monochromatic',
+      'hook-run-claims',
+    ),
   };
 }
