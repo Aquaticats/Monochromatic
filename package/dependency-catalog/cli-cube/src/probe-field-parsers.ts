@@ -161,9 +161,11 @@ function parseGithubShorthand(s: string,): GithubOwnerRepo | typeof NOT_SHORTHAN
  Case-insensitive on the domain to match the prior `/github.com.../i` flag.
  
  Mirrors `/github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?(?:[/?#].*)?$/` with a
- single linear pass: locate `github.com` via `indexOf`, require the next
- char to be `/` or `:`, split owner/repo on the next `/`, then truncate
- the repo at the first of `[/?#]`. Trailing `.git` is stripped.
+ single linear pass: locate `github.com` via `indexOf`, require the host
+ boundary before it to be the start of the string or a URL delimiter
+ (`/`, `:`, `@`), require the next char to be `/` or `:`, split owner/repo
+ on the next `/`, then truncate the repo at the first of `[/?#]`. Trailing
+ `.git` is stripped.
  
  @param s - candidate URL from the `repository` field
  
@@ -180,6 +182,16 @@ function parseGithubUrl(s: string,): GithubOwnerRepo | typeof NOT_GITHUB_URL {
   const ghIdx = lowered.indexOf(GITHUB_DOMAIN,);
   if (ghIdx === (-1))
     return NOT_GITHUB_URL;
+  if (ghIdx > 0) {
+    /**
+     Character immediately before the domain; a hostname character means the
+     matched text is part of a different host such as `mygithub.com` or
+     `api.github.com`.
+     */
+    const before = lowered.charAt(ghIdx - 1,);
+    if ((before !== '/') && (before !== ':') && (before !== '@'))
+      return NOT_GITHUB_URL;
+  }
   /**
    Index immediately after the domain; the separator byte must live here.
    */

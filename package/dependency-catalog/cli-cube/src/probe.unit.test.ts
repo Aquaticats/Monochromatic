@@ -175,6 +175,41 @@ await describe({
     },),
 
     it({
+      name: 'parseRepository treats a lookalike host containing github.com as another host',
+      fn: async () => {
+        for (const url of [
+          'https://mygithub.com/evil/evil',
+          'https://api.github.com/repos/evil/evil',
+          'https://not-github.com/evil/evil',
+        ]) {
+          const info = parseRepository(url,);
+          expect(info,).not.toBe(REPO_UNPARSEABLE,);
+          if (info === REPO_UNPARSEABLE)
+            continue;
+          expect(info.host,).toBe('other',);
+        }
+      },
+    },),
+
+    it({
+      name: 'parseRepository accepts a real GitHub host after a delimiter',
+      fn: async () => {
+        for (const url of [
+          'git@github.com:owner/repo.git',
+          'github.com/owner/repo',
+          'ssh://git@github.com:owner/repo.git',
+        ]) {
+          const info = parseRepository(url,);
+          expect(info,).toMatchObject({
+            host: 'github',
+            owner: 'owner',
+            repo: 'repo',
+          },);
+        }
+      },
+    },),
+
+    it({
       name: 'parseRepository returns REPO_UNPARSEABLE for undefined and empty',
       fn: async () => {
         expect(parseRepository(undefined,),).toBe(REPO_UNPARSEABLE,);
