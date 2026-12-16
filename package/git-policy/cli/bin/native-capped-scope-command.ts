@@ -23,6 +23,11 @@ import {
   readScopeAccounting,
 } from './native-check-scope-accounting.ts';
 import {
+  type ScopeLeftoverProcess,
+  leftoverProcessesOf,
+  waitForLeftoversGone,
+} from './native-check-scope-leftover-processes.ts';
+import {
   checkScopePollMilliseconds,
   watchScopeAccounting,
 } from './native-check-scope-watch-accounting.ts';
@@ -33,6 +38,7 @@ import {
 } from './native-gate-caps.ts';
 import { NativeGateError } from './native-gate-error.ts';
 import { runGateCommand } from './native-gate-run.ts';
+import { startScopeClient } from './native-check-scope-program-exit.ts';
 
 /**
  Prefix of every scope name a check carries, so `systemctl --user list-units 'gpc-check-*'` finds what is left of a run.
@@ -318,6 +324,11 @@ export type ScopeOutcome = {
    read.
    */
   readonly accounting: ScopeAccountingRead;
+  /**
+   What the check left in its scope once its command ended, which the runner ended by the scope's name: empty when it
+   left nothing.
+   */
+  readonly leftoverProcesses: readonly ScopeLeftoverProcess[];
 };
 
 /**
@@ -395,13 +406,15 @@ export async function endCappedScope({
 }
 
 /**
- Runs one command in its own capped scope and reports how it ended and what that scope counted, ending the scope when its
- deadline passes.
+ Runs one command in its own capped scope and reports how it ended and what that scope counted, ending whatever the check
+ left in its scope when its command ends and ending the scope when its deadline passes.
 
  The scope's counters are read while it runs (`bin/native-check-scope-accounting.ts`), because a scope takes its control
  group with it: what a caller reads after the command ended is the last sample taken before that. A check refused a fork
  or killed for memory therefore answers with the reading that names it, and `bin/native-ts-checks.ts` says so beside the
- check's own result.
+ check's own result. A check's command ending is the client's own exit, not its streams closing, so a child the check
+ left cannot hold the runner until the deadline; the processes left in the scope are read before the scope is ended, so
+ the check's result can name them.
 
  @param name - the scope's name
 
@@ -425,7 +438,8 @@ export async function endCappedScope({
 
  @param pollMilliseconds - how long between two reads of the scope, which a test shortens
 
- @returns its status, its output, whether the deadline ended it, how long it ran and what its scope counted
+ @returns its status, its output, whether the deadline ended it, how long it ran, what its scope counted and what it
+   left in its scope
 
  @example
  ```ts
@@ -476,9 +490,9 @@ export async function runInCappedScope({
    */
   const startedAt = performance.now();
   /**
-   What the scope's command printed and how it ended.
+   The scope's client, watched until the check's own command has ended or its deadline has stopped the client.
    */
-  const outcome = await runGateCommand({
+  const exited = await startScopeClient({
     program: scopeProgram,
     args: scopeArguments({
       name,
@@ -494,9 +508,13 @@ export async function runInCappedScope({
    How long the scope held the command, which a check held at its CPU quota is reported by.
    */
   const elapsedMilliseconds = performance.now() - startedAt;
-  if (outcome.timedOut) {
-    // The client is gone but the command it started is still in the scope, so the scope is ended by the name it carries,
-    // before anything else waits, which is what keeps a check that ignores its deadline from outliving it.
+  /**
+   The processes the scope still holds once the check's command ended or its deadline passed.
+   */
+  const leftoverProcesses = await leftoverProcessesOf({ cgroupPath, },);
+  if (exited.timedOut || (leftoverProcesses.length > 0)) {
+    // A scope still holds processes after its check's command ended, or its deadline stopped the client while the check
+    // runs on: the scope is ended by the name it carries, and nothing outside it is signalled.
     /**
      What ending the scope found.
      */
@@ -505,9 +523,36 @@ export async function runInCappedScope({
       program: stopProgram,
       environment,
     });
-    if (!stop.ended)
-      throw new NativeGateError(`the check ${name} ran past its deadline and its scope could not be ended, so what it started may still run: ${stop.detail === '' ? 'the manager printed nothing' : stop.detail}`);
+    if (!stop.ended) {
+      /**
+       What the manager printed, or that it printed nothing.
+       */
+      const detail = stop.detail === '' ? 'the manager printed nothing' : stop.detail;
+      throw new NativeGateError(exited.timedOut
+        ? `the check ${name} ran past its deadline and its scope could not be ended, so what it started may still run: ${detail}`
+        : `the check ${name} left a process in its scope and that scope could not be ended, so what it started may still run: ${detail}`);
+    }
+    // A stop asks the manager to signal every process in the scope, and the kernel may not have removed them all by the
+    // time the manager answers, so the runner waits until the scope lists none before it answers for the check.
+    /**
+     What the scope still held when the wait for it to empty passed.
+     */
+    const stillThere = await waitForLeftoversGone({
+      cgroupPath,
+      deadlineMilliseconds: scopeStopDeadlineMilliseconds,
+    },);
+    if (stillThere.length > 0)
+      throw new NativeGateError(`the check ${name} had ended and its scope was ended, but ${String(stillThere.length)} process${stillThere.length === 1 ? '' : 'es'} of the scope were still there ${String(scopeStopDeadlineMilliseconds)} ms later: ${stillThere.map(function labelOf(process) {
+        return process.program;
+      },)
+        .join(', ')}`);
   }
+  // The check's descendants are gone by now, so its streams reach their end; a process outside the scope holding them
+  // cannot hold the runner past the grace its own stopped commands carry.
+  /**
+   What the scope's command printed, once its streams closed.
+   */
+  const output = await exited.output();
   await watch.stop();
   // A scope still exists for a moment after its command ends, so this last look keeps the final counters when it is
   // there and leaves the last sample taken while it ran when it is not. The kernel removes the group a file at a time as
@@ -526,12 +571,13 @@ export async function runInCappedScope({
    */
   const accounting = lastLook === SCOPE_NOT_READ ? watch.lastRead() : lastLook;
   return {
-    status: outcome.status,
-    stdout: outcome.stdout,
-    stderr: outcome.stderr,
-    timedOut: outcome.timedOut,
+    status: exited.status,
+    stdout: output.stdout,
+    stderr: output.stderr,
+    timedOut: exited.timedOut,
     elapsedMilliseconds,
     accounting,
+    leftoverProcesses,
   };
 }
 

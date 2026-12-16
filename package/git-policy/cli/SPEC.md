@@ -20379,6 +20379,10 @@ nor charged to,
 the command that started it;
 that is an enhancement,
 and a machine with no manager commits as well as any other.
+A commit service with no client ends by itself at its idle bound (three hours with nothing to do),
+and asks once a minute whether its worktree is gone and ends when it is.
+A service a test fixture starts directly without a service manager lands in the cgroup of the process that started it;
+in a check's scope it belongs to that check's work and ends with the scope when the check's command ends.
 No unit file is written and the release sets no resource limits of its own
 (no `MemoryMax`,
 `CPUQuota`,
@@ -29388,6 +29392,21 @@ For each scenario:
 
 A performance budget is accepted only after at least one measured baseline on each enforced operating system.
 CI compares like-for-like scenarios and reports both absolute and relative regression.
+
+## TypeScript check scopes
+
+The package's TypeScript checks (`bin/native-ts-checks.ts`) run one task per capped transient systemd user scope.
+A check's command ends when its `systemd-run` client exits,
+not when its standard output and standard error streams close,
+so a descendant that inherits those streams cannot hold the runner until its deadline.
+When the check's command ends,
+the runner reads the processes still in the scope's control group,
+ends the scope by its name when any process remains,
+waits bounded until the control group is empty,
+and reports each leftover program beside the check's own result.
+The check's exit status remains its verdict,
+so a passing check that left a process still passes,
+and nothing outside the scope is ever signalled.
 
 ## Package and user-boundary verification
 

@@ -1039,12 +1039,43 @@ await describe({
               timedOut: false,
               elapsedMilliseconds: 16_097,
               accounting: SCOPE_NOT_READ,
+              leftoverProcesses: [],
             },
           }),
           worktree: import.meta.dirname,
         });
         expect(result.lines,).toEqual(['//package/a:b: exit 0'],);
         expect(result.passed,).toBe(true,);
+      },
+    }),
+    it({
+      name: 'says which program a check left in its scope, beside the verdict the check earned',
+      fn: async () => {
+        /**
+         The lines the check printed for a passing check that left a child behind.
+         */
+        const result = await resultLinesOf({
+          check: checkRun({
+            outcome: {
+              status: 0,
+              stdout: 'ok 2 tests\n',
+              stderr: '',
+              timedOut: false,
+              elapsedMilliseconds: 16_097,
+              accounting: SCOPE_NOT_READ,
+              leftoverProcesses: [
+                {
+                  pid: 123,
+                  program: 'node -e',
+                },
+              ],
+            },
+          }),
+          worktree: import.meta.dirname,
+        });
+        expect(result.passed,).toBe(true,);
+        expect(result.lines[0],).toBe('//package/a:b: exit 0',);
+        expect(result.lines.join('\n',),).toContain('left 1 process in its scope after the check ended: node -e.',);
       },
     }),
     it({
@@ -1062,6 +1093,7 @@ await describe({
               timedOut: false,
               elapsedMilliseconds: 16_097,
               accounting: refusedForkAccounting,
+              leftoverProcesses: [],
             },
           }),
           worktree: import.meta.dirname,
