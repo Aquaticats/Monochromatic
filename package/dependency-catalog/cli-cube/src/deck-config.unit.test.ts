@@ -30,6 +30,8 @@ import {
   ALPHA_FILTERED,
   ALPHA_VISIBLE,
   COLOR_UNKNOWN_GREY,
+  defaultState,
+  type PackageProbe,
   POSITION_UNKNOWN,
   probeFillColor,
   probeIsFilled,
@@ -38,9 +40,7 @@ import {
   RADIUS_MAX_PX,
   RADIUS_MIN_PX,
   unknownClusterPosition,
-} from './deck-accessors.ts';
-import type { PackageProbe, } from './probe.ts';
-import { defaultState, } from './script/state.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Healthy GH-hosted leaf with known spatial coords.

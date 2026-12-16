@@ -33,15 +33,15 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
-import { createCache, } from './cache.ts';
-import type { CatalogEntry, } from './catalog.ts';
 import {
+  type CatalogEntry,
   classifyLicense,
+  createCache,
   parseRepository,
+  probeAll,
   REPO_UNPARSEABLE,
   resolveVersion,
-} from './probe-fields.ts';
-import { probeAll, } from './probe.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Builds an isolated cache root and pre-populates the JSON files

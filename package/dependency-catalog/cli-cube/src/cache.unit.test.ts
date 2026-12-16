@@ -30,7 +30,7 @@ import {
 import {
   CACHE_MISS,
   createCache,
-} from './cache.ts';
+} from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 
 /**
  Allocates a fresh temp directory for one cache invocation and
