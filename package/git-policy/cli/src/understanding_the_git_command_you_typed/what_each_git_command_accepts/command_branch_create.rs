@@ -38,6 +38,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     BRANCH_TABLE,
     COPY,
     COPY_FORCE,
+    FORCE,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_target::{
     checkout_target,
@@ -192,8 +193,10 @@ pub fn parse_branch_creation_region(
         let creates_branch: bool = branch_creates(&parsed, names);
         // `is_enabled`/`is_stated` read the parsed options: a copy names old and new branches rather than a start point.
         let copied: bool = is_enabled(&parsed, COPY) || is_stated(&parsed, COPY_FORCE);
+        // `is_stated` catches every accepted force spelling, including clusters, abbreviations and `--no-force`.
+        let forced: bool = is_stated(&parsed, FORCE);
         // `Some(positionals[1])` is the second name, which Git reads as the start point only in plain creation.
-        let start_point: Option<usize> = if creates_branch && !copied && names == 2 {
+        let start_point: Option<usize> = if creates_branch && !copied && !forced && names == 2 {
             Some(positionals[1])
         } else {
             None

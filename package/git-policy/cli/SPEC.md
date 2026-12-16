@@ -19785,6 +19785,14 @@ tag or remote-tracking branch already reaches stays refused,
 as do a branch created from the current commit,
 a copy,
 `git checkout` and `git switch`.
+Any spelling of the force option Git accepts for `git branch` (`-f`,
+`--force`,
+its prefixes and clusters,
+and `--no-force`, including a later one) stays refused,
+so a forced creation never reaches the allowance.
+A branch name that already exists is refused too,
+by the policy when the command names the force option or another refused form,
+and by Git's own refusal when a plain creation reaches it.
 An unresolvable start point and a query Git refuses answer false,
 so the branch creation stays refused.
 
