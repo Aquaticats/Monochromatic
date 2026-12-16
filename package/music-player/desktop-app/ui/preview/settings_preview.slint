@@ -7,8 +7,8 @@ import { SettingsPage } from "../settings.slint";
 // Settings with the two template rows and their current lines, and the Auto-play on select row switched off.
 component TemplatesSettings inherits SettingsPage {
     rows: [
-        { label: "Track rows", line: "3:20 −1.0 dBTP" },
-        { label: "Playing track", line: "1 of 16 −1.0 dBTP" },
+        { label: "Track rows", line: "3:20 −1.0 dBTP" , icon: "queue_music" },
+        { label: "Playing track", line: "1 of 16 −1.0 dBTP" , icon: "play_circle" },
     ];
     auto-play-enabled: false;
     auto-play-text: "Select first, then Play";

@@ -161,9 +161,47 @@ fun accessKey(action: TrackMenuAction): TrackMenuAccessKey = when (action) {
     TrackMenuAction.MOVE_TO_TRASH -> accessKeyIn(action, word = "trash", letter = 't')
 }
 
-/** Access key whose letter is the first one of [letter] inside [word], found in the label of [action]. */
+/** Access key whose letter is the first one of [letter] inside [word] when present, else the label's first [letter]. */
 private fun accessKeyIn(action: TrackMenuAction, word: String, letter: Char): TrackMenuAccessKey =
-    TrackMenuAccessKey(letter, label(action).lowercase().indexOf(word) + word.indexOf(letter))
+    TrackMenuAccessKey(letter, accessKeyIndex(label = label(action), word = word, letter = letter))
+
+// What:     `fun accessKeyIndex(label: String, word: String, letter: Char): Int` finds where the underline goes.
+// Why:      A label edit or translation can drop the row's word or its letter. Adding two indexOf results without a
+//           guard would return a negative position that underlines nothing; the fallback keeps a valid occurrence of
+//           the letter, and an absent letter fails loudly instead of quietly underlining the wrong character.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function accessKeyIndex(label: string, word: string, letter: string): number {
+//   const text = label.toLowerCase();
+//   const wordStart = text.indexOf(word);
+//   const letterInWord = word.indexOf(letter);
+//   const index = wordStart >= 0 && letterInWord >= 0 ? wordStart + letterInWord : text.indexOf(letter);
+//   if (index < 0) throw new Error(`label ${label} has no access letter ${letter}`);
+//   return index;
+// }
+// ```
+/**
+ * Returns the index of [letter] in [label], preferring the occurrence inside [word].
+ *
+ * @throws IllegalArgumentException when [label] contains no [letter] to underline
+ */
+internal fun accessKeyIndex(label: String, word: String, letter: Char): Int {
+    /** Lowercased visible label, so matching ignores the capital letter a label starts with. */
+    val text: String = label.lowercase()
+    /** Start of [word] in [text], or -1 when a wording or translation change removed it. */
+    val wordStart: Int = text.indexOf(word)
+    /** Offset of [letter] inside [word], or -1 when a table entry named a letter the word lacks. */
+    val letterInWord: Int = word.indexOf(letter)
+    /** Preferred position inside the word, or the first [letter] elsewhere in the label when the word is gone. */
+    val index: Int = if (wordStart >= 0 && letterInWord >= 0) {
+        wordStart + letterInWord
+    } else {
+        text.indexOf(letter)
+    }
+    require(index >= 0) { "Track menu label \"$label\" has no access key letter '$letter' to underline." }
+    return index
+}
 
 // What:     `fun trackMenuActionForAccessKey(input: HostKeyInput): TrackMenuAction?` finds the row a key press runs.
 // Why:      While the menu is open, a bare letter runs its row. A letter with Control, Alt or Meta held is a chord of

@@ -116,6 +116,57 @@ fn a_panicking_worker_fails_the_collection() {
 }
 
 /// What:
+///  a mistyped bin_seconds or workers argument fails the run and names the argument,
+///  instead of silently running at the built-in default.
+/// Why:
+///  a typo like `0.25s` or `6x` used to run the whole corpus at the wrong bin width
+///  or worker count, visible only afterwards in every row's `bin_seconds`.
+#[test]
+fn an_invalid_bin_seconds_or_workers_argument_fails_the_run() {
+    let cases = [
+        ("bin_seconds", ["0.25s", "1"]),
+        ("bin_seconds", ["0,5", "1"]),
+        ("workers", ["0.1", "6x"]),
+    ];
+    for (argument, [bin_seconds, workers]) in cases {
+        let directory = scratch(&format!(
+            "collect_invalid_{argument}_{bin_seconds}_{workers}"
+        ));
+        let (root, path) = write_measurement_fixture(&directory);
+        let out = directory.join("out.jsonl");
+        let output = run_collect(
+            &directory,
+            &path,
+            &[
+                root.to_str().expect("root path is UTF-8"),
+                out.to_str().expect("out path is UTF-8"),
+                bin_seconds,
+                workers,
+            ],
+        );
+        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(
+            !output.status.success(),
+            "an invalid {argument} must fail the run, stdout: {stdout}"
+        );
+        assert!(
+            stderr.contains(argument),
+            "the error must name the invalid {argument} argument: {stderr}"
+        );
+        let raw = if argument == "bin_seconds" {
+            bin_seconds
+        } else {
+            workers
+        };
+        assert!(
+            stderr.contains(raw),
+            "the error must quote the rejected value {raw:?}: {stderr}"
+        );
+    }
+}
+
+/// What:
 ///  a run with zero workers measures no track and must fail instead of reporting
 ///  `collected 0/N` as success.
 #[test]

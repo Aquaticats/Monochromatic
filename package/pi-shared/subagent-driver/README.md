@@ -741,12 +741,25 @@ against a `pi` on `PATH` that is a stand-in for Pi,
 with a stand-in for the system manager,
 in a throwaway repository and a runs folder of its own.
 The stand-in `systemd-run` runs the unit's own command in the check's process tree,
-so the driver really runs and really talks to the stand-in Pi;
+inside a private user and mount namespace of its own exactly when the launcher's unit command carries a path property:
+`ReadOnlyPaths=` or `ReadWritePaths=`,
+as a real systemd unit does;
+the launcher's own `theCheckoutStaysOpen` switch is the one place that decides whether the checkout is enclosed,
+so the check reads that switch through the unit words it is handed.
+Today the checkout is open,
+so the run has no mount namespace of its own;
+with the enclosure switched on again the check judges the enclosed run,
+and its `gh issue view` question fails until the host's AppArmor profile is widened
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`).
+The driver really runs and really talks to the stand-in Pi;
 the stand-in `systemctl` names no unit at all.
 Nothing the check starts asks this machine's service manager for a unit:
 its `PATH` holds stand-ins for both manager tools,
 and `DBUS_SESSION_BUS_ADDRESS` is deleted from the check's own process before anything is started,
-so no program it starts inherits this machine's session bus.
+then handed to the stand-in Pi alone so its `gh` can reach the keyring.
+The check links the account's `gh` configuration folder into the run's disposable home,
+without copying or printing a token,
+and asks `gh issue view 6998 --repo Aquaticats/Monochromatic --json number` from the stand-in Pi inside that mount namespace.
 Nothing reads or writes this machine's real runs folder either:
 every path a start is given lies under `${HOME}/temp/agent/check-a-start-after-a-merge-to-the-drivers-source-<stamp>/`,
 which holds the repository,
@@ -754,7 +767,8 @@ the runs folder,
 a home of its own,
 and the stand-ins.
 
-It reads the run folder the launcher made and passes only when Pi took a turn in it.
+It reads the run folder the launcher made and passes only when Pi took a turn in it
+and its `gh issue view` reached the issue with the run's login.
 A run folder is refused,
 with a non-zero status and a sentence naming the file it read and what that file held,
 when it:
@@ -769,7 +783,9 @@ when it:
   or whose turn count is zero;
 - holds a feed whose records include no `turn_start`;
 - is not there at all,
-  in which case the refusal also quotes the launcher's own last line.
+  in which case the refusal also quotes the launcher's own last line;
+- has no `gh-login.json`,
+  or one whose `gh issue view` ended non-zero or named no issue.
 
 A pass prints the clock,
 the lines the launcher printed,
@@ -785,6 +801,7 @@ the-start-after-a-merge: the launcher that started this run is ending with statu
 the-start-after-a-merge: the scratch folder <check>/home/temp/agent/the-start-after-a-merge-scratch held no keep/, so it was removed: nothing was removed
 the-start-after-a-merge: the launcher ended with status 0 after 2.2 s
 a round started: <check>/runs/the-start-after-a-merge-1/summary.json holds endReason "idle" over 1 turn(s), so Pi took a turn and this round started
+gh login: <check>/runs/the-start-after-a-merge-1/temporary-files-pi-wrote/gh-login.json holds gh issue view of issue 6998 answering "{\"number\":6998}", so the run's gh reached GitHub with its login
 the scratch folder <check> was removed
 ```
 
@@ -2264,6 +2281,16 @@ its Git directory,
 the Git directory every worktree shares,
 the checkout's `.cache`,
 and the run's folder.
+A unit with a path property runs in a private mount namespace,
+where AppArmor's local `gh` profile refuses the session bus socket with `EACCES`:
+`/run/user/<uid>/bus` is a disconnected path there,
+so `gh` loses its keyring login,
+and an enclosed `git` cannot fill a GitHub password through `gh auth git-credential` either.
+The remedy is a widened host profile,
+not a wrapper around `gh`
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
+until that is applied,
+the launcher keeps the checkout open (`theCheckoutStaysOpen`).
 A write a run makes anywhere else under the checkout is refused by the operating system with `Read-only file system`,
 which is what a run's agent sees when it tries.
 The folders are Git's own answers about the checkout,
@@ -5899,6 +5926,18 @@ before it makes anything
   A `main-checkout-guard` line says which folders the run's guard holds,
   or that it holds none and why
   (the section "The main checkout is read-only for a run").
+- `ended-commands.jsonl`:
+  one line per shell command the driver ended for writing no byte past the idle limit
+  (the section "A command that writes no byte is ended").
+  Each line holds the tool,
+  the call's identifier,
+  the command,
+  the root process number,
+  and the open,
+  idle and limit times.
+  The driver appends the line before it kills the process,
+  so the extension that rewrites the call's result finds it.
+  Absent while the run ended no command.
 - `overdue-call.txt`:
   one line per tool call this run held open past the limit the finished runs give,
   as the watch names a stuck call
@@ -6123,7 +6162,9 @@ The rule costs the names whose own tools were shown to manage without them:
 `SSH_AUTH_SOCK`,
 `ICEAUTHORITY`,
 `GIT_AUTHOR_NAME` and `STARSHIP_SESSION_KEY` all match and all go.
-`gh` reads its token from the keyring,
+`gh` reads its token from the keyring;
+inside an enclosed run that needs the host profile widened
+(`doc/troubleshooting/gh-has-no-login-in-a-private-mount-namespace-under-apparmor.md`);
 Git's configured `gh auth git-credential` helper answers `git credential fill` with a password
 under the stripped environment,
 commit signing here signs with the key file (a throwaway commit signed with and without `SSH_AUTH_SOCK`),
@@ -7577,6 +7618,87 @@ a run holds the limit of its last reading while every call it opens stays inside
 so a limit that shrank between two readings is noticed only at the next call past the limit held.
 No sample this machine has read has shrunk,
 because a finished call only ever adds to it.
+
+### A command that writes no byte is ended
+
+A shell command that holds an agent's place without writing a byte anywhere is ended by the driver,
+and the agent reads as the result of its call that the driver ended it,
+after how long it wrote no byte,
+and that long work belongs in a unit of its own
+(issue 7003).
+The rule is silence,
+not duration:
+a command that keeps writing is never ended,
+however long its call runs,
+which leaves a build,
+a test whose output goes to a file,
+and a remote machine that answers alone.
+
+The idle limit is `IDLE_COMMAND_MILLISECONDS` in `src/idle-command-constants.ts`:
+fifteen minutes.
+It stands far beyond both measurements it was chosen from,
+measured on 2026-12-16 and kept beside the constant.
+Over the finished feeds in `~/temp/agent/pi-runs`,
+the longest finished `bash` call at the 99.9th percentile took 7.0 min
+(all tools 6.67 min),
+and the longest took 334.1 min.
+Over real builds on this machine,
+the longest stretch in which no process under one wrote a byte was 1.02 s for `package/pi-shared/subagent-driver`,
+1.77 s for `package/shared/logger-core`,
+and 0.92 s for `package/shared/async-time-core`.
+A silent `sleep 30` wrote no byte for 30.3 s,
+and a command waiting on a unit of its own wrote no byte for 5.0 s while the unit worked.
+`PI_RUNS_IDLE_COMMAND_MILLISECONDS` shortens the limit in the driver's own environment for a test or a demonstration,
+as the start-up answer variable does.
+
+The driver looks on every tick of its watch,
+every `POLL_MILLISECONDS` (300 ms),
+at the detached shell processes Pi's own bash tool starts
+(`detached: true` in `dist/core/tools/bash.js` of `@earendil-works/pi-coding-agent`).
+A root is the detached child of Pi whose process group is its own,
+and it is matched to the open `bash` call whose command it runs:
+its command line is the shell with the command after `-c`,
+or the program a shell became when it replaced itself with a simple command,
+or the one root and one open call left unmatched.
+The watch reads `/proc/<pid>/io`'s `wchar` over the command's whole process tree,
+read from `/proc/<pid>/task/<pid>/children`.
+Any new process in the tree,
+any change of a count,
+and any process of the command in a unit or scope other than the run's own resets the silence.
+A command that waits with `systemd-run --user --unit=<name> --wait` on a unit the manager still runs is not ended either:
+its work runs in that unit's cgroup and not in its tree,
+so a `systemd-run` process in the tree that names a unit which still has a process in the process folder resets the silence too.
+A command already running in a unit or scope of its own,
+such as one a `systemd-run --user --scope` moved there,
+is left alone by the same cgroup unit comparison.
+So a working command is not ended,
+and a command waiting on its own unit is told from one that has gone quiet for good.
+A process that writes no byte for fifteen minutes in no unit of its own is ended even if it is busy:
+the rule is bytes written,
+and a long calculation that never prints belongs in a unit of its own.
+
+When the silence reaches the limit the driver:
+notes the ended command on the feed as `ended-command`;
+writes its line to `ended-commands.jsonl` in the run folder;
+sets `endedCommands` in the summary,
+one entry per ended command;
+and sends `SIGKILL` to the command's process group and every process in its tree,
+never to Pi and never to a process the command did not start.
+The summary field is absent when the run ended no command,
+so a reader counts over a runs folder the runs that needed one.
+
+The result of the call is replaced by the extension Pi loads beside the masking and main-checkout guards,
+`src/ended-command-notice-extension.ts`,
+named on the command line after the guard's extension.
+Its `tool_result` handler reads the line the driver wrote for that call,
+keeps what the command had printed before it went quiet,
+and answers with the sentence that says the driver ended it,
+how long it wrote no byte,
+the call's open time and the idle limit,
+and that long work belongs in a unit of its own,
+such as `systemd-run --user --slice=agent-work.slice --unit=<name> --wait <command>`.
+The result is marked as an error,
+and the agent goes on in the same run.
 
 ### The desktop is told too, once per naming
 

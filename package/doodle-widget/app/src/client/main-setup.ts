@@ -11,6 +11,7 @@ import {
 } from './pages.ts';
 import type { ToolMode, } from './pointer-handler-deps.ts';
 import { setupZoomPointerHandlers, } from './pointer-handlers-zoom.ts';
+import { parsePageBackgrounds, } from './page-backgrounds.ts';
 import { setupPointerHandlers, } from './pointer-handlers.ts';
 import { setTextLayer, } from './text.ts';
 import { setupToolbarHandlers, } from './toolbar-handlers.ts';
@@ -94,15 +95,9 @@ export function setupWidget(deps: WidgetDeps,): void {
   } = deps;
 
   /**
-   Untyped JSON tree narrowed before assigning to {@link backgrounds}.
+   Validated SVG background strings, one per page, parsed from the embedded data block.
    */
-  const parsed: unknown = JSON.parse(backgroundsScript.textContent,);
-  if (!Array.isArray(parsed,))
-    throw new Error('Page backgrounds data is not an array',);
-  /**
-   Narrowed alias so consumers see a readonly string array without re-asserting.
-   */
-  const backgrounds: readonly string[] = parsed;
+  const backgrounds = parsePageBackgrounds(backgroundsScript.textContent,);
 
   initPages({
     backgrounds,

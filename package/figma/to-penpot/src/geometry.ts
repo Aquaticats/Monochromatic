@@ -12,6 +12,7 @@ import {
   stringOr,
 } from './read.ts';
 import type {
+  PenpotPoint,
   PenpotPoints,
   PenpotSelRect,
   PenpotTransform,
@@ -145,6 +146,83 @@ export function figmaTransformToPenpot(transform: unknown,): PenpotTransform {
       value: transform.m12,
       fallback: 0,
     },),
+  };
+}
+
+/**
+ Inverts a 2D affine transform, with identity for a singular matrix.
+ 
+ @param transform - {@link PenpotTransform} to invert
+ 
+ @returns inverse {@link PenpotTransform} matrix
+ 
+ @example
+ ```ts
+ invertTransform({ a: 0, b: 1, c: -1, d: 0, e: 0, f: 0 });
+ ```
+ */
+export function invertTransform(
+  transform: Readonly<PenpotTransform>,
+): PenpotTransform {
+  /**
+   Determinant of the linear part.
+   */
+  const determinant = (transform.a * transform.d) - (transform.c * transform.b);
+  if (determinant === 0)
+    return { ...IDENTITY_TRANSFORM, };
+  /**
+   Negated second coefficient, kept positive zero when the coefficient is zero.
+   */
+  const negativeB = transform.b === 0 ? 0 : (0 - transform.b);
+  /**
+   Negated third coefficient, kept positive zero when the coefficient is zero.
+   */
+  const negativeC = transform.c === 0 ? 0 : (0 - transform.c);
+  return {
+    a: transform.d / determinant,
+    b: negativeB / determinant,
+    c: negativeC / determinant,
+    d: transform.a / determinant,
+    e: ((transform.c * transform.f) - (transform.d * transform.e)) / determinant,
+    f: ((transform.b * transform.e) - (transform.a * transform.f)) / determinant,
+  };
+}
+
+/**
+ Applies a transform to a 2D point.
+ 
+ @param transform - {@link PenpotTransform} matrix
+ 
+ @param point - point to transform
+ 
+ @returns transformed point coordinates
+ 
+ @example
+ ```ts
+ applyTransform({ point: { x: 1, y: 2 }, transform: { a: 1, b: 0, c: 0, d: 1, e: 5, f: 7 } });
+ // { x: 6, y: 9 }
+ ```
+ */
+export function applyTransform(
+  {
+    point,
+    transform,
+  }: Readonly<{
+    point: Readonly<PenpotPoint>;
+    transform: Readonly<PenpotTransform>;
+  }>,
+): PenpotPoint {
+  /**
+   Transformed x from the linear part.
+   */
+  const scaledX = (transform.a * point.x) + (transform.c * point.y);
+  /**
+   Transformed y from the linear part.
+   */
+  const scaledY = (transform.b * point.x) + (transform.d * point.y);
+  return {
+    x: scaledX + transform.e,
+    y: scaledY + transform.f,
   };
 }
 

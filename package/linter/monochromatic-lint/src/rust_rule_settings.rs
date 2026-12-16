@@ -139,6 +139,16 @@ fn options(setting: &JsoncValue) -> Result<Options, ConfigError> {
     return Ok((severity, max, library, allow));
 }
 
+/// Build one layout rule from its options,
+///  or nothing when its severity is off.
+fn layout_rule(
+    selected: Option<Severity>,
+    allow: Option<String>,
+) -> Option<LayoutRule> {
+    let severity: Severity = selected?;
+    return Some(LayoutRule { severity, allow });
+}
+
 /// Convert merged rules without enabling unselected Rust checks or ignoring misspelled settings.
 pub fn rust_rule_settings(rules: &JsoncValue) -> Result<RustRuleSettings, ConfigError> {
     validate_data(rules)?;
@@ -162,22 +172,8 @@ pub fn rust_rule_settings(rules: &JsoncValue) -> Result<RustRuleSettings, Config
             "rust/require-rustdoc" => result.rustdoc = severity,
             "rust/require-explicit-types" => result.explicit_types = severity,
             "rust/tests-in-sidecars" => result.tests_in_sidecars = severity,
-            "rust/folder-uses-links" => {
-                result.folder_uses_links = severity.map(|value| {
-                    return LayoutRule {
-                        severity: value,
-                        allow: allow.clone(),
-                    };
-                });
-            }
-            "rust/file-order-in-folder" => {
-                result.file_order_in_folder = severity.map(|value| {
-                    return LayoutRule {
-                        severity: value,
-                        allow: allow.clone(),
-                    };
-                });
-            }
+            "rust/folder-uses-links" => result.folder_uses_links = layout_rule(severity, allow),
+            "rust/file-order-in-folder" => result.file_order_in_folder = layout_rule(severity, allow),
             "rust/avoidable-closure" => {
                 if let Some(value) = severity {
                     let Some(path) = library else {

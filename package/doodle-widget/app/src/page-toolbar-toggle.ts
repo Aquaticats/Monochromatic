@@ -77,7 +77,11 @@ export function renderPageToggle(pageCount: number,): string {
   return h({
     tag: 'div',
     class: 'toggle-group',
-    attrs: { id: 'page-toggle', },
+    attrs: {
+      id: 'page-toggle',
+      role: 'radiogroup',
+      'aria-label': 'Page',
+    },
     children: Array.from(
       { length: pageCount, },
       function renderPageOption(

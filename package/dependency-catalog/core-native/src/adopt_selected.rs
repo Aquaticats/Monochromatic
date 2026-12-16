@@ -28,11 +28,26 @@ use crate::types::{
 /// Imports `crate::version::format_version`.
 use crate::version::format_version;
 
-/// Whether the named entry can replace the literal.
+/// Whether the named entry can replace the literal:
+/// its `package` rename must agree first,
+/// then a registry entry must satisfy the literal's requirement,
+/// and other kinds must be the same entry.
 fn compatible(
     entry: &Entry,
     literal: &Entry,
 ) -> bool {
+    // What:
+    //  Refuse a mismatch in the Cargo `package` rename before comparing versions.
+    // Why:
+    //  Otherwise a selected literal with no rename inherits an entry that renames the crate, changing which package it resolves to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (entry.package !== literal.package) return false;
+    // ```
+    if entry.package() != literal.package() {
+        return false;
+    }
     if let (
         Entry::Registry {
             version: named,

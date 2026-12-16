@@ -245,6 +245,37 @@ await describe({
           },
         },),
         it({
+          name: 'pairs shared record keys without rescanning every shared key per expected key',
+          fn: async ({ sinon, },) => {
+            const KEY_COUNT = 80;
+            const actual: Record<string, number> = {};
+            const expected: Record<string, number> = {};
+            const keys: string[] = [];
+            for (let index = 0; index < KEY_COUNT; index += 1) {
+              const key = `key-${String(index,)}`;
+              keys.push(key,);
+              actual[key] = 1;
+            }
+            for (const key of keys.toReversed())
+              expected[key] = 1;
+            expected[keys[0] ?? ''] = 2;
+            const keySet = new Set(keys,);
+            const spy = sinon.spy(JSON, 'stringify',);
+            const lines = valueDifferenceLines({
+              actual,
+              expected,
+            },);
+            const keyingCalls = spy.args.filter(function isKeyString([value,],) {
+              return ((typeof value) === 'string') && keySet.has(value,);
+            },).length;
+            spy.restore();
+            expect(lines,).toEqual([
+              'key "key-0": actual 1 and expected 2',
+            ],);
+            expect(keyingCalls,).toBeLessThan(KEY_COUNT * 8,);
+          },
+        },),
+        it({
           name: 'names equal-description symbol keys as separate keys',
           fn: async () => {
             expect(valueDifferenceLines({

@@ -12,6 +12,7 @@ import {
   flexColumn,
   flexRow,
   focusOutline,
+  minTouchTarget,
   scrollRow,
   whitespaceNowrap,
 } from '../mixins.ts';
@@ -67,6 +68,7 @@ export const TASK_CARD_STYLES: string = [
     decls: {
       ...appearanceNone(),
       ...flexCenter(),
+      ...minTouchTarget(),
       'inline-size': cssRem(2,),
       'block-size': cssRem(2,),
     },

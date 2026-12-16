@@ -480,15 +480,30 @@ Each rule is the project's own requirement.
   `cargo metadata` names a folder the build does not use;
   to learn where a build put its output,
   ask cargo with `--message-format=json`.
+- Count,
+  size or time a thing only when the brief asks for that number,
+  or when the number decides what you do next.
+  A report needs no count of files,
+  lines or errors to show that work is done:
+  the check that passes shows it.
+  `AGENTS.md` asks for a measurement behind a claim that holds a number,
+  so leave out the number nobody asked for,
+  and the measurement goes with it.
+  In the three days before 2026-12-16T18:15-05:00 two commands that asked for a folder's size
+  held their runs for twenty and twenty-four minutes.
 - Never walk `~/.cargo/build`,
-  the build directory every agent shares:
+  or a folder that holds it such as `~/.cargo`;
+  it is the build directory every agent shares:
   no `find`,
   `du`,
   `ls --recursive`,
   `rg` or `fd` over it,
   for any purpose.
   A walk takes most of an hour and slows every other agent while it runs
-  (one `find` for a dependency's source ran twenty-eight minutes on 2026-11-12 before it was ended).
+  (one `find` for a dependency's source ran twenty-eight minutes on 2026-11-12 before it was ended,
+  and one `du -sh` for its size held a run for twenty minutes on 2026-12-16).
+  For its size run `df --human-readable ~/.cargo/build`,
+  which answers at once because the directory is a file system of its own.
   A dependency's source is under `~/.cargo/registry/src/`,
   and `cargo metadata --format-version=1 --locked --offline` gives each one's `manifest_path`.
 - Never search this repository with a command that follows links:

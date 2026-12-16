@@ -165,7 +165,9 @@ pub struct KeyEdit {
     /// Key path that must exist before the edit applies;
     /// empty means always.
     pub guard: Vec<String>,
-    /// Key path to set.
+    /// Key path to set;
+    /// must name at least one key.
+    #[schemars(length(min = 1))]
     pub path: Vec<String>,
     /// New value;
     /// text,

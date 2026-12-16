@@ -211,9 +211,14 @@ fn run_request_of(
         Some("check") => RunMode::Check {
             expected_dir: params["expectedDir"].as_str().map(PathBuf::from),
         },
-        Some("explain") => RunMode::Explain {
-            path: params["path"].as_str().unwrap_or_default().to_string(),
-        },
+        Some("explain") => {
+            let Some(path) = params["path"].as_str() else {
+                return Err("the explain request has no path".to_string());
+            };
+            RunMode::Explain {
+                path: path.to_string(),
+            }
+        }
         _ => return Err("the run request has an unknown mode".to_string()),
     };
     let outputs = match params["outputs"].as_str() {

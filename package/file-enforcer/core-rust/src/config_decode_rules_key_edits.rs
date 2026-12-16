@@ -47,6 +47,21 @@ pub(crate) fn decode_edits(
             reader.reject_unknown(entry, &item_pointer, &["guard", "path", "value"]);
             let guard = reader.text_list(entry, "guard", &item_pointer);
             let path = reader.text_list(entry, "path", &item_pointer);
+            // What:
+            //  Reject an empty path instead of letting the rule skip the edit as a no-op.
+            // Why:
+            //  A configured edit that sets nothing is a config mistake; naming the pointer and an example path tells the person what to write.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (path.length === 0) reader.error(`${itemPointer}/path`, 'must name at least one key, for example ["package", "edition"]; an empty path sets no key');
+            // ```
+            if path.is_empty() {
+                reader.error(
+                    &format!("{item_pointer}/path"),
+                    "must name at least one key, for example [\"package\", \"edition\"]; an empty path sets no key",
+                );
+            }
             let value = match entry.get("value") {
                 Some(raw) => reader.value_expr(raw, &format!("{item_pointer}/value")),
                 None => {

@@ -25,7 +25,6 @@
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
-    settle_marker_tree,
 };
 use super::add_proof_objects::{
     AddedCloneUnmount,
@@ -34,13 +33,16 @@ use super::add_proof_objects::{
 };
 use super::add_proof_kept_clone::{
     KeptCloneFill,
+    a_verified_mounted_clone_is_held,
     keep_the_clone_and_finish_the_worktree,
+    keep_the_clone_whose_tree_was_just_recorded,
     resume_the_kept_clone,
 };
 use super::add_proof_retry::{
     SettleNext,
     read_settle_marker,
     remove_settle_marker,
+    settle_marker_tree,
     settle_refused_line,
 };
 use super::add_route_report::end_step_with;
@@ -151,11 +153,29 @@ pub(crate) fn settle_this_attempt_for_a_retry(
         record.settle_reason = Some(SettleReason::Proof);
         write_the_record(steps, record)?;
     }
-    let tree: Option<String> =
-        settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
     let result: Result<RetrySettleEnd, StepRefusal> = end_step_with(
         begin_step("zfsProofRetrySettle"),
         (|| -> Result<RetrySettleEnd, StepRefusal> {
+            let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+            let fresh_marker: bool =
+                read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
+                    .map_err(StepRefusal::refused)?
+                    .is_none();
+            let tree: Option<String> =
+                settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
+            if held_clone {
+                if !fresh_marker {
+                    keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
+                }
+                let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
+                    steps,
+                    record,
+                    reason,
+                    attempt,
+                    tree.as_deref(),
+                )?;
+                return Ok(RetrySettleEnd::Filled(Box::new(trash)));
+            }
             keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
             if let AddedCloneUnmount::HeldByAnotherNamespace =
                 unmount_the_added_clone(steps, record)?

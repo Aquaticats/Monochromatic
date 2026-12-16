@@ -13,6 +13,8 @@ import {
   type ConnectionToPi,
   startConnectionToPi,
 } from './connection-to-pi.ts';
+import { idleCommandsOfAStart, } from './idle-commands-of-a-start.ts';
+import { stopReasonOf, } from './the-bound-that-stopped-the-starts.ts';
 import { startNamingOverdueCalls, } from './naming-a-call-open-past-what-finished-calls-take.ts';
 import type { StartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import { startThatEndedWithoutARunOf, } from './notes-of-a-start-that-ended-without-a-run.ts';
@@ -23,6 +25,7 @@ import {
   START_ATTEMPTS,
   startUpAnswerMillisecondsOf,
 } from './driver-constants.ts';
+import { piCommandLineOf, } from './pi-command-line-of-a-run.ts';
 import type {
   DriverOptions,
   EndReason,
@@ -105,82 +108,6 @@ export type StartsOfARun = {
    */
   readonly startThatEndedWithoutARun?: StartThatEndedWithoutARun;
 };
-
-/**
- Builds Pi's command line. `--session` is its own word, so a path holding spaces stays one argument.
-
- The masking extension's words come first, then the main-checkout guard's, so an operator's own arguments are read after them: Pi
- loads an explicitly named extension even with `--no-extensions`, so a run cannot be started with either left out by the arguments
- a caller adds.
-
- @param options - options of this run
-
- @param maskingArguments - the words that load the extension masking this run's secret values
-
- @param mainCheckoutGuardArguments - the words that load the extension refusing a change of the main checkout
-
- @returns the arguments for Pi
- */
-function piCommandLine({
-  options,
-  maskingArguments,
-  mainCheckoutGuardArguments,
-  sessionFile,
-}: {
-  readonly options: DriverOptions;
-  readonly maskingArguments: readonly string[];
-  readonly mainCheckoutGuardArguments: readonly string[];
-  readonly sessionFile?: string;
-},): readonly string[] {
-  return [
-    '--mode',
-    'rpc',
-    ...maskingArguments,
-    ...mainCheckoutGuardArguments,
-    '--provider',
-    options.provider,
-    '--model',
-    options.model,
-    ...(sessionFile === undefined ? [] : [
-      '--session',
-      sessionFile,
-    ]),
-    ...options.piArguments,
-  ];
-}
-
-/**
- Says why the starts stopped once the pause the last one called for has run out: the bound the pause itself crossed, or the one
- the decision named before it.
-
- @param another - what the decision said before the pause
-
- @param now - where the driver reads the time after the pause
-
- @param deadline - when the run must be over
-
- @returns the bound that stopped the starts
-
- @example
- ```ts
- const why = stopReasonOf({ another, now: Date.now(), deadline, },);
- ```
- */
-function stopReasonOf({
-  another,
-  now,
-  deadline,
-}: {
-  readonly another: AnotherStart;
-  readonly now: number;
-  readonly deadline: number;
-},): NoFurtherStart {
-  if (!another.startAgain) {
-    return another.why;
-  }
-  // The decision above rules this out unless the clock moved under the pause: the bound is read again rather than assumed.
-  return (now >= deadline) ? 'wall-clock-too-near' : 'start-sequence-spent';
-}
 
 /**
  Starts Pi until one start's Pi takes the prompt, and ends on the starts a run allows, the time one start-up may take, and the
@@ -304,7 +231,7 @@ export async function startsOfARun({
      The running Pi of this start.
      */
     const connection: ConnectionToPi = startConnectionToPi({
-      piArguments: piCommandLine({
+      piArguments: piCommandLineOf({
         options,
         maskingArguments,
         mainCheckoutGuardArguments,
@@ -352,6 +279,15 @@ export async function startsOfARun({
     },);
     running.connection = connection;
     /**
+     What ends a shell command of this start that wrote no byte past the idle limit.
+     */
+    const { idleCommands, } = idleCommandsOfAStart({
+      connection,
+      record,
+      options,
+      mask,
+    },);
+    /**
      Why this start left the run, and what it has to say when it ends without a run.
      */
     const {
@@ -380,6 +316,7 @@ export async function startsOfARun({
           },);
         },
       },),
+      ...(idleCommands === undefined ? {} : { idleCommands, }),
       workLeftRunning: async function workLeftRunning() {
         return await workOutlivingTheTurnIn({
           runFolder: options.runFolder,

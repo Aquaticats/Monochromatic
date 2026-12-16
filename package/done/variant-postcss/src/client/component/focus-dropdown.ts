@@ -57,12 +57,15 @@ class FocusDropdown extends HTMLElement {
    @param menu - Popover menu to hide
    
    @param optionButtons - Rendered option buttons whose current state is updated
+
+   @param trigger - Trigger button whose expanded state follows the menu
    */
   #selectPreset(
     preset: string,
     textSpan: HTMLElement,
     menu: HTMLElement,
     optionButtons: readonly HTMLElement[],
+    trigger: HTMLElement,
   ): void {
     this.#value = preset;
     textSpan.textContent = preset;
@@ -86,6 +89,11 @@ class FocusDropdown extends HTMLElement {
       }
     }
     menu.hidePopover();
+    trigger.setAttribute(
+      'aria-expanded',
+      'false',
+    );
+    trigger.focus();
     this.dispatchEvent(
       new CustomEvent(
         'change',
@@ -123,6 +131,28 @@ class FocusDropdown extends HTMLElement {
      */
     const optionButtons: HTMLElement[] = [];
     /**
+     Trigger button whose expanded state follows the popover menu.
+     */
+    const trigger = h({
+      tag: 'button',
+      class: 'trigger',
+      attrs: {
+        'aria-haspopup': 'true',
+        'aria-expanded': 'false',
+      },
+      children: [
+        textSpan,
+        h({
+          tag: 'span',
+          class: 'divider',
+        },),
+        h({
+          tag: 'span',
+          text: '\u25BC',
+        },),
+      ],
+    },);
+    /**
      Popover menu captured so option clicks can call `hidePopover()` after selection.
      */
     const menu = h({
@@ -155,6 +185,7 @@ class FocusDropdown extends HTMLElement {
                   textSpan,
                   menu,
                   optionButtons,
+                  trigger,
                 );
               },
             },
@@ -168,30 +199,133 @@ class FocusDropdown extends HTMLElement {
       ),
     },);
 
+    trigger.addEventListener(
+      'click',
+      function onTriggerClick(): void {
+        menu.togglePopover();
+        trigger.setAttribute(
+          'aria-expanded',
+          String(menu.matches(':popover-open'),),
+        );
+      },
+    );
+    /**
+     Moves focus to one option, wrapping past either end of the list.
+
+     @param index - Option index to focus
+     */
+    function focusOption(index: number,): void {
+      /**
+       Number of rendered option buttons.
+       */
+      const count = optionButtons.length;
+      /**
+       Option index wrapped into the rendered list.
+       */
+      const wrapped = ((index % count) + count) % count;
+      optionButtons[wrapped]
+        ?.focus();
+    }
+    trigger.addEventListener(
+      'keydown',
+      function onTriggerKeyDown(event: KeyboardEvent): void {
+        if ((event.key !== 'ArrowDown') && (event.key !== 'ArrowUp'))
+          return;
+        event.preventDefault();
+        if (!menu.matches(':popover-open')) {
+          menu.togglePopover();
+          trigger.setAttribute(
+            'aria-expanded',
+            'true',
+          );
+        }
+        /**
+         Index of the selected preset in the rendered options.
+         */
+        const selectedIndex = optionButtons.findIndex(
+          function isSelected(option: HTMLElement): boolean {
+            return option.dataset
+              .preset
+              === selectedValue;
+          },
+        );
+        /**
+         First option index for the pressed arrow direction.
+         */
+        const startIndex = Math.max(
+          selectedIndex,
+          0,
+        );
+        focusOption(
+          (event.key === 'ArrowDown')
+            ? startIndex
+            : startIndex - 1,
+        );
+      },
+    );
+    optionButtons.forEach(function attachOptionKeyDown(
+      option,
+      index,
+    ) {
+      option.addEventListener(
+        'keydown',
+        function handleOptionKeyDown(event: KeyboardEvent): void {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            focusOption(index + 1,);
+            return;
+          }
+          if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            focusOption(index - 1,);
+            return;
+          }
+          if (event.key === 'Home') {
+            event.preventDefault();
+            focusOption(0,);
+            return;
+          }
+          if (event.key === 'End') {
+            event.preventDefault();
+            focusOption(optionButtons.length - 1,);
+            return;
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            menu.hidePopover();
+            trigger.setAttribute(
+              'aria-expanded',
+              'false',
+            );
+            trigger.focus();
+          }
+        },
+      );
+    },);
+    menu.addEventListener(
+      'toggle',
+      function onMenuToggle(event: Event): void {
+        /**
+         Popover state carried by the native `toggle` event.
+         */
+        const newState: unknown = Reflect.get(
+          event,
+          'newState',
+        );
+        trigger.setAttribute(
+          'aria-expanded',
+          String(newState === 'open'),
+        );
+      },
+    );
+
     this.#shadow
       .replaceChildren(
       h({
         tag: 'style',
         text: FOCUS_DROPDOWN_STYLES,
       },),
-      h({
-        tag: 'button',
-        class: 'trigger',
-        children: [
-          textSpan,
-          h({
-            tag: 'span',
-            class: 'divider',
-          },),
-          h({
-            tag: 'span',
-            text: '\u25BC',
-          },),
-        ],
-        on: { click: function onTriggerClick(): void {
-          menu.togglePopover();
-        }, },
-      },),
+      trigger,
       menu,
       );
   }

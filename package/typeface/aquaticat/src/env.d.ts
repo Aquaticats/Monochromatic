@@ -37,6 +37,11 @@ declare module 'opentype.js' {
     },);
     download(): void;
     toArrayBuffer(): ArrayBuffer;
+    glyphs: {
+      length: number;
+      get: (index: number,) => Glyph;
+    };
+    charToGlyph(char: string,): Glyph;
   }
   /* oxlint-enable no-restricted-syntax/no-class */
 

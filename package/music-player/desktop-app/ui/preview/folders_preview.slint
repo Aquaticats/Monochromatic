@@ -8,17 +8,17 @@ import { CoverTopRow, UnfoldedFoldersHeader } from "../bars.slint";
 // Heading rows carry the cell label in `heading`; name rows repeat it so each row knows its cell.
 global FolderSample {
     out property <[FolderRailCell]> cells: [
-        { key: "A", label: "A" },
-        { key: "B", label: "B" },
-        { key: "C", label: "C" },
-        { key: "D", label: "D" },
-        { key: "E", label: "E" },
-        { key: "G", label: "G" },
-        { key: "I", label: "I" },
-        { key: "J", label: "J" },
-        { key: "K", label: "K" },
-        { key: "L", label: "L" },
-        { key: "M", label: "M" },
+        { key: "A", label: "A", section-start: false },
+        { key: "B", label: "B", section-start: false },
+        { key: "C", label: "C", section-start: false },
+        { key: "D", label: "D", section-start: false },
+        { key: "E", label: "E", section-start: false },
+        { key: "G", label: "G", section-start: false },
+        { key: "I", label: "I", section-start: false },
+        { key: "J", label: "J", section-start: false },
+        { key: "K", label: "K", section-start: false },
+        { key: "L", label: "L", section-start: false },
+        { key: "M", label: "M", section-start: false },
     ];
     out property <[FolderName]> names: [
         { name: "", section-start: true, heading: "C" },

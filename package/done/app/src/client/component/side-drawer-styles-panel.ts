@@ -160,6 +160,20 @@ export const SIDE_DRAWER_PANEL_STYLES: string = [
       ...flexColumn(),
     },
   },),
+  css({
+    at: 'media',
+    params: '(prefers-reduced-motion: reduce)',
+    children: [
+      css({
+        rule: '.panel:popover-open',
+        decls: { 'animation-duration': cssS(0,), },
+      },),
+      css({
+        rule: '.panel:popover-open > .panel-drawer',
+        decls: { 'animation-duration': cssS(0,), },
+      },),
+    ],
+  },),
   ...shadowDomGlobals(),
 ]
   .join('',);

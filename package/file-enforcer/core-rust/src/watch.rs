@@ -16,48 +16,53 @@
 //! async function watchConnection(shared: Shared, sink: RpcSink, configPath: string): Promise<void>
 //! ```
 
-/// Imports `CollectingSink`,
-/// `Event`,
+/// Imports `Event`,
 /// `EventSink` from `crate::event`.
 use crate::event::{
-    CollectingSink,
     Event,
     EventSink,
 };
 /// Imports `OutputScope` from `crate::output_scope`.
 use crate::output_scope::OutputScope;
-/// Imports `STAGING_MARKER` from `crate::publish`.
-use crate::publish::STAGING_MARKER;
-/// Imports `EXIT_CLEAN`,
-/// `RunMode`,
+/// Imports `RunMode`,
 /// `RunRequest`,
-/// `WatchPaths`,
-/// `run_detailed` from `crate::run`.
+/// `WatchPaths` from `crate::run`.
 use crate::run::{
-    EXIT_CLEAN,
     RunMode,
     RunRequest,
     WatchPaths,
-    run_detailed,
 };
 /// Imports `Shared` from `crate::server`.
 use crate::server::Shared;
-/// Imports `WatchNotifier` from `crate::watch_notification`.
-use crate::watch_notification::WatchNotifier;
 /// Imports `RpcSink` from `crate::server_connection`.
 use crate::server_connection::RpcSink;
-/// Imports `RecommendedWatcher`,
-/// `RecursiveMode`,
-/// `Watcher` from `notify`.
-use notify::{
-    RecommendedWatcher,
-    RecursiveMode,
-    Watcher,
+/// Imports `Observed` from `crate::view_types`.
+use crate::view_types::Observed;
+/// Imports the change classification helpers from `crate::watch_changes`.
+use crate::watch_changes::{
+    collect_changed,
+    pending_matters,
 };
-/// Imports `Value` from `serde_json`.
-use serde_json::Value;
-/// Imports `BTreeSet` from `std::collections`.
-use std::collections::BTreeSet;
+/// Imports `WatchNotifier` from `crate::watch_notification`.
+use crate::watch_notification::WatchNotifier;
+/// Imports the one-round helpers from `crate::watch_round`.
+use crate::watch_round::{
+    cycle,
+    emit_waiting,
+    path_text,
+    sync_watches,
+    watch_targets,
+};
+/// Imports `BTreeMap`,
+/// `BTreeSet` from `std::collections`.
+///  `BTreeMap` is a sorted map from owned text to a value
+/// (TS:
+/// a `Map`,
+/// iterated in key order).
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{
@@ -85,199 +90,6 @@ const QUIET_PERIOD: Duration = Duration::from_millis(200);
 const TICK: Duration = Duration::from_millis(500);
 /// The longest a burst of events may extend the quiet-period wait.
 const MAX_DEBOUNCE: Duration = Duration::from_secs(2);
-
-/// What:
-///  The nearest ancestor of a path that exists,
-/// or the path itself when it does.
-/// Why:
-///  An absent fan-out root is watched through its nearest existing ancestor,
-/// so its creation is noticed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function nearestExisting(path: string): string
-/// ```
-fn nearest_existing(path: &Path) -> PathBuf {
-    let mut current = path.to_path_buf();
-    while !current.exists() {
-        match current.parent() {
-            Some(parent) => current = parent.to_path_buf(),
-            None => break,
-        }
-    }
-    return current;
-}
-
-/// What:
-///  The directories to watch for a run's paths and the config file.
-///  `BTreeSet` is a sorted set (TS:
-/// `Set`,
-/// iterated in order).
-/// Why:
-///  Files are watched through their parent directory so creation,
-/// replacement and deletion all show up.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function watchTargets(root: string, config: string, paths: WatchPaths): Set<string>
-/// ```
-fn watch_targets(
-    root: &Path,
-    config: &Path,
-    paths: &WatchPaths,
-) -> BTreeSet<PathBuf> {
-    let mut targets: BTreeSet<PathBuf> = BTreeSet::new();
-    if let Some(parent) = config.parent() {
-        targets.insert(nearest_existing(parent));
-    }
-    for file in &paths.files {
-        let parent = Path::new(file)
-            .parent()
-            .map(Path::to_path_buf)
-            .unwrap_or_default();
-        targets.insert(nearest_existing(&root.join(parent)));
-    }
-    for directory in &paths.directories {
-        targets.insert(nearest_existing(&root.join(directory)));
-    }
-    return targets;
-}
-
-/// What:
-///  Bring the watcher's registrations in line with the wanted set.
-/// Why:
-///  Newly discovered directories are added,
-/// directories no longer needed are dropped.
-///  The result says whether a directory was newly watched,
-/// because a change made to it before the watch began produced no event
-/// and only a fresh run can notice it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function syncWatches(watcher: Watcher, current: Set<string>, wanted: Set<string>): boolean
-/// ```
-fn sync_watches(
-    watcher: &mut RecommendedWatcher,
-    current: &mut BTreeSet<PathBuf>,
-    wanted: &BTreeSet<PathBuf>,
-) -> bool {
-    for stale in current
-        .difference(wanted)
-        .cloned()
-        .collect::<Vec<PathBuf>>()
-    {
-        let _ = watcher.unwatch(&stale);
-        current.remove(&stale);
-    }
-    let mut armed_new = false;
-    for added in wanted.difference(&current.clone()) {
-        if watcher.watch(added, RecursiveMode::NonRecursive).is_ok() {
-            current.insert(added.clone());
-            armed_new = true;
-        }
-    }
-    return armed_new;
-}
-
-/// What:
-///  Run one request under the shared run lock.
-/// Why:
-///  A watch cycle is a run like any other and must not overlap one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runLocked(shared: Shared, request: RunRequest, sink: EventSink, paths: WatchPaths): number
-/// ```
-fn run_locked(
-    shared: &Shared,
-    request: &RunRequest,
-    sink: &mut dyn EventSink,
-    paths: &mut WatchPaths,
-) -> i32 {
-    let _guard = shared.run_lock.lock();
-    return run_detailed(request, &shared.registry, sink, paths);
-}
-
-/// What:
-///  Run one watch cycle:
-/// check,
-/// warn about hand edits,
-/// then write.
-/// Why:
-///  A drifted file that was itself among the changed paths was edited by hand;
-/// one that drifted because an input changed was not,
-/// and gets no warning.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cycle(shared: Shared, sink: RpcSink, request: RunRequest, changed: Set<string>, paths: WatchPaths): void
-/// ```
-fn cycle(
-    shared: &Shared,
-    sink: &mut RpcSink,
-    base: &RunRequest,
-    changed: &BTreeSet<String>,
-    paths: &mut WatchPaths,
-    notifier: &mut WatchNotifier,
-) {
-    notifier.finish();
-    let mut collected = CollectingSink::default();
-    let check = RunRequest {
-        mode: RunMode::Check {
-            expected_dir: None,
-        },
-        ..base.clone()
-    };
-    let mut seen = WatchPaths::default();
-    let code = run_locked(shared, &check, &mut collected, &mut seen);
-    if !seen.files.is_empty() || !seen.directories.is_empty() {
-        *paths = seen;
-    }
-    let mut drifts: Vec<&Event> = Vec::new();
-    for event in &collected.events {
-        if event.event_type == "drift" {
-            drifts.push(event);
-        }
-    }
-    if code == EXIT_CLEAN && drifts.is_empty() {
-        return;
-    }
-    if code != EXIT_CLEAN && drifts.is_empty() {
-        for event in &collected.events {
-            sink.emit(event.clone());
-        }
-        return;
-    }
-    let mut edited: Vec<String> = Vec::new();
-    for drift in drifts {
-        let path = drift
-            .fields
-            .get("path")
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        if changed.contains(path) {
-            let message = format!(
-                "{path} is generated and was edited; it is being regenerated, edit its source instead"
-            );
-            sink.emit(Event::new("warning", "generated-file-edited", &message));
-            edited.push(path.to_string());
-        }
-    }
-    let write = RunRequest {
-        mode: RunMode::Write,
-        ..base.clone()
-    };
-    let mut after = WatchPaths::default();
-    let write_code = run_locked(shared, &write, sink, &mut after);
-    if !after.files.is_empty() || !after.directories.is_empty() {
-        *paths = after;
-    }
-    if write_code == EXIT_CLEAN {
-        for path in edited {
-            notifier.notify_edited(&path);
-        }
-    }
-}
 
 /// What:
 ///  Serve one `watch` subscription until the client leaves or the server shuts down.
@@ -321,8 +133,23 @@ pub fn watch_connection(
         "watching; the first run brings every generated file current",
     ));
     let mut changed: BTreeSet<String> = BTreeSet::new();
+    let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut announced: BTreeSet<String> = BTreeSet::new();
     let mut notifier = WatchNotifier::default();
-    cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
+    let mut last_written: BTreeMap<String, Observed> = BTreeMap::new();
+    cycle(
+        shared,
+        &mut sink,
+        &base,
+        &changed,
+        &mut paths,
+        &mut notifier,
+        &mut last_written,
+    );
+    let config_relative = config_path
+        .strip_prefix(&root)
+        .ok()
+        .map(path_text);
     let mut last_ping = Instant::now();
     loop {
         let wanted = watch_targets(&root, config_path, &paths);
@@ -334,7 +161,15 @@ pub fn watch_connection(
         // the watch produced no event. One more cycle, started after the watch exists, settles it:
         // anything changed later is reported by the watcher.
         if armed_new {
-            cycle(shared, &mut sink, &base, &BTreeSet::new(), &mut paths, &mut notifier);
+            cycle(
+                shared,
+                &mut sink,
+                &base,
+                &BTreeSet::new(),
+                &mut paths,
+                &mut notifier,
+                &mut last_written,
+            );
             continue;
         }
         // A closed client is noticed by a failing write, so ping on a clock, not only when the file system is quiet.
@@ -344,58 +179,64 @@ pub fn watch_connection(
             }
             last_ping = Instant::now();
         }
-        changed.clear();
         match receiver.recv_timeout(TICK) {
             Ok(first) => {
-                collect_changed(&root, first, &mut changed);
+                collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
                 let debounce_started = Instant::now();
                 while debounce_started.elapsed() < MAX_DEBOUNCE {
                     let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
                         break;
                     };
-                    collect_changed(&root, next, &mut changed);
+                    collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
                 }
             }
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => return,
         }
+        // What: `blocked` is the list of pending paths this watch depends on.
+        // Why: Only a source, output or config file may hold the cycle back; a swap file must not.
+        let mut blocked: Vec<String> = Vec::new();
+        for path in &pending {
+            if pending_matters(path, config_relative.as_deref(), &paths) {
+                blocked.push(path.clone());
+            }
+        }
+        // A write still open is half a file; wait for its close instead of reading it,
+        // and say which path holds the wait.
+        if !blocked.is_empty() {
+            for path in &blocked {
+                if !announced.contains(path) {
+                    emit_waiting(&mut sink, path, "its write is still open");
+                    announced.insert(path.clone());
+                }
+            }
+            continue;
+        }
         if changed.is_empty() {
             continue;
         }
-        cycle(shared, &mut sink, &base, &changed, &mut paths, &mut notifier);
+        cycle(
+            shared,
+            &mut sink,
+            &base,
+            &changed,
+            &mut paths,
+            &mut notifier,
+            &mut last_written,
+        );
+        changed.clear();
     }
 }
 
 /// What:
-///  Add the repo-relative paths of one notification to the changed set,
-/// skipping staging files.
+///  Tests for a watch cycle's handling of its own write beside a source change.
 /// Why:
-///  The tool's own atomic writes create and rename hidden staging files that must not trigger a cycle.
+///  The changed paths are built directly so one round holds both every time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectChanged(root: string, event: Event, changed: Set<string>): void
+/// import './watch.test';
 /// ```
-fn collect_changed(
-    root: &Path,
-    received: Result<notify::Event, notify::Error>,
-    changed: &mut BTreeSet<String>,
-) {
-    let Ok(event) = received else { return };
-    // Reading a file is an access event; the run itself reads files, so counting accesses would loop forever.
-    if matches!(event.kind, notify::EventKind::Access(_)) {
-        return;
-    }
-    for path in event.paths {
-        let mut name = String::new();
-        if let Some(file_name) = path.file_name() {
-            name = file_name.to_string_lossy().to_string();
-        }
-        if name.contains(STAGING_MARKER) {
-            continue;
-        }
-        if let Ok(relative) = path.strip_prefix(root) {
-            changed.insert(relative.display().to_string());
-        }
-    }
-}
+#[cfg(test)]
+#[path = "watch_tests.rs"]
+mod tests;

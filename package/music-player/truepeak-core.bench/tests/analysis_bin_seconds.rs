@@ -175,6 +175,49 @@ fn saved_seconds(stdout: &str) -> u64 {
     return number.parse().expect("saved seconds is an integer");
 }
 
+/// Track count whose ledger-tail label the report prints.
+const TAIL_TRACK_COUNT: usize = 2;
+
+/// Write a corpus with `TAIL_TRACK_COUNT` loud long tracks that all land in the tail,
+///  each one with quiet bins far under its full peak.
+fn write_tail_corpus(directory: &Path) {
+    let out = directory.join("out");
+    fs::create_dir_all(&out).expect("make the out folder");
+    let mut lines = Vec::new();
+    for index in 0..TAIL_TRACK_COUNT {
+        lines.push(corpus_line(
+            &format!("/music/tail-{index}.flac"),
+            LOUD_FULL_PEAK,
+            FINE_BIN_SECONDS,
+            vec![QUIET_BIN; BIN_COUNT],
+        ));
+    }
+    fs::write(out.join("tracks-fine.jsonl"), lines.join("\n") + "\n")
+        .expect("write the corpus fixture");
+}
+
+/// What:
+///  the anatomy report names the ledger-tail group with the count it actually holds,
+///  so its label never carries a count from another corpus snapshot.
+/// Why:
+///  a hardcoded count made the heading disagree with the group size printed on the same line.
+#[test]
+fn anatomy_labels_the_tail_group_with_its_corpus_count() {
+    let directory = scratch("anatomy_tail_label");
+    copy_script(&directory, "anatomy.mjs");
+    write_tail_corpus(&directory);
+    let stdout = run_script(&directory, "anatomy.mjs");
+    let expected = format!("LEDGER TAIL ({TAIL_TRACK_COUNT} tracks)");
+    assert!(
+        stdout.contains(&expected),
+        "the tail report must name its own group count {TAIL_TRACK_COUNT}:\n{stdout}"
+    );
+    assert!(
+        !stdout.contains("LEDGER TAIL (43)"),
+        "the tail label must not carry a fixed count from another snapshot:\n{stdout}"
+    );
+}
+
 /// What:
 ///  the anatomy report labels bin distances with the corpus bin width,
 ///  in its decay rings,

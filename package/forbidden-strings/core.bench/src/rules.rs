@@ -53,37 +53,37 @@ pub fn load_rules() -> Vec<(String, String)> {
 /// Extracts the pattern body of a `/PATTERN/FLAGS` rule line.
 ///
 /// What:
-///  returns the text between the opening `/` and the first unescaped `/` that is not inside a class;
-///  `None` for non-regex lines.
+///  mirrors the scanner's loader (`package/forbidden-strings/cli/src/rule/frx/format.rs`,
+///  `significant_line_rule`),
+///  which anchors on the last `/`:
+///  the body sits between the opening `/` and that last `/`,
+///  a trailing run of ASCII letters is its flags slot,
+///  only the no-op `m`/`x` flags are accepted,
+///  and anything else is `None`.
 ///  Why:
-///  rule bodies contain `/` inside classes and as `\/`,
-///  so the closing delimiter must be found carefully.
+///  an unescaped `/` inside a URL or scheme (`https://`,
+///  `mongodb+srv://`) is part of the pattern,
+///  and ending at the first one truncated five shipped rules to a prefix.
 fn extract_pattern(line: &str) -> Option<&str> {
     let b = line.as_bytes();
-    if b.first() != Some(&b'/') {
+    if b.len() < 2 || b.first() != Some(&b'/') {
         return None;
     }
-    let mut i = 1;
-    let mut in_class = false;
-    while i < b.len() {
-        let c = b[i];
-        if c == b'\\' {
-            i += 2;
-            continue;
-        }
-        if in_class {
-            if c == b']' {
-                in_class = false;
-            }
-            i += 1;
-            continue;
-        }
-        match c {
-            b'[' => in_class = true,
-            b'/' => return Some(&line[1..i]),
-            _ => {}
-        }
-        i += 1;
+    let last = line.rfind('/')?;
+    if last == 0 {
+        return None;
     }
-    return None;
+    let flags = &line[last + 1..];
+    if !flags.chars().all(|c| return c.is_ascii_alphabetic()) {
+        return None;
+    }
+    if flags.chars().any(|c| return c != 'm' && c != 'x') {
+        return None;
+    }
+    return Some(&line[1..last]);
 }
+
+/// Unit tests for the throughput bench's rule-line extractor.
+#[cfg(test)]
+#[path = "rules_tests.rs"]
+mod tests;

@@ -22,6 +22,7 @@ export const TASK_CARD_STYLES: string = css(`
   .checkbox {
     @apply --appearance-none;
     @apply --flex-center;
+    @apply --min-touch-target;
     inline-size: 2rem;
     block-size: 2rem;
   }

@@ -220,7 +220,8 @@ and the warning says the rule's outputs are neither written nor checked.
   so an MIT text names the upstream author of the crate that package forked,
   and a wrong text is drift that `check` reports.
   The copyright table owns only the package directories it names:
-  a text naming another author, such as a package directory absent from `copyrights`,
+  a text naming another author,
+  such as a package directory absent from `copyrights`,
   stays byte for byte,
   and only an owned text is removed when the expression drops the id.
   A package that needs the id and has neither a copyright line nor a text of its own fails the run with
@@ -241,9 +242,12 @@ and the warning says the rule's outputs are neither written nor checked.
   through `toml_edit`,
   so comments,
   order and unowned keys survive and a conforming file is not rewritten.
+  An edit whose `path` is empty is refused at config decode with that path's pointer,
+  rather than silently setting nothing.
   A path whose last key already holds a table,
   an array of tables or an inline table is a `toml-key-shape` finding naming the file,
-  the key and what stands there: `check` fails and `write` writes nothing into that file,
+  the key and what stands there:
+  `check` fails and `write` writes nothing into that file,
   with the hint to name the keys inside the table in the configuration or take the key out.
   A block whose text is not valid TOML fails the run with `manifest-invalid` and writes nothing.
 - `json-keys`:
@@ -251,6 +255,8 @@ and the warning says the rule's outputs are neither written nor checked.
   through the bytes of the one member an edit owns,
   so member order,
   indentation and unowned members survive and a conforming file is not rewritten.
+  An edit whose `path` is empty is refused at config decode with that path's pointer,
+  rather than silently setting nothing.
   A member the manifest does not have is added as the last member of the object its path addresses;
   the added line takes the file's own line ending (CRLF when the file holds one) and the indentation unit of
   its first indented line,
@@ -290,7 +296,8 @@ and the warning says the rule's outputs are neither written nor checked.
 - `mise-path-list`:
   a Mise config listing the existing non-empty directories matching the globs.
   Each path is quoted as a TOML basic string,
-  with quotes, backslashes and control characters escaped.
+  with quotes,
+  backslashes and control characters escaped.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
@@ -330,6 +337,8 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   `explain`),
   `configPath`,
   and `expectedDir` or `path`;
+  an `explain` run requires a string `path`,
+  and a request without one is refused with an error line before any run starts.
   events stream back as `event` notifications,
   then the response carries `exitCode`.
   A connection lost before the response is reported and never replayed.
@@ -346,14 +355,116 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   absent paths through their nearest existing ancestor,
   the config),
   re-checks when something changes,
-  warns with `generated-file-edited` when a drifted file was itself among the changed paths,
+  warns with `generated-file-edited` when a drifted file was itself among the changed paths
+  and no longer holds the state this watch last wrote there,
   and then writes.
   After it reverts such a hand edit on Linux,
-  one bounded `notify-send --app-name=file-enforcer --urgency=critical "file-enforcer: write protected"`
-  tells the desktop which file was put back;
+  one bounded `notify-send --app-name=file-enforcer "file-enforcer: write protected"`
+  tells the desktop which file was put back,
+  at normal urgency,
+  so the desktop takes it away by itself;
   a missing or refusing notification service is ignored and never fails the watch run.
-  Access events are ignored,
-  because the run reads files.
+  Read access events are ignored,
+  because the run reads files;
+  a close after writing settles a whole source,
+  and an open write waits for its close.
+
+## Running watch all day
+
+This section is unapproved and non-final:
+it records what was checked on 2026-12-16 for the watcher fix and in its probes,
+and a login unit is open work of another task.
+
+### Whole sources and waiting
+
+`watch` tells a whole source from a half-written one by the file-system events it observed,
+not by a quiet period.
+An open write (`Modify(Data)` or a created regular file) waits for the descriptor to close
+after writing (`Close(Write)`);
+a rename into place and a removal are whole at once;
+a write that closes with no bytes is a whole empty source and is copied as empty.
+On this machine Vim,
+Neovim,
+Helix,
+KWrite and rustfmt wrote their target in place with a truncate,
+a write and a close;
+`sed -i` and this tool's own publish wrote beside the target and renamed into place;
+Git 2.56.1 at a checkout or a merge unlinked the old file and created the new one with a write and close.
+While a write is open the cycle waits and emits one `waiting` event with code `source-unsettled`
+and a `path` field naming the file.
+Only an open write to the config,
+a file the last run read or an entry under a listed directory holds the cycle;
+a dot-file swap or a backup ending in `~` does not.
+A source whose text holds a complete Git conflict marker block
+(the seven-character `<`,
+`=` and `>` marker lines in order,
+with an optional diff3 `|||||||` base line) is unsettled too:
+`watch` leaves every generated file as it was,
+emits `source-unsettled` naming each such source,
+and writes the resolved copy on the cycle after the markers are removed and saved.
+A source document that quotes such a marker block waits the same way until it changes.
+
+### Configuration going and coming back
+
+`watch` started where no `file-enforcer.config.jsonc` is found above the directory exits 2 before a server starts,
+with error code `config-missing`.
+With `--config` naming a path whose file is absent,
+or when a running watch's config disappears,
+becomes unreadable or becomes invalid,
+the running watch stays alive,
+reports `config-unreadable` or `config-syntax`,
+leaves generated files untouched and keeps watching the config's directory.
+When the config comes back fixed the change is noticed and the next cycle uses it;
+a source change after the restore updates the copies again.
+The server's idle exit is 120 s by default (`FILE_ENFORCER_IDLE_SECONDS`) after the last client leaves;
+a live `watch` keeps its connection open,
+so the server stays up with it.
+
+### A merge
+
+During a clean merge or checkout Git's unlink,
+create,
+write and close are seen as one closed whole file,
+so copies and mirrors follow the merged sources;
+a changed committed generated file is written in the working tree and not committed.
+During a conflicted merge the conflicted source is written whole but holds conflict markers,
+so `watch` writes nothing in that cycle,
+leaves every generated file at its previous bytes,
+and emits `waiting`/`source-unsettled` naming the conflicted source;
+after the conflict is resolved and saved without markers the next cycle writes the resolved copies.
+The markers check reads no Git index or state:
+it is the marker block in the source text that is observed.
+
+### The watch's own write
+
+A round can hold both the watch's own write of a generated file and a change of its source:
+the write puts the generated path in the changed set,
+and the source change makes the file drift.
+The watch remembers the content digest and mode its last successful write left at each changed path,
+and does not report `generated-file-edited` when the path on disk still holds that state.
+A hand edit right after the watch's write leaves another state and is reported and reverted;
+a hand edit beside a source change in one round is reported too.
+The comparison is by content and mode,
+not by a time window.
+
+### Cost at rest
+
+Measured on 2026-12-16 with the release binary (`file-enforcer 0.1.4-alpha.3`) in a disposable fixture:
+one config,
+six source files and three generated files in one directory (one inotify watch),
+after the initial write and one second of settle,
+over 60 s with no changes.
+The watch client held about 4.2 MiB RSS,
+used no measurable CPU (0 ticks,
+0.0% of one core),
+and made about 2 voluntary context switches per second for its 500 ms keepalive.
+The server held about 4.5 MiB RSS,
+used 0.16 s of CPU (0.27% of one core),
+made about 49 voluntary context switches per second for its 20 ms accept-loop sleep,
+and had 11 open descriptors and one inotify watch.
+Both processes exit after the watch client ends and the server's idle time passes.
+These figures are for that fixture and one watched directory;
+each watched directory adds an inotify watch and its own kernel events.
 
 ## Tests
 

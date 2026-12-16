@@ -60,6 +60,19 @@ export function itemToFeed(
   const titleText = item.title
     ?? 'Untitled';
   /**
+   Accessible name for the description iframe, naming the item and its feed with
+   safe fallbacks when either title is absent.
+   */
+  const descriptionTitle = `Description of ${
+    (item.title === undefined) || (item.title === '')
+      ? 'an untitled item'
+      : item.title
+  } from ${
+    (feed.title === undefined) || (feed.title === '')
+      ? 'an unknown feed'
+      : feed.title
+  }`;
+  /**
    Heading carrying a navigation anchor for linked items and plain text for linkless items.
    */
   const titleHeading = isLinkless
@@ -96,6 +109,7 @@ export function itemToFeed(
           )
         }`,
         sandbox: '',
+        title: descriptionTitle,
       },
     },)
     : '';

@@ -11,7 +11,13 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -33,90 +39,6 @@ import {
  ```
  */
 const l = tagged({ tag: 'vmsync', },);
-
-//region Data directories
-
-/**
- Root data directory for all vmsync-managed VMs.
- */
-export const DATA_DIR: string = join(
-  homedir(),
-  '.local',
-  'share',
-  'vmsync',
-);
-
-/**
- Resolves the directory path for a named VM.
- 
- @param name - VM name
- 
- @returns Absolute path to the VM directory
- 
- @example
- ```ts
- vmDir('alpine'); // "/home/user/.local/share/vmsync/alpine"
- ```
- */
-export function vmDir(name: string,): string {
-  return join(
-    DATA_DIR,
-    name,
-  );
-}
-
-/**
- Resolves the config file path for a named VM.
- 
- @param name - VM name
- 
- @returns Absolute path to vmsync.jsonc
- 
- @example
- ```ts
- vmConfigPath('alpine'); // "/home/user/.local/share/vmsync/alpine/vmsync.jsonc"
- ```
- */
-export function vmConfigPath(name: string,): string {
-  return join(
-    vmDir(name,),
-    CONFIG_FILENAME,
-  );
-}
-
-//endregion Data directories
-
-//region Path presence
-
-/**
- Reports whether a path exists without following a symbolic link.
- 
- @param path - absolute path to inspect
- 
- @returns true when the path exists as any entry, false when it is absent
- 
- @throws Error when `lstat` fails for any reason other than a missing path
- 
- @example
- ```ts
- await pathExists('/data/alpine/overlay.qcow2');
- ```
- */
-export async function pathExists(path: string,): Promise<boolean> {
-  try {
-    await lstat(path,);
-    return true;
-  }
-  catch (error) {
-    if (!Error.isError(error,))
-      throw error;
-    if (('code' in error) && (error.code === 'ENOENT'))
-      return false;
-    throw error;
-  }
-}
-
-//endregion Path presence
 
 //region Name validation
 
@@ -191,6 +113,17 @@ function isValidVmName(name: string,): boolean {
 }
 
 /**
+ Builds the refusal message for a VM name outside the allowed character set.
+ 
+ @param name - VM name refused by validation
+ 
+ @returns the diagnostic naming the bad value and the allowed shape
+ */
+function invalidVmNameMessage(name: string,): string {
+  return `invalid VM name: ${name} (must start with alphanumeric, contain only alphanumerics, hyphens, underscores)`;
+}
+
+/**
  Validates a VM name contains only safe characters.
  
  @param name - VM name to validate
@@ -205,13 +138,120 @@ function isValidVmName(name: string,): boolean {
  */
 export function validateName(name: string,): void {
   if (!isValidVmName(name,)) {
-    throw new Error(
-      `invalid VM name: ${name} (must start with alphanumeric, contain only alphanumerics, hyphens, underscores)`,
-    );
+    throw new Error(invalidVmNameMessage(name,),);
   }
 }
 
 //endregion Name validation
+
+//region Data directories
+
+/**
+ Root data directory for all vmsync-managed VMs.
+ */
+export const DATA_DIR: string = join(
+  homedir(),
+  '.local',
+  'share',
+  'vmsync',
+);
+
+/**
+ Resolves the directory path for a named VM.
+ 
+ @param name - VM name
+ 
+ @returns Absolute path to the VM directory
+ 
+ @example
+ ```ts
+ vmDir('alpine'); // "/home/user/.local/share/vmsync/alpine"
+ ```
+ */
+export function vmDir(name: string,): string {
+  /**
+   Canonical data directory root used for the containment check.
+   */
+  const root = resolve(DATA_DIR,);
+  /**
+   Canonical candidate directory for this VM name.
+   */
+  const dir = resolve(
+    root,
+    name,
+  );
+  /**
+   Candidate path relative to the data directory; empty, parent-relative, or absolute means escape.
+   */
+  const relativePath = relative(
+    root,
+    dir,
+  );
+  /**
+   Whether the candidate stays strictly beneath the data directory.
+   */
+  const insideRoot = (relativePath !== '')
+    && (relativePath !== '..')
+    && (!relativePath.startsWith(`..${sep}`,))
+    && (!isAbsolute(relativePath,));
+  if (!insideRoot)
+    throw new Error(invalidVmNameMessage(name,),);
+  validateName(name,);
+  return dir;
+}
+
+/**
+ Resolves the config file path for a named VM.
+ 
+ @param name - VM name
+ 
+ @returns Absolute path to vmsync.jsonc
+ 
+ @example
+ ```ts
+ vmConfigPath('alpine'); // "/home/user/.local/share/vmsync/alpine/vmsync.jsonc"
+ ```
+ */
+export function vmConfigPath(name: string,): string {
+  return join(
+    vmDir(name,),
+    CONFIG_FILENAME,
+  );
+}
+
+//endregion Data directories
+
+//region Path presence
+
+/**
+ Reports whether a path exists without following a symbolic link.
+ 
+ @param path - absolute path to inspect
+ 
+ @returns true when the path exists as any entry, false when it is absent
+ 
+ @throws Error when `lstat` fails for any reason other than a missing path
+ 
+ @example
+ ```ts
+ await pathExists('/data/alpine/overlay.qcow2');
+ ```
+ */
+export async function pathExists(path: string,): Promise<boolean> {
+  try {
+    await lstat(path,);
+    return true;
+  }
+  catch (error) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+//endregion Path presence
 
 
 

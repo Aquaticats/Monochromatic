@@ -52,7 +52,7 @@ export const FOCUS_DROPDOWN_STYLES: string = css(`
     padding-inline: 0;
     margin-block: 0;
     margin-inline: 0;
-    list-style: none;
+    list-style-type: none;
     z-index: ${String(MENU_Z_INDEX,)};
 
     &:not(:popover-open) { display: none; }

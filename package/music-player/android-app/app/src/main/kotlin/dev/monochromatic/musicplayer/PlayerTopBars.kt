@@ -452,7 +452,10 @@ private fun coverTopRowContent(
 // ```ts
 // function unfoldedFoldersHeader(props: { title: string; onOpen(): void; modifier?: Modifier }): UIElement;
 // ```
-/** Draws the unfolded left pane header: the opened folder's name [title] on the left, the Open button on the right. */
+/**
+ * Draws the unfolded left pane header: the opened folder's name [title] on the left, the Open button on the right,
+ * ending clear of the crease with the same pane end clearance every other left-pane row keeps.
+ */
 @Composable
 fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -460,7 +463,7 @@ fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier 
             .fillMaxWidth()
             .heightIn(min = TOP_BAR_MIN_HEIGHT)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = BAR_START_PADDING, end = BAR_END_PADDING),
+            .padding(start = BAR_START_PADDING, end = paneEndInset(BAR_END_PADDING)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ACTION_SPACING),
     ) {

@@ -23,10 +23,9 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   GitFoldersUnreadableError,
   REFUSED_START_RECORD_NAME,
-  gitRunnerOf,
-  runCommandWithChildProcess,
   workUntilTheUnitIsAsked,
 } from '../dist/final/node/index.mjs';
+import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
  A folder a test may write in, removed when the test ends.
@@ -97,7 +96,7 @@ await describe({
                   runFolder,
                   branch: 'fix/run-a',
                   readOnlyInMain: false,
-                  git: gitRunnerOf({ run: runCommandWithChildProcess, },),
+                  git: fixtureGit,
                 },);
               }
               catch (error) {
@@ -126,7 +125,11 @@ await describe({
             await using folder = await makeFolder();
             const checkout = join(folder.path, 'checkout',);
             await mkdir(checkout, { recursive: true, },);
-            await runCommandWithChildProcess({ command: 'git', words: ['init', '-q', '-b', 'main',], folder: checkout, environment: { GIT_CONFIG_GLOBAL: join(folder.path, 'gitconfig',), GIT_CONFIG_NOSYSTEM: '1', }, },);
+            /**
+             What initialising the fixture repository answered, which must be zero.
+             */
+            const initialized = await fixtureGit({ folder: checkout, words: ['init', '-q', '-b', 'main',], },);
+            expect(initialized.status,).toBe(0,);
             const worktree = join(checkout, 'run-a',);
             await mkdir(worktree, { recursive: true, },);
             await writeFile(join(worktree, '.git',), `gitdir: ${join(checkout, '.git',)}\n`,);
@@ -143,7 +146,7 @@ await describe({
               runFolder,
               branch: 'fix/run-a',
               readOnlyInMain: false,
-              git: gitRunnerOf({ run: runCommandWithChildProcess, },),
+              git: fixtureGit,
             },);
             expect(fileSystem.foldersAUnitCannotWrite,).toContain(checkout,);
             expect(fileSystem.foldersAUnitMustWrite,).toContain(worktree,);

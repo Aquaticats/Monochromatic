@@ -8,7 +8,8 @@ When a package is blocklisted with `action: 'throw'` in the policy table at the 
 (read by the hook in `.pnpmfile.mjs`),
 the pnpm install hook rewrites every transitive dependency entry pointing at the blocked package to point here instead.
 Any consumer that loads the stub at runtime evaluates `index.cjs`,
-which immediately throws an error naming that policy table
+which immediately throws an error naming that policy table,
+the pnpm install log that names the blocked dependency and the policy reason,
 and the decision rule in `doc/dependency-blocklist.md`.
 Consumers wrapping the import in `try`/`catch` see the same error inside their catch.
 
