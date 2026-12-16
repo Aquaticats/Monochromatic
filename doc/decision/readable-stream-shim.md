@@ -13,6 +13,8 @@
 > no neovim edge,
 > no fetch-blob edge and no node-fetch edge;
 > the shim is dormant defense in depth.
+> The five `package/pnpm-override/shim-readable-stream/lib/_stream_*.js` files are now
+> `lib/_stream_*.cjs`, renamed on 2026-11-09 (`dc632ff21b`).
 
 ## Context
 
