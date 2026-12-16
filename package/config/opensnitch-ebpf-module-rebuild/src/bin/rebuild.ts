@@ -4,10 +4,6 @@
 // paths on standard input. A person runs the same file with `--release <kernel release>`.
 
 import {
-  readFile,
-} from 'node:fs/promises';
-
-import {
   rebuild,
 } from '../rebuild.ts';
 
@@ -15,6 +11,28 @@ import {
  The flag that names the kernel release for a manual run.
  */
 const RELEASE_FLAG = '--release';
+
+/**
+ Reads the target paths pacman writes on the process's standard input.
+
+ Pacman hands the hook a pipe on descriptor 0; opening `/dev/stdin` as a path fails with ENXIO on that pipe,
+ so the stream on the open descriptor itself is read.
+
+ @returns the target paths, one per line
+ */
+async function readStandardInput(): Promise<string> {
+  /**
+   The chunks read from standard input.
+   */
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.isBuffer(chunk,)
+      ? chunk
+      : Buffer.from(String(chunk,),),);
+  }
+  return Buffer.concat(chunks,)
+    .toString('utf8',);
+}
 
 /**
  The arguments after this file's path.
@@ -36,10 +54,7 @@ const manual = namedRelease !== '';
 /**
  The hook's target paths, read only when no release was named on the command line.
  */
-const targets = manual ? '' : await readFile(
-  '/dev/stdin',
-  'utf8',
-);
+const targets = manual ? '' : await readStandardInput();
 try {
   /**
    What this run did, whose exit status becomes the process's.

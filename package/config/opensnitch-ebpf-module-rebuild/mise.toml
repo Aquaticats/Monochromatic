@@ -33,6 +33,7 @@ extends = "format:oxlint"
 extends = "test:unit"
 
 [tasks."control:container"]
+depends = ["build"]
 description = "Run the hook and program in a capped container against stand-in headers packages, covering upgrade, failed build, missing bc, a second run and two installed kernels"
 # Wrap this task in a capped scope of its own, as every command of a run is:
 #   systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=4G --property=CPUQuota=200% \
@@ -49,12 +50,13 @@ const packageFolder = process.env.MISE_CONFIG_ROOT ?? process.cwd();
 const container = [
   'run',
   '--rm',
+  '--network=none',
   '--cpus=2',
   '--memory=2g',
   '--pids-limit=512',
   '--blkio-weight=10',
   '--volume',
-  `${packageFolder}:/package`,
+  `${packageFolder}:/package:ro`,
   '--volume',
   `${process.execPath}:/usr/local/bin/node:ro`,
   'docker.io/cachyos/cachyos-v4:latest',

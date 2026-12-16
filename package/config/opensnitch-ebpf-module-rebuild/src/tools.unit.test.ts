@@ -363,6 +363,9 @@ await describe({
               output: '==> ERROR: Could not resolve all dependencies.\nMissing dependencies:\n  -> bc\n',
             },),).toBe(true,);
             expect(missingBcInOutput({
+              output: '==> Missing dependencies:\n  -> bc\n==> ERROR: Could not resolve all dependencies.\n',
+            },),).toBe(true,);
+            expect(missingBcInOutput({
               output: 'Missing dependencies:\n  -> clang\n',
             },),).toBe(false,);
             expect(missingBcInOutput({

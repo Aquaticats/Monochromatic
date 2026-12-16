@@ -263,7 +263,9 @@ export function missingBcInOutput({
   /**
    The marker this step holds.
    */
-  const marker = lines.indexOf('Missing dependencies:',);
+  const marker = lines.findIndex(function namesMissing(line: string,): boolean {
+    return (line === 'Missing dependencies:') || (line === '==> Missing dependencies:');
+  },);
   if (marker === (-1)) return false;
   return lines.slice(marker + 1,)
     .some(function namesBc(line: string,): boolean {
