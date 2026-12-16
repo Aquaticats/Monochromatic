@@ -14,6 +14,7 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { run, } from './daily-update-whole-path-programs-fixture.ts';
 import {
@@ -136,7 +137,10 @@ export async function runGitStep({
     program: 'git',
     args,
     directory: root,
-    environment,
+    environment: {
+      ...environment,
+      ...fixtureGitEnvironment(),
+    },
   },);
   if (result.exitCode !== 0)
     throw new Error(`git ${args.join(' ',)} exited with status ${result.exitCode}: ${result.stderr}`,);

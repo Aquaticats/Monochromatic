@@ -22,6 +22,8 @@ import {
   join,
 } from 'node:path';
 
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+
 import { WORKFLOW_FILE_PATH } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { collect, } from './github-actions-step-fixture-process.ts';
 
@@ -37,11 +39,6 @@ export const REAL_GIT = '/usr/bin/git';
  The mode Git records for a submodule entry, which `git update-index --cacheinfo` takes as a mode string.
  */
 const GITLINK_CACHEINFO_MODE = '160000';
-
-/**
- The `PATH` a fixture's Git command runs with, so it finds no wrapper and no other account's tool.
- */
-const FIXTURE_PATH: string = '/usr/bin:/bin';
 
 /**
  The workflow file's path in the repository, which is where a baseline candidate's own copy is read.
@@ -219,13 +216,8 @@ export async function createScanFixtureRepository(
    this fixture wrote and a commit's object name depends on nothing on this machine.
    */
   const gitEnvironment: Readonly<Record<string, string>> = {
-    PATH: FIXTURE_PATH,
+    ...fixtureGitEnvironment(),
     HOME: dirname(folder,),
-    GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: join(
-      dirname(folder,),
-      'no-global-config',
-    ),
     GIT_AUTHOR_NAME: 'forbidden-strings fixture',
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
     GIT_COMMITTER_NAME: 'forbidden-strings fixture',

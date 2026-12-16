@@ -13,6 +13,7 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { join, } from 'node:path';
 import { text as readText, } from 'node:stream/consumers';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 //region The stand-in `gh`
 
@@ -198,18 +199,16 @@ export async function gitIn({
       ],
       windowsHide: true,
       env: {
-        PATH: process.env
-          .PATH
-          ?? '/usr/bin:/bin',
+        ...fixtureGitEnvironment({
+          runtimeDirectory: join(
+            folder,
+            'runtime',
+          ),
+        }),
         HOME: join(
           folder,
           'home',
         ),
-        XDG_RUNTIME_DIR: join(
-          folder,
-          'runtime',
-        ),
-        GIT_CONFIG_NOSYSTEM: '1',
         GIT_CONFIG_GLOBAL: join(
           folder,
           'missing-global-config',

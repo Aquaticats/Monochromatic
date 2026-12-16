@@ -29,6 +29,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { spawnSync, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
 import {
@@ -566,7 +567,14 @@ async function createFixture({
     [cargoSettingsVariable]: JSON.stringify(settings,),
     [inFlightDirectoryVariable]: inFlight,
   };
-  stageRepository({ root, directories, environment, },);
+  stageRepository({
+    root,
+    directories,
+    environment: {
+      ...environment,
+      ...fixtureGitEnvironment({ leadingSearchDirectories: [programs,], }),
+    },
+  },);
   return { root, mise, environment, records, };
 }
 
