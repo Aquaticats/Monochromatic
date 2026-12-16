@@ -237,14 +237,26 @@ fn parse(unit: &str) -> io::Result<Budget> {
 pub(crate) fn read(name: &str) -> io::Result<Budget> {
     // Join the trusted final path component under the absolute configuration directory.
     let path = configuration_directory()?.join("systemd/user").join(name);
-    // What: `&path` lends the path to the file read. `map_err` uses `|error|` as a callback argument.
+    // What: `&path` lends the path to the file read, and a `match` turns the read's `Err` into one naming the path.
     // Why: An unreadable unit must identify the exact path to restore.
     // TypeScript equivalent: `try { readFileSync(path); } catch (error) { throw explain(path, error); }`
-    let unit = fs::read_to_string(&path).map_err(|error| {
-        return io::Error::other(format!("Restore the worker unit {}. {error}", path.display()));
-    })?;
+    let unit_result = fs::read_to_string(&path);
+    let unit = match unit_result {
+        Ok(unit) => unit,
+        Err(error) => {
+            return Err(io::Error::other(format!(
+                "Restore the worker unit {}. {error}",
+                path.display()
+            )));
+        }
+    };
     // Borrow the text for parsing and name its source on a malformed entry.
-    return parse(&unit).map_err(|error| {
-        return io::Error::other(format!("Correct {}. {error}", path.display()));
-    });
+    let parsed = parse(&unit);
+    return match parsed {
+        Ok(budget) => Ok(budget),
+        Err(error) => Err(io::Error::other(format!(
+            "Correct {}. {error}",
+            path.display()
+        ))),
+    };
 }
