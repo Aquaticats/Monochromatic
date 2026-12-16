@@ -489,6 +489,72 @@ fn watch_does_not_copy_conflict_markers_and_names_the_source() {
 }
 
 /// What:
+///  One rename arrives as its two halves plus a `Both` summary with the same cookie;
+/// ignoring the summary keeps one change per save.
+/// Why:
+///  Counting the summary again made a second watch cycle on the same hand edit,
+///  which sent a second desktop notification when event batches split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ignores the Both summary of a rename', () => { ... });
+/// ```
+#[test]
+fn a_rename_summary_event_adds_no_change() {
+    use crate::watch_changes::collect_changed;
+    use notify::event::{
+        ModifyKind,
+        RenameMode,
+    };
+    use std::collections::BTreeSet;
+    let root = Path::new("/repo");
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut announced: BTreeSet<String> = BTreeSet::new();
+    let summary = notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(
+        RenameMode::Both,
+    )))
+    .add_path(PathBuf::from("/repo/.out.tmp"))
+    .add_path(PathBuf::from("/repo/out.txt"));
+    collect_changed(root, Ok(summary), &mut changed, &mut pending, &mut announced);
+    assert!(
+        changed.is_empty(),
+        "the Both summary must not add a second change: {changed:?}"
+    );
+    let renamed_to = notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(
+        RenameMode::To,
+    )))
+    .add_path(PathBuf::from("/repo/out.txt"));
+    collect_changed(root, Ok(renamed_to), &mut changed, &mut pending, &mut announced);
+    assert_eq!(changed.len(), 1, "{changed:?}");
+    assert!(changed.contains("out.txt"), "{changed:?}");
+}
+
+/// What:
+///  A conflict marker block needs its opening, separator and closing lines in order,
+/// with CRLF and diff3 base lines accepted and prose near markers rejected.
+/// Why:
+///  The marker check decides when a source waits instead of copying markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('needs the three marker lines in order', () => { ... });
+/// ```
+#[test]
+fn conflict_marker_blocks_need_three_lines_in_order() {
+    use crate::conflict_markers::has_conflict_markers;
+    assert!(has_conflict_markers(
+        b"<<<<<<< HEAD\r\nours\r\n=======\r\ntheirs\r\n>>>>>>> main\r\n"
+    ));
+    assert!(has_conflict_markers(
+        b"<<<<<<< HEAD\nours\n||||||| base\nbase\n=======\ntheirs\n>>>>>>> main\n"
+    ));
+    assert!(!has_conflict_markers(b""));
+    assert!(!has_conflict_markers(b"<<<<<<< HEAD\nours\n=======\n"));
+    assert!(!has_conflict_markers(b"<<<<<<<HEAD\n=======\n>>>>>>> main\n"));
+}
+
+/// What:
 ///  A fake server on `socket`:
 /// it answers the handshake,
 /// then reads one request and hangs up after `events` events.

@@ -24,6 +24,7 @@ use notify::event::{
     CreateKind,
     EventKind,
     ModifyKind,
+    RenameMode,
 };
 /// Imports `BTreeSet` from `std::collections`.
 ///  `BTreeSet` is a sorted set of owned strings (TS:
@@ -134,6 +135,11 @@ pub fn collect_changed(
     // What: `let Ok(event) = received else { return };` binds the event or returns on a watcher error.
     // Why: A watcher error carries no path to classify.
     let Ok(event) = received else { return };
+    // notify reports both halves of one rename and then a third `Both` event with the same cookie;
+    // ignoring the pair summary leaves one change per path and one watch cycle per save.
+    if matches!(event.kind, EventKind::Modify(ModifyKind::Name(RenameMode::Both))) {
+        return;
+    }
     // Reading a file is an access event; the run itself reads files, so counting accesses would loop forever.
     // A close after writing is the one access event that proves the writer finished.
     match event.kind {
