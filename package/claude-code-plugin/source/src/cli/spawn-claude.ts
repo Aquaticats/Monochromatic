@@ -57,6 +57,12 @@ import { splitWhitespace, } from '@monochromatic-dev/agent-harness-shared-text-s
 import type { ReadonlyDeep, } from 'type-fest';
 
 /**
+ Marker the claude-spawn plugin's CLI shim imports so a bundler keeps this
+ module's top-level program instead of treating the import as side-effect-free.
+ */
+const SPAWN_CLAUDE_CLI_MODULE: string = 'spawn-claude';
+
+/**
  TODO: deprecate Optique
  Optique parser for the spawn-claude CLI.
  
@@ -352,3 +358,5 @@ else {
     prompt: args.prompt,
   },);
 }
+
+export { SPAWN_CLAUDE_CLI_MODULE, };
