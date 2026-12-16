@@ -58,7 +58,8 @@ pub fn build_library(opts: &opts::Dylint, package: &Package) -> Result<PathBuf> 
             .success()?;
 ```
 
-Sanitizing removes `CARGO`, `RUSTC` and `RUSTUP_TOOLCHAIN`:
+Sanitizing removes `CARGO`,
+`RUSTC` and `RUSTUP_TOOLCHAIN`:
 [internal/src/rustup.rs:15-22](https://github.com/trailofbits/dylint/blob/181d810680137a1831802e78f7c89adde408de36/internal/src/rustup.rs#L15-L22).
 
 ```rust
@@ -107,16 +108,21 @@ not the program that removed it.
 
 Versions under test:
 
-- `cargo-dylint` 6.6.0 and `dylint-link` 6.6.0, from `chromapm.lock.json`;
+- `cargo-dylint` 6.6.0 and `dylint-link` 6.6.0,
+  from `chromapm.lock.json`;
 - `cargo-shadow` 0.1.5-alpha.54 and `monochromatic-lint` 0.5.2-alpha.32;
-- `rustc 1.102.0-nightly (2c3183f9c 2026-12-15)` from `nightly-2026-12-16` (and the day before's `nightly-2026-12-15`, which is still installed);
-- a throwaway `cdylib` library whose `.cargo/config.toml` sets `rustflags = ["-C", "linker=dylint-link"]`, and a throwaway package with a `Cargo.lock`.
+- `rustc 1.102.0-nightly (2c3183f9c 2026-12-15)` from `nightly-2026-12-16` (and the day before's `nightly-2026-12-15`,
+  which is still installed);
+- a throwaway `cdylib` library whose `.cargo/config.toml` sets `rustflags = ["-C", "linker=dylint-link"]`,
+  and a throwaway package with a `Cargo.lock`.
 
 The failing catalog,
 each arm in its own `systemd-run --user --scope`:
 
-- `PATH` starts with a directory holding `cargo-shadow` as `cargo`, followed by a directory holding the toolchain's direct `cargo` binary,
-  with `/usr/bin` later. `RUSTUP_TOOLCHAIN=nightly-2026-12-16` is exported to the linter.
+- `PATH` starts with a directory holding `cargo-shadow` as `cargo`,
+  followed by a directory holding the toolchain's direct `cargo` binary,
+  with `/usr/bin` later.
+  `RUSTUP_TOOLCHAIN=nightly-2026-12-16` is exported to the linter.
   `monochromatic-lint --config <config> <package>/src/lib.rs` ends `2`,
   and the `cargo dylint` message names `linking with dylint-link failed` and `Error: environment variable not found: RUSTUP_TOOLCHAIN`.
   The same happens with `RUSTUP_TOOLCHAIN=nightly-2026-12-15`,
@@ -184,7 +190,8 @@ What it gives up:
 Dylint's library build no longer runs through `cargo-shadow`,
 so the shadow's trust checks and lean containment do not cover that build.
 It needs a `rustup` on the inherited `PATH`;
-when none is found, the child keeps the inherited `PATH`.
+when none is found,
+the child keeps the inherited `PATH`.
 
 ### Run the linter or `cargo dylint` with the proxy first on `PATH`
 
@@ -208,12 +215,15 @@ a direct call to `monochromatic-lint` did not.
   but a direct `cargo` binary does not read `rust-toolchain.toml`,
   so it starts `rustc` and `dylint-link` without `RUSTUP_TOOLCHAIN`.
   Measured with `nightly-2026-12-15` and `nightly-2026-12-16`,
-  and with `cargo-dylint`/`dylint-link` 6.4.0, 6.5.0 and 6.6.0.
+  and with `cargo-dylint`/`dylint-link` 6.4.0,
+  6.5.0 and 6.6.0.
 - Reusing a library built earlier for the same toolchain passes until the toolchain changes:
   a daily lock update moves the dated toolchain and forces a fresh library build,
   which exposes the failure again.
   This is why the failure appeared for every package after the 2026-12-16 move,
-  although the code of `cargo-dylint`, `dylint-link`, `cargo-shadow` and `monochromatic-lint` had already had the same behavior on 2026-12-15.
+  although the code of `cargo-dylint`,
+  `dylint-link`,
+  `cargo-shadow` and `monochromatic-lint` had already had the same behavior on 2026-12-15.
 
 ## Upstream filing decision
 
@@ -231,12 +241,14 @@ or opened upstream by this round.
   `low-impact-typescript-formatting.md`,
   `module-es-monolith.md`,
   `pi-gpt55-long-context.md`,
-  `terminal-title-fork-parity-tests.md` and
-  `typescript-project-references.md`.
-  None names Dylint, cargo-dylint, dylint-link or rustup proxies.
+  `terminal-title-fork-parity-tests.md` and `typescript-project-references.md`.
+  None names Dylint,
+  cargo-dylint,
+  dylint-link or rustup proxies.
 - Constraint 1 (really upstream's fault):
   no.
-  Removing `CARGO`, `RUSTC` and `RUSTUP_TOOLCHAIN` is deliberate,
+  Removing `CARGO`,
+  `RUSTC` and `RUSTUP_TOOLCHAIN` is deliberate,
   so the directory's `rust-toolchain.toml` selects the toolchain;
   the design assumes the `cargo` on `PATH` is a rustup proxy,
   and the trigger is this host's `cargo-shadow` wrapper first on `PATH`.

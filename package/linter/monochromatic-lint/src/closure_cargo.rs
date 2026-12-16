@@ -458,7 +458,8 @@ pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
 }
 
 /// What:
-///  A PATH whose first entry is the directory holding `rustup` on `search`, followed by every entry of `search`.
+///  A PATH whose first entry is the directory holding `rustup` on `search`,
+///  followed by every entry of `search`.
 /// Why:
 ///  `cargo-dylint` removes `RUSTUP_TOOLCHAIN` before it builds the library,
 ///  and `dylint-link` reads that variable.
