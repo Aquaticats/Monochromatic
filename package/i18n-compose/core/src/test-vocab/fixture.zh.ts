@@ -5,16 +5,16 @@
  */
 
 import type {
+  ChineseVerbEntry,
   NounEntry,
   SubjectEntry,
-} from '../entries.ts';
-import type { ChineseVerbEntry, } from '../locale/zh/index.ts';
+} from '../../dist/final/neutral/index.mjs';
 import type {
   TestLabel,
   TestNoun,
   TestSubject,
   TestVerb,
-} from './types.ts';
+} from './fixture.types.ts';
 
 /**
  Chinese label table for tests.
