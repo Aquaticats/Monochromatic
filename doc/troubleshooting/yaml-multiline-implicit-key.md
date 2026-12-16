@@ -1,5 +1,11 @@
 # `yaml` 2.9.0 via `pi-coding-agent` 1.2.0: wrapped `SKILL.md` frontmatter at column 0 parses as a multi-line implicit key and skips the skill
 
+Note 2026-12-15T21:24:00-05:00:
+`mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
+with the static environment moved to `.config/mise/conf.d/20-env.toml`.
+Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+edit `mise.toml` directly today.
+
 ## Symptom
 
 Pi's startup skill report prints a `[Skill conflicts]` block,

@@ -1,10 +1,10 @@
 /**
  Tests for iteration order, duplicate handling, and `forEach` semantics.
  
- The orderings pin upstream `quick-lru` 7.3.0's dual-cache walk exactly:
- `entriesAscending` walks the old map first and the recent map second,
- `[Symbol.iterator]` walks the recent map first, and `entriesDescending`
- reverses both.
+ The orderings pin upstream `quick-lru` 8.0.0's dual-cache walk exactly:
+ every public iterator walks the old map's unique keys before the recent
+ map's keys, `[Symbol.iterator]` is `entriesAscending`, and
+ `entriesDescending` reverses that key snapshot.
  
  @module
  */
@@ -120,15 +120,15 @@ await describe({
     },),
 
     it({
-      name: 'iterates the default iterator recent map first',
+      name: 'iterates the default iterator in entriesAscending order',
       fn: async () => {
         const lru = createPrimedCache();
         expect([...lru].map(function readKey(entry: [string, string],): string {
           return entry[0];
         },),).toEqual([
-          'c',
           'a',
           'b',
+          'c',
         ],);
       },
     },),
@@ -142,18 +142,18 @@ await describe({
     },),
 
     it({
-      name: 'iterates keys and values in the default iterator order',
+      name: 'iterates keys and values in entriesAscending order',
       fn: async () => {
         const lru = createPrimedCache();
         expect([...lru.keys()],).toEqual([
-          'c',
           'a',
           'b',
+          'c',
         ],);
         expect([...lru.values()],).toEqual([
-          'value-c',
           'value-a',
           'value-b',
+          'value-c',
         ],);
       },
     },),
@@ -312,10 +312,10 @@ await describe({
           'b',
         ],);
         expect([...lru.keys()],).toEqual([
-          'd',
-          'a',
           'b',
           'c',
+          'd',
+          'a',
         ],);
         expect(lru.size,).toBe(3,);
       },
@@ -440,9 +440,9 @@ await describe({
         clock.advance(200,);
         expect([...lru.keys()],).toEqual([],);
         expect(evicted,).toEqual([
-          'c=value-c',
           'a=value-a',
           'b=value-b',
+          'c=value-c',
         ],);
       },
     },),

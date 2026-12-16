@@ -166,9 +166,11 @@ main(int argc, char **argv)
       .pQueuePriorities = &queue_priority,
    };
 
-   /* The module declares RuntimeDescriptorArray, SampledImageArrayDynamicIndexing
-    * and PhysicalStorageBufferAddresses, so the device must expose them or
-    * pipeline creation is rejected before the shader is ever translated. */
+   /* The checked-in .spvasm fixtures declare only OpCapability Shader; they do
+    * not declare RuntimeDescriptorArray, SampledImageArrayDynamicIndexing or
+    * PhysicalStorageBufferAddresses. This harness still requests the features
+    * the original dumped game module declared, so a device without them rejects
+    * pipeline creation before the shader is ever translated. */
    VkPhysicalDeviceVulkan12Features features12 = {
       .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
       .descriptorIndexing = VK_TRUE,

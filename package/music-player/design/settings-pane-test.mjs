@@ -9,6 +9,11 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { mkdirSync as makeScratchBase } from 'node:fs';
+import {
+  callEnd,
+  needRuleNames,
+  ruleStatement
+} from './text-scan.mjs';
 
 // Scratch lives inside the package's gitignored node_modules/.monochromatic, never the system temporary directory,
 // whose backing device is unknowable.
@@ -1235,14 +1240,28 @@ const relaxed = join(
   'settings-pane-relaxed.mjs'
 );
 const hostile = 'settings-pane-<!--<script>.png';
-function ruleLine({
-  source,
-  rule
+const IMAGES_SLOT = "'__SETTINGS_PANE_IMAGES__'";
+
+// The `.replace('__SETTINGS_PANE_IMAGES__', ...)` call in the builder source, so a mutation names the
+// slot replacement rather than one layout of its callback.
+function imagesReplacementRange({
+  source
 }) {
-  const lines = source.split('\n')
-    .filter(line => line.includes(`need({ rule: '${rule}',`));
-  if (lines.length !== 1) throw new Error(`Exact Settings-pane rule line absent: ${  rule}`);
-  return `${lines[0]  }\n`;
+  const slotAt = source.indexOf(IMAGES_SLOT);
+  if (slotAt === (-1)) throw new Error('Settings-pane images slot replacement absent.');
+  const start = source.lastIndexOf(
+    '.replace(',
+    slotAt
+  );
+  if (start === (-1)) throw new Error('Settings-pane images slot replacement absent.');
+  const end = callEnd({
+    source,
+    openParenAt: start + '.replace'.length
+  });
+  return {
+    start,
+    end
+  };
 }
 function encodingHolds() {
   const input = structuredClone(manifest);
@@ -1298,7 +1317,7 @@ try {
     ),
     'utf8'
   );
-  const rules = [...new Set([...source.matchAll(/need\(\{ rule: '([a-z-]+)',/g)].map(match => match[1]))];
+  const rules = [...new Set(needRuleNames({ source }))];
   const covered = new Set(cases.map(testCase => testCase.rule));
   const uncovered = rules.filter(rule => !covered.has(rule));
   const unknown = [...covered].filter(rule => !rules.includes(rule));
@@ -1315,17 +1334,14 @@ try {
       ...rules,
       'script-encoding'
     ].includes(target)))) throw new Error('Unknown Settings-pane consumer mutation.');
-    const encoding = `.replace('__SETTINGS_PANE_IMAGES__', () => JSON.stringify(images).replaceAll('<', '\\\\u003c'));`;
-    if (source.split(encoding)
-      .length
-      !== 2) throw new Error('Exact Settings-pane script encoding absent.');
+    const imagesRange = imagesReplacementRange({ source });
     let subject = source;
-    if (target === 'script-encoding') subject = source.replace(
-      encoding,
-      `.replace('__SETTINGS_PANE_IMAGES__', () => JSON.stringify(images));`
-    );
+    if (target === 'script-encoding') {
+      const replacement = ".replace('__SETTINGS_PANE_IMAGES__', () => JSON.stringify(images))";
+      subject = `${source.slice(0, imagesRange.start)}${replacement}${source.slice(imagesRange.end)}`;
+    }
     else if (target !== undefined) subject = source.replace(
-      ruleLine({
+      ruleStatement({
         source,
         rule: target
       }),
@@ -1338,14 +1354,14 @@ try {
     writeFileSync(
       relaxed,
       subject.replace(
-        ruleLine({
+        ruleStatement({
           source,
           rule: 'witness-path'
         }),
         ''
       )
         .replace(
-        ruleLine({
+        ruleStatement({
           source,
           rule: 'witness-filename'
         }),

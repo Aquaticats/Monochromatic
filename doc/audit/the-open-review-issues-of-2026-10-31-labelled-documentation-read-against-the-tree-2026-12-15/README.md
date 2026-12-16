@@ -257,6 +257,19 @@ Sorted again by the text of each issue:
 
 By then 13 of the 20 rounds on repository-wide documents were merged.
 
+### The issues that name documents of several rounds, settled at 2026-12-15T21:47:00-05:00
+
+31 issues named documents that different rounds had in hand,
+and none of those rounds could settle one whole.
+One run read all of them against `main`:
+29 were mended,
+and two (5914 and 5915) ask for other wording in records of the past,
+which keep their words.
+It landed with `edf359424b`,
+and each issue was closed with its commit.
+With that the repair of what this reading found is over,
+apart from what waits with translation repair.
+
 ### What waits with translation repair
 
 At 2026-12-15T18:28:43-05:00,

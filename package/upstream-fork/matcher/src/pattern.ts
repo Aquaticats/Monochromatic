@@ -3,7 +3,7 @@
  
  Derived from [`matcher`](https://github.com/sindresorhus/matcher) by Sindre
  Sorhus (MIT); see `LICENSES/MIT.txt` and this package's README for the full
- attribution. Matching semantics match upstream `matcher` 6.1.0: `*` matches
+ attribution. Matching semantics match upstream `matcher` 7.0.0: `*` matches
  zero or more characters (including newlines), a backslash makes the next
  character literal, and a leading `!` negates the pattern.
  

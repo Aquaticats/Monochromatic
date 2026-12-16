@@ -786,7 +786,7 @@ while `systemctl --user is-active app.slice` says `active`.
 - How often a real machine has a stop job queued on `app.slice` when a build starts.
   The 2026-11-27 round did not measure that either.
 
-[issue-6645]: https://github.com/Aquaticat/Monochromatic/issues/6645
+[issue-6645]: https://github.com/Aquaticats/Monochromatic/issues/6645
 [issue-31385]: https://github.com/systemd/systemd/issues/31385
 [issue-38987]: https://github.com/systemd/systemd/issues/38987
 [issue-11305]: https://github.com/systemd/systemd/issues/11305

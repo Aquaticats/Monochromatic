@@ -199,10 +199,14 @@ fn holds_application(
     directory: &Path,
     processes: &[ApplicationProcess],
 ) -> bool {
-    return processes.iter().any(|process| {
-        return process.cgroup.starts_with(directory)
-            && is_application_executable(application, &process.executable);
-    });
+    for process in processes {
+        if process.cgroup.starts_with(directory)
+            && is_application_executable(application, &process.executable)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Scans direct app slice entries identifying Ghostty,

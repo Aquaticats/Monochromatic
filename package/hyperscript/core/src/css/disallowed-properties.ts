@@ -44,6 +44,9 @@ export type DisallowedProperties =
     | 'grid'
     | 'grid-area'
     | 'grid-template'
+    // Owner decision of 2026-12-15 (issue 2249): -block and -inline is more
+    // predictable than setting all 4; they frequently need to be different,
+    // and when equal, stating both makes it more intentional.
     | 'inset'
     | 'list-style'
     | 'margin'

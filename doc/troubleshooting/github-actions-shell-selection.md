@@ -131,8 +131,8 @@ Read-only commands used:
 
 ```sh
 # From the repository root
-gh run view 34060935175 --repo Aquaticat/Monochromatic --json jobs,conclusion,headSha,url
-gh run view 34060935175 --repo Aquaticat/Monochromatic --job 101561212817 --log
+gh run view 34060935175 --repo Aquaticats/Monochromatic --json jobs,conclusion,headSha,url
+gh run view 34060935175 --repo Aquaticats/Monochromatic --job 101561212817 --log
 git show 4c815fb13f5e31fc481d75dde215e5ef274e4ff1:.github/workflows/cli-git-performance.yml
 ```
 
@@ -230,7 +230,7 @@ so there is no upstream contribution to draft or duplicate report to file.
 Nothing to add upstream.
 Any eventual issue 308 implementation belongs in this repository.
 
-[issue 308]: https://github.com/Aquaticat/Monochromatic/issues/308
+[issue 308]: https://github.com/Aquaticats/Monochromatic/issues/308
 [syntax]: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#custom-shell
-[run]: https://github.com/Aquaticat/Monochromatic/actions/runs/34060935175/job/101561212817
+[run]: https://github.com/Aquaticats/Monochromatic/actions/runs/34060935175/job/101561212817
 [image]: https://github.com/actions/runner-images/blob/ubuntu24/20260831.293/images/ubuntu/Ubuntu2404-Readme.md

@@ -6,7 +6,7 @@
 
 ## Symptom
 
-Commits created in `Aquaticat/Monochromatic` after 2026-07-09 17:48:21 EDT appear unverified on GitHub.
+Commits created in `Aquaticats/Monochromatic` after 2026-07-09 17:48:21 EDT appear unverified on GitHub.
 The first affected commit is `c16e52451097299b02ca1e7b62d4a2ce5f2a90da`.
 A protected-branch push reported:
 

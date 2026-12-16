@@ -60,9 +60,14 @@ pub(super) fn compare_requests(module: &dyn Declaration) -> Result<(), Mismatch>
         });
     };
     for wanted in expected_enumerators() {
-        let Some(actual): Option<&(String, i64)> = values.iter().find(|(name, _)| {
-            return *name == wanted.name;
-        }) else {
+        let mut matched: Option<&(String, i64)> = None;
+        for candidate in values.iter() {
+            if candidate.0 == wanted.name {
+                matched = Some(candidate);
+                break;
+            }
+        }
+        let Some(actual): Option<&(String, i64)> = matched else {
             return Err(Mismatch {
                 step: Step::Enum,
                 detail: format!("{} is missing from {REQUEST_ENUM}", wanted.name),

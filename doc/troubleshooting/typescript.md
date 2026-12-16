@@ -731,9 +731,9 @@ the ambient declaration is ignored.
    the source of the `.ts`-shipping package
 - [TypeScript tsconfig: skipLibCheck](https://www.typescriptlang.org/tsconfig/skipLibCheck.html):
    only `.d.ts`
-- [typescript-go resolver.go](https://github.com/microsoft/typescript-go/blob/main/internal/module/resolver.go):
+- [typescript-go resolver.go](https://github.com/microsoft/typescript-go/blob/89d5d5b2849a0db0957065889ca58536fa6d2e4a/internal/module/resolver.go):
    extension priority and `paths` bypass
-- [typescript-go program.go](https://github.com/microsoft/typescript-go/blob/main/internal/compiler/program.go):
+- [typescript-go program.go](https://github.com/microsoft/typescript-go/blob/89d5d5b2849a0db0957065889ca58536fa6d2e4a/internal/compiler/program.go):
    `SkipTypeChecking` implementation
 
 ### Why we do not file this upstream

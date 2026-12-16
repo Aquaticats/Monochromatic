@@ -12,7 +12,7 @@ Derived from [`matcher`](https://github.com/sindresorhus/matcher) by [Sindre Sor
 released upstream under the [MIT License](LICENSES/MIT.txt).
 Matching semantics,
 validation rules,
-and error message texts come from `matcher` 6.1.0.
+and error message texts come from `matcher` 7.0.0.
 Upstream's copyright and permission notice are preserved verbatim in `LICENSES/MIT.txt`;
 this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
@@ -69,10 +69,10 @@ an input is kept when no negation hits.
 Otherwise the default mode keeps an input hitting any normal pattern,
 while `allPatterns` requires every normal pattern to hit.
 
-`isMatch` follows the same per-input rule,
-except under `allPatterns` with more than one negated pattern and no normal pattern:
-then every input must match,
-matching upstream's multi-negation handling.
+`isMatch` answers the same per-input rule
+and reports whether any input answers `true`,
+which is upstream's `some` over the inputs in every option mode,
+including `allPatterns` with more than one negated pattern and no normal pattern.
 
 #### Case folding
 

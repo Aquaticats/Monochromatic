@@ -160,12 +160,27 @@ fn the_variables_the_program_is_given(command: &Command) -> Vec<OsString> {
     // for (const [name, value] of command.getEnvs()) { /* replace or remove by name */ }
     // ```
     for (name, value) in command.get_envs() {
-        // What: `retain` keeps only the pairs whose name differs, so a variable this process inherited is replaced rather
-        //       than handed to the program twice; `held.as_os_str() != name` compares names, never values.
-        // Why: a program that meets one name twice reads whichever the system keeps, which is not this shadow's choice.
-        variables.retain(|(held, _)| {
-            return held.as_os_str() != name;
-        });
+        // What:     `Vec::with_capacity` makes a growable list with room for one pair per held variable,
+        //           `Vec::new` is its sibling that starts with no room,
+        //           and `Vec<(OsString, OsString)>` is the owned pair list with `&[(OsString, OsString)]` as its borrowed view.
+        // Why:      The list is rebuilt without the old pair of this name so a variable this process inherited is replaced
+        //           rather than handed to the program twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const kept: [string, string][] = [];
+        // ```
+        let mut kept: Vec<(OsString, OsString)> = Vec::with_capacity(variables.len());
+        // What: `variables.drain(..)` moves every pair out of the old list one at a time, leaving it empty;
+        //       `held.as_os_str() != name` compares the names, never the values.
+        // Why: the pairs that remain keep their order, and a program that meets one name twice reads whichever the
+        //      system keeps, which is not this shadow's choice.
+        for (held, held_value) in variables.drain(..) {
+            if held.as_os_str() != name {
+                kept.push((held, held_value));
+            }
+        }
+        variables = kept;
         if let Some(given) = value {
             variables.push((name.to_os_string(), given.to_os_string()));
         }

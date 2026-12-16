@@ -34,17 +34,40 @@ pub(super) fn reconcile(watch: &mut ApplicationWatch<'_>) -> io::Result<()> {
     let scan = scan_application_targets(&watch.roots)?;
     // The cgroups whose mark the watcher holds now,
     // and which of them stay after this scan reported what it found.
-    let attached: Vec<PathBuf> = watch
-        .active
-        .iter()
-        .map(|attachment| return attachment.path.clone())
-        .collect();
+    // What: `Vec::with_capacity` reserves room for one copied path per held attachment; `PathBuf` is the owned
+    //       sibling of `&Path`, and `.clone()` copies each path so the list outlives the attachments it read.
+    // Why:  `decide_marks` reads the paths as a plain borrowed slice, and the attachments stay in `watch`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const attached: string[] = watch.active.map((attachment) => structuredClone(attachment.path));
+    // ```
+    let mut attached: Vec<PathBuf> = Vec::with_capacity(watch.active.len());
+    for attachment in &watch.active {
+        attached.push(attachment.path.clone());
+    }
     let decision = decide_marks(&attached, &scan, &watch.reported_without_application);
     // A released mark is detached by dropping its links,
     // which is what the kernel unregisters the hooks with.
-    watch
-        .active
-        .retain(|attachment| return decision.keep.contains(&attachment.path));
+    // What: `Vec::new` starts an empty growable list of held attachments; `.drain(..)` moves every attachment out of
+    //       `watch.active` one at a time, so the kept ones keep their links and the dropped ones close theirs.
+    // Why:  `retain` would need a closure that captures `decision`, which the closure rule does not allow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept = [];
+    // for (const attachment of watch.active) {
+    //   if (decision.keep.includes(attachment.path)) kept.push(attachment);
+    // }
+    // watch.active = kept;
+    // ```
+    let mut kept = Vec::new();
+    for attachment in watch.active.drain(..) {
+        if decision.keep.contains(&attachment.path) {
+            kept.push(attachment);
+        }
+    }
+    watch.active = kept;
     watch.reported_without_application =
         reports_that_still_apply(&watch.reported_without_application, &scan);
     for target in &scan.targets {
@@ -56,11 +79,10 @@ pub(super) fn reconcile(watch: &mut ApplicationWatch<'_>) -> io::Result<()> {
         }
     }
     // The cgroup paths of the marks the watcher holds.
-    let marked: Vec<PathBuf> = watch
-        .active
-        .iter()
-        .map(|attachment| return attachment.path.clone())
-        .collect();
+    let mut marked: Vec<PathBuf> = Vec::with_capacity(watch.active.len());
+    for attachment in &watch.active {
+        marked.push(attachment.path.clone());
+    }
     watch.routing.note_marked(&marked);
     for cgroup in decision.report {
         watch.reported_without_application.push(cgroup.clone());

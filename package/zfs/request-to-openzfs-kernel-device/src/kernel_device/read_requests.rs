@@ -51,15 +51,22 @@ pub(super) fn pool_guid_from_properties(
     target: &str,
     properties: &NvList,
 ) -> Result<u64, DeviceError> {
-    let guid: Option<u64> = properties.get_list("guid").and_then(|property| {
-        return property.get_u64("value");
-    });
+    let guid: Option<u64> = properties.get_list("guid").and_then(guid_value);
     return match guid {
         None | Some(0) => Err(DeviceError::InvalidPoolGuid {
             target: target.to_string(),
         }),
         Some(value) => Ok(value),
     };
+}
+
+/// What:
+/// `fn guid_value(property: &NvList) -> Option<u64>` reads the `value` member of one property list as a `u64`.
+/// Why:
+/// `Option::and_then` takes a named function rather than a closure,
+/// and the pool GUID is that member's value.
+fn guid_value(property: &NvList) -> Option<u64> {
+    return property.get_u64("value");
 }
 
 /// The methods of `ZfsDevice` that read.

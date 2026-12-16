@@ -34,6 +34,10 @@ use super::holder_preflight::ForcedRefusal;
 use super::receiver_closure::MountRow;
 use super::the_acts_journal_lines::quoted;
 use super::the_reads_inside_a_holder_namespace::ARefusedNamespaceRead;
+use super::the_podman_idle_pause::{
+    the_only_podman_idle_pause,
+    the_podman_pause_refusal_words,
+};
 use super::the_refusal_sentences::{
     TheHolder,
     WhatTheRemovalHasChanged,
@@ -249,6 +253,7 @@ pub(super) fn refused_by_a_locked_holder(
 pub(super) fn the_mounts_the_preflight_still_sees(
     scan: &HolderScan,
     at: &TheSlotTheBindIsAbout<'_>,
+    records_root: &Path,
 ) -> Option<UnmountOutcome> {
     if scan.holders.is_empty() {
         return None;
@@ -257,7 +262,7 @@ pub(super) fn the_mounts_the_preflight_still_sees(
     return Some(UnmountOutcome::Refused {
         step: String::from(RefusalWord::HolderHeld.word()),
         errno: 0,
-        said: describe_remaining_mounts(named.as_str(), scan, at.forced),
+        said: describe_remaining_mounts(named.as_str(), scan, at.forced, records_root),
         mount: None,
     });
 }
@@ -275,7 +280,42 @@ fn describe_remaining_mounts(
     slot: &str,
     scan: &HolderScan,
     forced: bool,
+    records_root: &Path,
 ) -> String {
+    // What: one holder namespace whose only process is Podman's idle pause process, which this removal never signals.
+    // Why:  the kernel locked that process's copy, so no unmount from outside frees it, and the person types the one
+    //  command that replaces Podman's pause process; a scan with another holder or a second process keeps the words
+    //  every holder had before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!forced && scan.holders.length === 1) {
+    //   const pid = theOnlyPodmanIdlePause(holder.task, holder.namespace, recordsRoot);
+    //   if (pid !== undefined) return podmanRefusal(slot, holder, pid);
+    // }
+    // ```
+    if !forced
+        && let [holder] = scan.holders.as_slice()
+        && let Some(pid) = the_only_podman_idle_pause(
+            holder.task.as_path(),
+            holder.namespace.as_str(),
+            records_root,
+        )
+    {
+        let mounts: Vec<(u64, String)> = holder
+            .mounts
+            .iter()
+            .map(|mount| {
+                return (mount.mount_id, mount.mount_point.display().to_string());
+            })
+            .collect();
+        return format!(
+            "the removal of {} stopped before it changed anything: {}\n{}\n",
+            quoted(slot),
+            the_podman_pause_refusal_words(holder.namespace.as_str(), mounts.as_slice(), pid),
+            what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)
+        );
+    }
     let mut held: String = String::new();
     for holder in &scan.holders {
         for mount in &holder.mounts {

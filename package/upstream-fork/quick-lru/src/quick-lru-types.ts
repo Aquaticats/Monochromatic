@@ -3,7 +3,7 @@
  
  Every member of {@link QuickLru} mirrors one upstream `quick-lru` member,
  and the fuzz sidecar's differential oracle checks that parity against
- upstream `quick-lru` 7.3.0 directly.
+ upstream `quick-lru` 8.0.0 directly.
  
  @module
  */
@@ -136,8 +136,36 @@ export type QuickLru<Key, Value> = {
    @returns Stored value, or `undefined` when the key is absent or its item
    expired during this read.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 7.3.0's `get(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's `get(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
   readonly get: (key: Key,) => Value | undefined;
+  /**
+   Reads one key's value or stores the supplied value when the key is
+   missing or expired.
+   
+   @param key - Key to read or store.
+   
+   @param value - Value stored when the key is absent.
+   
+   @returns Existing live value, or the supplied value when stored.
+   */
+  readonly getOrInsert: (
+    key: Key,
+    value: Value,
+  ) => Value;
+  /**
+   Reads one key's value or stores the callback's result when the key is
+   missing or expired.
+   
+   @param key - Key to read or store.
+   
+   @param callback - Computes the value stored when the key is absent.
+   
+   @returns Existing live value, or the computed value when stored.
+   */
+  readonly getOrInsertComputed: (
+    key: Key,
+    callback: (key: Key,) => Value,
+  ) => Value;
   /**
    Checks one key without marking it recently used; expired items are
    removed during the check.
@@ -155,7 +183,7 @@ export type QuickLru<Key, Value> = {
    @returns Stored value, or `undefined` when the key is absent or its item
    expired during this read.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 7.3.0's `peek(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's `peek(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
   readonly peek: (key: Key,) => Value | undefined;
   /**
    Removes one item.
@@ -178,15 +206,15 @@ export type QuickLru<Key, Value> = {
    @returns Remaining milliseconds, `Number.POSITIVE_INFINITY` for items
    without expiry, or `undefined` when the key is absent.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 7.3.0's `expiresIn(key): number | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's `expiresIn(key): number | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
   readonly expiresIn: (key: Key,) => number | undefined;
   /**
    Updates `maxSize` in place, discarding items as necessary.
    
    @param maxSize - New target maximum number of items.
    
-   @throws InvalidMaxSizeError when the value is not truthy and greater
-   than `0`.
+   @throws InvalidMaxSizeError when the value is not a positive whole
+   number or `Infinity`.
    */
   readonly resize: (maxSize: number,) => void;
   /**
@@ -198,11 +226,11 @@ export type QuickLru<Key, Value> = {
    */
   readonly evict: (count?: number,) => void;
   /**
-   Iterates every live key, most recently used first.
+   Iterates every live key, old map's unique keys before the recent map.
    */
   readonly keys: () => IterableIterator<Key>;
   /**
-   Iterates every live value, most recently used first.
+   Iterates every live value, old map's unique keys before the recent map.
    */
   readonly values: () => IterableIterator<Value>;
   /**
@@ -257,7 +285,7 @@ export type QuickLru<Key, Value> = {
    */
   readonly toString: () => string;
   /**
-   Iterates every live entry, most recently used first.
+   Iterates every live entry in `entriesAscending` order.
    */
   readonly [Symbol.iterator]: () => IterableIterator<[
     Key,

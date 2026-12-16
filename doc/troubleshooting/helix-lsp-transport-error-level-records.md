@@ -437,6 +437,12 @@ with the change reverted it fails again.
 Decision:
 fileable after a human has read the trace and rerun the command.
 Not filed.
+Filing is the poster's decision.
+Posting puts a real person's account in front of trust and blocklist systems that can close or lock reports from unvouched accounts;
+a maintainer can denounce the poster,
+and that judgement can follow the person to other projects.
+An agent-written report judged low-effort is the case those systems exist for;
+the reproduction and source trace lower that risk and do not remove it.
 
 ~~~md
 Title: helix-lsp: stderr reader logs `StreamClosed` at error level on every language server exit

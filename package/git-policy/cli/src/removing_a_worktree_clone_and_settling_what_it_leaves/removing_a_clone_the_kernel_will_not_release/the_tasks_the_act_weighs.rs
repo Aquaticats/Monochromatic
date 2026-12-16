@@ -56,6 +56,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     ProcessRecord,
     ReadOutcome,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::{
+    the_only_podman_idle_pause,
+    the_podman_pause_refusal_words,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_requesters_unit::the_path_the_line_prints;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
@@ -329,6 +333,36 @@ pub(crate) fn the_tasks_the_act_weighs<Read>(
 where
     Read: Fn(i32) -> ReadOutcome,
 {
+    // What: one holder namespace whose only process is Podman's idle pause process, which no removal signals.
+    // Why:  the kernel locked the copy that process's namespace holds, so no unmount reaches it, and the same process
+    //  is the one every running container of its account joined; a removal that refuses here and names Podman's command
+    //  stops before any signal, and a namespace with a container or a second process keeps the treatment it had.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (request.holders.length === 1) {
+    //   const pid = theOnlyPodmanIdlePause(holder.task, holder.namespace, recordsRoot);
+    //   if (pid !== undefined) throw new PodmanPauseRefusal(holder, pid);
+    // }
+    // ```
+    if let [holder] = request.holders
+        && let Some(pid) = the_only_podman_idle_pause(
+            holder.task.as_path(),
+            holder.namespace.as_str(),
+            request.records_root,
+        )
+    {
+        let mounts: Vec<(u64, String)> = holder
+            .mounts
+            .iter()
+            .map(|mount| {
+                return (mount.mount_id, mount.mount_point.display().to_string());
+            })
+            .collect();
+        return Err(AHolderItCannotEnd {
+            said: the_podman_pause_refusal_words(holder.namespace.as_str(), mounts.as_slice(), pid),
+        });
+    }
     let mut weighed: Vec<AHolderTheTaskWeighed> = Vec::new();
     let mut could_not_weigh: Vec<ATaskTheActCouldNotWeigh> = Vec::new();
     for holder in request.holders {

@@ -24,7 +24,7 @@ The user must submit fresh non-extension input,
 run `/goal clear`,
 or otherwise reactivate the goal before ordinary tools work again.
 
-The incident that led to [issue #360](https://github.com/Aquaticat/Monochromatic/issues/360)
+The incident that led to [issue #360](https://github.com/Aquaticats/Monochromatic/issues/360)
 required human `/goal clear` intervention after the first blocked result prevented autonomous recovery.
 
 ## Root cause

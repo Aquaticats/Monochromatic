@@ -84,17 +84,13 @@ The plan is based on these inspected sources:
 - Upstream source clone at commit `45c290b36e2090d60e871d6d1bc8831ba83bce01`:
   `/var/home/user/temp/agent/pi-extensions-2026-07-15/`.
 - Pi extension documentation for installed Pi `0.80.6`:
-  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/
-  @earendil-works/pi-coding-agent/docs/extensions.md`.
+  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`.
 - Pi session format and active-branch APIs:
-  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/
-  @earendil-works/pi-coding-agent/docs/session-format.md`.
+  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/session-format.md`.
 - Pi compaction behavior:
-  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/
-  @earendil-works/pi-coding-agent/docs/compaction.md`.
+  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/compaction.md`.
 - Pi package behavior:
-  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/
-  @earendil-works/pi-coding-agent/docs/packages.md`.
+  `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/packages.md`.
 - Existing repository Pi package conventions under `package/pi-plugin/`.
 - Existing highest-expected-cost secondary-model selection in `package/pi-plugin/advisor/` and
   `package/pi-shared/model-selection/`.

@@ -22,6 +22,49 @@ import {
 } from './store-adapter-runner.ts';
 
 /**
+ Enables upstream's SNAP direct-write branch for one run when Node's
+ permission model is active, and restores the previous SNAP value on
+ disposal. The model's audit mode still disables fsync on every descriptor,
+ which the vendored upstream write path calls while the fork deliberately
+ does not (package/upstream-fork/conf/README.md, "Atomic write"). Upstream's
+ documented SNAP branch skips only that fsync pass.
+ 
+ @returns Disposable handle restoring the previous SNAP value.
+ 
+ @example
+ ```ts
+ using snap = enableSnapDirectWriteUnderPermissionModel();
+ ```
+ */
+function enableSnapDirectWriteUnderPermissionModel(): {
+  [Symbol.dispose]: () => void;
+} {
+  /**
+   Whether Node's permission model is active, which disables fsync.
+   */
+  const permissionModelActive = Reflect.has(process, 'permission',);
+  /**
+   Previous SNAP value, absent when the variable was unset.
+   */
+  const previousSnap = permissionModelActive
+    ? process.env
+      .SNAP
+    : undefined;
+  if (permissionModelActive)
+    process.env.SNAP = '1';
+  return {
+    [Symbol.dispose]: function restoreSnap(): void {
+      if (permissionModelActive) {
+        if (previousSnap === undefined)
+          delete process.env.SNAP;
+        else
+          process.env.SNAP = previousSnap;
+      }
+    },
+  };
+}
+
+/**
  Runs one operation sequence against the vendored upstream `conf` snapshot.
  
  @param sequence - Generated operations to run in order.
@@ -38,6 +81,11 @@ export function runOnUpstream(sequence: StoreOperationSequence,): StoreObservati
    Disposable temp directory for this store run.
    */
   using dir = createTempStoreDir();
+  /**
+   Snapshot handle that skips upstream's fsync pass only while Node's
+   permission model is active.
+   */
+  using _snapDirectWrite = enableSnapDirectWriteUnderPermissionModel();
   /**
    Upstream store under comparison.
    */

@@ -432,6 +432,14 @@ D88 has since ruled that out.
 `open-questions.md` and `candidates.md` carry dated notes.
 Correcting that study needs fresh captures and a rebuild.
 
+Note 2026-12-15T21:24:06-05:00:
+this rebuild landed on 2026-10-05:
+prototype `61e2cf7764f627d40a77bdf6039143e229ad36ea` changed that paragraph,
+commit `085f372863` published the rebuilt study,
+and `questions/first-run-access.html` now says `True-peak analysis is automatic and not optional (D84)`.
+The paragraph above is superseded by "Done after those answers" and by
+`doc/planning/music-player-first-run-access.md` under "Rebuild after D84 (2026-10-05)".
+
 The next design item is D81's template editor (`open-questions.md` 11e):
 its fields,
 grammar,
@@ -2649,10 +2657,26 @@ read them):**
 - **candidates/artists.js** exports 1,250 artist folder names plus helpers.
    Use it through the logic class rather than hand-typing folder lists.
 - **candidates/support.js** is generated runtime plumbing.
-   Never edit it.
+   Never edit it to change what a
+  candidate renders.
+   It was edited once to load its builds from `vendor/` instead of a content
+  delivery network;
+   `vendor/README.md` records what that change was.
 - Fonts:
-   Roboto (400/500) via Google Fonts,
-   matching MD3’s default typeface.
+   the design system's own faces,
+   `Roboto Flex` for product text plus `Google Sans`,
+  `Google Sans Text` and `Material Symbols`,
+   served from the page's own
+  `_ds/material-design-3-design-system-503c3571-4db9-4b54-8695-7f53861f5059/tokens/fonts.css`.
+  No page asks a font host.
+   The copy under `candidates/_ds/` carries the font assets as well,
+  since a candidate links that copy rather than traversing to the root one.
+- Every page renders with no network.
+   React,
+   ReactDOM and Babel stand beside the pages in
+  `vendor/`;
+   `mise run //package/music-player/design:test:offline-pages` and its
+  `:render` sibling hold that.
 - Preview sizes are declared per file in its props as `$preview: {width, height}`.
   For device layouts these are set to the real dp figures.
 

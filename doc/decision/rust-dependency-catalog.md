@@ -4,6 +4,13 @@
 
 Accepted 2026-10-29 by the owner,
 resolving the design of [issue #1800](https://github.com/Aquaticat/Monochromatic/issues/1800).
+Note 2026-12-15T21:19:05-05:00:
+the repository remote is `https://github.com/Aquaticats/Monochromatic`,
+so the Aquaticat links in this record use the pre-rename owner and read as Aquaticats
+(issues <https://github.com/Aquaticats/Monochromatic/issues/1800>,
+<https://github.com/Aquaticats/Monochromatic/issues/1801>,
+<https://github.com/Aquaticats/Monochromatic/issues/1802> and
+<https://github.com/Aquaticats/Monochromatic/issues/1803>).
 Evidence,
 probes,
 rejected alternatives,

@@ -621,6 +621,6 @@ until destination-host Docker output establishes a distinct defect.
 - [Coolify PR #8860: prevent false exits on failed Docker queries](https://github.com/coollabsio/coolify/pull/8860)
 - [Coolify beta.466 release](https://github.com/coollabsio/coolify/releases/tag/v4.0.0-beta.466)
 - [Coolify 4.3.14 release](https://github.com/coollabsio/coolify/releases/tag/v4.3.14)
-- [LibreChat current deployment Compose](https://github.com/danny-avila/LibreChat/blob/main/deploy-compose.yml)
+- [LibreChat current deployment Compose](https://github.com/danny-avila/LibreChat/blob/b3701195f68d16235f869d5ad83e0fd2b5adffb7/deploy-compose.yml)
 - [pgvector source](https://github.com/pgvector/pgvector)
 - [Docker Compose interpolation](https://docs.docker.com/reference/compose-file/interpolation/)

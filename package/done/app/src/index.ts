@@ -54,3 +54,23 @@ export {
   SQL_SEARCH_FTS,
   SQL_SEARCH_LIKE,
 } from './lib/db/tasks-sql.ts';
+
+/**
+ Drawer navigation and header builders, exported for built-artifact
+ verification: the drawer must not offer a destination that only moves the
+ scroll position, nor a placeholder identity.
+
+ @internal
+ */
+export {
+  buildHeader,
+  buildNav,
+} from './client/component/side-drawer-helpers.ts';
+
+/**
+ Drawer shadow DOM styles, exported for built-artifact verification: the popover
+ panel carries the drawer link foreground colour its text and close button inherit.
+
+ @internal
+ */
+export { SIDE_DRAWER_STYLES, } from './client/component/side-drawer-styles.ts';

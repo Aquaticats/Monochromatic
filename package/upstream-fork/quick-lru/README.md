@@ -13,7 +13,7 @@ released upstream under the [MIT License](LICENSES/MIT.txt).
 Cache semantics,
 validation rules,
 coercion quirks,
-and error message texts come from `quick-lru` 7.3.0.
+and error message texts come from `quick-lru` 8.0.0.
 Upstream's copyright and permission notice are preserved verbatim in `LICENSES/MIT.txt`;
 this fork's own code is licensed `LGPL-3.0-or-later AND MIT`
 as declared in `package.json`.
@@ -57,6 +57,8 @@ and `expiresIn` never change recency.
 Setting a key that already sits in the recent map updates it in place,
 matching upstream,
 while setting an old-map key re-inserts it as most recently used.
+`getOrInsert` and `getOrInsertComputed` read through the same live-item
+lookup as `get` and store a value only when the key is missing or expired.
 
 #### Lazy expiry
 
@@ -68,32 +70,40 @@ Expiry is applied lazily on read:
 `has`,
 and iteration remove expired items when they touch them,
 while `expiresIn` reports remaining time without removing anything.
+A missing expiry and a `NaN` stamp mean never expires;
+zero and every other number are real expiry stamps on every read path.
 
 #### Evictions
 
-`onEviction` fires right before an item leaves through LRU rollover pressure,
+`onEviction` fires when an item leaves through LRU rollover pressure,
 TTL expiry,
 or a manual `evict` call.
 It never fires for `delete` or `clear`.
-When a rollover drops stale duplicate copies whose keys survive,
-those copies still notify,
+A stale duplicate copy whose key still sits in either map notifies nothing,
 matching upstream exactly.
+Rollover and `resize` rebuild the maps before notifying,
+and `evict` removes each item from the maps before notifying.
 
 #### resize and evict
 
 `resize(newSize)` updates the bound in place,
 growing keeps every item,
 shrinking evicts the oldest ones with notifications.
+`resize` and `evict` reject a `maxSize` that is not a positive whole number
+or `Infinity`.
 `evict(count)` evicts the least recently used items with notifications
 and always keeps at least one.
 
 #### Iteration
 
-`entriesAscending` and `entries` walk oldest first,
-`entriesDescending` walks newest first,
-and the default iterator,
+`entriesAscending`,
+`entries`,
+the default iterator,
 `keys`,
-and `values` walk the recent map before the old map.
+and `values` walk the old map's unique keys before the recent map's keys,
+oldest first.
+`entriesDescending` reverses that key snapshot,
+walking newest first.
 Old-map keys duplicated in the recent map appear once,
 on the recent map's side.
 
@@ -120,6 +130,10 @@ Invalid configuration throws `InvalidMaxSizeError` or `InvalidMaxAgeError` inste
 Both extend `TypeError` and carry upstream's message text verbatim,
 so migrating callers see identical diagnostics and the fuzz sidecar's
 differential oracle can compare both implementations directly.
+`maxSize` must be a positive whole number or `Infinity`;
+`maxAge` rejects any number not greater than zero,
+including negative values and `NaN`,
+while a non-number resolves to `Infinity`.
 
 #### Absence stays undefined
 
@@ -138,6 +152,9 @@ as upstream.
 `quick-lru-iteration.ts` the six dual-cache orderings,
 `quick-lru-members.ts` the descriptor-pinned member attachment,
 `quick-lru-options.ts` configuration validation and resolution,
+`quick-lru-upsert.ts` the value-or-insert members,
+`quick-lru-bounds.ts` the resize and evict members,
+`quick-lru-size.ts` the capped duplicate-aware item count,
 and `errors.ts` the error classes.
 `test-support.ts` holds the test-only fake clock.
 Every runtime module has a stem-paired `<stem>.unit.test.ts` beside it,

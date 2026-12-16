@@ -110,15 +110,35 @@ fn collect(
 /// The `value` of a `{value, source}` property error,
 /// if `nested` is one.
 fn property_error_value(nested: &NvList) -> Option<i32> {
-    let is_property_error: bool = nested.iter().all(|pair| {
-        return pair.name == "value" || pair.name == "source";
-    });
+    let mut is_property_error: bool = true;
+    for pair in nested.iter() {
+        if pair.name != "value" && pair.name != "source" {
+            is_property_error = false;
+            break;
+        }
+    }
     if !is_property_error {
         return None;
     }
-    return nested.get_u64("value").map(|value| {
-        return value as i32;
-    });
+    return nested.get_u64("value").map(u64_as_i32);
+}
+
+/// What:
+/// `fn u64_as_i32(value: u64) -> i32` reads one unsigned 64-bit wire value as the signed 32-bit error number.
+/// Why:
+/// a property error stores its number as `u64`,
+/// and the `Option::map` that converts it takes a named function rather than a closure.
+fn u64_as_i32(value: u64) -> i32 {
+    return value as i32;
+}
+
+/// What:
+/// `fn element_text(element: &ElementError) -> String` renders one failed element as its displayed name and error text.
+/// Why:
+/// the suffix maps each element to a string,
+/// and that map takes a named function rather than a closure.
+fn element_text(element: &ElementError) -> String {
+    return element.to_string();
 }
 
 /// The text `strerror` gives an error number,
@@ -139,9 +159,7 @@ pub fn elements_suffix(elements: &[ElementError]) -> String {
     let mut shown: Vec<String> = elements
         .iter()
         .take(ELEMENTS_SHOWN)
-        .map(|element| {
-            return element.to_string();
-        })
+        .map(element_text)
         .collect();
     let more: usize = elements.len().saturating_sub(ELEMENTS_SHOWN);
     if more > 0 {

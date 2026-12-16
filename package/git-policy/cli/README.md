@@ -147,7 +147,8 @@ run the real Git unchanged.
    which runs there (see "Discarding commands").
   `branch-worktree-only` sends branch creation through `git worktree add`,
    and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no
-   branch, tag or remote-tracking branch reaches.
+   branch, tag or remote-tracking branch reaches,
+  while any spelling of the force option (`-f`, `--force`, their prefixes and clusters, and `--no-force`) stays refused.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
    however that pathspec is spelled (`git add .`,
@@ -5118,6 +5119,8 @@ The rule is:
   A `skip-worktree` entry is written only by the spellings that name it,
    `--ignore-skip-worktree-bits` on `git checkout`,
   `git restore` and `git checkout-index`.
+  A forced `git rm` is asked about `skip-worktree` entries too,
+  because `--sparse` lets Git delete an edit the mark hides.
   The rejection names the paths and the mark,
    and `git ls-files -v` prints the mark of each entry.
 - A recursive form is rejected while a submodule's own worktree holds uncommitted tracked changes:
@@ -5648,6 +5651,25 @@ Commands without a table of their own (`rm`,
 `checkout-index`,
 `read-tree`,
 `restore` and the `--abort` commands) take the hatch directly after the subcommand.
+
+#### States the guards do not cover
+
+Each was seen in a throwaway repository on 2026-12-15,
+is rare,
+and costs less than a guard for it would.
+They are known limits and not faults to mend:
+
+- The executable bit of a file marked `assume-unchanged`:
+  a forced checkout sets it back to what the index holds and says nothing.
+  `chmod +x` brings it back (issue 6980).
+- A file outside the worktree that `git checkout-index -f --prefix=<path>` or `git read-tree -u --prefix=<path>` names:
+  it is overwritten as you typed it (issue 6981).
+- A removal typed inside a container or a sandbox with a process namespace of its own:
+  it sees the programs of that namespace alone,
+  so it takes a worktree a program outside works in.
+  Uncommitted files still stop it;
+  that program's folder and the ignored files go (issue 6982).
+  Remove worktrees from an ordinary shell of the machine.
 
 ### The remote settings every worktree shares
 
@@ -7411,7 +7433,14 @@ and a configuration that does not name a policy behaves exactly as it did before
    that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise
    strand.
   A start point that a branch,
-   tag or remote-tracking branch already reaches stays refused.
+   tag or remote-tracking branch already reaches stays refused,
+   and so does any spelling of the force option (`-f`,
+   `--force`,
+   their prefixes and clusters,
+   and `--no-force`,
+   including a later one).
+  A branch name that already exists is refused by the policy for a forced or other refused form,
+   and by Git's own refusal for a plain creation.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.

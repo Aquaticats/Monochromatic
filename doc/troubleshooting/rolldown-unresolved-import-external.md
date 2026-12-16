@@ -1,6 +1,6 @@
 # rolldown 1.2.9: an unresolvable bare import is emitted as an external import with only a warning, and `onLog` escalation fails the build after the output is written
 
-Three related behaviours met while investigating [issue #570](https://github.com/Aquaticat/Monochromatic/issues/570)
+Three related behaviours met while investigating [issue #570](https://github.com/Aquaticats/Monochromatic/issues/570)
 (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md`),
 where `config-oxlint` was built before `pnpm install` linked a workspace dependency:
 

@@ -310,6 +310,10 @@ and `doc/decision/music-player-releases.md` records what was built.
   prepend `C:\msys64\ucrt64\bin` to the path,
   and verify `gcc -dumpmachine`);
   then `cargo build --release --locked --target x86_64-pc-windows-gnu`.
+  Note 2026-12-15T21:22:06-05:00:
+  `mise.lock` was deleted in `4cb480344f` (2026-10-26);
+  the version prefix is now `.tools.rust.version` from `chromapm.lock.json`
+  (`doc/decision/chromapm-adoption.md`).
 - The existing import check names `vcruntime` and `msvcp` and does not cover GNU.
   Add a check that rejects imports of `libgcc_s*`,
   `libwinpthread*` and `libstdc++*`.

@@ -47,8 +47,6 @@ use super::declaration::{
     DeclaredMember,
     DeclaredType,
 };
-/// The one difference value either walk returns.
-use super::mismatch::Mismatch;
 /// The refusal value and the step one difference is reported as.
 use super::refusal::{
     Refusal,
@@ -87,29 +85,39 @@ pub fn compare_declared_layout(
     base_path: &Path,
     module_path: &Path,
 ) -> Result<(), Refusal> {
-    let base: Btf = Btf::from_bytes(base_bytes).map_err(|error| {
-        return refusal_at(
-            Step::BaseBtf,
-            base_path,
-            format!("btf-rs refused it: {error}"),
-        );
-    })?;
-    let module: Btf = Btf::from_split_bytes(module_bytes, &base).map_err(|error| {
-        return refusal_at(
-            Step::ModuleBtf,
-            module_path,
-            format!("btf-rs refused it: {error}"),
-        );
-    })?;
+    let base_result = Btf::from_bytes(base_bytes);
+    let base: Btf = match base_result {
+        Ok(base) => base,
+        Err(error) => {
+            return Err(refusal_at(
+                Step::BaseBtf,
+                base_path,
+                format!("btf-rs refused it: {error}"),
+            ));
+        }
+    };
+    let module_result = Btf::from_split_bytes(module_bytes, &base);
+    let module: Btf = match module_result {
+        Ok(module) => module,
+        Err(error) => {
+            return Err(refusal_at(
+                Step::ModuleBtf,
+                module_path,
+                format!("btf-rs refused it: {error}"),
+            ));
+        }
+    };
     let declaration: BtfRsDeclaration = BtfRsDeclaration {
         btf: module,
     };
-    compare(&declaration).map_err(|mismatch: Mismatch| {
-        return refusal_at(mismatch.step, module_path, mismatch.detail);
-    })?;
-    compare_requests(&declaration).map_err(|mismatch: Mismatch| {
-        return refusal_at(mismatch.step, module_path, mismatch.detail);
-    })?;
+    let compared = compare(&declaration);
+    if let Err(mismatch) = compared {
+        return Err(refusal_at(mismatch.step, module_path, mismatch.detail));
+    }
+    let compared_requests = compare_requests(&declaration);
+    if let Err(mismatch) = compared_requests {
+        return Err(refusal_at(mismatch.step, module_path, mismatch.detail));
+    }
     return Ok(());
 }
 
@@ -291,10 +299,13 @@ impl Declaration for BtfRsDeclaration {
         kind: ContainerKind,
     ) -> Option<u32> {
         let ids: Vec<u32> = self.btf.resolve_ids_by_name(name).ok()?;
-        return ids.into_iter().find(|id| {
-            let found: Option<ContainerKind> = self.own_type(*id).as_ref().and_then(container_kind);
-            return found == Some(kind);
-        });
+        for id in ids {
+            let found: Option<ContainerKind> = self.own_type(id).as_ref().and_then(container_kind);
+            if found == Some(kind) {
+                return Some(id);
+            }
+        }
+        return None;
     }
 
     /// One named enumeration the module declares.
@@ -303,9 +314,12 @@ impl Declaration for BtfRsDeclaration {
         name: &str,
     ) -> Option<u32> {
         let ids: Vec<u32> = self.btf.resolve_ids_by_name(name).ok()?;
-        return ids.into_iter().find(|id| {
-            return matches!(self.own_type(*id), Some(Type::Enum(_) | Type::Enum64(_)));
-        });
+        for id in ids {
+            if matches!(self.own_type(id), Some(Type::Enum(_) | Type::Enum64(_))) {
+                return Some(id);
+            }
+        }
+        return None;
     }
 
     /// One entry,

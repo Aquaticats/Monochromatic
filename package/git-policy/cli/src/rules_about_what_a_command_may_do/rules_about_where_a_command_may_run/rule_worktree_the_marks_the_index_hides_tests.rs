@@ -312,7 +312,7 @@ fn the_forms_that_delete_or_replace_a_path_write_a_marked_entry() {
             GuardedCommand::Remove,
             region_of(&["--force", "--", "f.txt"]).as_slice()
         ),
-        ASSUME_ONLY
+        BOTH
     );
     assert_eq!(
         marks_the_form_writes_over(
@@ -373,10 +373,10 @@ fn the_forms_that_delete_or_replace_a_path_write_a_marked_entry() {
 fn every_guarded_form_answers_for_an_empty_region() {
     for command in GuardedCommand::ALL {
         let expected: MarksTheFormWritesOver = match *command {
+            GuardedCommand::Remove => BOTH,
             GuardedCommand::CheckoutPaths
             | GuardedCommand::RestoreWorktree
             | GuardedCommand::SwitchForce
-            | GuardedCommand::Remove
             | GuardedCommand::Move
             | GuardedCommand::CheckoutIndex => ASSUME_ONLY,
             _ => NOTHING,

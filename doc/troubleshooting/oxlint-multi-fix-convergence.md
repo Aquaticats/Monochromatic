@@ -688,10 +688,10 @@ Re-evaluate this decision when:
   Record:
   `doc/troubleshooting/oxlint-typescript-indent-rule.md`.
 - Issue this implementation closed:
-   [Aquaticat/Monochromatic#209][issue-209].
+   [Aquaticats/Monochromatic#209][issue-209].
 
 [16118]: https://github.com/oxc-project/oxc/issues/16118
 [16118-camc314]: https://github.com/oxc-project/oxc/issues/16118#issuecomment-4378431486
 [20711]: https://github.com/oxc-project/oxc/issues/20711
 [eslint-iter]: https://eslint.org/docs/latest/extend/custom-rules#applying-fixes
-[issue-209]: https://github.com/Aquaticat/Monochromatic/issues/209
+[issue-209]: https://github.com/Aquaticats/Monochromatic/issues/209

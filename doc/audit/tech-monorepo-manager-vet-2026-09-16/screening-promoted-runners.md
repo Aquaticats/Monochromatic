@@ -5,6 +5,10 @@ the `## Promoted` section of `screening-runners-result.md`,
 15 GitHub repositories that passed the earlier G1 category pass.
 Entries keep input order.
 Each candidate stops at its first failing gate.
+Note 2026-12-15T21:33:08-05:00:
+`screening-runners-result.md` is now `screening-github-runners-category.md`;
+its `## Promoted` section is the input screened here,
+and `doc/audit/tech-monorepo-manager-vet-2026-09-16.md` names it.
 
 ## Method
 

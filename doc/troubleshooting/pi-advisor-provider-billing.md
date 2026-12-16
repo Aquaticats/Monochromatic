@@ -25,7 +25,7 @@ persist the exclusion into another call,
 or silently switch an explicitly requested model.
 The interview decisions are recorded in `doc/handover/pi-advisor-413-grilling.md`.
 The user confirmed the design and authorized implementation.
-The resolution and verification evidence are recorded in the Resolution section.
+The resolution and verification evidence are recorded in the Verified workarounds section.
 
 ## Root cause and integration boundary
 
@@ -218,7 +218,7 @@ The resolution deliberately remains call-local and does not add persistent provi
 - A global cooldown or eager balance query does not implement the user's call-local,
    just-in-time requirement.
 
-## Resolution
+## Verified workarounds
 
 The implementation adds call-local provider exclusion at candidate selection
 and again immediately before provider dispatch.

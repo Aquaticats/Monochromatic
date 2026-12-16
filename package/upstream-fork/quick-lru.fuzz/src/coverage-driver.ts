@@ -12,6 +12,9 @@ import {
 } from '@monochromatic-dev/upstream-fork-quick-lru/ts';
 import { installFakeClock, } from '@monochromatic-dev/upstream-fork-quick-lru/ts/test-support.ts';
 
+import { renderPair, } from './cache-workload.ts';
+import { STORED_PAIRS, } from './stored-pairs-of-the-coverage-workload.ts';
+
 //region Fixtures
 
 /**
@@ -25,7 +28,7 @@ const CLOCK_START = 1_700_000_000_000;
 const FRACTIONAL_EVICT_COUNT = 2.5;
 
 /**
- Eviction events recorded by every notified cache below.
+ Eviction events recorded by every notified cache below, as `key=value`.
  */
 const evicted: string[] = [];
 
@@ -47,7 +50,10 @@ function createEvictionRecorder(): (
     key: string,
     value: string,
   ): void {
-    evicted.push(`${key}=${value}`,);
+    evicted.push(renderPair({
+      key,
+      value,
+    },),);
   };
 }
 
@@ -63,14 +69,14 @@ function readSymbolMembers(lru: object,): void {
    */
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `object` widens to `Record<PropertyKey, unknown>` so the symbol-keyed members can be read at all; the type cannot name them because `Symbol.for` keys are not expressible in type literals
   const inspectable = lru as Record<PropertyKey, unknown>;
-  void Array.of(inspectable[Symbol.toStringTag],);
+  void String(inspectable[Symbol.toStringTag],);
   /**
    Node custom inspection output, produced exactly as `node:util`
    inspection produces it.
    */
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the runtime-only inspection member is invoked the same way `node:util` invokes it, and its signature cannot be typed because `Symbol.for` keys are not expressible in type literals
   const inspected = (inspectable[Symbol.for('nodejs.util.inspect.custom',)] as () => string)();
-  void Array.of(inspected,);
+  void inspected.at(0,);
 }
 
 //endregion Fixtures
@@ -179,35 +185,39 @@ function exerciseScenario(options: {
     .peek('f',);
   void options.lru
     .has('f',);
-  void Array.of([...options.lru,],);
-  void Array.of([...options.lru
-    .entriesAscending(),],);
-  void Array.of([...options.lru
-    .entriesDescending(),],);
-  void Array.of([...options.lru
-    .entries(),],);
-  void Array.of([...options.lru
-    .keys(),],);
-  void Array.of([...options.lru
-    .values(),],);
+  void Array.from(options.lru,);
+  void Array.from(options.lru
+    .entriesAscending(),);
+  void Array.from(options.lru
+    .entriesDescending(),);
+  void Array.from(options.lru
+    .entries(),);
+  void Array.from(options.lru
+    .keys(),);
+  void Array.from(options.lru
+    .values(),);
   options.lru
     .forEach({
       callback: function visit(
         value: string,
         key: string,
       ): void {
-        void Array.of(`${key}=${value}:${String(options.lru
-          .has(key,),)}`,);
+        void options.lru
+          .has(key,);
+        void value.codePointAt(0,);
       },
     },);
-  void Array.of(options.lru
-    .size,);
-  void Array.of(options.lru
-    .maxSize,);
-  void Array.of(options.lru
-    .maxAge,);
-  void Array.of(options.lru
-    .__oldCache,);
+  void String([
+    options.lru
+      .size,
+    options.lru
+      .maxSize,
+    options.lru
+      .maxAge,
+    options.lru
+      .__oldCache
+      .size,
+  ],);
   void options.lru
     .toString();
   readSymbolMembers(options.lru,);
@@ -226,7 +236,75 @@ function exerciseScenario(options: {
   options.lru
     .evict(FRACTIONAL_EVICT_COUNT,);
   options.lru
+    .getOrInsert(
+    'a',
+    'alpha',
+    );
+  options.lru
+    .getOrInsert(
+    'b',
+    'beta-2',
+    );
+  void options.lru
+    .getOrInsertComputed(
+    'c',
+    function compute(key: string,): string {
+      return `${key}-computed`;
+    },
+    );
+  void options.lru
+    .getOrInsertComputed(
+    'a',
+    function computeExisting(key: string,): string {
+      return `${key}-unused`;
+    },
+    );
+  options.lru
     .clear();
+}
+
+/**
+ An eviction report the driver's workload cannot account for.
+ */
+class EvictionReportError extends Error {
+  /**
+   Names this class in the stack a failing gate prints.
+
+   @param message - What the cache reported and why the workload rules it out.
+   */
+  constructor(message: string,) {
+    super(message,);
+    this.name = 'EvictionReportError';
+  }
+}
+
+/**
+ Confirms the notified caches reported evictions, and reported only pairs the
+ workload stored.
+
+ The driver has no oracle for which keys a cache must drop, so it does not
+ assert the eviction order; the differential property test compares the fork's
+ notifications against upstream for that. What this gate adds is that the
+ callback fires at all and that every report names a pair the scenario
+ inserted, which a swap of the callback's two arguments or a dead notification
+ fails.
+
+ @throws When no eviction was reported, or a report names a pair the workload
+   never inserted.
+ */
+function assertEvictionsDescribeStoredPairs(): void {
+  if (evicted.length === 0)
+    throw new EvictionReportError('the notified caches reported no eviction',);
+  /**
+   Pairs the workload stored, rendered the way the recorder renders them.
+   */
+  const stored = new Set<string>();
+  for (const pair of STORED_PAIRS)
+    stored.add(renderPair(pair,),);
+  for (const report of evicted) {
+    if (!stored.has(report,))
+      throw new EvictionReportError(`the cache reported evicting ${report}, which the workload never stored`,);
+  }
 }
 
 /**
@@ -260,7 +338,7 @@ exerciseScenario({
 },);
 /**
  Duplicate-key cache exercising the size tally branch and the stale
- duplicate eviction notification.
+ duplicate eviction filter.
  */
 const duplicate = createQuickLru<string, string>({
   maxSize: 3,
@@ -278,21 +356,31 @@ for (const key of [
     value: key,
   },);
 }
-void Array.of(duplicate.size,);
-void Array.of(duplicate.__oldCache,);
+void String([
+  duplicate.size,
+  duplicate.__oldCache
+    .size,
+],);
 /**
- NaN-lifetime cache exercising upstream's falsy-stamp rewrite.
+ Per-item stamp cache exercising the non-expiring NaN stamp and immediate
+ past-expiry stamp branches.
  */
 const nanLifetime = createQuickLru<string, string>({
   maxSize: 2,
-  maxAge: Number.NaN,
+  maxAge: 500,
 },);
 nanLifetime.set({
   key: 'a',
   value: 'alpha',
+  maxAge: Number.NaN,
+},);
+nanLifetime.set({
+  key: 'b',
+  value: 'beta',
   maxAge: -5,
 },);
 void nanLifetime.get('a',);
+void nanLifetime.get('b',);
 nanLifetime.evict(100,);
 swallow(function rejectZeroMaxSize(): void {
   createQuickLru<string, string>({
@@ -305,8 +393,25 @@ swallow(function rejectZeroMaxAge(): void {
     maxAge: 0,
   },);
 },);
+swallow(function rejectFractionalMaxSize(): void {
+  createQuickLru<string, string>({
+    maxSize: 1.5,
+  },);
+},);
+swallow(function rejectNegativeMaxAge(): void {
+  createQuickLru<string, string>({
+    maxSize: 1,
+    maxAge: -5,
+  },);
+},);
+swallow(function rejectNaNAxAge(): void {
+  createQuickLru<string, string>({
+    maxSize: 1,
+    maxAge: Number.NaN,
+  },);
+},);
 swallow(function rejectZeroResize(): void {
   notified.resize(0,);
 },);
 clock.restore();
-void Array.of(evicted,);
+assertEvictionsDescribeStoredPairs();

@@ -100,10 +100,47 @@ which ended at 2026-12-15T18:25:24-05:00,
 the first ten removals were refused and the other six went through.
 Each of the ten went through when it was run once more,
 with no other step between.
-The output of the ten refusals was not kept,
-so what still held them is not known.
-Run a refused removal again before looking for another holder,
-and keep its output.
+
+## Why the first ten removals after the migrate still refused once
+
+Found on 2026-12-15 in the `zfs-zed` journal of that window.
+The root handler's scan refusals at 18:23:09 to 18:23:37 named the pause process
+and no later refusal named any mount namespace.
+What ran after the migrate was the clone-mount sweep,
+and its admission charges each pass to a budget of 1,000 ms per 60-second window
+(`package/git-policy/cli/src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/pass_budget.rs`,
+`ACTIVE_LIMIT`).
+Every removal files its unmount intent and waits up to 30 seconds for the sweep's receipt
+(`PROVISIONAL_MOUNT_REQUEST_DEADLINE`).
+The burst of removals after `podman system migrate` raised ZFS history events whose passes spent the window's allowance,
+and many later triggers were held with:
+
+```text
+held: the pass budget is spent for this window (1147 ms spent, 1000 ms allowed in 60 s from 2026-12-15T23:23:54.348Z).
+The mark /run/git-worktree-clone-mount-sweeps/another-pass-is-due asks the next trigger to sweep.
+```
+
+A held trigger runs no pass,
+so a removal whose unmount was behind it waited past its deadline and cancelled itself
+with `the service's scan for this unmount did not clear the clone for deletion`.
+The next trigger after the removal had run, or after a window rolled over, ran a pass and unmounted the clone,
+and the rerun went through.
+The journal also shows the first unmount each of the ten worktrees got in the burst
+(a pass unmounted one at 18:24:47 to 18:25:11,
+while another request of the same clone was held in the same second and the cancellation did not restore the clone);
+none of those refusals named a holder,
+and the root handler named no mount namespace after 18:23:37.
+So the first ten refusals were the sweep's pass budget and the waits it starved,
+not a remaining Podman holder.
+
+The wrapper now names a holder whose namespace holds only Podman's idle pause process,
+and prints `podman system migrate` with the warning that it stops every running container of the account.
+A namespace with a running container or any second process keeps the refusal it had before.
+Podman's `Runtime.Migrate` stops every running container of the account first,
+and then `stopPauseProcess` removes the namespace handles and `pause.pid`
+and sends `SIGKILL` to the PID that file names
+(`containers/podman` `libpod/runtime_migrate.go` and `libpod/runtime_migrate_linux.go`,
+version 6.2.1).
 
 ## What does not work
 

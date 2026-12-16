@@ -73,9 +73,14 @@ impl CheckedName {
                 problem: NameProblem::Empty,
             });
         }
-        if let Some(at) = bytes.iter().position(|byte| {
-            return *byte == 0;
-        }) {
+        let mut nul_at: Option<usize> = None;
+        for (at, byte) in bytes.iter().enumerate() {
+            if *byte == 0 {
+                nul_at = Some(at);
+                break;
+            }
+        }
+        if let Some(at) = nul_at {
             return Err(NameError {
                 field,
                 problem: NameProblem::InteriorNul {

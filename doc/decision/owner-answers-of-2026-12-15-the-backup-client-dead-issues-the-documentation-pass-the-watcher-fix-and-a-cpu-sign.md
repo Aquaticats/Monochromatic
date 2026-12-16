@@ -532,3 +532,58 @@ and nothing more has to be shipped.
 The monospace face came from the plan of the editor's study,
 which the owner accepted as a whole on 2026-10-06;
 no record shows the font chosen by itself.
+
+## Four answers on the firewall's kernel program, the Playwright image, Cargo's build folder and the wrapper's encryption library (recorded 2026-12-15T20:47:55-05:00)
+
+Each was answered in the question tool by picking an option.
+
+### The firewall's kernel program is rebuilt by a pacman hook
+
+The owner picked "Rebuild hook (Recommended)".
+The option's text,
+quoted:
+"A pacman hook runs whenever new kernel headers are installed.
+It builds your patched recipe in ~/aur as your user,
+against the new kernel,
+and installs the result.
+I would also build it once now for 7.3.9-1."
+What it gives up,
+as the question said:
+a root hook and a compile in every kernel update,
+the build tool `bc` has to stay installed,
+and an OpenSnitch restarted between the update and the reboot loads the build for the new kernel.
+The ways compared:
+`doc/troubleshooting/shelly-3-4-2-no-rebuild-of-a-aur-package-whose-recipe-compiles-against-kernel-headers.md`.
+
+### The daily update moves the Playwright image
+
+The owner picked "Daily update (Recommended)".
+The option's text,
+quoted:
+"When the locked Playwright version moves,
+the daily update rewrites the image version and its digest in the same commit.
+I move it to 1.66.0 now."
+Each Playwright release then publishes a new public image without a question.
+It extends the answer of 2026-12-07 on the file's `bun` version.
+
+### Cargo's build folder stays exempt from every worktree policy
+
+The owner picked "Keep exemption (Recommended)".
+This replaces item 4.5 of `doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+by which a discarding command there was to be refused with an opt-out;
+that was never built.
+A repository of one's own inside a build folder has no guard there,
+as the README of `package/git-policy/cli` says.
+
+### The wrapper moves from ring to aws-lc
+
+The owner picked "Move to aws-lc",
+against the recommendation to stay with `ring`.
+The option's text,
+quoted:
+"The wrapper switches to the library rustls prefers,
+and both silenced warnings go."
+What it costs,
+as the question said:
+every build of the wrapper also compiles a C library and needs its build tools,
+on each platform it is released for.

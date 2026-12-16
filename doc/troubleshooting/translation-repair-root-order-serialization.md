@@ -190,7 +190,7 @@ This after-state evidence supports preservation;
 write-target selection alone would not.
 
 The evidence roots are under package `node_modules/.monochromatic/preparation-root-order/`.
-[Repository issue #541](https://github.com/Aquaticat/Monochromatic/issues/541) remains open;
+[Repository issue #541](https://github.com/Aquaticats/Monochromatic/issues/541) remains open;
 the changes have not been reviewed.
 Durable archive `preparation-root-order-retention/proof-HFMTuC` copies and hash-matches
 7030 regular files totaling 116347762 bytes,

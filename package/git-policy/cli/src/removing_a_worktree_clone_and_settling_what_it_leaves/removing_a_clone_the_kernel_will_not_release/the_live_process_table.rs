@@ -406,7 +406,7 @@ fn without_the_removal_suffix(path: PathBuf) -> PathBuf {
 /// const byNumber = new Set(threads.map((t) => Number(t.thread.split('/')[2])));
 /// return [...byNumber].sort((a, b) => a - b).map((n) => `${root}/${n}`);
 /// ```
-pub(super) fn the_processes_of_one_namespace(
+pub(crate) fn the_processes_of_one_namespace(
     records_root: &Path,
     namespace: &str,
 ) -> Result<Vec<PathBuf>, String> {

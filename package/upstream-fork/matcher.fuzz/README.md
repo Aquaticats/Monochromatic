@@ -21,9 +21,7 @@ the fork's greedy first-position scan must match the exhaustive search on every 
 
 `matcher` keeps an input exactly when `isMatch` accepts that input alone;
 over a whole list,
-`isMatch` returns true exactly when `matcher` keeps any input,
-except under `allPatterns` with more than one negated pattern and no normal pattern,
-where `isMatch` requires every input to match and the list to be non-empty.
+`isMatch` returns true exactly when `matcher` keeps any input.
 Filtering stays idempotent,
 and kept inputs appear in input order as a subsequence of the original list with duplicates preserved.
 
@@ -40,7 +38,7 @@ never another failure mode.
 
 #### Upstream differential oracle
 
-The same generated cases drive upstream `matcher` 6.1.0
+The same generated cases drive upstream `matcher` 7.0.0
 (the dependency this fork replaces) and the fork:
 `matcher` verdicts,
 `isMatch` verdicts,

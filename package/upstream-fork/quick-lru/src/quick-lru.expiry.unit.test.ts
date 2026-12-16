@@ -1,6 +1,6 @@
 /**
  Tests for `maxAge` lifetime handling: lazy expiry, `expiresIn`, and the
- expiry quirks upstream `quick-lru` 7.3.0 carries.
+ expiry quirks upstream `quick-lru` 8.0.0 carries.
  
  Every test here controls time through the fake clock, so the root suite
  runs sequentially (`concurrency: 1`).
@@ -337,7 +337,7 @@ await describe({
     },),
 
     it({
-      name: 'keeps a zero-timestamp expiry readable but deletes it through has, matching upstream quirk',
+      name: 'expires a zero-timestamp item through get, has, and peek alike',
       fn: async () => {
         using clock = installFakeClock({
           startMilliseconds: 0,
@@ -350,9 +350,15 @@ await describe({
           value: 'alpha',
           maxAge: 0,
         },);
-        expect(lru.get('a',),).toBe('alpha',);
+        expect(lru.get('a',),).toBe(undefined,);
         expect(lru.has('a',),).toBe(false,);
         expect(lru.size,).toBe(0,);
+        lru.set({
+          key: 'a',
+          value: 'alpha',
+          maxAge: 0,
+        },);
+        expect(lru.peek('a',),).toBe(undefined,);
       },
     },),
 

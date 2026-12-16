@@ -343,13 +343,27 @@ section "The owner's answers on `playwright.Dockerfile`"),
 with the cost that option names:
 a merge of such a commit publishes a new image tag,
 because `playwright-image.yml` tags the image by the file's own digest.
-The `FROM` line's Playwright version is not a row of the toolchain lock,
-so it stays a round's own edit when the Playwright lock moves.
-A file whose line for one of the three arguments is absent or present more than once is refused with a sentence naming
-the file and the line,
+The dependency group also rewrites `playwright.Dockerfile`'s `FROM` line in the commit that lands the Playwright move in
+`pnpm-lock.yaml` (`src/playwright-dockerfile-image-pin.ts`):
+the line names the Playwright version the lock resolves and the digest the image registry answers for that release's
+`-noble` multi-platform manifest list.
+When the lock keeps the version the line already names,
+nothing is written and no registry request is made.
+When the registry has no image for the moved version yet or does not answer,
+the command says so,
+leaves the line alone and ends successfully so the night goes on;
+the next night tries again.
+The owner chose this on 2026-12-15
+(`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+section "The daily update moves the Playwright image"),
+with the same cost that a merge of such a commit publishes a new image tag.
+A file whose line for one of the three bun arguments is absent or present more than once is refused with a sentence
+naming the file and the line,
 and that night writes nothing of it rather than half of it;
-`src/playwright-dockerfile-bun-pin.unit.test.ts` checks all of this,
-and `src/root-build-file-toolchain.unit.test.ts` is the check that fails when the file's values stop matching the lock.
+`src/playwright-dockerfile-bun-pin.unit.test.ts` and `src/playwright-dockerfile-image-pin.unit.test.ts` check all of
+this,
+and `src/root-build-file-toolchain.unit.test.ts` and `src/playwright-image-version.unit.test.ts` are the checks that
+fail when the file's values stop matching the locks.
 Status:
 unapproved and non-final,
 written by the round of 2026-12-07,

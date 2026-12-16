@@ -1,5 +1,11 @@
 # Comment-preserving JSONC, TOML, and XML edits in Rust
 
+Note 2026-12-15T21:26:00-05:00:
+the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
+they are unreachable from a checkout,
+so the code and raw outputs behind them are not in this tree.
+The findings and measurements recorded here remain the record of that work.
+
 Merged into "Managed file editing" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17,
 where the user later dropped the untouched-bytes and CRLF rules defined here.
 Later troubleshooting docs corrected these readings,

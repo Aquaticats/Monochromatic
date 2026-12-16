@@ -84,6 +84,7 @@ export const SIDE_DRAWER_PANEL_STYLES: string = [
       'z-index': cssInt(Z_INDEX_PANEL,),
       display: 'flex',
       'background-color': 'transparent',
+      color: cssVar('fg',),
       'overflow-x': 'visible',
       'overflow-y': 'visible',
     },

@@ -82,17 +82,20 @@ pub struct ReadRequest<'a> {
 /// A refusal naming the step,
 /// the path and why the read could not finish.
 pub fn read_bounded(request: &ReadRequest<'_>) -> Result<Vec<u8>, Refusal> {
-    let mut file = OpenOptions::new()
+    let opened = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
-        .open(request.path)
-        .map_err(|error| {
-            return refusal_at(
+        .open(request.path);
+    let mut file = match opened {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(refusal_at(
                 request.step,
                 request.path,
                 format!("it could not be opened: {error}"),
-            );
-        })?;
+            ));
+        }
+    };
     let bytes: Vec<u8> = read_to_the_end(&mut file, request)?;
     return Ok(bytes);
 }
@@ -109,13 +112,17 @@ fn read_to_the_end(
 ) -> Result<Vec<u8>, Refusal> {
     let mut bytes: Vec<u8> = Vec::<u8>::new();
     let mut limited = file.take(request.bound.saturating_add(1));
-    let read: u64 = limited.read_to_end(&mut bytes).map_err(|error| {
-        return refusal_at(
-            request.step,
-            request.path,
-            format!("it could not be read: {error}"),
-        );
-    })? as u64;
+    let read_result = limited.read_to_end(&mut bytes);
+    let read: u64 = match read_result {
+        Ok(read) => read as u64,
+        Err(error) => {
+            return Err(refusal_at(
+                request.step,
+                request.path,
+                format!("it could not be read: {error}"),
+            ));
+        }
+    };
     if read > request.bound {
         return Err(refusal_at(
             request.step,

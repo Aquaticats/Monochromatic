@@ -40,7 +40,7 @@ Rolldown's resolver failed while loading the consumer tsconfig before it could c
 
 The failure occurs before cli-git can disclose or store the trusted bundle.
 It makes a consumer's TypeScript project configuration an undeclared bootstrap dependency of cli-git's config bundler.
-GitHub issue [#393](https://github.com/Aquaticat/Monochromatic/issues/393)
+GitHub issue [#393](https://github.com/Aquaticats/Monochromatic/issues/393)
 tracked the cli-git correction separately from ignored-state worktree copying.
 
 ## Root cause

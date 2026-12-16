@@ -258,7 +258,7 @@ impl ThePreflightTheUnmountTurnMakes<'_> {
         {
             return Some(refusal);
         }
-        return the_mounts_the_preflight_still_sees(&scan, at);
+        return the_mounts_the_preflight_still_sees(&scan, at, self.proc_root.as_path());
     }
 
     /// What:

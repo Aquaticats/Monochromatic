@@ -28,7 +28,7 @@ use crate::requests::{
 #[test]
 fn a_reply_ends_the_read_without_growing_anything() {
     let mut request: Request = stats_request();
-    let read: Option<NvList> = retry_read(&mut request, |_| {
+    let read: Option<NvList> = retry_read(&(), &mut request, |_, _| {
         return Ok(ReadAttempt::Reply {
             list: NvList::new(),
         });
@@ -41,7 +41,7 @@ fn a_reply_ends_the_read_without_growing_anything() {
 #[test]
 fn a_listings_end_is_no_list() {
     let mut request: Request = stats_request();
-    let read: Option<NvList> = retry_read(&mut request, |_| {
+    let read: Option<NvList> = retry_read(&(), &mut request, |_, _| {
         return Ok(ReadAttempt::End);
     })
     .expect("an end of listing is not a failure");
@@ -52,7 +52,7 @@ fn a_listings_end_is_no_list() {
 fn a_named_size_grows_the_buffer_and_asks_again() {
     let mut request: Request = stats_request();
     let mut answers: usize = 0;
-    let read: Option<NvList> = retry_read(&mut request, |asking| {
+    let read: Option<NvList> = retry_read(&(), &mut request, |_, asking| {
         answers += 1;
         if answers == 1 {
             return Ok(ReadAttempt::NeedsBiggerReply {
@@ -72,7 +72,7 @@ fn a_named_size_grows_the_buffer_and_asks_again() {
 #[test]
 fn a_size_the_buffer_already_holds_is_a_disagreement() {
     let mut request: Request = stats_request();
-    let error = retry_read(&mut request, |_| {
+    let error = retry_read(&(), &mut request, |_, _| {
         return Ok(ReadAttempt::NeedsBiggerReply {
             requested: INITIAL_REPLY_SIZE as u64,
         });
@@ -85,7 +85,7 @@ fn a_size_the_buffer_already_holds_is_a_disagreement() {
 fn asking_past_the_attempt_limit_stops() {
     let mut request: Request = stats_request();
     let mut answers: usize = 0;
-    let error = retry_read(&mut request, |asking| {
+    let error = retry_read(&(), &mut request, |_, asking| {
         answers += 1;
         return Ok(ReadAttempt::NeedsBiggerReply {
             requested: asking.reply().len() as u64 * 2,
@@ -99,7 +99,7 @@ fn asking_past_the_attempt_limit_stops() {
 #[test]
 fn a_size_past_the_cap_is_refused() {
     let mut request: Request = stats_request();
-    let error = retry_read(&mut request, |_| {
+    let error = retry_read(&(), &mut request, |_, _| {
         return Ok(ReadAttempt::NeedsBiggerReply {
             requested: MAXIMUM_REPLY_SIZE as u64 + 1,
         });
@@ -114,7 +114,7 @@ fn a_size_past_the_cap_is_refused() {
 #[test]
 fn a_refused_read_is_reported_unchanged() {
     let mut request: Request = stats_request();
-    let error = retry_read(&mut request, |_| {
+    let error = retry_read(&(), &mut request, |_, _| {
         return Err(DeviceError::Request {
             source: crate::requests::Error::Call {
                 operation: crate::requests::Operation::ObjsetStats,

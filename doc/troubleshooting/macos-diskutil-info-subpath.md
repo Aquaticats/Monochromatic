@@ -190,5 +190,5 @@ No draft issue is retained because the behavior is not an upstream defect.
 
 [diskutil-man]: https://www.manpagez.com/man/8/diskutil/osx-10.12.6.php
 [df-man]: https://www.unix.com/man_page/osx/1/df/
-[failed-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/29064478741
-[passing-run]: https://github.com/Aquaticat/Monochromatic/actions/runs/29064685354
+[failed-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/29064478741
+[passing-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/29064685354

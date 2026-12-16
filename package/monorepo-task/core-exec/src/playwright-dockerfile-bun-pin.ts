@@ -12,9 +12,9 @@
  lines in the same commit as the lock (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
  section "The owner's answers on `playwright.Dockerfile`").
 
- What this module never writes: the `FROM` line. That Playwright image version is not the lock's, and no row of the
- toolchain lock names it, so a round moves it by hand when the Playwright lock moves. Every other line of the file stays
- byte for byte.
+ What this module never writes: the `FROM` line. Its Playwright version follows `pnpm-lock.yaml` through
+ `playwright-dockerfile-image-pin.ts`, which the daily update runs in the dependency group's commit in the same way.
+ Every other line of the file than the three bun arguments stays byte for byte.
 
  @module
  */
