@@ -118,9 +118,9 @@ async function withFakeCargo(
     [
       '#!/bin/sh',
       'case "$*" in',
-      "  *src/rules.rs*) printf 'b\\n' ;;",
-      "  *src/core.rs*) printf 'a\\n' ;;",
-      "  *) printf 'a\\nb\\n' ;;",
+      String.raw`  *src/rules.rs*) printf 'b\n' ;;`,
+      String.raw`  *src/core.rs*) printf 'a\n' ;;`,
+      String.raw`  *) printf 'a\nb\n' ;;`,
       'esac',
       '',
     ].join('\n'),
@@ -128,17 +128,19 @@ async function withFakeCargo(
   );
   const previous = process.env.PATH;
   process.env.PATH = `${bin}:${previous ?? ''}`;
-  try {
+  {
+    using _restore = {
+      [Symbol.dispose](): void {
+        if (previous === undefined)
+          delete process.env.PATH;
+        else
+          process.env.PATH = previous;
+      },
+    };
     await run(join(
       directory,
       'evidence',
     ));
-  }
-  finally {
-    if (previous === undefined)
-      delete process.env.PATH;
-    else
-      process.env.PATH = previous;
   }
 }
 

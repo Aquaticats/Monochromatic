@@ -47,9 +47,18 @@ export type Environment = NodeJS.ProcessEnv;
  Environment variables the launcher sets for every unit, and cannot take from `--setenv`.
  */
 const launcherOwnedEnvironment: ReadonlyMap<string, string> = new Map([
-  ['TMPDIR', 'the launcher sets TMPDIR for every unit and --tmp-dir chooses it'],
-  ['PATH', 'the launcher forwards its own PATH to every unit'],
-  ['HOME', 'the launcher sets HOME for every unit'],
+  [
+    'TMPDIR',
+    'the launcher sets TMPDIR for every unit and --tmp-dir chooses it',
+  ],
+  [
+    'PATH',
+    'the launcher forwards its own PATH to every unit',
+  ],
+  [
+    'HOME',
+    'the launcher sets HOME for every unit',
+  ],
 ]);
 
 /**

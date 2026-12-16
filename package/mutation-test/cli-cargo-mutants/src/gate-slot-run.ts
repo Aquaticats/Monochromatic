@@ -554,14 +554,11 @@ async function acquireSlot({
   readonly environment: Required<Omit<GateEnvironment, 'runCommand'>>;
   readonly clock: WaitClock;
 }): Promise<SlotTaken> {
-  /**
-   Where the wait stands at the start of the next look.
-   */
-  let current = clock;
-  for (;;) {
+  for (let current = clock;;) {
     /**
-     What this look came to.
+     What this look came to; each look must finish before the next decides from its clock and holders.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one look settles before the next reads the slots again
     const result = await lookOnce({
       options,
       environment,

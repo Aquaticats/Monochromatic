@@ -183,11 +183,23 @@ export async function checkScopeCoverage({
    */
   const evidenceNames = new Map<string, string>();
   for (const [option] of scopes) {
+    /**
+     Whether the option starts with the two hyphens of a long flag.
+     */
+    const named = option.startsWith('--');
+    /**
+     The scope option's name without its leading `--`.
+     */
     const name = option.slice(2);
-    if ((!option.startsWith('--')) || (name.length === 0) || (!usesOnly({
-      text: name,
-      allowed: evidenceNameCharacters,
-    })))
+    /**
+     Whether the name is non-empty and uses only the characters an evidence file name can hold.
+     */
+    const safeName = (name.length > 0)
+      && usesOnly({
+        text: name,
+        allowed: evidenceNameCharacters,
+      });
+    if ((!named) || (!safeName))
       throw new CargoMutantsToolingError(`A scope option name must be -- followed by letters, digits, hyphens or underscores, got ${JSON.stringify(option)}.`);
     if (evidenceNames.has(name))
       throw new CargoMutantsToolingError(`Scope option ${option} is listed more than once; both would write ${name}.txt.`);
@@ -314,7 +326,14 @@ function takeOption({
       present: false,
       rest: [...options],
     };
-  if (options.indexOf(flag, at + 2) !== (-1))
+  /**
+   Whether the option appears again after its value.
+   */
+  const repeated = options.includes(
+    flag,
+    at + 2,
+  );
+  if (repeated)
     throw new CargoMutantsToolingError(`${flag} is given more than once; pass it once.`);
   /**
    Value after the option.

@@ -525,6 +525,7 @@ await describe({
               throw new Error('The holder could not be set up.');
             let looks = 0;
             let deepestAcquireStack = 0;
+            let releasing = false;
             const waiting = runInSlot({
               options,
               runCommand: async () => 0,
@@ -538,9 +539,9 @@ await describe({
                 looks += 1;
                 if (looks >= 4) {
                   /**
-                   Acquire-slot frames in the current async stack chain; an unbounded recursion keeps one per poll.
+                   Acquire-slot frames in the current async stack chain; unbounded recursion keeps one per earlier poll.
                    */
-                  const frames = new Error().stack
+                  const frames = new Error('look at the slots').stack
                     ?.split('\n')
                     .filter((line) => line.includes('acquireSlot'))
                     .length ?? 0;
@@ -549,14 +550,16 @@ await describe({
                     frames,
                   );
                 }
+                if ((looks === 8) && (!releasing)) {
+                  releasing = true;
+                  void (async function releaseHolder(): Promise<void> {
+                    await held.legacyLock[Symbol.asyncDispose]();
+                    await held.claim.release();
+                  })();
+                }
                 return Date.now();
               },
             });
-            const deadline = Date.now() + 5_000;
-            while ((looks < 8) && (Date.now() < deadline))
-              await sleep(10);
-            await held.legacyLock[Symbol.asyncDispose]();
-            await held.claim.release();
             await waiting;
             expect(looks).toBeGreaterThanOrEqual(8);
             expect(deepestAcquireStack).toBe(1);
