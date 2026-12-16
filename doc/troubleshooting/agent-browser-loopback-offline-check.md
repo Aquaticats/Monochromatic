@@ -273,6 +273,23 @@ and nothing is worth filing.
 `.out-of-scope/` holds no entry for agent-browser,
 and this decision does not depend on one.
 
+## agent-browser 0.45.1 changed the batch grammar
+
+Recorded 2026-12-15T21:35:25-05:00.
+The installed binary now reports `agent-browser 0.45.1`.
+Measured behaviour at that version:
+
+- `agent-browser batch --json --session <name>` fails with
+  `Pass global flags on the outer batch invocation, not inside a batch item.`
+  Global flags (`--session`, `--allowed-domains`, `--color-scheme`) go before `batch`.
+- A batch item carrying `--json` (`["errors", "--json"]`, `["network", "requests", "--json"]`)
+  is refused with the same message.
+  The batch's own `--json` already gives each entry a JSON result, so those commands omit it.
+- `agent-browser close --session <name>` answers `No session running` and leaves the chosen session open;
+  `agent-browser --session <name> close` closes it.
+
+The offline sweep guard (`package/music-player/design/design-page-headless-sweep.ts`) uses the 0.45.1 form.
+
 [network-offline]: https://github.com/vercel-labs/agent-browser/blob/d52a5e90c372ec4710c69adc3837ac14bbd852aa/cli/src/native/network.rs#L28-L44
 [route-matching]: https://github.com/vercel-labs/agent-browser/blob/d52a5e90c372ec4710c69adc3837ac14bbd852aa/cli/src/native/actions.rs#L12452-L12453
 [route-abort]: https://github.com/vercel-labs/agent-browser/blob/d52a5e90c372ec4710c69adc3837ac14bbd852aa/cli/src/native/actions.rs#L12465-L12467
