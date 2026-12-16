@@ -3,7 +3,7 @@
  it was asked about, and the type check builds nothing: a caller that needs the build runs the combined task, which runs the build
  first.
 
- All 27 of the package's unit test files import the package by its bare name, counted over the import statements on 2026-11-29,
+ All 30 of the package's unit test files import the package by its bare name, counted over the import statements on 2026-11-29,
  and the exports map resolves that name to `dist/final/neutral/index.d.mts`, which only a build writes. A copy older than the
  sources therefore fails the type check with a name the copy does not declare: in this worktree, whose copy was built from the
  package's entry at `592d78b14301eb1939e879e568f1dbc3c058dfd6`, it reported
@@ -162,7 +162,7 @@ await describe({
          The tasks mise runs before the unit test task.
          */
         const depends = await declaredDependenciesOf(TEST_UNIT_TASK,);
-        // All 27 test files import the package by its bare name, which Node resolves through the exports map to `dist/final/neutral`,
+        // All 30 test files import the package by its bare name, which Node resolves through the exports map to `dist/final/neutral`,
         // so a copy that is absent or older than the sources fails them before a single case runs.
         expect(depends,).toContain(BUILD_TASK,);
       },

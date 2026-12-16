@@ -2,13 +2,16 @@
 
 Ready to publish.
 
-Runtime assertions that pass the value through or throw.
+Runtime assertions that pass the value through or throw,
+plus one non-throwing error-shape predicate.
 
-Each helper narrows the static type when the runtime check passes,
+Each throwing helper narrows the static type when the runtime check passes,
 and throws an `Error` describing the offending value when the check fails.
 Use these wherever the non-null assertion operator (`!`) would otherwise be reached for:
 the runtime check turns a silent type lie into a loud,
 debuggable failure.
+`isErrnoException` narrows a caught value to a Node error carrying an errno code
+without throwing.
 
 ## Helpers
 
@@ -170,6 +173,22 @@ Objects must have `Symbol.iterator` or `Symbol.asyncIterator` to pass.
 `dateOrThrow` does not check date validity (invalid dates still pass).
 `promiseOrThrow` rejects thenables.
 `errorOrThrow` accepts genuine errors from any realm and rejects error-shaped plain objects.
+
+### Error classification
+
+`isErrnoException(error)` returns whether a caught value is a genuine `Error` carrying an errno `code`, narrowing it to `NodeJS.ErrnoException`.
+It uses `Error.isError`, so errors from another realm pass; an error with no `code` and an errno-shaped plain object fail.
+
+```ts
+try {
+  await readFile(path);
+}
+catch (error) {
+  if (isErrnoException(error) && error.code === 'ENOENT')
+    return;
+  throw error;
+}
+```
 
 ### typeof primitives
 
@@ -367,9 +386,10 @@ Callers that need a NaN-narrowed type must use `Number.isNaN` separately.
   ** Each helper owns a sibling file;
    `index.ts` is a pure re-export barrel.
 - **Family convention.
-  ** Every helper in this package uses the `<predicate>OrThrow` suffix
+  ** Every throwing helper in this package uses the `<predicate>OrThrow` suffix
   so the throw semantics are explicit at every call site,
   even when the import line is folded or out of view.
+  The non-throwing predicate says `is` in its name.
 - **`ExtractOrUnknown` over `Extract`.
   ** Plain `Extract<unknown, X>` evaluates to `never`,
   silently breaking the most common call shape (a value typed `unknown` from parsed JSON or a fetched payload).
