@@ -106,6 +106,45 @@ fn a_prefix_or_other_filesystem_or_shared_namespace_is_not_a_holder() {
     );
 }
 
+/// What:
+///  A task of another account is skipped even when its mount table holds a ZFS source.
+/// Why:
+///  The wrapper reads only this account's processes;
+///  a holder of another account is the root handler's to find,
+///  and this read must not name it or fail on its entry.
+#[test]
+fn a_task_of_another_account_is_skipped() {
+    let Ok(table) = std::fs::read_to_string("/proc/1/task/1/mountinfo") else {
+        return;
+    };
+    let mounts = parse_mount_table(table.as_bytes());
+    let Some(source) = mounts
+        .iter()
+        .find(|facts| return facts.filesystem_type == "zfs")
+        .map(|facts| return facts.source.clone())
+    else {
+        let acknowledged: bool = std::env::var_os(ZFS_ABSENT_ACKNOWLEDGED_VARIABLE)
+            .is_some_and(|value| return !value.is_empty());
+        assert!(
+            acknowledged,
+            "this control needs a ZFS mount in another account's table; set {ZFS_ABSENT_ACKNOWLEDGED_VARIABLE}=1 to \
+             state that this run has none"
+        );
+        eprintln!(
+            "ZFS CONTROL NOT RUN: a_task_of_another_account_is_skipped \
+             (another account's mount table holds no ZFS mount)"
+        );
+        return;
+    };
+    let proc_root: PathBuf = a_proc_table("holder-other-account", OUR_MOUNTS, None);
+    std::os::unix::fs::symlink("/proc/1", proc_root.join("4243").as_path())
+        .expect("another account's real proc entry");
+    assert!(
+        !a_holder_in_this_accounts_other_mount_namespace(proc_root.as_path(), source.as_str()),
+        "a task of another account is skipped by this account's read"
+    );
+}
+
 /// The environment variable that turns the waited test body into the holder child.
 const HOLDER_CHILD_VARIABLE: &str = "CLI_GIT_TEST_ADD_HOLDER_CHILD";
 
