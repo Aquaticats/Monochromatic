@@ -170,6 +170,8 @@ Mapped GitHub URL shapes and the `gh` work each one uses:
    `gh release list`
 - `releases/tag` URLs:
    `gh release view` with an explicit `--repo`
+- `releases/latest` URLs:
+   `gh release view` with an explicit `--repo` and no tag argument
 - gist URLs:
    `gh gist view`
 - `api.github.com` URLs:

@@ -13,6 +13,7 @@ import {
   ISSUES_SECTION,
   PULL_FILES_SECTION,
   PULL_SECTION,
+  RELEASE_LATEST_SECTION,
   RELEASE_TAG_SECTION,
   URL_SLASH,
 } from './github-url-plan-constants.ts';
@@ -211,11 +212,11 @@ function planCompareSection(context: RepositorySectionContext,): GitHubFetchPlan
 }
 
 /**
- Plan one releases URL as release notes for a tag, or as the release index.
+ Plan one releases URL as release notes for a tag or the latest release, or as the release index.
  
  @param context - repository section context
  
- @returns gh plan for the release tag or release index
+ @returns gh plan for the release tag, latest release, or release index
  
  @example
  ```ts
@@ -224,7 +225,7 @@ function planCompareSection(context: RepositorySectionContext,): GitHubFetchPlan
  */
 function planReleasesSection(context: RepositorySectionContext,): GitHubFetchPlan {
   /**
-   Repository argument shared by both release forms.
+   Repository argument shared by all release forms.
    */
   const repositoryArgument = `${context.owner}${URL_SLASH}${context.repo}`;
   if (context.rest
@@ -248,7 +249,22 @@ function planReleasesSection(context: RepositorySectionContext,): GitHubFetchPla
     subsection = EMPTY_SEGMENT,
     ...tagSegments
   ] = context.rest;
-  if (subsection.toLowerCase() !== RELEASE_TAG_SECTION)
+  /**
+   Lowercase release subsection used for matching.
+   */
+  const loweredSubsection = subsection.toLowerCase();
+  if ((loweredSubsection === RELEASE_LATEST_SECTION) && (tagSegments.length === 0))
+    return singleAttemptPlan({
+      kind: 'release-notes',
+      label: `latest release notes for ${repositoryArgument}`,
+      args: [
+        'release',
+        'view',
+        GH_REPO_FLAG,
+        repositoryArgument,
+      ],
+    },);
+  if (loweredSubsection !== RELEASE_TAG_SECTION)
     return unplanned(`GitHub releases subsection ${URL_SLASH}${subsection}${URL_SLASH} has no gh equivalent`,);
 
   /**

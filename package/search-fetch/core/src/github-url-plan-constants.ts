@@ -160,6 +160,11 @@ const RELEASES_SECTION = 'releases';
 const RELEASE_TAG_SECTION = 'tag';
 
 /**
+ Release latest subsection.
+ */
+const RELEASE_LATEST_SECTION = 'latest';
+
+/**
  Pull request changed-files subsection.
  */
 const PULL_FILES_SECTION = 'files';
@@ -265,6 +270,7 @@ export {
   RAW_GITHUB_CONTENT_HOST,
   RAW_SECTION,
   RELEASES_SECTION,
+  RELEASE_LATEST_SECTION,
   RELEASE_TAG_SECTION,
   SECTION_ARGUMENT_OFFSET,
   SPACE_CHARACTER,
