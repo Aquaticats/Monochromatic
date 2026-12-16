@@ -45,6 +45,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
     the_holder_line_for_a_report,
     the_process_words_for_a_process_number,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_podman_idle_pause::{
+    the_only_podman_idle_pause,
+    the_podman_pause_holder_line,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_words_of_a_scan_file_refusal::the_words_of_a_scan_file_refusal;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
@@ -145,6 +149,25 @@ impl FreshHolderScan for TheLiveHolderScan {
 /// const names = theHolderLines(scan);
 /// ```
 pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
+    return the_holder_lines_in(scan, Path::new(PROC_ROOT));
+}
+
+/// What:
+///  The names one scan found,
+///  read against the process tree the caller names,
+///  so a control's fixture tree decides which holder is Podman's idle pause process.
+/// Why:
+///  The release reads `/proc` and a control reads a fixture tree,
+///  and the two answer one list the refusal and the report both print.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = theHolderLinesIn(scan, '/proc');
+/// ```
+pub(crate) fn the_holder_lines_in(
+    scan: &HolderScan,
+    records_root: &Path,
+) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     // What: the words naming this process behind the mounts of this process's own namespace.
     // Why:  a person acting on a holder line needs the program, its process number and when it started,
@@ -162,7 +185,7 @@ pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
             escape_path(&mount.mount_point)
         ));
     }
-    add_other_namespaces(&mut lines, scan);
+    add_other_namespaces(&mut lines, scan, records_root);
     return lines;
 }
 
@@ -179,17 +202,45 @@ pub fn the_holder_lines(scan: &HolderScan) -> Vec<String> {
 fn add_other_namespaces(
     lines: &mut Vec<String>,
     scan: &HolderScan,
+    records_root: &Path,
 ) {
+    // What: one holder namespace whose only process is Podman's idle pause process, and nothing when another holder
+    //  or a second process in that namespace stands.
+    // Why:  the line names Podman's process and the command that frees its copy only where that process alone holds
+    //  the clone; every other holder keeps the line it had before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pausePid = scan.holders.length === 1 ? theOnlyPodmanIdlePause(scan.holders[0], recordsRoot) : undefined;
+    // ```
+    let pause_pid: Option<i32> = match scan.holders.as_slice() {
+        [holder] => {
+            the_only_podman_idle_pause(holder.task.as_path(), holder.namespace(), records_root)
+        }
+        _ => None,
+    };
     for holder in &scan.holders {
         for mount in &holder.mounts {
-            // What: one holder line naming its namespace, mount, task and the process behind that task.
-            // Why:  a mount namespace number alone tells a person nothing to close or wait for,
-            //  so the line names the program, its process number and when it started.
+            // What: Podman's idle pause process alone, which no removal signals, and every other holder through the
+            //  report line that names its program, process number and start time.
+            // Why:  prefer the words that give a person the command for Podman's own holder, and keep main's report
+            //  line for every holder that is not that one process alone.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // lines.push(theHolderLineForAReport(holder.namespace, holder.task, mount.mountId, mount.mountPoint, '/proc'));
+            // if (pausePid !== undefined) lines.push(thePodmanPauseHolderLine(holder.namespace(), ..., pausePid));
+            // else lines.push(theHolderLineForAReport(holder.namespace(), holder.task, mount.mountId, mount.mountPoint, '/proc'));
             // ```
+            if let Some(pid) = pause_pid {
+                lines.push(the_podman_pause_holder_line(
+                    holder.namespace(),
+                    escape_path(&mount.mount_point).as_str(),
+                    mount.mount_id,
+                    escape_path(&holder.task).as_str(),
+                    pid,
+                ));
+                continue;
+            }
             lines.push(the_holder_line_for_a_report(
                 holder.namespace(),
                 holder.task.as_path(),
@@ -343,7 +394,7 @@ fn the_other_mounts_at_unmount(
         }
     };
     let mut lines = Vec::new();
-    add_other_namespaces(&mut lines, &scan);
+    add_other_namespaces(&mut lines, &scan, Path::new(PROC_ROOT));
     if lines.is_empty() {
         return Ok(None);
     }

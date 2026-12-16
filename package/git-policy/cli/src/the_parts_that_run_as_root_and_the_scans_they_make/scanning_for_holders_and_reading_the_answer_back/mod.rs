@@ -24,6 +24,8 @@
 //!   its sections and its whole result.
 //! - `holder_scan_acceptance.rs`:
 //!   whether a result answers the request at hand.
+//! - `podman_idle_pause_process.rs`:
+//!   whether one task is the idle process a rootless Podman leaves running.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -49,6 +51,9 @@ pub mod holder_scan_parse_line_fields;
 
 /// Whether a result answers the request at hand.
 pub mod holder_scan_acceptance;
+
+/// Whether one task is the idle process a rootless Podman leaves running.
+pub(crate) mod podman_idle_pause_process;
 
 /// The scan,
 /// its request,

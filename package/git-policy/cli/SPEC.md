@@ -7370,6 +7370,16 @@ takes one of two routes on its kind of holder:
   with the holder named and the same `git worktree remove --force --force` line
   the refusal for the command's own shell prints,
   so the stop is never made for the unit the removal runs in.
+  A locked holder whose namespace holds only Podman's idle pause process,
+  told by Podman's own `_PODMAN_PAUSE=1` environment marker on the one process of that namespace
+  (`src/the_parts_that_run_as_root_and_the_scans_they_make/scanning_for_holders_and_reading_the_answer_back/podman_idle_pause_process.rs`,
+  and `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_podman_idle_pause.rs`),
+  is refused under every force count and is never signalled:
+  the sentence names Podman's idle pause process,
+  the copy it holds,
+  and `podman system migrate`,
+  with the warning that command stops every running container of the account.
+  A namespace with a running container or a second process beside the idle one keeps the treatment above.
   The act reads the lock through `namespace_owner.rs`,
   which asks the kernel which user namespace owns each holder namespace,
   and the read of the task's own control-group line
