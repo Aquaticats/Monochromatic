@@ -309,4 +309,11 @@ The folder selection,
 the library folder count and the session loop
 (a session that stops is recorded as `session/<name>` and the run goes on;
 a safety stop ends the run at once) are unit tested too.
-The scenarios and the session start-up run only in the real end-to-end run.
+So are the rules the scenario checks decide with:
+the in-order playback guard,
+the refresh measurement waits,
+the dialog coverage threshold,
+the seek bar arrow step
+and the ring-only color count,
+each against a stand-in that models the app or the screenshots.
+The full scenarios and the session start-up run only in the real end-to-end run.
