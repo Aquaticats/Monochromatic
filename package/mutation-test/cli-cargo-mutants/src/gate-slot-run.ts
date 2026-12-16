@@ -529,6 +529,9 @@ async function lookOnce({
 /**
  Look at the slots until one is taken, waiting between looks.
 
+ A wait of hours has no bound on its looks, so it iterates rather than recurses: a recursive call keeps one more
+ awaited frame per poll on the heap until a slot frees.
+
  @param options - slot settings
  
  @param environment - the watch, the notice sink and the clock
@@ -552,20 +555,22 @@ async function acquireSlot({
   readonly clock: WaitClock;
 }): Promise<SlotTaken> {
   /**
-   What this look came to.
+   Where the wait stands at the start of the next look.
    */
-  const result = await lookOnce({
-    options,
-    environment,
-    clock,
-  });
-  if (result.kind === 'taken')
-    return result.taken;
-  return await acquireSlot({
-    options,
-    environment,
-    clock: result.clock,
-  });
+  let current = clock;
+  for (;;) {
+    /**
+     What this look came to.
+     */
+    const result = await lookOnce({
+      options,
+      environment,
+      clock: current,
+    });
+    if (result.kind === 'taken')
+      return result.taken;
+    current = result.clock;
+  }
 }
 
 /**

@@ -511,6 +511,58 @@ await describe({
           },
         }),
         it({
+          name: 'waits in a loop, so the stack of each look holds one frame rather than one per earlier poll',
+          fn: async () => {
+            await using directory = await gateDirectory('gate-loop-');
+            const options = gateOptions({
+              lockDirectory: directory.path,
+              slotCount: 1,
+              pollIntervalMs: 10,
+              noticeIntervalMs: 600_000,
+            });
+            const held = await takeAnySlot({ options });
+            if (held.kind !== 'taken')
+              throw new Error('The holder could not be set up.');
+            let looks = 0;
+            let deepestAcquireStack = 0;
+            const waiting = runInSlot({
+              options,
+              runCommand: async () => 0,
+              write: () => {},
+              watchDirectory: () => ({
+                changed: new Promise<void>(() => {}),
+                close: () => {},
+                [Symbol.dispose]: () => {},
+              }),
+              now: () => {
+                looks += 1;
+                if (looks >= 4) {
+                  /**
+                   Acquire-slot frames in the current async stack chain; an unbounded recursion keeps one per poll.
+                   */
+                  const frames = new Error().stack
+                    ?.split('\n')
+                    .filter((line) => line.includes('acquireSlot'))
+                    .length ?? 0;
+                  deepestAcquireStack = Math.max(
+                    deepestAcquireStack,
+                    frames,
+                  );
+                }
+                return Date.now();
+              },
+            });
+            const deadline = Date.now() + 5_000;
+            while ((looks < 8) && (Date.now() < deadline))
+              await sleep(10);
+            await held.legacyLock[Symbol.asyncDispose]();
+            await held.claim.release();
+            await waiting;
+            expect(looks).toBeGreaterThanOrEqual(8);
+            expect(deepestAcquireStack).toBe(1);
+          },
+        }),
+        it({
           name: 'writes a notice at a steady pace while it waits, not one per wake and not a tight poll',
           fn: async () => {
             await using directory = await gateDirectory('gate-notices-');
