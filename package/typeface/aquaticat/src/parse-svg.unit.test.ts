@@ -48,6 +48,22 @@ function cellRect({ xOffset, }: { readonly xOffset: string; },): string {
   return `<rect width='605' height='1000'${transform} fill='white' />`;
 }
 
+/**
+ SVG path command letters outside the M, L, H, V, Z set the parser supports.
+ */
+const UNSUPPORTED_PATH_COMMAND_LETTERS = [
+  'm',
+  'l',
+  'h',
+  'v',
+  'z',
+  'C',
+  'S',
+  'Q',
+  'T',
+  'A',
+] as const;
+
 //endregion Fixtures
 
 await describe({
@@ -490,26 +506,23 @@ await describe({
           },
         },),
 
+        ...UNSUPPORTED_PATH_COMMAND_LETTERS.map(function mapUnsupported(letter,) {
+          return it({
+            name: `throws on unsupported command letter ${letter}`,
+            fn: async () => {
+              expect(function callTokenize(): void {
+                parseSvgPathD(`M0 0 L10 10 ${letter}1 2`,);
+              },).toThrow('unsupported command letter',);
+            },
+          },);
+        },),
+
         it({
-          name: 'keeps the last command in force across a letter it does not read',
+          name: 'throws on a curve command instead of consuming its numbers as the last command',
           fn: async () => {
-            expect(parseSvgPathD('M0 0 L10 10 Q1 2',),).toStrictEqual([
-              {
-                type: 'M',
-                x: 0,
-                y: 0,
-              },
-              {
-                type: 'L',
-                x: 10,
-                y: 10,
-              },
-              {
-                type: 'L',
-                x: 1,
-                y: 2,
-              },
-            ],);
+            expect(function callTokenize(): void {
+              parseSvgPathD('M0 0 C10 20 30 40 50 60',);
+            },).toThrow('unsupported command letter C',);
           },
         },),
       ],

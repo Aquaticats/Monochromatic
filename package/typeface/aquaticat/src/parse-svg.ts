@@ -281,6 +281,25 @@ function isPathCommandLetter(character: string,): boolean {
 }
 
 /**
+ Checks whether one character is an ASCII letter, the class every SVG path
+ command belongs to.
+ 
+ @param character - one character, or the empty string where an index falls outside the text
+ 
+ @returns whether the character sits in `A` through `Z` or `a` through `z`
+ 
+ @example
+ ```ts
+ isAsciiLetter('C'); // true
+ isAsciiLetter('5'); // false
+ ```
+ */
+function isAsciiLetter(character: string,): boolean {
+  return ((character >= 'A') && (character <= 'Z'))
+    || ((character >= 'a') && (character <= 'z'));
+}
+
+/**
  One token of a path `d` attribute: a command letter or a signed decimal.
  */
 type PathToken =
@@ -354,6 +373,11 @@ function pathTokens(d: string,): PathToken[] {
       },);
       cursor = numberEnd;
       continue;
+    }
+    if (isAsciiLetter(character,)) {
+      throw new Error(
+        `unsupported command letter ${character} in path data: ${d}`,
+      );
     }
     cursor += 1;
   }
