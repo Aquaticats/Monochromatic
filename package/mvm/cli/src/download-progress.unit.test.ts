@@ -27,7 +27,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import spawn from 'nano-spawn';
+import spawn, { SubprocessError, } from 'nano-spawn';
 
 import { writeWithProgress, } from '../dist/final/node/index.mjs';
 
@@ -130,7 +130,9 @@ await describe({
             await child;
             return { kind: 'answered', };
           }
-          catch {
+          catch (error: unknown) {
+            if (!(error instanceof SubprocessError))
+              throw error;
             return { kind: 'failed', };
           }
         })();

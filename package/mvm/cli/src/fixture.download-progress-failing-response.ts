@@ -58,7 +58,7 @@ if (destPath === undefined) {
  */
 const response = new Response(
   new ReadableStream<Uint8Array>({
-    start(controller,) {
+    start(controller,): void {
       controller.enqueue(PARTIAL_CHUNK,);
       controller.error(new Error('simulated stream failure',),);
     },
@@ -67,27 +67,35 @@ const response = new Response(
 );
 
 /**
- Logger surface the call writes status through, which this fixture discards.
+ Logger surface the call writes status through, which this fixture writes to
+ standard error.
  */
 const rl = {
-  info() {},
+  info(message: string,): void {
+    process.stderr.write(message,);
+  },
 };
 
 /**
  Whether the failing download rejected, which it has to for this child to
  measure the poller's end.
  */
-let rejected = false;
-try {
-  await writeWithProgress({
-    destPath,
-    response,
-    rl,
-  },);
-}
-catch {
-  rejected = true;
-}
+const rejected = await (async function attemptDownload(): Promise<boolean> {
+  try {
+    await writeWithProgress({
+      destPath,
+      response,
+      rl,
+    },);
+    return false;
+  }
+  catch (error: unknown) {
+    process.stderr
+      .write(`writeWithProgress rejected: ${String(error,)}
+`,);
+    return true;
+  }
+})();
 if (!rejected) {
   throw new Error(
     'writeWithProgress answered instead of rejecting a stream that failed mid-body',

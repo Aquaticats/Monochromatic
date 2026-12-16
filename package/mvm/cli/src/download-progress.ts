@@ -154,26 +154,35 @@ export async function writeWithProgress({
   },);
 
   /**
+   Stops the background poller and waits for its final tick.
+   */
+  async function stopProgress(): Promise<void> {
+    controller.abort();
+    await progressDone;
+  }
+
+  /**
    Response body stream destructured for null-check; null bodies trigger an explicit error.
    */
   // Stream response body to disk via AsyncIterable protocol (runtime-neutral)
   const { body, } = response;
   if (body === null) {
-    controller.abort();
-    await progressDone;
+    await stopProgress();
     throw new Error(`response body is null for ${destPath}`,);
   }
-  try {
+  {
+    /**
+     Stops the background poller when the stream finishes or fails.
+     */
+    await using _progressPoller = {
+      async [Symbol.asyncDispose](): Promise<void> {
+        await stopProgress();
+      },
+    };
     await pipeline(
       Readable.from(body,),
       createWriteStream(destPath,),
     );
-  }
-  finally {
-    // Stop progress polling even when the stream fails, so the poller's timer
-    // does not keep the process alive after the failure is reported.
-    controller.abort();
-    await progressDone;
   }
 
   /**
