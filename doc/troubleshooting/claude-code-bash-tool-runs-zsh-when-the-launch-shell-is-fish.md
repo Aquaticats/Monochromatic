@@ -27,7 +27,7 @@ On 2026-11-28 the user asked that Claude Code's Bash tool always run bash.
 
 Claude Code ships as a native executable with its JavaScript bundled,
 not as open source.
-The trace below reads the installed bundle,
+The trace in section `Root cause` reads the installed bundle,
 `~/.local/share/claude/versions/2.1.332`,
 with `rg --text --byte-offset --only-matching`.
 Names are minified,

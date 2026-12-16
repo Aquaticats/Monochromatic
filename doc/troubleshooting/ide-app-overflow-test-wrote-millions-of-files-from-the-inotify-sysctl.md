@@ -84,7 +84,7 @@ the seam trusts notify's mapping of `IN_Q_OVERFLOW`.
 
 A test that lowers the queue limit:
 the limit is a host-wide sysctl.
-A host check that skips the test above a threshold:
+A host check that skips the test in section `What does not work` a threshold:
 it would hide the path on the machines it matters on.
 
 ## Upstream filing decision

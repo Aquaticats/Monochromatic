@@ -324,7 +324,7 @@ Walking the six constraints:
     Nothing in this repo's wrapper or config alters the flags.
 2.  **Can upstream fix it?**
     Yes.
-    The prototype below is two files and one call-site-free change;
+    The prototype in section `Upstream filing decision` is two files and one call-site-free change;
     no architectural constraint is involved.
 3.  **Are they supporting this use case?**
     Yes,

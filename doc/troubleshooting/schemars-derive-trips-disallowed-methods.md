@@ -120,5 +120,5 @@ filing is the repository owner's decision and carries risk to the poster's accou
 Readiness-check items (reproduction on other release lines,
 duplicate and work-in-progress search,
 trust-system search) were not run.
-External citations above point at the crates.io archive of the pinned version rather than a commit permalink,
+External citations in section `Upstream filing decision` point at the crates.io archive of the pinned version rather than a commit permalink,
 and were not loaded in `agent-browser`.

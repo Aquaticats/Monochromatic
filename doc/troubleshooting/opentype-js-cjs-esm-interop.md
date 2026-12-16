@@ -281,7 +281,7 @@ declare module 'opentype.js' {
 Tradeoff:
 this makes the ambient declaration describe two shapes for the same module (real named exports for type-only consumers,
 a default object for value consumers),
-which is exactly what trips the oxlint rule below.
+which is exactly what trips the oxlint rule in section `Default import plus a type-only named import (applied in this repo)`.
 It is accurate to the module's actual runtime behavior,
 just not to what a "clean" ESM package would look like.
 
@@ -331,14 +331,13 @@ than disabling the rule package-wide.
      Yes.
      `opentype.js` already builds a correct,
      working ESM file (`dist/opentype.mjs`,
-     confirmed by the direct prototype below) but never routes Node's native `import` resolution to it,
+     confirmed by the direct prototype in section `Upstream filing decision`) but never routes Node's native `import` resolution to it,
     because `package.json` has no `"exports"` field and relies on the bundler-only `"module"` convention instead.
 2.  **Can upstream fix it?**
      Yes.
-     The prototype below is a two-file,
+     The prototype in section `Upstream filing decision` is a two-file,
     sub-20-line change:
-     add an `"exports"` map and add a matching `export
-    default` to the ESM source so the previously-documented default-import usage keeps working too.
+     add an `"exports"` map and add a matching `export default` to the ESM source so the previously-documented default-import usage keeps working too.
 3.  **Are they supporting this use case?**
      Yes.
      The README documents all three import styles as supported npm usage
@@ -372,13 +371,13 @@ than disabling the rule package-wide.
      with no consensus yet and no stated won't-fix.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes,
-     see below.
+     see section `Upstream filing decision`.
 
 Decision:
 **do not open a new issue**;
 #836 already covers this defect class
 and a second report would be a duplicate.
-Post an additive comment there instead (drafted below),
+Post an additive comment there instead (drafted in section `Upstream filing decision`),
 since #836's own thread has no root-cause trace,
 no `package.json`/`src` diff,
 and no confirmation that the fix also resolves the

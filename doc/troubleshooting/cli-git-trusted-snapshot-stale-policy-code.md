@@ -42,7 +42,7 @@ runs no repository-supplied code,
 and answers `plugins` and `trust` with an explanation of the retirement
 (`package/git-policy/cli/SPEC.md`,
 configuration validation).
-The paragraphs below keep the shape of the removed mechanism.
+The paragraphs in section `Mechanism` keep the shape of the removed mechanism.
 
 `cli-git.config.ts` imports plugins from `@monochromatic-dev/git-policy-cli/ts`,
 which resolves to TypeScript source.
@@ -86,7 +86,7 @@ and `git cli-git trust --yes` now prints an explanation,
 changes nothing and exits `0`
 (`package/git-policy/cli/SPEC.md`,
 management commands).
-The steps below apply only to the retired TypeScript wrapper.
+The steps in section `Remediation` apply only to the retired TypeScript wrapper.
 
 Run `git cli-git trust --yes` in the affected worktree after changing any code reachable from `cli-git.config.ts`.
 Verify non-vacuously afterwards:

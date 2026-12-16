@@ -336,7 +336,7 @@ printf 'quit\n' | socat - UNIX-CONNECT:/tmp/nws.sock
 ```
 
 Result:
-the full sequence in the RESOLVED section above,
+the full sequence in the `RESOLVED (final): inbound DnD works on real KWin` section,
 and the HUD showing the path.
 `socat` (not `nc`) is the socket tool present on this machine.
 

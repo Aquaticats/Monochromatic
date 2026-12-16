@@ -184,7 +184,7 @@ Launch acceptance should run a scoped commit of an ordinary file in a repository
 The earlier reading of this incident,
 that the observation establishes an environment-sensitive boundary failure without identifying why the LFS
 temporary path is unavailable,
-is superseded by the probes above:
+is superseded by the probes in section `Reading the observation as an unidentified boundary failure`:
 the missing or unwritable `.git/lfs/tmp` is the cause,
 and raw Git fails with the same message when no wrapper runs.
 

@@ -399,7 +399,7 @@ cargo build --release
 
 ### Runs that fail (stock `vello` 0.11.0)
 
-Every command above:
+Every command in section `Runs that fail (stock vello 0.11.0)`:
 all renders differ from the first,
 worst difference 1 level (the figures in the symptom).
 

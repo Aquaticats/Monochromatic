@@ -62,7 +62,7 @@ Current evidence is consistent with storage or FUSE visibility corruption,
 because `kopia repository status` reported filesystem storage at `/mnt/pcloud/rclone`,
 and `findmnt` reported the backing mount as `pCloud.fs fuse`.
 
-The Kopia source trace below explains why a successful snapshot ended with a maintenance error.
+The Kopia source trace in section `Root cause` explains why a successful snapshot ended with a maintenance error.
 
 `cli/app.go:523` to `cli/app.go:527` runs auto-maintenance only after the main command action succeeds,
 then wraps maintenance failure as `running auto-maintenance`:

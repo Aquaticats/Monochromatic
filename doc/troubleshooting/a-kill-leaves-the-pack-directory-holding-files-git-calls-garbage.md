@@ -11,7 +11,7 @@ Written 2026-12-07 by the round whose branch is
 A fault control that kills the commit service,
 or breaks one of its writes,
 reports a repository as unrecovered,
-and the whole of what it names is a `git count-objects -v` line above zero.
+and the whole of what it names is a `git count-objects -v` line in section `What a reader meets` zero.
 The block here is a stand-in,
 assembled from the words a red prints and the two names the census measured,
 not copied from one log:
@@ -57,7 +57,7 @@ and the source read is the `v2.56.1` tag of `git/git`.
   and `rename_tmp_packfile_idx` renames the index last,
   so a kill between two of those renames leaves `pack-<checksum>.pack` with no `.idx` beside it.
   `git count-objects -v` counts it as `no corresponding .idx`,
-  which the census below measures.
+  which the census in section `The shapes, and the lines of Git 2.56.1 that write them` measures.
 - `multi-pack-index.lock` and `multi-pack-index~pid.lock` are the lock a multi-pack-index write holds and the
   pid file beside it,
   from `midx-write.c:1650`'s `repo_hold_lock_file_for_update` and `lockfile.c`'s
@@ -287,7 +287,7 @@ which is why the table names the file and line of each shape.
 Every path here was written while the crate's sources stood under `package/git-policy/cli/src/native/`.
 On 2026-12-08 that level was taken out (`9741d0e94d`),
 so `src/native/binary/binary_commit_tests.rs` is now `src/binary/binary_commit_tests.rs`,
-and the citations above were re-pointed the same day.
+and the citations in section `The paths this page names, and the level the crate lost` were re-pointed the same day.
 A measurement this page records from before the move keeps the text it was written with.
 
 ## The record this stands beside

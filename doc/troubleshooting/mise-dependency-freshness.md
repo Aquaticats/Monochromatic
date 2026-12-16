@@ -3,7 +3,7 @@
 Note 2026-12-15T21:24:00-05:00:
 `mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
 with the static environment moved to `.config/mise/conf.d/20-env.toml`.
-Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve;
+Every `mise.no-env.toml` citation in section `mise 2026.9.12 runs tasks on stale node_modules without [deps]; task sources miss installs` keeps the text of its time and its line numbers no longer resolve;
 edit `mise.toml` directly today.
 
 ## Status
@@ -409,7 +409,7 @@ and the run logs one `build:js:node` start and reports `0 warnings and 0 errors`
 The cost is that a direct `mise run //package/...:lint:types`
 does not build the artifact itself,
 so on a clean checkout that invocation needs a prior build.
-This is the same missing cross-process deduplication as the `pnpm install` case above,
+This is the same missing cross-process deduplication as the `pnpm install` case in section `A depends on a fanout child rebuilds, and its clearing build races the sibling`,
 now with a build whose output another fanout child reads.
 
 ### Repository usage that contributed

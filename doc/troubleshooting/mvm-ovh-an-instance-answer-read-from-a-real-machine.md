@@ -8,7 +8,7 @@ read that instance's answer once while it stood,
 and destroyed it.
 
 The values that stand as `<...>` in this page are this round's masking,
-listed under "What the placeholders stand for" below.
+listed under section `What the placeholders stand for`.
 Nothing else is edited:
 the body is the one OVHcloud answered that read,
 field for field,

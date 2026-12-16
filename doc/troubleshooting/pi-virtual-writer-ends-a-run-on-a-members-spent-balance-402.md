@@ -49,10 +49,10 @@ Both runs are under `${HOME}/temp/agent/pi-runs`,
 which expires a day after its last change,
 and what a reader of this record needs from them is copied here.
 
-- Each run's `summary.json` holds the `modelError` and the counts above.
+- Each run's `summary.json` holds the `modelError` and the counts in section `Where the evidence is`.
 - Each run's `feed.jsonl` ends with one `assistant` entry whose `stop` is `error`,
   whose text and thinking lengths and whose tool-call count are all 0,
-  the error text above,
+  the error text in section `Where the evidence is`,
   and then `settled` and `exit`.
 - Each run's Pi session file,
   named by `sessionStats.sessionFile` in its `summary.json`,
@@ -177,7 +177,7 @@ and the pool had no rule for it.
 
 - `@earendil-works/pi-ai` and `@earendil-works/pi-coding-agent` 1.7.0,
   as installed in this worktree's `node_modules`,
-  which is what composed and classified the answer above.
+  which is what composed and classified the answer in section `Version under test`.
 - `@monochromatic-dev/pi-plugin-rate-limit-fallback`,
   built from this branch,
   which was made from `main` at `aa7611f8c7`.

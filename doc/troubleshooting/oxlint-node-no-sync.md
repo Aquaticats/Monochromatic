@@ -341,7 +341,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1162 filtered out; f
 Decision:
 fileable after human review and AI disclosure.
 We are not filing it from this session;
-the repo-local rule below is still the chosen immediate workaround.
+the repo-local rule in section `Prototype` is still the chosen immediate workaround.
 
 ## Upstream filing artifact
 

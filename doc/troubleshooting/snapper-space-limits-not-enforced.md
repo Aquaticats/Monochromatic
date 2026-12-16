@@ -337,8 +337,7 @@ Catalog of readings that are not:
   then 101.01 GiB across successive reads,
   while the subvolume held roughly 600 GiB.
 - `btrfs quota rescan --wait <path>` prints `quota rescan started` and returns while the scan is only paused.
-  `btrfs quota rescan --status <path>` then reports `no rescan operation in
-  progress` with `Inconsistent: yes` still set,
+  `btrfs quota rescan --status <path>` then reports `no rescan operation in progress` with `Inconsistent: yes` still set,
   so a zero exit status does not mean the rescan completed.
 
 ## Verified workarounds
@@ -453,8 +452,7 @@ which returned nine results,
 and `gh search issues --repo openSUSE/snapper "qgroup inconsistent"`,
 which returned none.
 The closest match is openSUSE/snapper#967,
-`The man page of SPACE_LIMIT
-and FREE_LIMIT is confusing`,
+`The man page of SPACE_LIMIT and FREE_LIMIT is confusing`,
 closed.
 That issue concerns the wording of the manual page.
 It does not cover the evaluation frequency of the two limits,

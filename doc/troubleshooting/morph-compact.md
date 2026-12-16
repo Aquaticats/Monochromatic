@@ -25,7 +25,7 @@ The marketplace clone ships a clean 43-KB lockfile.
 
 We do not file the npm half upstream (see "Why we do not file the npm half upstream").
 The morph-compact half is not filed:
-a draft is kept below,
+a draft is kept in section `Upstream filing decision and draft`,
 not to be posted without revalidation.
 The consumer-side workaround is to disable the plugin until upstream lands the fix.
 
@@ -341,12 +341,12 @@ rm -rf ~/.claude/plugins/cache/morph/morph-compact/0.2.8
 
 Tradeoff:
 re-enables the bug;
-only useful in combination with the upstream-fix workaround below.
+only useful in combination with the upstream-fix workaround in section `Delete the corrupted cache before re-enabling`.
 
 ### Local hook override (transitional, brittle)
 
 If you must keep the plugin enabled before upstream lands the fix,
-edit the on-disk `hooks.json` and apply the patch in "Draft upstream issue" below directly:
+edit the on-disk `hooks.json` and apply the patch in section `Draft upstream issue` directly:
 
 ```bash
 $EDITOR ~/.claude/plugins/cache/morph/morph-compact/0.2.8/hooks/hooks.json
@@ -388,8 +388,8 @@ disable the plugin instead.
 
 Decision:
 not filed.
-The draft below is kept for the owner to decide whether to post it,
-after revalidating the constraints below and checking the tracker for a duplicate.
+The draft in section `Upstream filing decision and draft` is kept for the owner to decide whether to post it,
+after revalidating the constraints in section `Upstream filing decision and draft` and checking the tracker for a duplicate.
 Posting it would publish from the owner's GitHub account and ask the morph-compact maintainers
 to gate the `PreCompact` install;
 the owner decides whether to post.
@@ -405,8 +405,8 @@ and we have already prototyped a minimal fix compatible with their architecture.
 
 Walking the five constraints against the morph-compact hook design:
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
      The hook unconditionally runs `npm install` on every `SessionStart` and `PreCompact` event.
     `session-start.js` imports only Node built-ins and `./lib/state.js`
     (which also only uses built-ins).
@@ -414,14 +414,14 @@ Walking the five constraints against the morph-compact hook design:
      The install on `PreCompact` is needed only once per plugin install,
      not per event.
 
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      a 2-line edit to `hooks/hooks.json`.
-    See the patch in "Suggested fix" below.
+    See the patch in section `Suggested fix`.
      No code-level changes required.
 
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
      The plugin's stated value proposition is "Intercepts Claude Code's context compaction
     and replaces it with Morph's compaction service" (`.claude-plugin/plugin.json` description).
      Claude Code SessionStart hooks are explicitly an extension point Claude Code documents.
@@ -432,8 +432,8 @@ Walking the five constraints against the morph-compact hook design:
      PRs merged include refactors from TypeScript to plain JS (`a62ce8d`) and from bun to node (`f4e9daf`),
      both during 2026-Q2.
 
-4.  **Will they likely fix it?
-    ** Plausibly.
+4.  **Will they likely fix it?**
+    Plausibly.
      Project velocity is healthy
     (eight version bumps from 0.2.0 to 0.2.8 in two months,
      multiple PRs merged) and the fix is a 2-line gate.
@@ -443,19 +443,19 @@ Walking the five constraints against the morph-compact hook design:
      but the cache-per-version directory layout means a version bump already invalidates the gate via fresh
     `${CLAUDE_PLUGIN_ROOT}`.
 
-5.  **Have we prototyped a minimal fix?
-    ** Yes.
+5.  **Have we prototyped a minimal fix?**
+    Yes.
      Cloned upstream HEAD `06f96f0` into a fresh `mktemp -d`,
-     applied the patch below,
+     applied the patch in section `Why this draft is worth filing upstream`,
     verified `session-start.js` runs without `node_modules` (cold:
     38 ms),
      verified `PreCompact` still installs on first run with no
     `node_modules` (1.36 s) and skips the install on subsequent runs
     (0.16 s).
-     The full diff is reproduced below.
+     The full diff is reproduced in section `Why this draft is worth filing upstream`.
 
-The five constraints above hold for the hook design.
-The draft below is not filed;
+The five constraints in section `Why this draft is worth filing upstream` hold for the hook design.
+The draft in section `Why this draft is worth filing upstream` is not filed;
 before posting it,
 complete the contribution-welcome check,
 revalidate constraints 3-4
@@ -615,22 +615,22 @@ this lands.
 
 ## Why we do not file the npm half upstream
 
-1.  **Is it really upstream's fault?
-    ** Yes,
+1.  **Is it really upstream's fault?**
+    Yes,
      npm's relative-symlink resolution under `--prefix` is the proximate cause.
-2.  **Can upstream fix it?
-    ** Probably.
+2.  **Can upstream fix it?**
+    Probably.
      The fix is to call `realpath` on the prefix before computing relative `node_modules/<pkg>` paths.
-3.  **Are they supporting this use case?
-    ** No documented signal that `--prefix` is expected to work cleanly through relative symlinks.
+3.  **Are they supporting this use case?**
+    No documented signal that `--prefix` is expected to work cleanly through relative symlinks.
     OSTree's relative `/home -> var/home` is unusual;
      most distros use a real directory.
-4.  **Will they likely fix it?
-    ** Unknown.
+4.  **Will they likely fix it?**
+    Unknown.
      npm has a large surface and a complex backlog.
      Not investigated here.
-5.  **Have we prototyped a minimal fix?
-    ** No. Patching npm's path-resolution involves the package-arborist core;
+5.  **Have we prototyped a minimal fix?**
+    No. Patching npm's path-resolution involves the package-arborist core;
      out of scope
     for a Claude Code troubleshooting doc.
 

@@ -109,6 +109,6 @@ none of them decided:
 
 Written by the round for issue 6398 on 2026-11-27.
 Unapproved and non-final:
-the mechanism is read from the sources named above,
+the mechanism is read from the sources named in section `Status`,
 no real update was run,
 and the three options in "Why the update cannot raise the pin itself" are the owner's to choose.

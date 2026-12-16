@@ -107,14 +107,14 @@ Nice-to-have features and experimental improvements.
 
 ## Current Sprint Focus
 
-### Active development (March 2026)
+### Active development
 
 - **MCP packages**:
    mcp-stdio implements MCP revision 2026-07-28 and backs package/mcp/mvm,
    verified against a live client;
-   remaining work is concurrency
-   ([#433](https://github.com/Aquaticat/Monochromatic/issues/433)) and argument validation
-   ([#434](https://github.com/Aquaticat/Monochromatic/issues/434))
+   concurrency ([#433](https://github.com/Aquaticat/Monochromatic/issues/433))
+   and argument validation ([#434](https://github.com/Aquaticat/Monochromatic/issues/434))
+   are closed (`doc/handover/mcp-stdio-2026-07-28.md`)
 - **Build System**:
    Fixing ordering issues for fresh clones → [Build System Todo](build-system.md#fresh-clone-setup-problems)
 - **Security**:

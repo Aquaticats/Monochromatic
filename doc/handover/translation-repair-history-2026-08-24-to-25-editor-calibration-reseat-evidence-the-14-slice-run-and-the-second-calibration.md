@@ -37,7 +37,9 @@ found while checking whether an artifact records who was reachable.
 
 ### The premise that was wrong
 
-`#200`'s section above says a settled artifact "exposes neither the envelopes nor the issues an editor worked from".
+`#200`'s section,
+`The settled artifacts already carry editor rounds, and they do not support the reseat`,
+says a settled artifact "exposes neither the envelopes nor the issues an editor worked from".
 That is true,
 and it is about the editor's INPUTS.
 What it does not say,

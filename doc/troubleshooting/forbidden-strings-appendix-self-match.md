@@ -81,7 +81,7 @@ and
 then it fails for reasons unrelated to the change.
 
 An earlier reading of this was wrong and is worth naming:
-the first assumption was that the newly added rule was malformed and had broken section parsing for the rules above it.
+the first assumption was that the newly added rule was malformed and had broken section parsing for the rules in section `Root cause` it.
 It had not.
 The failing rule was years older
 than the edit,
@@ -186,7 +186,7 @@ whose bare-literal sections have the same exposure the moment that file is scann
 not third-party,
 so the six-constraint upstream check does not apply and there is nothing to file on an external tracker.
 The convention-level fix is landed;
-the tool-level fix is recorded below as a change this repository could make to its own code.
+the tool-level fix is recorded in section `Upstream filing decision` as a change this repository could make to its own code.
 
 The durable improvement would be for the scanner,
 or the `cli-git` policy wrapping it,
@@ -243,7 +243,7 @@ What this does not change:
    After the move,
   `SCANNER_SELF_MATCH_PATHS` must name the new paths before the first edit to any of the three.
 - A literal rule body in the appendix still matches itself the moment its bytes change,
-  as the sections above describe.
+  as the sections in section `Update 2026-10-29: a rename or merge of unchanged content is no longer rescanned` describe.
    The workaround there stands.
 
 ## Update 2026-11-01: the CI workflow rescanned the renamed rule sources on every push

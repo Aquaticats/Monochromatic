@@ -101,7 +101,7 @@ in the same checkout").
 Nothing here says the compile was slow in a way a person should accept.
 A cold `cargo check --all-targets` of this sidecar costs minutes on this host,
 which is why the bound matters,
-and the fix below is about the bound and the record,
+and the fix in section `What this does not say` is about the bound and the record,
 not about the compile's speed.
 
 ## What the update does now
@@ -139,7 +139,7 @@ and asks what a check runs before it asks what the check is called:
 The bounds keep their measured values
 (`src/daily-update-check-bounds.ts`):
 thirty minutes for a Rust check and ten for a TypeScript one.
-The cold compile measured above,
+The cold compile measured in section `The kind comes from what the check's task runs`,
 584 s at the 66% CPU one check of six gets,
 sits between the two,
 which is why the thirty minutes stand and the ten did not.
@@ -251,7 +251,7 @@ because the declaration is the only source.
 `src/daily-update-check-run.ts` records the outcome's first error for a `timed-out` check
 as well as for a `failed` one,
 and the journal line carries it the same way.
-The line the run above would print now,
+The line the run in section `A stopped check keeps what it saw` would print now,
 built from the format in that file and the run's own seconds and error code,
 is this one;
 no live timeout has printed it yet:

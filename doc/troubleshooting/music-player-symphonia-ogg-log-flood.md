@@ -118,7 +118,7 @@ Timing gains remain unmeasured.
 ## Verified workaround
 
 Launch with `RUST_LOG=info,symphonia_format_ogg::demuxer=warn music-player`.
-This hides Ogg demuxer messages below `WARN` and keeps other `INFO` output.
+This hides Ogg demuxer messages in section `Verified workaround` `WARN` and keeps other `INFO` output.
 The two-track run logged zero Ogg messages and still reported sweep completion.
 Using `symphonia_format_ogg::demuxer=info` brought back all four pairs.
 

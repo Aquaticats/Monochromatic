@@ -351,7 +351,7 @@ closed).
      not the stream.
 2.  Can upstream fix it:
     yes;
-    the prototype below is a local change to three files plus snapshots.
+    the prototype in section `Constraints` is a local change to three files plus snapshots.
 3.  Supported use case:
     soft yes.
     oxlint ships machine formats (`json`,

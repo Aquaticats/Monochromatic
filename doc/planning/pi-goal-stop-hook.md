@@ -1,5 +1,11 @@
 # Plan: repository-owned Pi goal stop hook
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 Status:
 implemented in `package/pi-plugin/goal/`.
 The primary-model `goal_complete` interface and completion sections are superseded by
@@ -804,6 +810,21 @@ reviewer exhaustion:
 Starting `/goal <objective>` later replaces this terminal record with a fresh run.
 
 ## Shared model-review module
+
+Note of 2026-12-16T14:58:00-05:00:
+the interface sketched below is the historical design.
+No source exports `StructuredReviewContract`,
+`runStructuredReviewAttempt` or `runReviewWithFallback`.
+The shipped package exports `runStructuredToolRequest`,
+`runStructuredJsonRetries`,
+`structuredReviewSignal`,
+and `extractStructuredJson`,
+from `package/pi-shared/model-review/src/index.ts`,
+with the request types and provider error types.
+Complete attempt and fallback orchestration lives in `package/pi-plugin/goal/src/review-runner.ts`:
+`runGoalReviewerAttempt()` runs one candidate attempt,
+and `runGoalReviewerPool()` runs the initially selected candidate,
+then up to two distinct fallback candidates concurrently.
 
 This section is the implementation architecture selected by repository analysis,
 not an additional grilled product behavior.

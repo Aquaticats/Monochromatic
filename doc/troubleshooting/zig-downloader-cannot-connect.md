@@ -29,8 +29,7 @@ zig build failed with status exit status: 1
 - The cause inside Zig (version `0.17.1`,
   kernel `7.2.15`) was not determined.
 - `zig fetch <local archive>` works and prints the content hash that the `build.zig.zon` file declares,
-  but a following `zig build` that finds the stored `p/<hash>.tar.gz` then reports `hash mismatch: manifest declares
-  <name>-<version>-<id> but the fetched package has N-V-__...`.
+  but a following `zig build` that finds the stored `p/<hash>.tar.gz` then reports `hash mismatch: manifest declares <name>-<version>-<id> but the fetched package has N-V-__...`.
   A directory per package under `zig build --system <dir>` does not hit that.
 
 ## Workaround

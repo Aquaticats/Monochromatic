@@ -82,7 +82,7 @@ in `${HOME}/temp/agent/pi-key-helper`.
 The consumer in this repository is not GLib:
 Plasma's autostart phase parses `Exec` with KService,
 which was not probed here.
-The probe above is the specification's reference implementation,
+The probe in section `Verification` is the specification's reference implementation,
 and the specification text quoted is what makes the behavior a requirement rather than one library's reading.
 
 The text fragment on the specification link was loaded in a headless browser

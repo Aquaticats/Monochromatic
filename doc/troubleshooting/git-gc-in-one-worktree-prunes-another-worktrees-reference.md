@@ -113,7 +113,7 @@ Listed from the right directory,
 yes;
 counted as a prune root from another one,
 no.
-The first catalog entry below is the measurement that disproved it.
+The first catalog entry in section `Root cause` is the measurement that disproved it.
 That reading stands in `doc/decision/cli-git-concurrent-commits.md` lines 563 to 565
 ("While the scratch ref exists the new objects are reachable,
 so `git prune` and `git gc --prune=now` keep them"),
@@ -177,7 +177,7 @@ else
 fi
 ```
 
-Its output on the version above:
+Its output on the version in section `Verification`:
 
 ```text
 taken: c61fe33673249bb9ccf78146b3b46d070a0d40c6
@@ -241,7 +241,7 @@ and it does nothing for a commit whose worktree is already gone.
 ## What does not work
 
 - Relying on a live linked worktree to keep its own held commits reachable from the main checkout.
-  Measured above:
+  Measured in section `What does not work`:
   `gc --prune=now` there takes the object while the worktree is still on disk.
 - Relying on the default `gc.pruneExpire` as a safety net.
   It holds for two weeks,

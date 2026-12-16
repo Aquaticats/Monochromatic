@@ -119,7 +119,7 @@ then `gh auth token` unless `--no-discover-github-token`
   `gh` lives in `~/.local/share/monochromatic-dev/toolchain-global/exposure`,
   which that `PATH` omitted,
   so binstall's own `gh auth token` discovery could not have found a token.
-- The positive control above:
+- The positive control in section `Evidence that the quota was the trigger`:
   the same discovery command with `GITHUB_TOKEN="$(gh auth token)"` resolved the archive in 6.3 seconds.
 
 Unconfirmed:
@@ -168,7 +168,7 @@ Catalog that works:
 
 Catalog that fails:
 
-- The command above with no token:
+- The command in section `Verification` with no token:
   four `Timeout reached while checking fetcher` warnings,
   then `Fallback to cargo-install is disabled`.
 - The extension install without the `--disable-strategies` flag and without a token:
@@ -220,7 +220,7 @@ no file in the working tree carries it now.
 
 ## What does not work
 
-- Cargo's package-cache lock as the cause (see the wrong reading above).
+- Cargo's package-cache lock as the cause (see the wrong reading in section `What does not work`).
 - A missing or late release as the cause:
   the archive answered HTTP 200 throughout,
   and an earlier install in a fresh cargo home used it.

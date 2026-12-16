@@ -131,21 +131,21 @@ the canonical troubleshooting-doc check has six constraints;
 the contribution-welcome constraint was omitted from the original walk and is supplied as step 4 here.
 The decision does not change.
 
-1.  **Is it really upstream's fault?
-    ** No. `man bash` documents the left-to-right redirection order explicitly.
-2.  **Can upstream fix it?
-    ** Nothing to fix.
+1.  **Is it really upstream's fault?**
+    No. `man bash` documents the left-to-right redirection order explicitly.
+2.  **Can upstream fix it?**
+    Nothing to fix.
      Any change to the order would break decades of working scripts.
-3.  **Are they supporting this use case?
-    ** Both forms (`2>&1 > file` and `> file 2>&1`) are supported and produce well-defined behaviour;
+3.  **Are they supporting this use case?**
+    Both forms (`2>&1 > file` and `> file 2>&1`) are supported and produce well-defined behaviour;
     they just differ.
-4.  **Would the repo welcome our contribution?
-    ** No contribution is proposed;
+4.  **Would the repo welcome our contribution?**
+    No contribution is proposed;
      the behaviour is documented and intentional.
-5.  **Will they likely fix it?
-    ** N/A.
-6.  **Have we prototyped a minimal fix?
-    ** N/A.
+5.  **Will they likely fix it?**
+    N/A.
+6.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 keep this doc as an internal reference;

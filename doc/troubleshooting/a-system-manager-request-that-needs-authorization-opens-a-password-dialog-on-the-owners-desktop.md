@@ -254,7 +254,7 @@ how a throwaway guest would show it working,
 and no record names them.
   Until one does,
 the guard refuses only the two tools this incident used,
-  and the polkit rule above is what would cover the rest.
+  and the polkit rule in section `Open` is what would cover the rest.
 - Whether a run's own `systemctl`/`systemd-run` calls should cost the guard's ~30 ms of Node startup per call:
   the measurement and the compiled alternative are in that package's README.
   Not decided;

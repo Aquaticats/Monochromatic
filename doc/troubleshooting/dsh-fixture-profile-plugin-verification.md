@@ -230,7 +230,7 @@ and the other listed exemptions).
     Not applicable.
 6.  Have we prototyped a minimal fix?
     Not applicable;
-    the consumer-side workaround above is the complete fix on our side.
+    the consumer-side workaround in section `Upstream filing decision` is the complete fix on our side.
 
 Outcome:
 do not file.

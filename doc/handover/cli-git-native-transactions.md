@@ -1128,8 +1128,7 @@ under `package/git-policy/cli/e2e`):
   foreign unproven (4),
   amend switch (4),
   index writer (3),
-  sigkill (2) and phase kill (3 names,
-  see below).
+  sigkill (2) and phase kill (3 names).
 - Commit path:
   all 15 scenario-defining fixtures mention `commit` (measured with `rg -c`),
   so most scenarios need the native commit path once it is enabled.

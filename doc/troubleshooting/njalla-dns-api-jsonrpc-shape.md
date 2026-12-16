@@ -90,7 +90,7 @@ because the published Go client sends `{"jsonrpc":"2.0","method":...,"params":..
 and an early attempt using a numeric `id` at the unslashed path had failed.
 Both variables were changed at once,
 so the successful call proved nothing about either.
-The matrix above separates them:
+The matrix in section `A reading that was wrong` separates them:
 `id` shape and the `jsonrpc` member are irrelevant,
 and the trailing slash is the whole difference.
 

@@ -256,4 +256,4 @@ Constraint 1 fails,
 so the auto-prototype step does not trigger and no upstream issue is drafted.
 The actionable fix lives at our boundary,
 the `run` task,
-and is recorded above.
+and is recorded in section `Why we do not file this upstream`.

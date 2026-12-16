@@ -11,7 +11,7 @@ Decision record:
 [music-player-windows-linkers.md](../decision/music-player-windows-linkers.md).
 
 The Windows test suite had never run before 2026-10-14.
-Each section below is one cause found by the first runs,
+Each section is one cause found by the first runs,
 with the evidence and the fix that landed.
 Most causes are in this repository's own code or CI,
 not in an external tool.
@@ -205,7 +205,7 @@ MSYS2 on Windows has the bare name.
 
 After `main` added `peakcache::tests::fingerprint_feeds_path_size_and_mtime_to_the_shared_function`,
 run 38685877917 failed that test on all three Windows jobs (`src\\peakcache_tests.rs:124`,
-`assertion \`left == right\` failed`).
+``assertion `left == right` failed``).
 
 ### Root cause
 
@@ -327,7 +327,7 @@ in 1855 s.
   passed to Cargo,
   so nextest never saw it.
   The timeout now comes from `nextest.windows-gnu.toml` through nextest's `--config-file`,
-  and the `TIMEOUT` result above shows that route ends a hung test.
+  and the `TIMEOUT` result in section `Wine differs from Windows in ways the real runners do not show` shows that route ends a hung test.
 
 ### Launching the release exe under Wine
 
@@ -415,7 +415,7 @@ The panic was not seen on the real runners.
   `wine64 music-player.exe /work/fixture` for 25 s,
   debug build).
 - Unpatched:
-  the app exited early with code 101 and the panic above.
+  the app exited early with code 101 and the panic in section `Verification`.
 - With the one-line patch to a copy of the 1.18.1 registry source,
   applied as a Cargo `patch.crates-io` path override
   (`--config 'patch.crates-io.i-slint-backend-winit.path="/proto/i-slint-backend-winit"'`):
@@ -459,7 +459,7 @@ as it already is for a missing one.
 - `SLINT_BACKEND=winit-software` does not avoid it:
   the throttle runs for every winit window.
 - Patching Slint inside this repository was not attempted;
-  the patch above stays a dependency-side proof.
+  the patch in section `What does not work` stays a dependency-side proof.
 
 ## Upstream filing decision
 
@@ -471,7 +471,7 @@ as it already is for a missing one.
   the trigger is a display that reports 0.
 - Can upstream fix it:
   yes,
-  with the one-line change above.
+  with the one-line change in section `Slint`.
 - Do they support the use case:
   `winit` and Windows are supported;
   Wine is not stated either way.
@@ -482,14 +482,14 @@ as it already is for a missing one.
   no signal against;
   the file's last commit is 2026-05-29.
 - Prototype:
-  done above,
+  done in section `Slint`,
   with before and after.
 - Duplicate search on `slint-ui/slint` (issues and pull requests,
   open and closed) for `refresh_rate_millihertz`
   and `frame_throttle divide by zero refresh rate` returned no result on 2026-10-15.
 - Result:
   all six constraints hold,
-  so the draft below is fileable once a human has re-run the reproduction and corrected its disclosure line.
+  so the draft in section `Slint` is fileable once a human has re-run the reproduction and corrected its disclosure line.
   It is not filed:
   filing is outside the scope of this task and the default policy is not to file,
   so the maintainer decides.

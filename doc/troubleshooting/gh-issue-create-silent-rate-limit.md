@@ -207,7 +207,7 @@ the audit is incomplete;
 constraints 2 through 4 and 6 need the source trace,
 the policy read,
 and the prototype.
-Until then the draft below is an audit artifact marked **do not file as-is**.
+Until then the draft in section `Upstream filing decision` is an audit artifact marked **do not file as-is**.
 Filing also puts the poster's account in front of strangers;
 the trust-system search on the target repository has not run,
 and the risk sits with whoever posts.

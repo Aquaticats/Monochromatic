@@ -879,7 +879,7 @@ Every one of them would still wait on a cold daemon with the monitor configured 
 
 Harness,
 saved as `step-waits.ts` and run from its own directory inside a capped scope;
-the second run of the figures above is its own output:
+the second run of the figures in section `Fails: a tree-only step pays the wait too, and that is where the 60 s steps came from` is its own output:
 
 ```sh
 # Bounds: six CPU threads, 4 GiB of memory, 512 tasks, disk weight 10.

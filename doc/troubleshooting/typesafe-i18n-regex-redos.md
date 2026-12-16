@@ -141,7 +141,7 @@ plurals,
 formatters) must keep using `LL()`.
 A comment in the source points at this doc so the next reader knows why the bypass exists.
 
-Even with the upstream regex patch below applied,
+Even with the upstream regex patch in section `Verified workaround: rawString for static, parameter-free translations` applied,
 the `rawString` workaround is still required for translations containing literal `{}`.
 The patch turns the V8 hang into a terminating but semantically-wrong parse (the parser
 splits at the deepest `{...}` block it can match and feeds
@@ -230,7 +230,7 @@ retain the `rawString` workaround.
   (release-please,
    Node 24,
    npm provenance).
-   Even if we file the ReDoS upstream (the draft below is ready),
+   Even if we file the ReDoS upstream (the draft in section `Risks we accept` is ready),
    do not assume a quick fix.
 - The bug is latent and unreported.
    No public CVE exists.
@@ -291,23 +291,23 @@ or `i18next` for migration ease.
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      the regex is pathological for an input class the library is meant to accept.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      the catastrophic- backtracking shape is eliminated by reshaping the regex
     itself so that the inner alternation no longer has a shared left-factor with a nested quantifier.
      One-line change to `package/parser/src/basic.mts:117`.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      the library accepts arbitrary translation strings.
-4.  **Will they likely fix it?
-    ** Codingcommons revival is focused on plumbing;
+4.  **Will they likely fix it?**
+    Codingcommons revival is focused on plumbing;
      no bug-fix commits since the revival.
     Possible but not assured.
-5.  **Have we prototyped a minimal fix?
-    ** Yes.
+5.  **Have we prototyped a minimal fix?**
+    Yes.
      One-line regex change at `package/parser/src/basic.mts:117`.
     Preserves matching contract:
      45/45 parser tests,
@@ -346,7 +346,7 @@ and switch-case syntax is identical (verified by the test suites above).
 
 Decision:
 worth filing;
-draft below is ready,
+draft in section `Why we would file this upstream` is ready,
 with the patch attached.
 
 ## Draft upstream issue (kept as reference; revise before filing)
@@ -371,8 +371,7 @@ Depth alone is not the trigger. A compact `{ "a": [{ "b": [{ "c": "x" }] }] }` (
 const REGEX = /(\{(?:[^{}]+|\{(?:[^{}]+)*\})*\})/g;
 const input =
   "Split the paper into 3 to 8 chapters that follow the paper's logical structure. "
-  + 'Return JSON with shape `{ "title": string, "chapters": [{ "title": string, "summary": string, '
-  + '"dialogue": [{ "text": string, "pose": "neutral" | "thinking" | "happy" }] }] }`. '
+  + 'Return JSON with shape `{ "title": string, "chapters": [{ "title": string, "summary": string, ' + '"dialogue": [{ "text": string, "pose": "neutral" | "thinking" | "happy" }] }] }`. '
   + 'Each chapter should have 3 to 6 dialogue beats; each beat is one to three sentences.';
 console.time('split',);
 input.split(REGEX,); // hangs in V8, returns sub-millisecond in JSC

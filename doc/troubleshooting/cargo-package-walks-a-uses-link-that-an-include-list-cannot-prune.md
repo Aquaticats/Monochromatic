@@ -22,7 +22,7 @@ A bounded run ends with no answer at all:
   gave nothing inside its 240 second bound.
 
 The same crate answers in milliseconds once the manifest carries `exclude` where it carried `include`,
-which is the workaround below.
+which is the workaround in section `Symptom`.
 `cargo package` and `cargo publish` take the same list,
 so a publish pays the same walk.
 
@@ -104,7 +104,7 @@ and repeats.
 
 What the walk costs is the number of paths to a folder,
 not the number of links,
-because every chain of links above a folder enters it again:
+because every chain of links in section `Root cause` a folder enters it again:
 
 - the wrapper crate carries 2,473 links,
   which leave 280,164,951 chains of links to the folder `worktree_clone_prune_pointer`;

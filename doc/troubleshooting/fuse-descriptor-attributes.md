@@ -169,7 +169,7 @@ $ timeout 5 stat /proc/self/fd/7
 exit 124 after 5005 ms                                       # coreutils stat, which statx's the path
 ```
 
-Every kernel citation above is a commit-pinned permalink to the text it quotes.
+Every kernel citation in section `Verification` is a commit-pinned permalink to the text it quotes.
 Each one was checked by loading it in `agent-browser`
 (the FUSE page for `fuse_dentry_revalidate` and for the `AT_STATX_DONT_SYNC` branch was read in the browser,
 and the rest were checked line by line against the raw file at the same commit
@@ -254,7 +254,7 @@ and a lock it holds would be reported unproven rather than held.
 
 `pidfd_getfd(2)` copies another process's descriptor without walking a path,
 and `statx(2)` on the copy with `AT_EMPTY_PATH` and `AT_STATX_DONT_SYNC` answered in 21 ms where the path read blocked,
-as the measurements above show.
+as the measurements in section `A copy of the descriptor does not avoid the server either` show.
 Two things make it unusable here.
 
 Closing the copy runs the file system's `flush`,
@@ -397,7 +397,7 @@ Walk of the six constraints:
     Not reached,
     since there is nothing to contribute.
 5.  **Do we have a reproduction they can run?**
-    The harness above is ours,
+    The harness in section `Upstream filing decision` is ours,
     it needs a private mount namespace,
     a `fuse-overlayfs` build and a stopped server,
     and it reproduces a documented behaviour rather than a bug.

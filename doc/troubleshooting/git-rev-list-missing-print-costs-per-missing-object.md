@@ -55,7 +55,7 @@ and it is not the cost of reading the object store:
   51,151 15,033 ms.
   That is 1.4 to 1.7 times the cost per name at each doubling,
   and the run-to-run spread of one size is wide:
-  the same 51,151 names took 9.7 to 15.0 seconds across the probes below,
+  the same 51,151 names took 9.7 to 15.0 seconds across the probes in section `Root cause`,
   so only the trend is worth quoting.
 
 The mechanism inside Git was not traced in its source.
@@ -112,7 +112,7 @@ podman run --rm --cpus 4 --memory 4g --pids-limit 1024 --blkio-weight 10 --netwo
 Catalogs:
 
 - names the store does not hold:
-  the walk pays per name (the figures above).
+  the walk pays per name (the figures in section `Verification`).
 - names the store holds:
   51,151 copies of one present blob cost the walk 26 ms.
 - a present tree naming a blob the store never had:
@@ -196,7 +196,7 @@ Walked against the six constraints on 2026-11-28:
    No duplicate search of Git's tracker and no look at commits in the path was run.
 6. Has a minimal fix been prototyped?
    No.
-   The workaround above is a caller-side change in this repository,
+   The workaround in section `Upstream filing decision` is a caller-side change in this repository,
    not a change to Git.
 
 So nothing is filed,

@@ -134,7 +134,7 @@ forbidden-strings: rule on line N (resharp): Parse(ParseError { kind: Unsupporte
 Resharp renders `Algebra(UnsupportedPattern)` as "unsupported lookaround pattern" (`resharp-algebra/src/lib.rs:35`);
 `UnsupportedResharpRegex` is emitted by the parser when an unrewritable assertion survives the boundary-
 rewriting helper.
-The "Verification" section below lists which surface patterns hit which variant.
+The "Verification" section lists which surface patterns hit which variant.
 
 User-facing patterns that trigger the failure:
 
@@ -332,7 +332,7 @@ The `Kind::Compl` arm of `reverse` and the parser rewrites at `resharp-parser/sr
 and `:1425-1441` are all unchanged in 0.6.0.
 
 Re-verified 2026-05-23 against published `resharp 0.6.3` and against git HEAD `e0b8aba`.
-The complement-of-lookaround reject still fires for every complement-body shape below;
+The complement-of-lookaround reject still fires for every complement-body shape in section `Verification`;
 the behaviour is unchanged,
 only the source lines drifted.
 At HEAD the reverse-pass `Kind::Compl` arm that returns
@@ -359,7 +359,7 @@ x change):
 - `/em.*\bword\b/` does NOT compile;
    it fails with `Algebra(UnsupportedPattern)` because the `\b` rewrite produces a
   negative lookbehind / lookahead that the reverse pass then refuses.
-  The "move the boundary outside the complement" workaround below is
+  The "move the boundary outside the complement" workaround in section `Verification` is
   therefore not reliable and is annotated accordingly.
 
 Test harness (binary route):
@@ -410,7 +410,7 @@ fn main() {
   Compiles at v0.6.9.
    It rejected at 0.6.8 with `Algebra(UnsupportedPattern)`,
    but the v0.6.9 cleanup restored it,
-   so the `\A`/`\z` workaround below works again.
+   so the `\A`/`\z` workaround in section `Rules that compile cleanly` works again.
 - `/em\b/`,
    `/\bem\b&_*/`,
    `/\bem\b&_*&~(.*foo.*)/` (`\b` outside complement body)
@@ -457,7 +457,7 @@ rewrite chain is wired against the surrounding flag state:
 0.6.3,
 and HEAD;
 it is not a parser-layer reject.
-See the correction note in the Verification section above.
+See the correction note in the Verification section.
 
 The earlier "alternation count" / "seven chained complements" framing was a misdiagnosis:
 every observed failing case contained a lookaround-introducing assertion in a complement or lookaround body,
@@ -516,7 +516,7 @@ The semantics shift from "any line whose entirety is `foo`" to "the entire scann
 useful only when the rule already scans whole-file content rather than per-line.
 Because this round-tripped across versions (the 0.6.8 unsupported-pattern tightening rejected it,
 v0.6.9 readmits it),
-prefer the literal-whitespace or `\W` substitutions above when you need a version-stable rule;
+prefer the literal-whitespace or `\W` substitutions in the `Replace \b with literal whitespace inside complement bodies` and `Replace \b with \W character class inside complement bodies` sections when you need a version-stable rule;
 those compile on every version.
 
 ### Move the boundary check outside the complement (does not reliably work)
@@ -535,24 +535,24 @@ but it does not compile:
 A `\b` adjacent to a word-class atom still rewrites to a negative lookbehind / lookahead,
 and `em.*` ahead of it forces the reverse pass over a lookaround-bearing subtree,
 which hits the same `UnsupportedPattern` reject.
-Prefer the literal-whitespace or `\W` substitutions inside the complement body (above),
+Prefer the literal-whitespace or `\W` substitutions inside the complement body in the `Replace \b with literal whitespace inside complement bodies` and `Replace \b with \W character class inside complement bodies` sections,
 which keep the rewrite out of a reverse-over-lookaround position.
 
 ## What does not work
 
-- **Splitting one complement across multiple rules.
-  ** Forbidden-strings combines rules via union,
+- **Splitting one complement across multiple rules.**
+  Forbidden-strings combines rules via union,
   so any rule firing flags the line.
   Splitting makes detection more permissive,
    not less.
-- **Inline `(?-m)` flag to disable multiline.
-  ** `/(?-m)em&~(^foo$)/` and variants still fail.
+- **Inline `(?-m)` flag to disable multiline.**
+  `/(?-m)em&~(^foo$)/` and variants still fail.
   The flag does not propagate into the complement body's parse context in the configurations tested,
    and the rewrite at `resharp-parser/src/lib.rs:1425-1441` runs against the surrounding flag state,
    not a locally-scoped override that reaches the assertion.
   Use `\A`/`\z` instead.
-- **Wrapping the complement body in a non-capturing group with flag modifiers.
-  ** `/em&~((?-m:^foo$))/` fails identically;
+- **Wrapping the complement body in a non-capturing group with flag modifiers.**
+  `/em&~((?-m:^foo$))/` fails identically;
   the `^`/`$` rewrite happens at AST translation,
    before the group's flag scope is applied to its children's positional semantics.
 
@@ -571,8 +571,8 @@ Every reported issue that does not satisfy all six is treated as a publicity inc
 
 Walking the six constraints against the resharp complement-of-lookaround restriction:
 
-1.  **Is it really upstream's fault?
-    ** Mostly no. The restriction is architectural.
+1.  **Is it really upstream's fault?**
+    Mostly no. The restriction is architectural.
      Brzozowski-style symbolic derivatives do not compose naturally with position-sensitive constraints under reversal;
      this doc's "Why this restriction exists" section spells out the algebraic reason.
      The default-multiline `^`/`$` rewrite and the `\b` to
@@ -584,16 +584,16 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      but that is wording,
      not behaviour.
 
-2.  **Can upstream fix it?
-    ** Partially.
+2.  **Can upstream fix it?**
+    Partially.
      Positive-lookaround reverse cases are tractable via De Morgan body inversion;
      negative-lookaround reverse cases require preserving position-sensitive match-set
     semantics through the complement structure,
      which is non-trivial work touching the algebraic core.
      Not a 1-line change.
 
-3.  **Are they supporting this use case?
-    ** No documented signal.
+3.  **Are they supporting this use case?**
+    No documented signal.
      The crate's stated value proposition is "high-performance regex engine
     with intersection and complement operations.
     " Lookarounds-in- complement sits at the intersection of two features that compose poorly;
@@ -601,8 +601,8 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      example,
      or test shows the combination as expected to work.
 
-4.  **Would the repo welcome our contribution?
-    ** Yes.
+4.  **Would the repo welcome our contribution?**
+    Yes.
      The repo carries no `CONTRIBUTING.md`,
      issue template,
      pull-request template,
@@ -615,10 +615,9 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      was accepted and closed as completed,
      and the maintainer shipped the error-message fix in 0.6.4.
 
-5.  **Will they likely fix it?
-    ** Upstream signal points the other way.
-    Commit `e9676b4 2026-04-19 rejecting unsupported patterns, more
-    tests` shows the project scoping down what is supported;
+5.  **Will they likely fix it?**
+    Upstream signal points the other way.
+    Commit `e9676b4 2026-04-19 rejecting unsupported patterns, more tests` shows the project scoping down what is supported;
      commit `b256ea8 2026-04-24 rewrite negative lookaheads on construction`
     moved lookaround handling in a different direction (construction- time rewrites).
      The 0.5.1 to 0.5.2 delta was orthogonal (streaming/ seeking,
@@ -626,13 +625,13 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      prefix-engine bugfix).
      No movement on complement-of-lookaround in the visible history.
 
-6.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** No,
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    No,
      and the auto-prototype step is not triggered:
      it fires only when constraints 1-5 hold or sorta-hold,
      and here constraints 1 and 5 fail outright (architectural fault,
      upstream leaning the other way).
-     The "Suggested fix" section below is speculative design with no code,
+     The "Suggested fix" section is speculative design with no code,
      no correctness argument,
      no test against any nontrivial rule set.
 
@@ -644,7 +643,7 @@ while 4 is a clear yes.
 The decision is to not file the behavioural fix upstream.
 
 One part was separable and shipped:
-suggested fix 2 below (improve the error message to name the surface trigger) is a wording change,
+suggested fix 2 in section `Draft (do not file as-is)` (improve the error message to name the surface trigger) is a wording change,
 not an algebra change,
 so it cleared constraint 5 trivially and was folded into the merged upstream issue
 [ieviev/resharp#5](https://github.com/ieviev/resharp/issues/5);
@@ -661,7 +660,7 @@ parse-time guard (`engine::lookaround_in_complement`) that rejects every
 failing shape with a named-trigger error pointing to this doc.
 That solves the user-facing problem at our boundary,
 where it actually matters for us.
-The draft below is kept as a reference in case the underlying situation changes (e.g.,
+The draft in section `Upstream filing decision` is kept as a reference in case the underlying situation changes (e.g.,
 upstream announces complement-of- lookaround as supported,
 or someone in the project lands a prototype fix and asks for community testing).
 Re-evaluating the six constraints must precede any filing.
@@ -779,7 +778,7 @@ Move boundary assertions to the match site outside the complement when the rule'
 ## Other flags (low-confidence, un-reverified against v0.6.9)
 
 These three were noted during the 0.6.4 source read and have not been re-verified against v0.6.9;
-the line numbers below refer to 0.6.4 source.
+the line numbers in section `Other flags (low-confidence, un-reverified against v0.6.9)` refer to 0.6.4 source.
 They are latent or low-confidence,
 not confirmed live bugs:
 a non-saturating min-length add not reachable under default limits,

@@ -177,7 +177,7 @@ which began at 2026-12-14T08:40:04-05:00,
 grouped by profile,
 operation,
 path and mask.
-Each rule below answers one group;
+Each rule in section `Local rules widened for the day's denials at 2026-12-14T20:07:08-05:00` answers one group;
 the comment above each rule in the installed file names the group and its count.
 
 ```apparmor
@@ -1892,7 +1892,7 @@ and the `statmount` control that answers `ENOSYS` in the container.
 No AppArmor refusal is among them.
 
 `podman events` still holds the run's containers,
-which is what dates every record below
+which is what dates every record in section `What the window held`
 (`keep/podman-events-in-the-window.txt`).
 The suite and the Clippy container were both created and started at 01:30:19,
 the Clippy container died and was removed at 01:34:25,
@@ -1913,7 +1913,7 @@ which it removed at 01:47:15.
 Its `keep/state-so-far.md` and `keep/probe-transcripts.txt` record,
 at their own times,
 the host key,
-the three agent starts and the askpass refusals named below.
+the three agent starts and the askpass refusals named in section `What the window held`.
 It ran as the container's root
 (its client keys lie in `/root/.ssh` and its sshd served `root@127.0.0.1`),
 which is why a capability denial in it can bite,
@@ -2287,7 +2287,7 @@ which is what the stock profile already grants the same tool under another prefi
 It gains no read of another tool's folder and no write outside `/tmp`.
 A verify given a `src:dest` argument also copies a unit into that folder
 ([`analyze-verify.c:45-51`](https://github.com/systemd/systemd/blob/8cc40e0c5e9234bf45084751ac53b1fbfe70b492/src/analyze/analyze-verify.c#L45-L51)),
-which the rule above does not cover;
+which the rule in section `Proposed rules` does not cover;
 the second line `owner @{tmp}/systemd-analyze-@{rand6}/** rw,` belongs beside it only if a run needs that form,
 and no run of this repository does today.
 
@@ -2341,7 +2341,7 @@ A verify that fails stops `mise run chromapm:timer:install` after it has written
 so the timer stays off while the files are in place
 (recorded in `doc/planning/toolchain-always-latest.md`,
 "The twelve days the timer was off").
-On 2026-11-17 this happened before the rules above existed,
+On 2026-11-17 this happened before the rules in section `The install that left the timer off` existed,
 and the install said nothing about the written units or the disabled timer.
 Since 2026-11-28 the install writes one report naming the unit folder,
 the step that failed,
@@ -2350,7 +2350,7 @@ and the command that finishes,
 and a session start says a disabled timer or a stale toolchain lock
 (`doc/planning/toolchain-always-latest.md`,
 "Saying it where a person meets it").
-The rule above is still what a verify needs on this installation:
+The rule in section `The install that left the timer off` is still what a verify needs on this installation:
 without it the install fails at the verification and reports the failure.
 
 ### What would show the proposal right
@@ -2447,7 +2447,7 @@ then run in the gate's own container geometry
 (`--memory 2g --cpus 4 --pids-limit 1024`,
 the suite's tmpfs fixture root):
 `Summary [1.460s] 7 tests run: 7 passed, 10842 skipped`.
-The seven are the six controls above and `an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule`,
+The seven are the six controls in section `What the runs showed` and `an_upload_that_needed_a_login_at_a_terminal_is_told_the_same_rule`,
 which the filter matched and which passed.
 The log is `gate-image-green-run.txt` in this round's `keep/`.
 The same image ran every test of the three touched modules,
@@ -3467,7 +3467,7 @@ What the denial reaches:
 - `mvm --backend hetzner create` and `mvm --backend ovh create` generate their
   managed keypair under `~/.local/share/mvm/<backend>/`,
   which is outside `@{user_ssh_dirs}`,
-  so both refuse with the message above on this host;
+  so both refuse with the message in section `Twentieth batch: ssh-keygen may write and ssh may read mvm's ovh key folder, 2026-11-28T04:38:04-05:00` on this host;
 - the ovh backend round's unit tests therefore write their own stand-in keypair
   into a scratch folder and never run `ssh-keygen`,
   and the billed provisioning test at `package/mvm/cli/src/backend/ovh/provision.expensive.unit.test.ts`

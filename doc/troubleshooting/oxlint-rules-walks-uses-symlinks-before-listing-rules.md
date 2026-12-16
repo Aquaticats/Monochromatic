@@ -9,7 +9,7 @@ Unapproved and non-final:
 this record states what was measured and read on 2026-12-15 by the run in this worktree,
 and only the project owner declares completion.
 This revision cites no owner acceptance, rejection or requested edits.
-Open: the upstream comment draft below was not posted,
+Open: the upstream comment draft in section `Oxlint 1.97.0 --rules walks every uses/ symlink path before printing its rule list, so it never ends in this checkout` was not posted,
 no fix prototype was built because this work compiles nothing,
 and no reproduction repository was created.
 
@@ -456,7 +456,7 @@ Every result here is status 137 at the 20-second bound with empty stdout and std
   with `--ignore-pattern '**/uses'` the same run reached that config parse in 0.840 s
   and printed `Failed to parse oxlint configuration file.`.
   The hang therefore happens before config parsing,
-  and the JSON-config runs above reach the same walk with a parseable config.
+  and the JSON-config runs in section `The newest release still does it` reach the same walk with a parseable config.
 - Source at tag `oxlint_v1.98.0` keeps the walk before the `--rules` answer
   ([`lint.rs:216-217`][lint-walk-198],
   [`lint.rs:345-347`][lint-list-rules-198])

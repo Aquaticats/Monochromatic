@@ -795,7 +795,7 @@ Two more readings agree:
   and that run printed `Found 0 warnings and 0 errors` after 26.3 s.
 
 So no consumer-side shape tried here keeps the server alive,
-which is what "What does not work" above says.
+which is what section `What does not work` says.
 The round kept the plain program shape the repository uses elsewhere,
 and made the bundle check the first step of this package's `lint`,
 so a run that dies here still reported what it was asked about.

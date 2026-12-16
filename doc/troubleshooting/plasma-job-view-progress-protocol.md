@@ -155,7 +155,7 @@ all pass):
   and `expire_timeout` 0.
 
 Patterns that fail on the real server,
-from the source above and not yet seen on a live Plasma session:
+from the source in section `Verification` and not yet seen on a live Plasma session:
 
 - `value` hint on Plasma:
   no bar.

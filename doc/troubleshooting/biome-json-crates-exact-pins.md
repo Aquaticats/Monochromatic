@@ -327,7 +327,7 @@ and had left this known breakage open since 2025-02-18.
 Note 2026-12-15T17:47:38-05:00:
 Biome has since published 0.7.0 and 0.7.3,
 and closed #5151 as not planned.
-The 0.5.x releases described above remain an unsupported snapshot,
+The 0.5.x releases described in section `Does Biome still support crates.io consumers` remain an unsupported snapshot,
 but the latest published release of `biome_json_parser` is 0.7.3;
 a consumer that declares `biome_json_parser = "0.7.3"` resolves to the 0.7.3 Biome crates,
 because its manifest requires `^0.7.3` of the other Biome crates.
@@ -557,7 +557,7 @@ so any comment must be written by a human in their own words.
 Nothing was filed or commented upstream from this session.
 Note 2026-12-15T17:47:38-05:00:
 [biomejs/biome#5151][biome-5151] was closed as not planned on 2026-10-29,
-and Biome published the 0.7.0 and 0.7.3 releases listed above.
+and Biome published the 0.7.0 and 0.7.3 releases listed in section `Upstream filing decision`.
 
 `.out-of-scope/` was checked:
 it has no entry for Biome,

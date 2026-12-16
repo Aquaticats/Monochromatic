@@ -332,7 +332,6 @@ Bash shell and CLI tool quirks that cause confusing behavior:
 
 - `2>&1 > file` splits stderr and stdout instead of merging them,
    producing interleaved output that misrepresents execution order
-- rg `--glob` finds files but `-l` with a content pattern does not (content-vs-filename search confusion)
 - [Clack note formatter snapshots need newer nested `styleText()` behavior](clack-note-nested-styletext-node-floor.md)
 - [GitHub CLI implicit repository lookup invokes a PATH-shadowed Git wrapper](gh-implicit-repository-git-wrapper.md)
 - [GitHub CLI JSON readbacks rewrite literal control escapes](github-cli-json-control-escapes.md)
@@ -440,80 +439,80 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
 
 For common issues:
 
-- **Slow builds?
-  ** → [Build performance](performance.build.md)
-- **Test failures not showing?
-  ** → [Duplicate describe blocks](testing.md#bug-1-duplicate-describe-names-at-the-same-scope-produce-ambiguous-error-chains)
-- **A failing comparison prints `[ …(N) ]` instead of the values?
-  ** → [chai `truncateThreshold` cut](chai-failure-value-truncation.md)
-- **TypeScript path warnings?
-  ** → [dprint configuration](typescript.md#typescript-path-warnings-with-dprint)
-- **Learning Rust HTML fails dprint and Stylelint?
-  ** → [Canonical HTML source-policy conflict](dprint.md#bug-4-learning-rust-html-conflicts-with-repository-formatting-policy)
-- **`Cannot find name` for DOM types in a non-browser package?
-  ** → [All packages must extend config-typescript/dom](typescript.md#all-packages-must-extend-config-typescriptdom)
-- **Type errors from `node_modules` JSR packages?
-  ** → [JSR `.ts` files and `skipLibCheck`](typescript.md#jsr-packages-ship-ts-source-files-that-skiplibcheck-cannot-skip)
-- **Configuration not working as expected?
-  ** → [TOML issues and alternatives](toml.md)
-- **Figma automation not working?
-  ** → [The WebGL wall](figma-browser-automation.md)
-- **CORS errors for `node:` imports in browser?
-  ** → [node: protocol in bundles](bundling.md#tsdown-client-bundles-preserve-node-dynamic-imports-inside-try-catch-leaking-cors-errors-to-the-browser-console)
-- **CLI hangs with ImageMagick errors?
-  ** → [Missing shebang](cli-bin.md#node_modulesbin-cli-tools-without-shebang-hang-on-unix-with-imagemagick-import-errors)
-- **pi-safeguard blocks every file?
-  ** → [pathSignals false positive on /var/home](pi-safeguard.md#bug-1-pathsignals-flags-every-file-under-varhome-as-a-system-path)
-- **Unrelated Pi tools blocked after `/goal` interruption?
-  ** → [Retired goal package blocker](pi-goal-stale-global-blocker.md)
-- **Aquascope pointer lines missing in Firefox?
-  ** → [Aquascope connector discrepancy](aquascope-firefox-connectors.md)
-- **Touch gestures broken on iPhone?
-  ** → [iOS Safari touch-action betrayal](ios-safari-touch.md)
-- **dprint exec plugin not running?
-  ** → [Plugin silently does nothing](dprint-exec.md#bug-1-exec-plugin-silently-does-nothing-because-extension-fallback-returns-the-first-registered-plugin-only)
-- **Dev server restarts on every save?
-  ** → [mise watch flag dropping + content-hash filter](mise-watch.md)
-- **Output order looks wrong with `2>&1 > file`?
-  ** → [Redirect ordering splits streams](bash.md#bash-redirection-ordering-21--file-splits-streams-instead-of-merging-them)
-- **rg missing files with spaces in paths?
-  ** → [Content-vs-filename search confusion](rg.md#ripgrep---glob---l-confusion-file-name-filtering-and-content-matching-are-independent-passes)
-- **GitHub issue commands fail in the repository's Git wrapper?
-  ** → [Pass explicit repository context](gh-implicit-repository-git-wrapper.md)
-- **Need to route OpenCodeReview findings into GitHub Issues?
-  ** → [Add a fail-closed adapter](open-code-review-github-issue-routing.md)
+- **Slow builds?**
+  → [Build performance](performance.build.md)
+- **Test failures not showing?**
+  → [Duplicate describe blocks](testing.md#bug-1-duplicate-describe-names-at-the-same-scope-produce-ambiguous-error-chains)
+- **A failing comparison prints `[ …(N) ]` instead of the values?**
+  → [chai `truncateThreshold` cut](chai-failure-value-truncation.md)
+- **TypeScript path warnings?**
+  → [dprint configuration](typescript.md#typescript-path-warnings-with-dprint)
+- **Learning Rust HTML fails dprint and Stylelint?**
+  → [Canonical HTML source-policy conflict](dprint.md#bug-4-learning-rust-html-conflicts-with-repository-formatting-policy)
+- **`Cannot find name` for DOM types in a non-browser package?**
+  → [All packages must extend config-typescript/dom](typescript.md#all-packages-must-extend-config-typescriptdom)
+- **Type errors from `node_modules` JSR packages?**
+  → [JSR `.ts` files and `skipLibCheck`](typescript.md#jsr-packages-ship-ts-source-files-that-skiplibcheck-cannot-skip)
+- **Configuration not working as expected?**
+  → [TOML issues and alternatives](toml.md)
+- **Figma automation not working?**
+  → [The WebGL wall](figma-browser-automation.md)
+- **CORS errors for `node:` imports in browser?**
+  → [node: protocol in bundles](bundling.md#tsdown-client-bundles-preserve-node-dynamic-imports-inside-try-catch-leaking-cors-errors-to-the-browser-console)
+- **CLI hangs with ImageMagick errors?**
+  → [Missing shebang](cli-bin.md#node_modulesbin-cli-tools-without-shebang-hang-on-unix-with-imagemagick-import-errors)
+- **pi-safeguard blocks every file?**
+  → [pathSignals false positive on /var/home](pi-safeguard.md#bug-1-pathsignals-flags-every-file-under-varhome-as-a-system-path)
+- **Unrelated Pi tools blocked after `/goal` interruption?**
+  → [Retired goal package blocker](pi-goal-stale-global-blocker.md)
+- **Aquascope pointer lines missing in Firefox?**
+  → [Aquascope connector discrepancy](aquascope-firefox-connectors.md)
+- **Touch gestures broken on iPhone?**
+  → [iOS Safari touch-action betrayal](ios-safari-touch.md)
+- **dprint exec plugin not running?**
+  → [Plugin silently does nothing](dprint-exec.md#bug-1-exec-plugin-silently-does-nothing-because-extension-fallback-returns-the-first-registered-plugin-only)
+- **Dev server restarts on every save?**
+  → [mise watch flag dropping + content-hash filter](mise-watch.md)
+- **Output order looks wrong with `2>&1 > file`?**
+  → [Redirect ordering splits streams](bash.md#bash-redirection-ordering-21--file-splits-streams-instead-of-merging-them)
+- **rg missing files with spaces in paths?**
+  → [Content-vs-filename search confusion](rg.md#ripgrep---glob---l-confusion-file-name-filtering-and-content-matching-are-independent-passes)
+- **GitHub issue commands fail in the repository's Git wrapper?**
+  → [Pass explicit repository context](gh-implicit-repository-git-wrapper.md)
+- **Need to route OpenCodeReview findings into GitHub Issues?**
+  → [Add a fail-closed adapter](open-code-review-github-issue-routing.md)
 - **`pi update` reintroduces `@google/genai`,
    `koffi`,
-   or `protobufjs`?
-  ** → [Pi update allowScripts warnings](pi-update-allow-scripts.md)
-- **virt-manager console does not resize a labwc guest?
-  ** → [Order spice-vdagent after xwayland-satellite](virt-manager-spice-agent-xwayland-resize-race.md)
-- **labwc VM uses virgl but has no hardware Vulkan?
-  ** → [Add virtio-gpu host-memory capsets](qemu-11-virtio-gpu-hostmem-capsets.md)
-- **Slint nested Wayland client still inherits host dark or light preference?
-  ** → [Serve a private XDG Settings portal](slint-nested-color-scheme-portal.md)
-- **Mise inline TypeScript task reports an already-declared imported binding?
-  ** → [Keep interpolated imports in one scope owner](mise-inline-task-import-collision.md)
-- **Mise inline Node task receives no declared usage arguments?
-  ** → [Parse mise's `usage_args` value](mise-usage-args-inline-node.md)
-- **Mise task dies in TypeScript on its `-- --help` or `-- foo` arguments?
-  ** → [Read the words mise appends to the inline script](mise-inline-task-arguments-land-in-the-script.md)
-- **Nested Wayland quit makes hosted winit client report broken pipes?
-  ** → [Close the client before stopping the compositor](nested-wayland-client-shutdown-order.md)
-- **Escape does not reach applications inside Ghostty?
-  ** → [Distinguish keybind consumption from PTY encoding](ghostty-escape-keybind-consumption.md)
-- **Escape fails across Firefox and Ghostty after agent input automation?
-  ** → [Reset interrupted ydotool virtual-key state](ydotool-interrupted-key-release.md)
-- **Caller `AbortSignal` getters leak error metadata into an operation?
-  ** → [Own live signal observations](node-abort-signal-owned-observation.md)
-- **Android `uiautomator dump` cannot get idle state while an app loads?
-  ** → [Wait for stable rendered content](android-uiautomator-dump-idle-state.md)
+   or `protobufjs`?**
+  → [Pi update allowScripts warnings](pi-update-allow-scripts.md)
+- **virt-manager console does not resize a labwc guest?**
+  → [Order spice-vdagent after xwayland-satellite](virt-manager-spice-agent-xwayland-resize-race.md)
+- **labwc VM uses virgl but has no hardware Vulkan?**
+  → [Add virtio-gpu host-memory capsets](qemu-11-virtio-gpu-hostmem-capsets.md)
+- **Slint nested Wayland client still inherits host dark or light preference?**
+  → [Serve a private XDG Settings portal](slint-nested-color-scheme-portal.md)
+- **Mise inline TypeScript task reports an already-declared imported binding?**
+  → [Keep interpolated imports in one scope owner](mise-inline-task-import-collision.md)
+- **Mise inline Node task receives no declared usage arguments?**
+  → [Parse mise's `usage_args` value](mise-usage-args-inline-node.md)
+- **Mise task dies in TypeScript on its `-- --help` or `-- foo` arguments?**
+  → [Read the words mise appends to the inline script](mise-inline-task-arguments-land-in-the-script.md)
+- **Nested Wayland quit makes hosted winit client report broken pipes?**
+  → [Close the client before stopping the compositor](nested-wayland-client-shutdown-order.md)
+- **Escape does not reach applications inside Ghostty?**
+  → [Distinguish keybind consumption from PTY encoding](ghostty-escape-keybind-consumption.md)
+- **Escape fails across Firefox and Ghostty after agent input automation?**
+  → [Reset interrupted ydotool virtual-key state](ydotool-interrupted-key-release.md)
+- **Caller `AbortSignal` getters leak error metadata into an operation?**
+  → [Own live signal observations](node-abort-signal-owned-observation.md)
+- **Android `uiautomator dump` cannot get idle state while an app loads?**
+  → [Wait for stable rendered content](android-uiautomator-dump-idle-state.md)
 
-- **Definition-order indexes vanish in persisted preparation inputs?
-  ** → [Use explicit JSON data for root definition indexes](translation-repair-root-order-serialization.md)
+- **Definition-order indexes vanish in persisted preparation inputs?**
+  → [Use explicit JSON data for root definition indexes](translation-repair-root-order-serialization.md)
 
-- **A rendered check shows prose and code swapped inside one long paragraph?
-  ** → [Keep every code span on one source line](marked-list-html-line-ends-item.md)
+- **A rendered check shows prose and code swapped inside one long paragraph?**
+  → [Keep every code span on one source line](marked-list-html-line-ends-item.md)
 
 ## Removed evidence archives
 

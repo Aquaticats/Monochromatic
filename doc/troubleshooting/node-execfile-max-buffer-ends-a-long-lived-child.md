@@ -53,7 +53,7 @@ and the parent signals the child with `killSignal`,
 then reports `ERR_CHILD_PROCESS_STDIO_MAXBUFFER` instead of the child's own exit status.
 Because enforcement is per read,
 a child that writes and exits within one parent turn can finish before the signal is sent,
-which is the second probe above:
+which is the second probe in section `Root cause`:
 the truncation is visible,
 the kill is not.
 A test or a reproduction that writes one large block therefore does not show the kill.
@@ -141,7 +141,7 @@ so the check tells the two apart.
 - Reproducing the kill with one large `process.stderr.write`.
   The child can exit
   before the parent enforces the bound;
-  the marker in the second probe above is the evidence.
+  the marker in the second probe in section `What does not work` is the evidence.
   A reproduction or a test has to write across several parent turns.
 - Listening for a `close` code of `null` as the signal of a kill in a buffered shape:
   the rejection carries `ERR_CHILD_PROCESS_STDIO_MAXBUFFER` and `signal` is `undefined`,

@@ -47,7 +47,7 @@ $ test -e <common>/worktrees/feature/BISECT_LOG ; echo $?
 ```
 
 `--force` is not needed and changes nothing:
-the unforced form above is the one that deleted the log.
+the unforced form in section `Symptom` is the one that deleted the log.
 
 The log is not the first file a bisect leaves.
 `git bisect start` writes `BISECT_START`,
@@ -97,7 +97,7 @@ the `IN_PROGRESS` list,
 which names `BISECT_START` and `BISECT_LOG`),
 but that check only decides whether the wrapper destroys the subvolume itself:
 a worktree it cannot prove clean is handed to Git,
-and Git removes it as measured above.
+and Git removes it as measured in section `What the measure shows, and the boundary of the claim`.
 So neither removal route refused,
 and the log went with the worktree.
 
@@ -447,7 +447,7 @@ Every `path:line` in "Root cause:
 one question,
 and one byte of its answer" is a reading of `git/git` at commit `03b41523c576f26ad34085378717a0c1b287470f`,
 which is the commit the tag `v2.56.1` peels to.
-Each link below carries the line its reading starts at,
+Each link in section `The readings, and where each was opened` carries the line its reading starts at,
 and each was opened in `agent-browser` on 2026-11-29 before it went into this record.
 The links are `kernel.googlesource.com` rather than `github.com` because `github.com` answered that browser with its own 503 page for every attempt of that evening,
 and the service serves the same commits.
@@ -572,7 +572,7 @@ and one force passes them.
 This record did not run those controls.
 The two rounds ran them and their reports record the runs and their red-first order;
 the controls are in the repository,
-and reading them is what the paragraph above rests on.
+and reading them is what the paragraph in section `Which of the nine the wrapper refuses, and the owner's answer of 2026-11-29` rests on.
 
 ## Verified workarounds
 
@@ -671,7 +671,7 @@ and the registration that would have named the operation went with it.
 
 ### Relying on `git worktree remove` to refuse an unfinished bisect
 
-Measured above:
+Measured in section `Relying on git worktree remove to refuse an unfinished bisect`:
 the unforced removal exits `0` and takes the log,
 so a caller that only forwards the removal keeps no record of where the bisect stopped.
 Git's own clean-worktree refusal answers for modified,
@@ -767,7 +767,7 @@ on 2026-11-29 at the times named:
 - Git's reports live on the mailing list,
   and `https://lore.kernel.org/git/?q=check_clean_worktree` was read in `agent-browser` at 2026-11-29T23:07:26-05:00,
   because the site answers an automated fetcher with a challenge page and serves a browser.
-  That search found the series named below.
+  That search found the series named in section `What was searched, and when`.
 - 2026-11-29T23:07:12-05:00:
   `gh api repos/git/git/commits?path=builtin/worktree.c&per_page=15` shows the last commit touching that file on `master` is `52e324c8d6` (2026-09-10T12:36:16Z),
   a merge about `worktree add`,

@@ -158,7 +158,7 @@ and any filing puts a real person's account in front of strangers;
 trust and blocklist systems exist,
 a maintainer can denounce a poster,
 and that can follow the person across projects.
-The workaround above fully unblocks this repo,
+The workaround in section `Upstream filing decision` fully unblocks this repo,
 so nothing here waits on upstream.
 
 Draft,

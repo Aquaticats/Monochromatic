@@ -293,7 +293,7 @@ the folder hand-over above and the corrected marks rule are what it owed,
 and the two proofs now show that in their own lines.
 The reload proof's control arm is still open,
 for a reason of its own that is not this refusal,
-and its choices are in the proposal named above.
+and its choices are in the proposal named in section `What is still owed`.
 
 ## Upstream filing decision
 

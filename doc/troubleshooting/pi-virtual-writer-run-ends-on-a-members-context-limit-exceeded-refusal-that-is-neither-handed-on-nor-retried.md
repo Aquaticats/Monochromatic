@@ -396,7 +396,7 @@ Tradeoffs:
 ## Upstream filing decision
 
 Nothing is filed.
-The draft below is kept as the audit trail and must not be posted as it stands.
+The draft in section `Upstream filing decision` is kept as the audit trail and must not be posted as it stands.
 
 ### The 6-constraint check
 
@@ -637,7 +637,7 @@ The case then holds:
   which is where the runs' member stood.
 - an answer in the same status and body shape whose words no reading knows ends the request at the
   member that answered,
-  so the cases above rest on the wording rather than on the status.
+  so the cases in section `The control` rest on the wording rather than on the status.
 
 The suite was shown red before green for this round:
 with `isSizeRefusal` returning false,

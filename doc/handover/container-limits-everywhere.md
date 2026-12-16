@@ -582,7 +582,7 @@ Note added 2026-12-06:
 the mount this branch added is necessary and was not sufficient.
 A container that mounts the checkout shallower than the host path makes each relative link land on
 `/.local/share/pnpm/store`,
-not on `$HOME/.local/share/pnpm/store` as the option paragraph below says,
+not on `$HOME/.local/share/pnpm/store` as the option paragraph in section `Option chosen: mount the store read-only at the path the links name` says,
 so `.github/workflows/env-local-json.yml` kept failing with `Cannot find package 'p-limit'`
 from run 42371181449 (2026-11-07) to run 47676427553 (2026-12-06).
 Note 2026-12-06T15:38:00-05:00:
@@ -595,7 +595,7 @@ the same two tasks.
 the mechanism,
 the measurements and what remains open are in `doc/troubleshooting/pnpm-symlinked-store-path.md`,
 section A container resolves a link from where it mounts the checkout.
-The measurements recorded below were made on a worktree whose entries point at the store by absolute path,
+The measurements recorded in section `Measured runs` were made on a worktree whose entries point at the store by absolute path,
 which is why they passed here while the runner's failed.
 
 Every container run that mounted this checkout and executed a JavaScript tool resolved nothing.

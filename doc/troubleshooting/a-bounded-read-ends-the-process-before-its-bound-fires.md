@@ -178,11 +178,11 @@ name=TimeoutError message=The operation was aborted due to timeout constructor=D
 - The change:
   commit `611d0b8db6`,
   `2026-12-06T11:50:16-05:00`.
-- Every run below is its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota`,
+- Every run in section `The environment` is its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota`,
   `MemoryMax`,
   `TasksMax`,
   `IOWeight` and `RuntimeMaxSec` set,
-  and every log named below was written once,
+  and every log named in section `The environment` was written once,
   under its own name,
   outside the branch.
 
@@ -570,7 +570,7 @@ which is what both timers produce.
 
 ## The built entry these cases load, which this round does not own
 
-The cases above load the built entry that a build beside the run replaces,
+The cases in section `The built entry these cases load, which this round does not own` load the built entry that a build beside the run replaces,
 and this round changes nothing about that loading,
 its ordering or its risk.
 
@@ -597,7 +597,7 @@ Nothing to file.
 5.  Will upstream fix it:
     nothing to fix.
 6.  A minimal prototype:
-    the fix this repository needed is the change recorded above,
+    the fix this repository needed is the change recorded in section `Upstream filing decision`,
     inside our own code.
 
 No issue is filed,

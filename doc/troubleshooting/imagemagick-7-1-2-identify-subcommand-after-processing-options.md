@@ -59,7 +59,7 @@ when no coder or delegate exists for the read filename `identify`.
   magick probe.png -crop 8x8+0+0 +repage identify -format '%w×%h\n'
   ```
 
-  This prints the error above and exits with status 1.
+  This prints the error in section `Verification` and exits with status 1.
   The variant `magick probe.png -crop 8x8+0+0 +repage -format '%w×%h\n' identify`
   exits with status 0 while creating the file `identify`.
 

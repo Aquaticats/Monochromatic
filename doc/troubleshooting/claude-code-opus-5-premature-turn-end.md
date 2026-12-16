@@ -653,7 +653,7 @@ not only queue-shaped ones.
 A turn that genuinely had nothing left to do now receives forced continuations up to the depth limit,
 including on short question-and-answer turns.
 Before the depth guard existed the ceiling was whatever the agent's own idleness produced,
-which is what the 17-block figure below measures;
+which is what the 17-block figure in section `Bounding` measures;
 that figure describes the unbounded version and is kept as the record of it.
 Verified end to end on 2026-08-06:
 the built hook blocked 17 stops in a disposable session
@@ -665,7 +665,7 @@ where the agent visibly cast around for work that did not exist.
 The session that built this feature then ran under it,
 which is the only observation of unconditional blocking on real work.
 Measured from its own transcript through block 14,
-at which point counting was deliberately stopped for the reason given below:
+at which point counting was deliberately stopped for the reason given in section `First observation on a real session`:
 14 forced-continuation blocks,
 against 3 human turns,
 producing 13 commits.
@@ -735,7 +735,7 @@ The model comparison is confounded,
 and the one state-based mechanism actually deployed,
 the goal feature,
 rescued every stop it caught while its session still needed 16 nudges.
-The ranking below weighed expected value against implementation cost,
+The ranking in section `Remediation options considered` weighed expected value against implementation cost,
 not proven results.
 It was written before the goal rate comparison was retracted,
 so where a bullet leans on that comparison the lean is noted rather than silently repaired.
@@ -889,7 +889,7 @@ so another turn cannot help" was retracted as a blanket rule.
 monitors,
 and workflows,
 and the user's own rule is that waiting subagents rarely wake the main agent.
-It is kept only for the narrower case above and for the fallback described next.
+It is kept only for the narrower case in section `Design` and for the fallback described next.
 
 ### Failure behavior
 
@@ -1013,7 +1013,7 @@ The verdict log supported it:
 37 of 46 consulted stops had a running subagent,
 35 of those were already released,
 and both blocks among them were wrong
-(the false block above,
+(the false block in section `Skipping the call while a subagent runs, 2026-10-19`,
 and a 0.64 `waits_on_user` block on a message that only offered a veto).
 The one correct block in the log,
 a 0.99 announced next step,
@@ -1501,7 +1501,7 @@ Nothing measured supported sending turn history,
 adding the standing instructions,
 or lowering the cutoff.
 Turn history for repeated stops was adopted later the same day;
-see the sections below.
+see the sections in section `Purpose measured against the owner's nudges, 2026-10-25`.
 
 ### A choice left with the user in prose, 2026-10-25
 
@@ -1626,7 +1626,7 @@ That cut the long reports,
 including the 23:11 and 10:31 stops,
 so the first figures (0.38 to 0.14 on the misses,
 and a "drift across days" finding) described a truncated input.
-The figures below are a rerun on the full message text,
+The figures in section `Luna with the earlier stops of the turn, on repeated stops, 2026-10-25` are a rerun on the full message text,
 recovered from the transcripts,
 through the shipped `earlierStopTexts` and `situationRequestBodyWithHistory`.
 
@@ -1754,7 +1754,7 @@ on its full text through the shipped code:
 
 So the cause is the combination of the chain gate and the turn history.
 The history is the change the owner chose on 2026-10-25,
-and the measurement section above predicted the direction:
+and the measurement section predicted the direction:
 it lowered the block mass on five of seven repeated misses.
 This stop differs in kind:
 its block mass barely moved (1.00 to 0.95),

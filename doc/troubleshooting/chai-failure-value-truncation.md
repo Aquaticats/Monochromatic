@@ -164,7 +164,7 @@ matching the upstream `lib/` sources cloned at commit `78d9637c79e211ed4f2455d9b
 Harness,
 saved during the investigation as `${HOME}/temp/agent/chai-truncate-probe.mjs`
 and run from the repository root,
-after saving the listing below under the same path because the original scratch copy had expired by 2026-12-15:
+after saving the listing in section `Verification` under the same path because the original scratch copy had expired by 2026-12-15:
 
 ```bash
 # Save the listing below as "${HOME}/temp/agent/chai-truncate-probe.mjs", then run from the repository root.
@@ -383,7 +383,7 @@ not a comment.
  which is upstream's code and config contract.
 2.  Can upstream fix it?
     Yes.
-    The prototype below restores the documented contract in two files
+    The prototype in section `The 6-constraint check` restores the documented contract in two files
  and keeps the whole suite green.
 3.  Are they supporting this use case?
     Yes.
@@ -465,7 +465,7 @@ The complete diff:
 
 Draft issue for `chaijs/chai`.
 All six constraints hold,
-so the draft below is technically fileable;
+so the draft in section `Upstream filing artifact` is technically fileable;
 the repository owner decided on 2026-10-20 to keep it local and not post to `chaijs/chai`.
 Treat posting as closed unless the owner reopens it.
 

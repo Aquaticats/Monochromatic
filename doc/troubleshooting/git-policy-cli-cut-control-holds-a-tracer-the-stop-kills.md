@@ -213,12 +213,10 @@ one control per process
 `lock-kill-controls-that-fail-alone-on-this-host-2026-11-25`):
 
 - `a_kill_between_the_pid_file_and_the_lock_leaves_the_lock_it_cannot_prove` failed after 18.18 s with
-  `bounded run SlowToFinishCleanup: no look saw the lock and its pid file within the hold of 18.095958s, so the stop was
-  asked before the holder held the lock`;
+  `bounded run SlowToFinishCleanup: no look saw the lock and its pid file within the hold of 18.095958s, so the stop was asked before the holder held the lock`;
 - `a_push_stop_of_a_holder_slow_to_finish_its_cleanup_leaves_no_lock` failed after 18.17 s with the same line;
 - `a_watched_kill_between_the_pid_file_and_the_lock_leaves_the_lock_it_cannot_prove` failed after 600.15 s with
-  `watched step HeldPastTheStopGrace: the holder never announced that it held the lock, so the stop was asked before the
-  lock existed`.
+  `watched step HeldPastTheStopGrace: the holder never announced that it held the lock, so the stop was asked before the lock existed`.
 
 Both failure lines named the control's own ordering,
 and neither named the program that was missing.
@@ -234,7 +232,7 @@ The gate's image installs it:
 This host has installed it since later that day
 (`pacman -Q strace` answers `strace 7.3-1`,
 2026-11-25),
-so the arms that prove the rule above reach the absence through a fixture `PATH`
+so the arms that prove the rule in section `What this host does differently` reach the absence through a fixture `PATH`
 rather than through the host's own program.
 
 ### The cause

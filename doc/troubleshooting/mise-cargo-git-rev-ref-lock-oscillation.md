@@ -15,7 +15,7 @@
 >  the file was deleted on 2026-10-31 in `7bbe5719d5`
 >  and became the hand-written `mise.toml`,
 >  with the static environment moved to `.config/mise/conf.d/20-env.toml`.
->  Every `mise.no-env.toml` citation below keeps the text of its time and its line numbers no longer resolve.
+>  Every `mise.no-env.toml` citation in section `mise 2026.6.13 alternates cargo-git rev: and ref: lock entries for Slint tools` keeps the text of its time and its line numbers no longer resolve.
 
 mise 2026.6.13,
 cargo backend,
@@ -483,7 +483,7 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1409 filtered out; f
 
 Decision:
 do not file a GitHub issue because the repo disables blank issues and routes bug reports to Discussions.
-The draft below is appropriate for a Discussion or for a PR description after a
+The draft in section `Prototype result` is appropriate for a Discussion or for a PR description after a
 human decides to upstream the prototype.
 
 ### Discussion draft, do not post as-is

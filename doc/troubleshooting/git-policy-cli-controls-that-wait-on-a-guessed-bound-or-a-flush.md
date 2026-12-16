@@ -278,7 +278,7 @@ so every line a reader that stopped reading costs is offered within the first fe
   7 `fsync` calls of 1.081 s in all,
   of which 2 are on the control's own thread (0.260 s and 0.006 s) and 5 on the background task.
 - Both new guards were shown to fail before they were kept:
-  the flush control above with the landing task removed,
+  the flush control in section `Verification` with the landing task removed,
   and the repair control with its fixture `pnpm` exiting before the repair marks itself started,
   then with it marking itself started and ending at once
   (the two quoted messages).
@@ -324,7 +324,7 @@ a notice write must not hold a finished result: Err(Timeout)
   not the seconds.
 - The window failure the issue records was not reproduced here:
   `commit::` at the default threads passed on this host (`474 passed; 0 failed`),
-  so the window's size rests on the measured answer above and on the three recorded runs,
+  so the window's size rests on the measured answer in section `What is not claimed` and on the three recorded runs,
   not on a red seen here.
   The red seen here is the control's other assertion,
   which the same arrangement now reaches without waiting on the notice thread's wakeups.
@@ -377,7 +377,7 @@ a wall clock of 120 s over all of it.
 
 One host,
 under other sessions' builds.
-Every figure below is one run of the control alone
+Every figure in section `What was measured` is one run of the control alone
 (`--exact`,
 `--test-threads=1`,
 in a scope capped at 400 percent of a processor),
@@ -491,7 +491,7 @@ is the green above:
 ### What is not claimed
 
 - No idle host was available for this measurement:
-  every run above was taken while other sessions built on this machine,
+  every run in section `What is not claimed` was taken while other sessions built on this machine,
   at the load average recorded beside it,
   and the quietest it came was 37,
   so the "on a quiet host" half of the issue's question rests on that run and not on an idle one.
@@ -499,7 +499,7 @@ is the green above:
   the range 70 to 80 s at load average 90 to 186,
   and one failure at 246.
 - The window is still a wall clock,
-  so a host several times slower than the worst measured above will cross it too.
+  so a host several times slower than the worst measured in section `What is not claimed` will cross it too.
   The bound that the load does not move is the run's own watchdog,
   which judges whether the run's tasks moved and not how long they took,
   and a child judged that way needs a reader of the child's own process tree;

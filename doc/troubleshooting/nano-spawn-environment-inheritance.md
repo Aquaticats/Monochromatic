@@ -102,7 +102,7 @@ plus a private `mise.toml` whose `snapshot-verification <commit> <task>` ran the
 `native-release-LytMAt` was built from that frozen source by `mise run //package/pi-plugin/auto-mode:build:native`
 and sits under `package/pi-plugin/auto-mode/dist/native-release-LytMAt`;
 the scratch folder and its private `mise.toml` were not committed and no longer exist,
-so the commands below are the invocations they ran.
+so the commands in section `Verification catalogs` are the invocations they ran.
 Both invocations use disposable homes,
 private logs,
 two CPUs and 2 GiB memory.

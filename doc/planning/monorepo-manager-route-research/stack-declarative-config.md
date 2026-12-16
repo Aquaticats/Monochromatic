@@ -1,5 +1,11 @@
 # Declarative configuration for the all-Rust monorepo manager
 
+Note of 2026-12-16T15:05:00-05:00:
+the GitHub repository moved from `Aquaticat/Monochromatic` to `Aquaticats/Monochromatic` on 2026-10-15;
+links below that keep `Aquaticat/Monochromatic` name the owner of their time,
+and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
+
+
 Note 2026-12-15T21:26:00-05:00:
 the scratchpad and `scratchpad/...` paths this document cites were a session-scoped folder outside this repository and no longer exist;
 they are unreachable from a checkout,
