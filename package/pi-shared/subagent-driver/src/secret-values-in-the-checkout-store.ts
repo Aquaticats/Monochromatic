@@ -10,8 +10,12 @@
  */
 
 import { join, } from 'node:path';
-import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { openAnOrdinaryFile, } from './ordinary-file-opened-without-waiting.ts';
+import {
+  STORE_FILE_NAME,
+  parseStore,
+  textOfTheStore,
+} from './reading-a-checkout-stores-ciphertext.ts';
 import { SecretEnvironmentUnreadableError, } from './secret-environment-unreadable-error.ts';
 import { ENV_PATH_VARIABLE_NAME, } from '@monochromatic-dev/env-local-json-core/ts/constants.ts';
 import {
@@ -26,16 +30,10 @@ import {
 } from './secret-value-masking.ts';
 import {
   type EnvironmentOfThisMachine,
-  isMissingPathFailure,
   plainCauseOf,
 } from './secret-values-in-the-files-of-this-machine.ts';
 
 //region Constants
-
-/**
- The store's own file name, which the reader's discovery looks for.
- */
-const STORE_FILE_NAME = '.env.local.json';
 
 /**
  The metadata key a sops store holds beside its values. It is not a variable, and what it holds encrypts nothing.
