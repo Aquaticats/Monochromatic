@@ -3,7 +3,7 @@
 // Why: the workspace's store is a shared tree whose folders carry the version and a content hash, so the reading follows
 //      the store's own shape instead of a layout or a version written into the check.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -82,3 +82,13 @@ test(
     }
   }
 );
+
+test('the inspection scripts read the compiler through the store helper instead of a pinned path', () => {
+  const scripts = ['inspect-language.ts', 'inspect-language-lifecycle.ts', 'inspect-server-watches.ts', 'inspect-language-confinement.ts'];
+  for (const script of scripts) {
+    const text = readFileSync(join(import.meta.dirname, script), 'utf8');
+    assert.ok(!text.includes('typescript@7.'), `${script} names a pinned TypeScript version`);
+    assert.ok(!text.includes('node_modules/.pnpm'), `${script} reads the per-project store layout`);
+    assert.ok(text.includes('typescriptInStore'), `${script} does not use the store reading`);
+  }
+});

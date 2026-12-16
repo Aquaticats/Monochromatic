@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -282,5 +282,19 @@ test('ending a session sweeps the leftovers it leaves when a signal had to stop 
   } finally {
     for (const child of [session.application, session.bus]) if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     rmSync(session.root, { recursive: true, force: true });
+  }
+});
+
+test('the compositor-driving scripts pass their session leftovers to the sweep', () => {
+  const scripts = [
+    '../bin/inspect-cadence.ts',
+    '../bin/inspect-idle-cost.ts',
+    '../bin/inspect-watch-limit.ts',
+    '../design/capture-shared.ts',
+  ];
+  for (const script of scripts) {
+    const text = readFileSync(new URL(script, import.meta.url), 'utf8');
+    assert.ok(text.includes('endSession('), `${script} does not end its session through endSession`);
+    assert.ok(text.includes('leftovers'), `${script} does not hand its leftovers to the sweep`);
   }
 });
