@@ -44,7 +44,10 @@ export async function assertPathAccessible(
   },
 ): Promise<void> {
   try {
-    await access(path, constants.X_OK,);
+    await access(
+      path,
+      constants.X_OK,
+    );
   }
   catch (error: unknown) {
     throw new Error(

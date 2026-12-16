@@ -685,12 +685,12 @@ const successfulCompositorStandInSource = [
   "  connection.once('data', function handleCommand(chunk) {",
   '    const command = String(chunk).trim();',
   "    if (command === 'quit') {",
-  "      connection.end('ok\\n', function exitAfterReply() {",
+  String.raw`      connection.end('ok\n', function exitAfterReply() {`,
   '        process.exit(0);',
   '      });',
   '      return;',
   '    }',
-  "    connection.end('ok\\n');",
+  String.raw`    connection.end('ok\n');`,
   '  });',
   '});',
   'server.listen(socketPath);',
@@ -722,7 +722,7 @@ function failingCompositorStandInSource(
     "const server = createServer(function handleConnection(connection) {",
     "  connection.setEncoding('utf8');",
     "  connection.once('data', function refuseCommand() {",
-    "    connection.end('no\\n');",
+    String.raw`    connection.end('no\n');`,
     '  });',
     '});',
     'server.listen(socketPath);',
@@ -730,17 +730,17 @@ function failingCompositorStandInSource(
 }
 
 /**
- Ensures the host preconditions of the boundary runner hold for one test and returns the
- restore action.
+ Ensures the host preconditions of the boundary runner hold for one test and returns a
+ guard that puts the two environment variables back.
 
- @returns Function that puts the two environment variables back.
+ @returns Disposable guard restoring the host environment.
 
  @example
  ```ts
- const restore = provideWaylandHostEnvironment();
+ await using _hostEnvironment = provideWaylandHostEnvironment();
  ```
  */
-function provideWaylandHostEnvironment(): () => void {
+function provideWaylandHostEnvironment(): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
   /**
    Value the process held before this test changed it.
    */
@@ -755,15 +755,18 @@ function provideWaylandHostEnvironment(): () => void {
   if (previousXdgRuntimeDir === undefined)
     process.env.XDG_RUNTIME_DIR = scratchRoot();
 
-  return function restoreWaylandHostEnvironment(): void {
-    if (previousWaylandDisplay === undefined)
-      delete process.env.WAYLAND_DISPLAY;
-    else
-      process.env.WAYLAND_DISPLAY = previousWaylandDisplay;
-    if (previousXdgRuntimeDir === undefined)
-      delete process.env.XDG_RUNTIME_DIR;
-    else
-      process.env.XDG_RUNTIME_DIR = previousXdgRuntimeDir;
+  return {
+    [Symbol.asyncDispose](): Promise<void> {
+      if (previousWaylandDisplay === undefined)
+        delete process.env.WAYLAND_DISPLAY;
+      else
+        process.env.WAYLAND_DISPLAY = previousWaylandDisplay;
+      if (previousXdgRuntimeDir === undefined)
+        delete process.env.XDG_RUNTIME_DIR;
+      else
+        process.env.XDG_RUNTIME_DIR = previousXdgRuntimeDir;
+      return Promise.resolve();
+    },
   };
 }
 
@@ -841,17 +844,12 @@ await describe({
         /**
          Restores the host environment after the runner reads it.
          */
-        const restore = provideWaylandHostEnvironment();
-        try {
-          await runWaylandElectronBoundaryTest({
-            packageRoot,
-            statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
-            steps: [],
-          },);
-        }
-        finally {
-          restore();
-        }
+        await using _hostEnvironment = provideWaylandHostEnvironment();
+        await runWaylandElectronBoundaryTest({
+          packageRoot,
+          statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+          steps: [],
+        },);
       },
     },),
     it({
@@ -872,7 +870,7 @@ await describe({
         /**
          Restores the host environment after the runner reads it.
          */
-        const restore = provideWaylandHostEnvironment();
+        await using _hostEnvironment = provideWaylandHostEnvironment();
         /**
          Error raised by the boundary runner.
          */
@@ -888,9 +886,6 @@ await describe({
         }
         catch (error: unknown) {
           caught = error;
-        }
-        finally {
-          restore();
         }
 
         expect(caught,).toBeInstanceOf(Error,);
@@ -923,7 +918,7 @@ await describe({
         /**
          Restores the host environment after the runner reads it.
          */
-        const restore = provideWaylandHostEnvironment();
+        await using _hostEnvironment = provideWaylandHostEnvironment();
         /**
          Error raised by the boundary runner.
          */
@@ -939,9 +934,6 @@ await describe({
         }
         catch (error: unknown) {
           caught = error;
-        }
-        finally {
-          restore();
         }
 
         expect(caught,).toBeInstanceOf(Error,);

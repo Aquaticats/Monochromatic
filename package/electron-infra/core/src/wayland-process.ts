@@ -337,7 +337,7 @@ async function waitForChildExit(
     readonly child: ChildProcess;
     readonly deadlineMs?: number;
   },
-): Promise<readonly unknown[]> {
+): Promise<unknown> {
   if ((child.exitCode !== null) || (child.signalCode !== null))
     return [
       child.exitCode,
@@ -391,11 +391,15 @@ async function waitForChildExit(
   };
 
   try {
-    return await once(
+    /**
+     Raw exit event payload from the child process.
+     */
+    const exit: unknown = await once(
       child,
       'exit',
       { signal: abort.signal, },
     );
+    return exit;
   }
   catch (error: unknown) {
     /**
