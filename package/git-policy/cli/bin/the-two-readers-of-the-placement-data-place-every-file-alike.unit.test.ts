@@ -886,7 +886,7 @@ await describe({
 
     it({
       name: 'prints the decided row a writer adds for a file the mover placed in a target folder, word for word',
-      fn: () => {
+      fn: async () => {
         const line = decidedRowSuggestionOf({
           under: 'lock/unknown.rs',
           folder: 'lock',
@@ -899,7 +899,7 @@ await describe({
 
     it({
       name: 'names no row for a sidecar or an index, and none when the mover placed the file in no target folder the group file names',
-      fn: () => {
+      fn: async () => {
         const targetRows: ReadonlyMap<string, TargetFolderRow> = new Map([['lock', { crate: 'cli', folder: 'lock', sentence: 'The lock facts.' },],],);
         expect(decidedRowSuggestionOf({
           under: 'lock/unknown_tests.rs',
