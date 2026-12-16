@@ -154,6 +154,9 @@ export async function removeKillSwitch(
   // `block-`, that old name is the new table of the interface after the prefix:
   // `wg-quicker-block-<x>` is the traffic block of `<x>`, and `wg-quicker-kill-<x>`
   // is its kill switch, so deleting it here would delete another tunnel's table.
+  /**
+   The earlier build's table name for this interface.
+   */
   const legacyTable = `wg-quicker-${interfaceName}`;
   if (interfaceName.startsWith('kill-',) || interfaceName.startsWith('block-',)) {
     l.warn(
