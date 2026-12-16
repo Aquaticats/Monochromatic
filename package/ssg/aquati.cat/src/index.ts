@@ -238,6 +238,13 @@ export {
 } from './i18n/tag-names.ts';
 
 /**
+ AVIF raster conversion, for asserting animation survives conversion.
+
+ @internal
+ */
+export { convertToAvif, } from './image/convert.ts';
+
+/**
  Content loading, frontmatter parsing, and post grouping.
 
  @internal

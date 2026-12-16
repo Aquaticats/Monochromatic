@@ -82,6 +82,9 @@ export async function fileExists(
 /**
  Converts a single raster image to AVIF format.
  
+ Reads every frame of an animated source, so an animated GIF or WebP keeps its
+ frames in the AVIF output instead of being flattened to the first frame.
+ 
  @param inputPath - path to the source raster image
  
  @param outputPath - path for the AVIF output
@@ -100,7 +103,9 @@ export async function convertToAvif(
     readonly outputPath: string;
   },
 ): Promise<void> {
-  await sharp(inputPath,)
+  await sharp(inputPath, {
+    animated: true,
+  },)
     .avif({
       quality: AVIF_QUALITY,
       effort: AVIF_EFFORT,
