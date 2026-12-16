@@ -4226,10 +4226,8 @@ A ZFS clone whose removal found its clone held by other mount namespaces is the 
 that attempt records each holder's process number,
 start time,
 namespace,
-mount point and words in
-`monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
-and the one line says how many holders remain and names
-`git monochromatic-git-policy-cli doctor`,
+mount point and words in `monochromatic-git-policy-cli/held-worktrees/<slot>.held`,
+and the one line says how many holders remain and names `git monochromatic-git-policy-cli doctor`,
 which lists each holder's details.
 An automatic removal,
 from a landed sweep or the commit service,

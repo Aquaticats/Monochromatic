@@ -2109,8 +2109,7 @@ by process number and start time,
 still run:
 an automatic removal skips it rather than trying again on every command,
 and the next command queues the removal again once every recorded holder has ended.
-That leftover is said in one line with its holder count and
-`git monochromatic-git-policy-cli doctor`,
+That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
 which lists each holder's namespace,
 mount point and process details.
 A `git worktree remove` a person types still attempts the removal and prints its whole report.
