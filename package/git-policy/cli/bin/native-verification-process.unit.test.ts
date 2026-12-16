@@ -17,6 +17,8 @@ import {
 import { stopProcessGroup, } from './process-group-stop.ts';
 import {
   NativeVerificationError,
+  PODMAN_BUILD_TEMP_DIRECTORY,
+  podmanBuildEnvironment,
   runCommand,
   runStartedCommand,
   startCommand,
@@ -601,6 +603,18 @@ await describe({
         },),
 
         //endregion A bound armed once the command's own child has started
+      ],
+    },),
+    describe({
+      name: podmanBuildEnvironment.name,
+      children: [
+        it({
+          name: 'sets TMPDIR to shared memory and keeps the other environment variables',
+          fn: () => {
+            expect(podmanBuildEnvironment().TMPDIR,).toBe(PODMAN_BUILD_TEMP_DIRECTORY,);
+            expect(podmanBuildEnvironment().PATH,).toBe(process.env.PATH,);
+          },
+        },),
       ],
     },),
   ],

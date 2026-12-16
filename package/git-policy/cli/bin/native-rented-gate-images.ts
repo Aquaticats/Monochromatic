@@ -67,6 +67,7 @@ import {
 } from './native-test-settings-file.ts';
 import {
   NativeVerificationError,
+  podmanBuildEnvironment,
   runCommand,
 } from './native-verification-process.ts';
 import {
@@ -263,6 +264,7 @@ export async function buildTheTestImage({
         ],
         allowFailure: true,
         deadlineMilliseconds: rentedGateStepDeadlineMilliseconds,
+        env: podmanBuildEnvironment(),
       },)).status ?? 1;
     },
   },);
