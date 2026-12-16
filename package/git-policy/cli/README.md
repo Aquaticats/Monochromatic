@@ -2118,6 +2118,16 @@ so that folder is one a process is working in.
 A worktree that holds another worktree keeps both,
 and `git worktree remove` of the inner one is the way forward,
 because it keeps that branch and refuses while anything there is uncommitted.
+A ZFS clone whose removal found its clone held by other mount namespaces is left in place
+while those recorded holder processes,
+by process number and start time,
+still run:
+an automatic removal skips it rather than trying again on every command,
+and the next command queues the removal again once every recorded holder has ended.
+That leftover is said in one line with its holder count and `git monochromatic-git-policy-cli doctor`,
+which lists each holder's namespace,
+mount point and process details.
+A `git worktree remove` a person types still attempts the removal and prints its whole report.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
