@@ -280,9 +280,43 @@ function parseExitEvent(
 }
 
 /**
+ Throws when a parsed exit status is not a successful exit.
+ 
+ @param value - Raw exit event payload from a child process.
+ 
+ @throws Error when the exit code is not zero.
+ 
+ @example
+ ```ts
+ assertSuccessfulExit({ value: [0, null] });
+ ```
+ */
+function assertSuccessfulExit(
+  { value, }: { readonly value: unknown; },
+): void {
+  /**
+   Parsed exit status values.
+   */
+  const {
+    code,
+    signal,
+  } = parseExitEvent({ value, },);
+
+  if (code !== 0)
+    throw new Error(`Nested Wayland session exited with ${formatExitStatus({
+      code,
+      signal,
+    },)}`,
+    );
+}
+
+/**
  Waits for a child process to exit successfully.
  
  @param child - Process to observe.
+ 
+ @param deadlineMs - Milliseconds before SIGTERM, with SIGKILL at twice that and
+ a timeout failure at four times that.
  
  @mutates child through child.kill timeout termination and once exit-listener registration
  
@@ -292,41 +326,75 @@ function parseExitEvent(
  ```
  */
 export async function waitForSuccessfulExit(
-  { child, }: { readonly child: ChildProcess; },
-): Promise<void> {
-  /**
-   Timeout that terminates the child if quit does not complete.
-   */
-  const timeout = setTimeout(
-    function killHungChild(): void {
-      child.kill('SIGTERM',);
-    },
-    shutdownDeadlineMs,
-  );
-
-  /**
-   Raw exit event payload from child process.
-   */
-  const exit = await once(
+  {
     child,
-    'exit',
-  );
-  clearTimeout(timeout,);
+    deadlineMs = shutdownDeadlineMs,
+  }: {
+    readonly child: ChildProcess;
+    readonly deadlineMs?: number;
+  },
+): Promise<void> {
+  if ((child.exitCode !== null) || (child.signalCode !== null)) {
+    assertSuccessfulExit({ value: [child.exitCode, child.signalCode,], },);
+    return;
+  }
 
   /**
-   Parsed exit status values.
+   Abort signal rejecting the pending exit wait when the final deadline elapses.
    */
-  const {
-    code,
-    signal,
-  } = parseExitEvent({ value: exit, },);
+  const abort = new AbortController();
+  /**
+   Signal at the shutdown deadline, SIGKILL at twice it, and abort at four times it.
+   */
+  const killDeadlineMs = deadlineMs * 2;
+  const failDeadlineMs = killDeadlineMs * 2;
+  const deadlineTimers = [
+    setTimeout(
+      function terminateHungChild(): void {
+        child.kill('SIGTERM',);
+      },
+      deadlineMs,
+    ),
+    setTimeout(
+      function killHungChild(): void {
+        child.kill('SIGKILL',);
+      },
+      killDeadlineMs,
+    ),
+    setTimeout(
+      function failUnendedChild(): void {
+        abort.abort(new Error('Nested Wayland session did not exit after SIGKILL',),);
+      },
+      failDeadlineMs,
+    ),
+  ];
+  /**
+   Cleanup guard clearing every deadline timer when the wait settles.
+   */
+  await using _timerGuard = {
+    [Symbol.asyncDispose](): Promise<void> {
+      for (const timer of deadlineTimers)
+        clearTimeout(timer,);
+      return Promise.resolve();
+    },
+  };
 
-  if (code !== 0)
-    throw new Error(`Nested Wayland session exited with ${formatExitStatus({
-      code,
-      signal,
-    },)}`,
+  try {
+    /**
+     Raw exit event payload from child process.
+     */
+    const exit = await once(
+      child,
+      'exit',
+      { signal: abort.signal, },
     );
+    assertSuccessfulExit({ value: exit, },);
+  }
+  catch (error: unknown) {
+    if (abort.signal.aborted && Error.isError(abort.signal.reason,))
+      throw abort.signal.reason;
+    throw error;
+  }
 }
 
 //endregion Exit observation
