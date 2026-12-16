@@ -254,8 +254,47 @@ function handleTopLevelError({ error, }: { readonly error: unknown; },): void {
   throw error;
 }
 
-try {
-  await runCli();
-} catch (error) {
-  handleTopLevelError({ error, },);
+//region Internal surface the tests read from built output
+// A test of this package reads the artifact consumers load, never sibling source,
+// so the behaviour those tests exercise is exported here and marked internal.
+
+/**
+ Changes computed between current exemption state and the user's selection, exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  computeChanges,
+  type Changes,
+} from './changes.ts';
+
+/**
+ ADB command error, exported for built-artifact verification.
+
+ @internal
+ */
+export { AdbCommandError, } from './errors.ts';
+
+/**
+ Pure ADB output parsers, exported for built-artifact verification.
+
+ @internal
+ */
+export {
+  isValidPackageName,
+  parseDevices,
+  parseExemptedQuery,
+  parsePackageList,
+  type Device,
+} from './parse.ts';
+
+//endregion Internal surface
+
+if (import.meta.main) {
+  try {
+    await runCli();
+  }
+  catch (error) {
+    handleTopLevelError({ error, },);
+  }
 }
