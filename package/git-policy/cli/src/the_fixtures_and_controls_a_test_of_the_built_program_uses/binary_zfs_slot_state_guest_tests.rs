@@ -48,9 +48,11 @@ use super::zfs_sweep_guest::{
     NONCE,
     ORIGIN_PREFIX,
     POOL_VARIABLE,
+    Run,
     SBIN_VARIABLE,
     clone_the_checkouts_snapshot,
     command_ok,
+    line_about,
     make_the_designs_layout,
     mount_request,
     prepare_the_store,
@@ -117,7 +119,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_reque
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::ReadinessFile;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::os::unix::process::ExitStatusExt;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{
+    MetadataExt,
+    PermissionsExt,
+};
 use std::path::{
     Path,
     PathBuf,
