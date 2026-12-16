@@ -11,6 +11,18 @@ Use `task-run //package/<category>/<name>:<task>` or a root task name.
 The source entry used by GitHub Actions is `src/run.ts`;
 the published command is `dist/final/node/run.mjs`.
 
+## Test discovery
+
+The shared `test:unit` template in root `mise.toml` and root `task.ts`
+discovers `*.unit.test.ts` when no file paths are given.
+When the pattern and the file-argument branch both yield no file,
+the template fails and names the package;
+it says to add a `*.unit.test.ts` file,
+or to remove the package's `test:unit` task when the package has nothing to test.
+A request naming files still runs those files,
+even when no file matches the pattern.
+No package gets an empty test only to satisfy the template.
+
 ## Package entries
 
 `package.json` declares three entries alongside the `task-run` command.

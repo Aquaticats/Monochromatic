@@ -61,13 +61,17 @@ Security handled at infrastructure level
   - 3.6.3 Plugin execution
   - 3.6.4 Top navigation
   - 3.6.5 Same-origin access
+- 3.7 Top-level item links are normalized to absolute `http:` or `https:` URLs before rendering,
+   in the ignore API,
+   and in the browser's ignore request,
+   so other schemes fall back to `#`
 
 **Rationale**:
 
-- 3.7 Iframe sandboxing is considered sufficient for content isolation
-- 3.8 Additional HTML sanitization would be redundant
-- 3.9 Infrastructure-level security is more robust
-- 3.10 Separation of concerns between app and infrastructure
+- 3.8 Iframe sandboxing is considered sufficient for content isolation
+- 3.9 Additional HTML sanitization would be redundant and no workspace catalog library sanitizes HTML
+- 3.10 Infrastructure-level security is more robust
+- 3.11 Separation of concerns between app and infrastructure
 
 ## 4. Monitoring & Observability
 

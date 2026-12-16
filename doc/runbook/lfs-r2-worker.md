@@ -31,12 +31,10 @@ so wrangler must be authorized through its interactive browser OAuth,
 which also requires the account's two-factor prompt.
 
 Status of the per-machine write credentials:
-they are built in `package/config/lfs-r2-worker` and not deployed,
-and no machine has run `client:add` yet,
-so every push today still presents the shared secret this procedure ends by removing.
-The deploy,
-the schema step and the removal of the secret are the coordinating session's to run;
-everything else below is what a person at the machine runs.
+they have been live since 2026-11-29T17:17:57-05:00.
+This workstation has its own credential,
+and the shared secret this procedure ends by removing is removed,
+so a machine without a credential of its own cannot push.
 Where the change-over stands is recorded in `doc/troubleshooting/lfs-credential-in-url.md`,
 "What the per-machine build landed,
 2026-11-29" and "The change-over,

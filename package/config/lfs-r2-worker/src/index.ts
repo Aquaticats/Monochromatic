@@ -154,6 +154,7 @@ export type {
   IndexDatabase,
   IndexStatement,
   ObjectStore,
+  ObjectStorePutOptions,
   StoredObject,
   StoredObjectHead,
   WorkerEnv,

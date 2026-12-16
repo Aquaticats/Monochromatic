@@ -97,7 +97,7 @@ const parseUsageArgs = (raw) => {
   return argv
 }
 const runTestFiles = async (files, nodeArgs) => {
-  if (files.length === 0) { return }
+  if (files.length === 0) { throw new Error('task.ts: test files failed: no test files to run') }
   const testFileCwd = (file) => {
     let current = dirname(resolve(file))
     while (true) {

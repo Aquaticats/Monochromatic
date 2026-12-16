@@ -15,6 +15,32 @@ An RSS/Atom feed reader that converts feeds to an HTML interface with memoized u
 - **Auto-dismiss**:
    items that become fully visible and then scroll completely out of view are automatically marked as ignored
 
+## Feed content safety
+
+Feed item descriptions render inside an iframe whose `sandbox` attribute is empty,
+so scripts,
+event-handler attributes,
+SVG scripts and forms carried by a feed cannot run in the reader.
+The description iframe keeps harmless feed markup unchanged.
+
+A feed item's top-level link becomes the title anchor only when it parses as an absolute `http:` or `https:` URL.
+Missing,
+empty,
+relative,
+malformed,
+and other-scheme links (including `javascript:` and `data:text/html`) fall back to `#`.
+The same normalized link value is used by the navigation anchor,
+the server's ignore-list filter,
+and the browser's request to `POST /api/ignore/new`.
+
+No workspace catalog library sanitizes HTML,
+so description markup is isolated by the sandbox instead of rewritten;
+unit tests cover script,
+event-attribute,
+`javascript:`,
+SVG-script and harmless-article fixtures
+(`src/html-item.unit.test.ts`).
+
 ## Architecture
 
 Pull-based memoized pipeline triggered on each page request:

@@ -8,6 +8,10 @@ import {
 import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  FALLBACK_FEED_LINK,
+  normalizeFeedLink,
+} from './link.ts';
 import { IGNORE_PATH, } from './path.ts';
 import type { DeepReadonly, } from './types.ts';
 
@@ -177,8 +181,14 @@ export function parseIgnoredLinks(content: string,): Set<string> {
          Destructured link field so the type guard runs on a named binding.
          */
         const { link, } = parsed;
-        if (((typeof link) === 'string') && (link !== ''))
-          links.add(link,);
+        if ((typeof link) === 'string') {
+          /**
+           Normalized stored link so it compares with the normalized item link.
+           */
+          const normalized = normalizeFeedLink(link,);
+          if (normalized !== FALLBACK_FEED_LINK)
+            links.add(normalized,);
+        }
       }
     }
     catch (error) {

@@ -110,6 +110,35 @@ because the app already brings its text font along for this reason;
 2 over 3,
 because a monospace font of any kind keeps the columns straight.
 
+## Open: whether the live LFS Worker takes the upload check now (recorded 2026-12-15T19:34:44-05:00)
+
+The Worker that serves this repository's images stored whatever it was sent under the name the sender gave,
+without checking that the name is the checksum of the bytes (issue 1265).
+Only a machine with its own credential can upload,
+which today is this workstation.
+The fix is on `main` (`e4c5671c73`),
+and the live Worker does not have it until somebody deploys.
+Since the deploy of 2026-11-29 nothing else changed in the code it runs.
+
+- Deploy now (recommended):
+  `mise run //package/config/lfs-r2-worker:deploy`,
+  then the check of 2026-11-29 again:
+  one stored object is downloaded,
+  uploaded unchanged,
+  and uploaded once with wrong bytes,
+  which has to be refused.
+  The version that runs now is noted first,
+  and `wrangler rollback` brings it back.
+  Gives up:
+  a minute in which a mistake would stop pushes of images.
+- With the next change to the Worker:
+  nothing happens until then,
+  and a faulty upload is noticed only when a clone fetches it.
+
+Ranking:
+deploying now first,
+because the fault is silent until a clone fails and the way back is one command.
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
