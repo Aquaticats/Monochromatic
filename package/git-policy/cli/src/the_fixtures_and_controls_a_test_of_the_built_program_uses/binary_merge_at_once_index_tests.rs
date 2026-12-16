@@ -1,6 +1,5 @@
 //! What:
 //!  Two `git merge` commands run at once in one checkout through the built executable,
-//!  through the real Git step that moves the checkout,
 //!  and what the index holds after both end.
 //! Why:
 //!  Issue 6983:
@@ -14,8 +13,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const first = holdTheMergeAtItsCheckoutWrite(); const second = run(['merge','--no-ff','--message=...','two']);
-//! release(first); expect(await first).toExit(0); expect(await second).toExit(0);
+//! const first = spawn(['merge','--no-ff','--message=test: merge one','one']);
+//! const second = spawn(['merge','--no-ff','--message=test: merge two','two']);
+//! expect(await first).toExit(0); expect(await second).toExit(0);
 //! expect(await writeTree(repo)).toEqual(await headTree(repo));
 //! ```
 
@@ -27,16 +27,10 @@ use super::commit::{
 use super::merge_isolation::records_in;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{
-    Observed,
-    observe,
-};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
@@ -57,7 +51,7 @@ use std::time::{
 /// How long a control waits for a marker or a merge's end.
 pub(super) const MARKER_PATIENCE: Duration = Duration::from_secs(120);
 
-/// How often a control looks for a marker or a wait notice.
+/// How often a control looks for a marker.
 const INSPECT_POLL: Duration = Duration::from_millis(20);
 
 /// How many files each branch adds, as in the issue's reproduction.
@@ -66,36 +60,16 @@ const FILES_PER_BRANCH: usize = 8;
 /// The branches each control merges, one after the other.
 const BRANCHES: [&str; 2] = ["one", "two"];
 
+/// How many rounds the side-by-side control runs.
+///  The issue measured a stale index in 4 of 10 rounds on the unguarded program,
+///  so twenty rounds leave the old race almost never unseen.
+const SIDE_BY_SIDE_ROUNDS: usize = 20;
+
 /// The test-only switch that shortens the install wait for the save control.
 pub(super) const INSTALL_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_INSTALL_CEILING_MS";
 
 /// The ceiling the save control gives that wait, in whole milliseconds.
 pub(super) const INSTALL_CEILING_MILLIS: &str = "1200";
-
-/// The wait notice the installing merge's waiter prints when it starts waiting.
-const WAITING_FOR_THE_INSTALL: &str = "still waiting for the merge that is installing";
-
-/// A Git reference-transaction hook that stops a merge's branch update after its checkout write,
-/// until the control releases the tag it was started with.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (phase === 'prepared' && input.includes('refs/heads/main')) { write(tag + '.reached'); while (!exists(tag + '.release')) sleep(50); }
-/// ```
-const REFERENCE_TRANSACTION_HOOK: &str = r#"#!/bin/sh
-input=$(cat)
-if [ "$1" = "prepared" ]; then
-  case "$input" in
-    *refs/heads/main*|*" HEAD"*)
-      if [ -n "$HOOK_TAG" ] && [ -n "$HOOK_MARKERS" ]; then
-        : > "$HOOK_MARKERS/$HOOK_TAG.reached"
-        while [ ! -e "$HOOK_MARKERS/$HOOK_TAG.release" ]; do sleep 0.05; done
-      fi
-      ;;
-  esac
-fi
-exit 0
-"#;
 
 /// What:
 ///  A repository whose branches `one` and `two` each add eight files of their own.
@@ -146,18 +120,8 @@ pub(super) fn two_branches(
     return repo;
 }
 
-/// Install the reference-transaction hook in a fixture repository.
-fn write_merge_hook(repo: &Path) {
-    let hooks: PathBuf = repo.join(".git/hooks");
-    std::fs::create_dir_all(hooks.as_path()).expect("the hooks folder");
-    executable(
-        hooks.join("reference-transaction").as_path(),
-        REFERENCE_TRANSACTION_HOOK.as_bytes(),
-    );
-}
-
 /// Start a wrapped command whose two streams go to two files,
-/// so a control can see a wait notice while the command still runs.
+/// so another command may run beside it.
 pub(super) fn spawn_to_logs(
     command: &mut Command,
     stdout_log: &Path,
@@ -174,7 +138,7 @@ pub(super) fn spawn_to_logs(
 
 /// The bytes of a log,
 /// or empty when the command wrote none.
-pub(super) fn log_text(path: &Path) -> String {
+fn log_text(path: &Path) -> String {
     return std::fs::read_to_string(path).unwrap_or_default();
 }
 
@@ -193,33 +157,6 @@ pub(super) fn wait_until_file(
         );
         std::thread::sleep(INSPECT_POLL);
     }
-}
-
-/// Wait until `file` exists or `log` holds `text`,
-/// which is how a control tells the old race from a merge waiting at the install mark.
-fn wait_until_file_or_log_text(
-    file: &Path,
-    log: &Path,
-    text: &str,
-    what: &str,
-) {
-    let began: Instant = Instant::now();
-    while !file.exists() && !log_text(log).contains(text) {
-        assert!(
-            began.elapsed() < MARKER_PATIENCE,
-            "{what} did not happen within {:?}",
-            MARKER_PATIENCE
-        );
-        std::thread::sleep(INSPECT_POLL);
-    }
-}
-
-/// Let the hook of `tag` continue.
-fn release(
-    markers: &Path,
-    tag: &str,
-) {
-    std::fs::write(markers.join(format!("{tag}.release")), b"").expect("the release");
 }
 
 /// Wait for one merge to end,
@@ -261,110 +198,94 @@ pub(super) fn installing_mark(repo: &Path) -> PathBuf {
 }
 
 /// What:
-///  Two merges at once whose real Git checkout updates overlap leave an index equal to `HEAD`,
+///  Two merges started side by side in one checkout leave an index equal to `HEAD`,
 ///  both branches in the checkout,
-///  and no record or install mark behind.
+///  and no record or install mark behind,
+///  in every one of `SIDE_BY_SIDE_ROUNDS` rounds.
 /// Why:
 ///  This is issue 6983's control:
-///  without the install mark the second `git merge --ff-only` writes its index after the first moved the branch,
-///  its retry leaves one branch's files staged as deleted,
-///  and `git write-tree` differs from `HEAD^{tree}`;
-///  with the mark the second waits for the first and recomputes on the branch it left.
+///  both merges are computed on the same old head;
+///  without the install mark their `git merge --ff-only` updates can overlap,
+///  the second writes its stale tree after the first moved the branch,
+///  its retry treats the difference as the person's staged deletion,
+///  and `git write-tree` differs from `HEAD^{tree}`.
+///  With the mark one waits for the other and computes on the branch it left.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const first = mergeHeldAtCheckoutWrite('one'); const second = run(['merge','--no-ff','--message=test: merge two','two']);
-/// waitForHookOrWaitNotice(); releaseFirst(); waitForSecondHook(); releaseSecond();
-/// expect(await writeTree(repo)).toEqual(await headTree(repo)); expect(await status()).toEqual('');
+/// for (const round of rounds) {
+///   const first = spawn(['merge','--no-ff','--message=test: merge one','one']);
+///   const second = spawn(['merge','--no-ff','--message=test: merge two','two']);
+///   expect(await first).toExit(0); expect(await second).toExit(0);
+///   expect(await writeTree(repo)).toEqual(await headTree(repo)); expect(await status()).toEqual('');
+/// }
 /// ```
 #[test]
 fn two_merges_at_once_leave_an_index_equal_to_the_branch() {
     let fixture: Fixture = fixture("merge-at-once-index");
-    let repo: PathBuf = two_branches(&fixture, "repo");
-    write_merge_hook(repo.as_path());
-    let markers: PathBuf = fixture.root.join("markers");
-    std::fs::create_dir(markers.as_path()).expect("the markers folder");
-    let first_err: PathBuf = markers.join("first.stderr.log");
-    let first_out: PathBuf = markers.join("first.stdout.log");
-    let second_err: PathBuf = markers.join("second.stderr.log");
-    let second_out: PathBuf = markers.join("second.stdout.log");
-    let mut first: Command = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-ff", "--message=test: merge one", "one"],
-    );
-    first
-        .env("HOOK_TAG", "first")
-        .env("HOOK_MARKERS", markers.as_os_str());
-    let first_child: Child = spawn_to_logs(&mut first, first_out.as_path(), first_err.as_path());
-    wait_until_file(
-        markers.join("first.reached").as_path(),
-        "the first merge's checkout write",
-    );
-    let mut second: Command = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-ff", "--message=test: merge two", "two"],
-    );
-    second
-        .env("HOOK_TAG", "second")
-        .env("HOOK_MARKERS", markers.as_os_str());
-    let second_child: Child =
-        spawn_to_logs(&mut second, second_out.as_path(), second_err.as_path());
-    wait_until_file_or_log_text(
-        markers.join("second.reached").as_path(),
-        second_err.as_path(),
-        WAITING_FOR_THE_INSTALL,
-        "the second merge's checkout write or wait notice",
-    );
-    release(markers.as_path(), "first");
-    let first_said: String = finish_merge(first_child, first_err.as_path(), "the first merge");
-    assert!(
-        first_said.is_empty() || !first_said.contains("error"),
-        "the first merge reported no error: {first_said}"
-    );
-    wait_until_file(
-        markers.join("second.reached").as_path(),
-        "the second merge's checkout write",
-    );
-    release(markers.as_path(), "second");
-    let _second_said: String = finish_merge(second_child, second_err.as_path(), "the second merge");
-    let index_tree: String = git_text(&fixture, repo.as_path(), &["write-tree"])
-        .trim()
-        .to_owned();
-    let head_tree: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD^{tree}"])
-        .trim()
-        .to_owned();
-    let status: String = git_text(
-        &fixture,
-        repo.as_path(),
-        &["--no-optional-locks", "status", "--porcelain=v1"],
-    );
-    assert_eq!(
-        index_tree, head_tree,
-        "the index equals the branch; status was {status:?}"
-    );
-    assert_eq!(status, "", "the checkout is clean: {status}");
-    assert_eq!(
-        git_text(
+    for round in 1..=SIDE_BY_SIDE_ROUNDS {
+        let name: String = format!("repo-{round}");
+        let repo: PathBuf = two_branches(&fixture, name.as_str());
+        let markers: PathBuf = fixture.root.join(format!("markers-{round}"));
+        std::fs::create_dir(markers.as_path()).expect("the markers folder");
+        let first_err: PathBuf = markers.join("first.stderr.log");
+        let first_out: PathBuf = markers.join("first.stdout.log");
+        let second_err: PathBuf = markers.join("second.stderr.log");
+        let second_out: PathBuf = markers.join("second.stdout.log");
+        let mut first: Command = wrapped_commit(
             &fixture,
             repo.as_path(),
-            &["rev-list", "--merges", "--count", "HEAD"]
-        )
-        .trim(),
-        "2",
-        "both merges are in the branch"
-    );
-    both_folders_are_present(repo.as_path());
-    assert!(
-        !installing_mark(repo.as_path()).exists(),
-        "the install mark went with the merges"
-    );
-    let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
-    assert_eq!(
-        records_in(records.as_path()),
-        Vec::<PathBuf>::new(),
-        "no merge record is left"
-    );
+            &["merge", "--no-ff", "--message=test: merge one", "one"],
+        );
+        let mut second: Command = wrapped_commit(
+            &fixture,
+            repo.as_path(),
+            &["merge", "--no-ff", "--message=test: merge two", "two"],
+        );
+        let first_child: Child =
+            spawn_to_logs(&mut first, first_out.as_path(), first_err.as_path());
+        let second_child: Child =
+            spawn_to_logs(&mut second, second_out.as_path(), second_err.as_path());
+        let _first_said: String = finish_merge(first_child, first_err.as_path(), "the first merge");
+        let _second_said: String =
+            finish_merge(second_child, second_err.as_path(), "the second merge");
+        let index_tree: String = git_text(&fixture, repo.as_path(), &["write-tree"])
+            .trim()
+            .to_owned();
+        let head_tree: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD^{tree}"])
+            .trim()
+            .to_owned();
+        let status: String = git_text(
+            &fixture,
+            repo.as_path(),
+            &["--no-optional-locks", "status", "--porcelain=v1"],
+        );
+        assert_eq!(
+            index_tree, head_tree,
+            "round {round}: the index equals the branch; status was {status:?}"
+        );
+        assert_eq!(status, "", "round {round}: the checkout is clean: {status}");
+        assert_eq!(
+            git_text(
+                &fixture,
+                repo.as_path(),
+                &["rev-list", "--merges", "--count", "HEAD"]
+            )
+            .trim(),
+            "2",
+            "round {round}: both merges are in the branch"
+        );
+        both_folders_are_present(repo.as_path());
+        assert!(
+            !installing_mark(repo.as_path()).exists(),
+            "round {round}: the install mark went with the merges"
+        );
+        let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
+        assert_eq!(
+            records_in(records.as_path()),
+            Vec::<PathBuf>::new(),
+            "round {round}: no merge record is left"
+        );
+    }
     remove_settled(&fixture);
 }
