@@ -974,7 +974,14 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     let worktrees: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(worktrees.as_path()).expect("the slot parent is made");
     // A real repository and real registrations: the move this arm refuses is Git's own, not a fixture's.
+    // The checkout ignores `.claude/` as this project's checkout does, so the add route's clean check does not read
+    // the worktrees folder and its registrations as untracked state.
+    std::fs::write(checkout.join(".gitignore"), b".claude/\n").expect("the ignore rule");
     command_ok("git", &["init", "--quiet", shown(checkout.as_path())]);
+    command_ok(
+        "git",
+        &["-C", shown(checkout.as_path()), "add", ".gitignore"],
+    );
     command_ok(
         "git",
         &[
