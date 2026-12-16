@@ -1,5 +1,40 @@
 # Replace proper-lockfile with workspace shim
 
+> Note 2026-12-15T22:59:14-05:00:
+> the dist line anchors and `@earendil-works/pi-coding-agent@0.74.0` in this record,
+> are the measurements of the record's own date;
+> the lockfile now resolves `@earendil-works/pi-coding-agent@1.10.0`.
+> In 1.10.0:
+> `dist/main.js` calls `SettingsManager.create` at lines 100,
+> 524,
+> 590 and 672,
+> and `AuthStorage.create` at line 179;
+> `dist/core/sdk.js` has `ModelRuntime.create` at line 75 and `SettingsManager.create` at line 76;
+> `dist/core/agent-session-services.js` has `ModelRuntime.create` at lines 56 to 61,
+> and `SettingsManager.create` at line 62;
+> `dist/core/resource-loader.js` has `SettingsManager.create` at line 267;
+> `dist/package-manager-cli.js` has `SettingsManager.create` at lines 805 and 894;
+> `dist/core/model-registry.js` has 143 lines,
+> with `getApiKeyAndHeaders` at line 34 and `getApiKeyForProvider` at line 105,
+> so the cited line 519 does not exist.
+> `dist/core/auth-storage.js` imports proper-lockfile at line 7,
+> spans `acquireLockSyncWithRetry` at lines 45 to 62,
+> calls `lockSync` at line 51 with no options,
+> calls `lockfile.lock` at line 93 with `retries: 0` and `stale: 30_000`,
+> and awaits `release()` at lines 118 and 156.
+> `dist/core/settings-manager.js` imports proper-lockfile at line 4,
+> spans `acquireLockSyncWithRetry` at lines 126 to 149,
+> calls `lockSync` at line 132 with `{ realpath: false }`,
+> and acquires the lock only when the settings file exists at lines 156 to 169.
+> `dist/index.js` re-exports auth storage at line 6 and the settings manager at line 24.
+> Further 1.10.0 callers are `dist/core/trust-manager.js:120`,
+> `dist/extensions/mcp/oauth.js:81`,
+> `dist/package-manager-cli.js:165` and 183.
+> `package/pi-plugin/morph-compact`,
+> named under First-party callers,
+> is now `package-paused/pi-plugin/morph-compact` on 2026-10-29 (`64046360d2`);
+> the old wrapper handover named at the end was deleted on 2026-11-23 (`f0f870e305`).
+
 ## Context
 
 `proper-lockfile@4.1.2` (moxystudio/node-proper-lockfile,
