@@ -508,6 +508,8 @@ Each step is printed as `== <step>` and a `$ ...` line that can be pasted into a
 
 ### What the edits accept
 
+- A crate or pin manifest that cannot be read is refused as bad input with its path named (exit status 2),
+  never as an uncaught file error.
 - The crate version is the `version` key of the `[package]` table only.
   A `rust-version` key,
   a `version` key in any other table and a dependency's version are never touched.
