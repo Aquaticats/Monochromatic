@@ -872,7 +872,8 @@ fn the_forced_branch_command_is_refused_and_the_old_tip_keeps_its_name() {
         vec!["--force", "--no-force"],
         vec!["--no-force", "-f"],
     ] {
-        let mut arguments: Vec<&str> = spelling.clone();
+        let mut arguments: Vec<&str> = vec!["branch"];
+        arguments.extend(spelling.iter().copied());
         arguments.push("feature");
         arguments.push(stranded.as_str());
         let refused: Observed = run_wrapped(&fixture, repo.as_path(), arguments.as_slice());
