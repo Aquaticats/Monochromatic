@@ -64,6 +64,24 @@ fn the_claim_lives_beside_the_copy_journal() {
     );
 }
 
+/// What:
+///  A claim written by an earlier release carries no attempt token or state.
+/// Why:
+///  The new reader must still judge it by its process owner,
+///  so upgrading beside a claim a running service wrote blocks nobody wrongly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(claimFromText(earlierText, guid).attempt).toBeUndefined();
+/// ```
+#[test]
+fn an_earlier_claim_reads_without_an_attempt() {
+    let earlier = "{\"version\":\"v1\",\"kind\":\"staging-claim\",\"guid\":\"1234\",\"nonce\":\"0123456789abcdef0123456789abcdef\",\"owner\":\"1234~1~2\",\"device\":\"4\",\"inode\":\"5\",\"birth\":\"1700000000:1\",\"owner-uid\":\"1000\",\"mode\":\"0700\"}\n";
+    let read = claim_from_text(earlier, guid()).expect("the earlier claim reads");
+    assert_eq!(read.attempt, None);
+    assert!(!read.attempt_ended);
+}
+
 /// One claim survives its text.
 #[test]
 fn one_claim_survives_its_text() {

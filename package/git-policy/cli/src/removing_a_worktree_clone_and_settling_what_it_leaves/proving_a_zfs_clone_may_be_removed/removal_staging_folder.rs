@@ -121,7 +121,7 @@ impl LiveRemovalStagingFolder {
     /// ```ts
     /// const live = new LiveRemovalStagingFolder();
     /// ```
-    pub(crate) fn new() -> LiveRemovalStagingFolder {
+    pub fn new() -> LiveRemovalStagingFolder {
         return LiveRemovalStagingFolder {
             attempt: std::cell::RefCell::new(None),
         };

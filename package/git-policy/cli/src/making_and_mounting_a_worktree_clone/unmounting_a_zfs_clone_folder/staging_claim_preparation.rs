@@ -113,9 +113,9 @@ pub(crate) fn prepare_claim(
     // ```ts
     // const sameAttempt = previous?.owner === owner && previous?.attempt === attemptId;
     // ```
-    let same_attempt = previous.as_ref().is_some_and(|claim| {
-        claim.owner == owner && claim.attempt.as_deref() == Some(attempt_id)
-    });
+    let same_attempt = previous
+        .as_ref()
+        .is_some_and(|claim| claim.owner == owner && claim.attempt.as_deref() == Some(attempt_id));
     if let Some(claim) = &previous
         && !same_attempt
         && !owner_has_ended(claim, &staging_claim_path(common, guid))?
@@ -229,12 +229,12 @@ pub(crate) fn prepare_claim(
 /// Why:
 ///  A long-lived commit service makes the claim of an attempt that stopped without removing the clone,
 ///  and a claim naming that live service blocks every later removal.
-///  Rewriting the claim as `RELEASED_OWNER` is one atomic rename:
+///  Rewriting the claim as ended is one atomic rename:
 ///  a kill before it leaves the claim naming a process that is gone,
 ///  which today's rule already lets the next command take,
-///  and a kill after it leaves a released claim the next command takes.
+///  and a kill after it leaves an ended claim the next command takes.
 ///  Only the attempt that owns the claim gives it back;
-///  another process's claim, or one already released or gone, is left alone.
+///  another attempt's claim, or one already ended or gone, is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,27 +263,17 @@ pub(crate) fn release_attempt_claim(
             ));
         }
     };
-    // What: `hold_claim` reserves the standing claim's file and returns the lock held, or `None` when it is absent.
-    // Why:  another removal or sweep may be reading or replacing this claim, and the reservation keeps this release from racing it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const held = holdClaim(claims, guid);
-    // if (!held) return;
-    // ```
-    let _held = match hold_claim(&claims, guid)? {
-        Some(held) => held,
-        None => return Ok(()),
-    };
-    // What: `read_claim` gives back the claim's fields, or `None` when the file vanished after the open.
-    // Why:  only a current claim can be marked ended, and a malformed claim is a refusal rather than a release.
+    // What: the claim is read without taking another command's short reservation.
+    // Why:  no other attempt may take an active claim over until this write marks it ended,
+    //       and a reservation that another reader held would make the attempt end without giving its claim back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const claim = readClaim(claims, guid);
     // if (!claim) return;
     // ```
-    let Some(mut claim) = read_claim(&claims, guid).map_err(|refusal| return refusal.message())? else {
+    let Some(mut claim) = read_claim(&claims, guid).map_err(|refusal| return refusal.message())?
+    else {
         return Ok(());
     };
     // What: the claim's owner and attempt are compared with this attempt before rewriting it.

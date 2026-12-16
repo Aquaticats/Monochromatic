@@ -109,7 +109,7 @@ pub(crate) fn live_owner_words(
 /// What:
 ///  Whether the attempt that made a claim has ended.
 /// Why:
-///  An attempt gives its claim back when it ends by writing `RELEASED_OWNER`,
+///  An attempt gives its claim back when it ends by marking that attempt ended in the claim,
 ///  while a service process that made it goes on;
 ///  an active claim ends only when its process is gone,
 ///  and an unparseable token proves no death.
@@ -117,9 +117,9 @@ pub(crate) fn live_owner_words(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// if (claim.owner === RELEASED_OWNER) return true;
 /// const owner = CopyOwner.fromToken(claim.owner);
 /// if (!owner) throw new Error(`the owner of ${path} is unreadable`);
+/// if (claim.attemptEnded) return true;
 /// return tokenOwnerIsDead(claim.owner, path);
 /// ```
 pub(crate) fn owner_has_ended(

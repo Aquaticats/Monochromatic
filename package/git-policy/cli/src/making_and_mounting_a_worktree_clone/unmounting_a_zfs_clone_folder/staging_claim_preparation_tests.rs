@@ -50,8 +50,8 @@ impl Places {
         std::fs::create_dir_all(&common).expect("create the disposable common directory");
         std::fs::create_dir_all(&cache).expect("create the disposable account cache");
         let guid = DatasetGuid::parse("555").expect("the fixture GUID parses");
-        let attempt = StagingClaimAttempt::begin(common.as_path(), guid)
-            .expect("the fixture attempt begins");
+        let attempt =
+            StagingClaimAttempt::begin(common.as_path(), guid).expect("the fixture attempt begins");
         return Self {
             common,
             cache: File::open(&cache).expect("open the disposable account cache"),
@@ -233,9 +233,10 @@ fn a_record_alone_cannot_authorize_a_new_folder() {
 /// const child = spawnOwnedQuiet(new Command('sleep').arg(HOLD));
 /// const owner = copyOwnerOfProcess(child.pid);
 /// ```
+/// How long the live owner child sleeps unless the control ends it first.
 const LIVE_OWNER_HOLD_SECONDS: &str = "60";
 
-fn a_live_process() -> (std::process::Child, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner) {
+fn a_live_process() -> (std::process::Child, crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::CopyOwner){
     let mut command = std::process::Command::new("sleep");
     command.arg(LIVE_OWNER_HOLD_SECONDS);
     let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
@@ -253,7 +254,9 @@ fn a_live_process() -> (std::process::Child, crate::waits_logs_names_and_checksu
 #[test]
 fn a_claim_whose_attempt_ended_is_taken_over_while_its_process_lives() {
     let places = Places::fresh("claim-attempt-ended");
-    places.prepare().expect("write the claim of a first attempt");
+    places
+        .prepare()
+        .expect("write the claim of a first attempt");
     let (mut child, live_owner) = a_live_process();
     let claims = open_claims(&places.common, false).expect("the claim folder opens");
     let mut claim = places.read().expect("the fixture claim");
@@ -305,7 +308,9 @@ fn a_claim_whose_attempt_ended_is_taken_over_while_its_process_lives() {
 #[test]
 fn a_claim_whose_attempt_is_still_at_work_is_not_taken() {
     let places = Places::fresh("claim-attempt-active");
-    places.prepare().expect("write the claim of a first attempt");
+    places
+        .prepare()
+        .expect("write the claim of a first attempt");
     let claims = open_claims(&places.common, false).expect("the claim folder opens");
     let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
         .expect("this process's identity");
