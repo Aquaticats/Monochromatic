@@ -219,6 +219,62 @@ function parseTrailingExportClause(source: string,): {
 }
 
 /**
+ Converts a trailing export clause's named-export list into object-literal
+ properties for the `globalThis.domCore` assignment.
+ 
+ @param namedExports - raw text between the export clause's braces
+ 
+ @returns object-literal property list exposing the same exports
+ 
+ @example
+ ```ts
+ namedExportsAsObjectLiteral({ namedExports: 'alpha, beta as renamed', });
+ // -> 'alpha, renamed: beta'
+ ```
+ */
+export function namedExportsAsObjectLiteral(
+  { namedExports, }: Readonly<{
+    namedExports: string;
+  }>,
+): string {
+  /**
+   Text separating local and exported names in a renamed export specifier.
+   */
+  const AS_SEPARATOR = ' as ';
+  return namedExports
+    .split(',',)
+    .map(function specifierToProperty(specifier: string,): string {
+      /**
+       Specifier with surrounding whitespace removed.
+       */
+      const trimmed = specifier.trim();
+      /**
+       Position of the rename separator, or -1 for a shorthand export.
+       */
+      const separatorIndex = trimmed.indexOf(AS_SEPARATOR,);
+      if (separatorIndex === (-1))
+        return trimmed;
+      /**
+       Local binding name before the rename separator.
+       */
+      const local = trimmed
+        .slice(
+        0,
+        separatorIndex,
+        )
+        .trim();
+      /**
+       Exported property name after the rename separator.
+       */
+      const exported = trimmed
+        .slice(separatorIndex + AS_SEPARATOR.length,)
+        .trim();
+      return `${exported}: ${local}`;
+    },)
+    .join(', ',);
+}
+
+/**
  Reads the built bundle, locates the trailing `export ` ... ` ` clause via
  {@link parseTrailingExportClause} (throwing below on {@link NO_CLAUSE}),
  rewrites it into a `globalThis.domCore = ` ... ` ` assignment, and
@@ -271,7 +327,9 @@ async function bundleAsGlobalAssignment(): Promise<string> {
   /**
    Final bundle text where the named exports are assigned to `globalThis.domCore` for inline-script consumption.
    */
-  const rewritten = `${stripped}globalThis.domCore = { ${clause.namedExports} };`;
+  const rewritten = `${stripped}globalThis.domCore = { ${
+    namedExportsAsObjectLiteral({ namedExports: clause.namedExports, },)
+  } };`;
   bundleSourceCache.set(
     BUNDLE_PATH,
     rewritten,

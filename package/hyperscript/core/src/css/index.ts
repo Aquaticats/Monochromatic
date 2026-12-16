@@ -126,10 +126,10 @@ export {
 /* @__NO_SIDE_EFFECTS__ */ export function $(
   options: CssOptions,
 ): string {
-  if ('rule' in options)
-    return buildRule(options,);
+  if ('at' in options)
+    return buildAtRule(options,);
 
-  return buildAtRule(options,);
+  return buildRule(options,);
 }
 
 //endregion

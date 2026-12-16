@@ -127,7 +127,7 @@ export function renderDeclarative<S extends string, V extends string, N extends 
  @example
  ```ts
  renderYesNo({ sentence, deps, },);
- // -> 'el gat dorm?'
+ // -> 'El gat dorm?'
  ```
  */
 export function renderYesNo<S extends string, V extends string, N extends string,>(
@@ -199,7 +199,7 @@ export function renderYesNo<S extends string, V extends string, N extends string
   const adverbials = renderAdverbials(sentence.predicate
     .adverbials,);
   /**
-   Sentence body before terminator.
+   Sentence body before sentence-case fixup.
    */
   const body = joinTokens([
     subj,
@@ -208,7 +208,7 @@ export function renderYesNo<S extends string, V extends string, N extends string
     complement,
     adverbials,
   ],);
-  return `${body}${sentence.terminator
+  return `${capitalizeBody(body,)}${sentence.terminator
     ?? '?'}`;
 }
 
