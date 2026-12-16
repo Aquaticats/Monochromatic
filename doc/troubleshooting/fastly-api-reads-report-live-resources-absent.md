@@ -9,7 +9,7 @@ a service whose domain is live and serving TLS traffic,
 and four `/tls/...` read paths return 404 for resources whose identifiers the API itself handed back moments earlier.
 Discovered while adding a second hostname to a Fastly service during
 [`doc/handover/acm-caa-renewal-blocked.md`](../handover/acm-caa-renewal-blocked.md) work for
-[issue 674](https://github.com/Aquaticat/Monochromatic/issues/674).
+[issue 674](https://github.com/Aquaticats/Monochromatic/issues/674).
 
 ## Symptom
 

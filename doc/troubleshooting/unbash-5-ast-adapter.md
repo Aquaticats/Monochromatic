@@ -30,7 +30,7 @@ substitution,
 background-statement,
 function,
 and loop tests.
-The failure is tracked in [repository issue #593](https://github.com/Aquaticat/Monochromatic/issues/593).
+The failure is tracked in [repository issue #593](https://github.com/Aquaticats/Monochromatic/issues/593).
 It is an adapter mismatch,
 not evidence that Bash input must avoid these constructs.
 

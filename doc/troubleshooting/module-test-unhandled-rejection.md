@@ -1,6 +1,6 @@
 # Node 26.8.1 terminates module-test files on detached promise rejection before a named verdict
 
-Investigation for [issue #483](https://github.com/Aquaticat/Monochromatic/issues/483),
+Investigation for [issue #483](https://github.com/Aquaticats/Monochromatic/issues/483),
 2026-09-06.
 Implementation and neutral-artifact subprocess verification completed in an isolated worktree.
 The later read-only assessment below found that ordinary Node imports still selected a stale artifact.

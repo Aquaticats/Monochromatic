@@ -252,7 +252,7 @@ GitHub documents this authenticated issue-creation shape:
 
 ```bash
 GH_TOKEN="$token" gh issue create \
-  --repo Aquaticat/Monochromatic \
+  --repo Aquaticats/Monochromatic \
   --title "$title" \
   --body-file "$body_file" \
   --label needs-triage \

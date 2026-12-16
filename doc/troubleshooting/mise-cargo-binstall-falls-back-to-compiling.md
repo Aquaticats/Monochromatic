@@ -104,7 +104,7 @@ because one repository releases several crates,
 and the default paths only know `0.1.0` and `v0.1.0`.
 The debug log shows the probes,
 for example
-`https://github.com/Aquaticat/Monochromatic/releases/download/0.1.0/monochromatic-lint-0.1.0-x86_64-unknown-linux-gnu.tar.gz`.
+`https://github.com/Aquaticats/Monochromatic/releases/download/0.1.0/monochromatic-lint-0.1.0-x86_64-unknown-linux-gnu.tar.gz`.
 The cutover delegate's note that the layout is "cargo-binstall's default layout" was wrong for the directory.
 
 The published manifest is what `cargo-binstall` reads,

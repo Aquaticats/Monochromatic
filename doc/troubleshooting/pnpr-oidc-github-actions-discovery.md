@@ -150,7 +150,7 @@ const jwt = [
   encode({
     iss: 'https://token.actions.githubusercontent.com',
     aud: 'https://pnpr.c.aquati.cat',
-    sub: 'repo:Aquaticat/Monochromatic:ref:refs/heads/main',
+    sub: 'repo:Aquaticats/Monochromatic:ref:refs/heads/main',
     iat: now,
     exp: now + 300,
   }),

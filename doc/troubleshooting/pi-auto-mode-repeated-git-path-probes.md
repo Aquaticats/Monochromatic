@@ -463,7 +463,7 @@ and `@monochromatic-dev/git-executable-core` now separates executable cache life
 
 ### Duplicate search
 
-Open and closed issue and pull request searches in `Aquaticat/Monochromatic` for
+Open and closed issue and pull request searches in `Aquaticats/Monochromatic` for
 `auto-mode git PATH` returned no matching report on 2026-08-27.
 
 The `.out-of-scope/` directory has no matching Pi auto-mode or real-Git resolver exemption.

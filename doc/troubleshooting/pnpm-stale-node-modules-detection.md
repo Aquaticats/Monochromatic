@@ -1,6 +1,6 @@
 # pnpm 12.5.1: `--lockfile-only` drift goes unreported, and stale optional links re-import on every install
 
-Investigated for issue [#570](https://github.com/Aquaticat/Monochromatic/issues/570) (handover:
+Investigated for issue [#570](https://github.com/Aquaticats/Monochromatic/issues/570) (handover:
 [config-oxlint stale plugin bundle](../handover/config-oxlint-stale-plugin-bundle-issue-570.md)).
 The question was how much of the #570 failure chain belongs to pnpm.
 

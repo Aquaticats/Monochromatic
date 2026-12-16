@@ -15,7 +15,7 @@ The installed `satteri@0.10.5` returns UTF-16 offsets on the measured Markdown c
 The repository wrapper still applies the older conversion when astral text is present,
 shifting those positions again.
 
-This is tracked in [Monochromatic issue 559](https://github.com/Aquaticat/Monochromatic/issues/559).
+This is tracked in [Monochromatic issue 559](https://github.com/Aquaticats/Monochromatic/issues/559).
 The accepted [unified-linter decision](../handover/unified-linter.md) leaves the TypeScript linter unpatched
 because the Rust replacement supersedes it.
 The private auto-mode workaround respects that decision.

@@ -440,7 +440,7 @@ No external upstream filing applies.
 Cli-git and the fixed source are owned by this repository.
 `.out-of-scope/` contains no matching exemption,
 and searches across open and closed issues and pull requests in
-`Aquaticat/Monochromatic` found no duplicate for the timeout or worktree-copy settlement terms.
+`Aquaticats/Monochromatic` found no duplicate for the timeout or worktree-copy settlement terms.
 
 The six constraints resolve as follows:
 

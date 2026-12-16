@@ -8,7 +8,7 @@ so every socket the exemption watcher marks is source-NATed,
 IPv4 loopback included.
 A Gradle daemon bound to `127.0.0.1` then sees the Wi-Fi address as its client's peer and resets the connection.
 
-Recorded from [issue 553](https://github.com/Aquaticat/Monochromatic/issues/553).
+Recorded from [issue 553](https://github.com/Aquaticats/Monochromatic/issues/553).
 
 ## Symptom
 

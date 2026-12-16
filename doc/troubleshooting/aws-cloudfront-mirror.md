@@ -25,7 +25,7 @@ The same change removed `0 issue "certainly.com"` from the apex,
 so `dig +short CAA aquati.cat` returns only `0 issue "letsencrypt.org"` again,
 which is the property this document was written to protect.
 The Fastly mirror moved to the same leaf-CAA shape at `fastly.aquati.cat`.
-Tracked as [issue 674](https://github.com/Aquaticat/Monochromatic/issues/674).
+Tracked as [issue 674](https://github.com/Aquaticats/Monochromatic/issues/674).
 Origin move:
 2026-12-04.
 Step 17 of the site update's runbook replaced the origin this document describes:

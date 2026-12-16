@@ -156,7 +156,7 @@ nor by a verified creator,
 nor in the pattern list:
 
 ```text
-gh api repos/Aquaticat/Monochromatic/actions/permissions/selected-actions
+gh api repos/Aquaticats/Monochromatic/actions/permissions/selected-actions
 patterns: pnpm/* cargo-bins/* google/* returntocorp/* ossf/* jdx/* changesets/*
 ```
 
