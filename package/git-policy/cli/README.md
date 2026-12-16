@@ -6370,7 +6370,7 @@ so the next commit would have deleted them.
 So one merge installs in a worktree at a time.
 The worktree's install has a mark,
 `<git-dir>/monochromatic-git-policy-cli-merges/.installing`,
-taken with `O_EXCL`,
+published whole and never replacing an existing mark,
 and named by the same owner record an intent record carries.
 A mark whose merge still runs is never touched.
 A mark a killed merge left holds nothing:

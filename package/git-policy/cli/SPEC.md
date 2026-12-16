@@ -13389,7 +13389,7 @@ The issue measured this in 4 of 10 rounds on 0.6.1-alpha.107 with two branches t
 So one merge installs in a worktree at a time.
 The worktree's install has one mark,
 `<git-dir>/monochromatic-git-policy-cli-merges/.installing`,
-created with `O_EXCL`,
+published whole and never replacing an existing mark,
 and named by the same owner record an intent record carries
 (`src/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard.rs`).
 A mark whose owner runs is never touched;
