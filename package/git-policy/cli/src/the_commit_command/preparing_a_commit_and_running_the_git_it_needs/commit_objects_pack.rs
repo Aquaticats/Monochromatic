@@ -349,7 +349,8 @@ fn deflate_part(
 ///  `std::thread::scope` lets a thread borrow the caller's slices,
 ///  so no blob's bytes are copied to reach a worker and none outlive the call.
 ///  A job the system refuses a thread for runs on the thread that asked instead
-///  (`start_or_run_with`), so a refused thread costs only the overlap.
+///  (`start_or_run_with`);
+///  a refused thread costs only the overlap.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

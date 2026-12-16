@@ -40,7 +40,8 @@ use std::path::{
 };
 
 /// How many blobs one arm packs.
-/// It is more than one worker, so the threaded arm starts more than one thread.
+/// It is more than one worker,
+/// so the threaded arm starts more than one thread.
 const BLOBS: usize = 16;
 
 /// What:
@@ -114,14 +115,16 @@ fn written_pack(
 }
 
 /// What:
-///  A pack written with threads and one written with every thread start refused
-///  hold the same pack and the same index, byte for byte.
+///  A pack written with threads and one written with every thread start refused:
+///  both hold the same pack and the same index,
+///  byte for byte.
 /// Why:
 ///  The issue's promise is that a refused thread is no end
 ///  and the commit is the same:
 ///  the arm with threads is the positive control,
 ///  and the refused arm runs in a child whose process limit is one
-///  and with the scoped start seam active, so the refusal is by design and not by chance.
+///  and with the scoped start seam active,
+///  so the refusal is by design and not by chance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
