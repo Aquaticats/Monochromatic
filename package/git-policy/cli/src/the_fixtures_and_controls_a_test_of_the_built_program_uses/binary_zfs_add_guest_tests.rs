@@ -1973,8 +1973,18 @@ fn a_write_between_the_capture_and_the_snapshot_still_makes_a_clone() {
         "the second attempt makes the clone: {said}"
     );
     assert!(
-        !said.contains("with Git's own checkout"),
+        !said.contains("the frozen proof refused all"),
         "the retry keeps the add off Git's own checkout: {said}"
+    );
+    let last: String = said
+        .lines()
+        .filter(|line| return !line.trim().is_empty())
+        .last()
+        .unwrap_or("")
+        .to_string();
+    assert!(
+        last.contains("made the worktree as a ZFS clone"),
+        "the last line says which route made the worktree: {last}"
     );
     let record: BindingRecord = fixture
         .binding("proof-retry-once")
