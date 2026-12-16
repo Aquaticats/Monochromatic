@@ -248,7 +248,7 @@ fn zfs_removal_slot_unmount_guest() {
 /// One scenario of the slot-unmount guest arm.
 fn empty_scenario() {
 // Scenario 1: nobody holds a copy.
-    let arm: Arm = Arm::make(101);
+    let arm: Arm = Arm::make(201);
     arm.attach_at_the_slot();
     assert_eq!(
         propagation_of(arm.checkout.as_path()),
@@ -275,7 +275,7 @@ fn empty_scenario() {
 /// One scenario of the slot-unmount guest arm.
 fn follower_idle_scenario() {
 // Scenario 2: a namespace made after the clone holds an idle copy, as Steam and a container do.
-    let arm: Arm = Arm::make(102);
+    let arm: Arm = Arm::make(202);
     arm.attach_at_the_slot();
     let follower: Follower = Follower::start(&arm);
     assert!(
@@ -306,7 +306,7 @@ fn follower_idle_scenario() {
 /// One scenario of the slot-unmount guest arm.
 fn follower_open_scenario() {
 // Scenario 3: that namespace has a file open in its copy.
-    let arm: Arm = Arm::make(103);
+    let arm: Arm = Arm::make(203);
     arm.attach_at_the_slot();
     arm.snapshot("arm-own-open");
     let follower: Follower = Follower::start(&arm);
@@ -358,7 +358,7 @@ fn follower_open_scenario() {
 fn old_private_scenario() {
 // Scenario 4: a checkout still private from an older boot, with a clone mounted before the change.
     // Before the runbook command, the handler's own propagation step makes the checkout shared.
-    let arm: Arm = old_private_arm(104);
+    let arm: Arm = old_private_arm(204);
     assert_eq!(
         propagation_of(arm.checkout.as_path()),
         "private",
@@ -384,7 +384,7 @@ fn old_private_scenario() {
 /// One scenario of the slot-unmount guest arm.
 fn old_private_command_scenario() {
 // Scenario 4b: the same old checkout with the one runbook command before the removal.
-    let arm: Arm = old_private_arm(105);
+    let arm: Arm = old_private_arm(205);
     command_ok(
         "mount",
         &["--make-rshared", shown(arm.checkout.as_path())],
@@ -409,7 +409,7 @@ fn old_private_command_scenario() {
 /// One scenario of the slot-unmount guest arm.
 fn cut_after_unmount_scenario() {
 // Scenario 5: a removal cut off between the unmount and the destroy, then tried again.
-    let arm: Arm = Arm::make(106);
+    let arm: Arm = Arm::make(206);
     arm.attach_at_the_slot();
     arm.snapshot("arm-own-cut");
     zfs_ok(
