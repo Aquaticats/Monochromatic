@@ -1,5 +1,12 @@
 # pnpm 11.21.0 aborts the install with ERR_PNPM_IGNORED_BUILDS and reformats `pnpm-workspace.yaml` when a dependency arrives carrying a build script
 
+Note 2026-12-15T21:23:46-05:00:
+`mise.lock` is not in this repository;
+it was deleted on 2026-10-26 in `4cb480344f` when tool provisioning moved off Mise
+(`doc/decision/chromapm-adoption.md`).
+The pnpm 12.3.4 citations and statements below record the state at observation time;
+`mise.toml` no longer requests pnpm and `chromapm.lock.json` is the current tool pin record.
+
 pnpm 11.21.0,
 workspace root with an `allowBuilds` map.
 A dependency update pulls in a transitive package with a lifecycle script that has no `allowBuilds` entry.

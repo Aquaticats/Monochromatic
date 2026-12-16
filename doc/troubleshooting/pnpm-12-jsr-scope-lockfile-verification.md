@@ -1,5 +1,12 @@
 # pnpm 12.3.4 lockfile verification resolves the `@jsr` scope against registry.npmjs.org and fails every install
 
+Note 2026-12-15T21:23:46-05:00:
+`mise.lock` is not in this repository;
+it was deleted on 2026-10-26 in `4cb480344f` when tool provisioning moved off Mise
+(`doc/decision/chromapm-adoption.md`).
+The pnpm 12.3.4 citations and statements below record the state at observation time;
+`mise.toml` no longer requests pnpm and `chromapm.lock.json` is the current tool pin record.
+
 ## Symptom
 
 With pnpm 12.3.4 active (an uncommitted `mise.lock` bump from 11.21.0,
