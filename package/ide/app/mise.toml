@@ -466,7 +466,7 @@ run = "node bin/check-nextest-config.ts"
 
 [tasks."test:bin"]
 description = "Check the compositor version reader, the container bound, the frame-pattern analysis, the log-record readers, the process-number reader, the credential name, the case fold, the state directory name, the shared character classes, the sweep-interval reader, the inotify watch count, the pressure-share reader, the listing-path reader, the strace summary columns, the grammar library name, the hexadecimal revision text, and the runtime publishing helpers of the bin scripts with node:test"
-run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/server-watch-steps.test.ts bin/typescript-in-store.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts"
+run = "node --test bin/nested-compositor.test.ts bin/container-bounds.test.ts bin/run-bounded.test.ts bin/server-watch-steps.test.ts bin/typescript-in-store.test.ts bin/cadence.test.ts bin/stress-native-report.test.ts bin/language-log-records.test.ts bin/process-number-name.test.ts bin/credential-environment-name.test.ts bin/project-state-directory-name.test.ts bin/runtime-publish.test.ts bin/scan-characters.test.ts bin/refresh-policy-sweep.test.ts bin/inotify-fdinfo.test.ts bin/pressure-shares.test.ts bin/directory-snapshot-path.test.ts bin/strace-summary.test.ts bin/grammar-library-name.test.ts bin/hexadecimal-text.test.ts"
 
 [tasks."test:design"]
 description = "Check the PNG flat-frame probe and the settled-screenshot loop the two design capture scripts share with node:test"
@@ -540,7 +540,6 @@ run = """
 const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = await import('node:fs')
 const { tmpdir } = await import('node:os')
 const { join, resolve } = await import('node:path')
-const { execFileSync } = await import('node:child_process')
 const source = readFileSync(process.env.usage_source, 'utf8')
 const start = source.indexOf('fn update_visible_instances(')
 const end = source.indexOf('/// Adapter implementing [`RepeaterInstanceOps`]', start)
@@ -548,12 +547,13 @@ if (start < 0 || end < start) throw new Error('Slint virtualization function bou
 const directory = mkdtempSync(join(tmpdir(), 'ide-listview-algorithm-'))
 writeFileSync(join(directory, 'algorithm.rs'), source.slice(start, end))
 copyFileSync(resolve('../../../doc/troubleshooting/slint-listview-random-seek-probe.rs'), join(directory, 'harness.rs'))
-const { containerBounds, diskWeightArguments } = await import(resolve('bin/container-bounds.ts'))
+const { containerBounds } = await import(resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
-const args = ['run', '--rm', '--network=none', '--memory=' + containerLimits.memory, '--cpus=' + containerLimits.cpus, '--pids-limit=128', ...diskWeightArguments(), '--security-opt', 'label=disable', '--volume', directory + ':/work', '--workdir', '/work', 'localhost/monochromatic/ide']
+const { createRunBounded } = await import(resolve('bin/run-bounded.ts'))
+const { runBounded } = createRunBounded({ image: 'localhost/monochromatic/ide', containerLimits, rootClippyConfig: resolve('../../../clippy.toml'), workDirectory: directory })
 console.log('Standalone algorithm controls: ' + directory)
-execFileSync('podman', [...args, 'rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'], { stdio: 'inherit' })
-execFileSync('podman', [...args, '/work/harness', '--nocapture'], { stdio: 'inherit' })
+runBounded(['rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'])
+runBounded(['/work/harness', '--nocapture'])
 {{vars.forwarded_arguments_marker}}
 """
 

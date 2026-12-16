@@ -773,7 +773,6 @@ runBounded(['rg', '--version'])
     run: { shell: "node --input-type=module-typescript -e", run: `const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = await import('node:fs')
 const { homedir } = await import('node:os')
 const { join, resolve } = await import('node:path')
-const { execFileSync } = await import('node:child_process')
 const source = readFileSync(process.env.usage_source, 'utf8')
 const start = source.indexOf('fn update_visible_instances(')
 const end = source.indexOf('/// Adapter implementing [\`RepeaterInstanceOps\`]', start)
@@ -781,12 +780,13 @@ if (start < 0 || end < start) throw new Error('Slint virtualization function bou
 const directory = mkdtempSync(join(homedir(), 'temp', 'agent', 'ide-listview-algorithm-'))
 writeFileSync(join(directory, 'algorithm.rs'), source.slice(start, end))
 copyFileSync(resolve('../../../doc/troubleshooting/slint-listview-random-seek-probe.rs'), join(directory, 'harness.rs'))
-const { containerBounds, diskWeightArguments } = await import(resolve('bin/container-bounds.ts'))
+const { containerBounds } = await import(resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
-const args = ['run', '--rm', '--network=none', '--memory=' + containerLimits.memory, '--cpus=' + containerLimits.cpus, '--pids-limit=128', ...diskWeightArguments(), '--security-opt', 'label=disable', '--volume', directory + ':/work', '--workdir', '/work', 'localhost/monochromatic/ide']
+const { createRunBounded } = await import(resolve('bin/run-bounded.ts'))
+const { runBounded } = createRunBounded({ image: 'localhost/monochromatic/ide', containerLimits, rootClippyConfig: resolve('../../../clippy.toml'), workDirectory: directory })
 console.log('Standalone algorithm controls: ' + directory)
-execFileSync('podman', [...args, 'rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'], { stdio: 'inherit' })
-execFileSync('podman', [...args, '/work/harness', '--nocapture'], { stdio: 'inherit' })
+runBounded(['rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'])
+runBounded(['/work/harness', '--nocapture'])
 ` },
   },
   "inspect:layout-constraints": {
