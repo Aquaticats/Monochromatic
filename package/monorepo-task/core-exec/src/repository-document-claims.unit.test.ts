@@ -8,8 +8,13 @@
  */
 
 import {
+  readdir,
   readFile,
 } from 'node:fs/promises';
+import {
+  join,
+  relative,
+} from 'node:path';
 
 import {
   describe,
@@ -31,8 +36,8 @@ import {
  await repositoryText('doc/todo/README.md');
  ```
  */
-async function repositoryText(relativePath: string,): Promise<string> {
-  return readFile(new URL(`../../../../${relativePath}`, import.meta.url,), 'utf8',);
+async function repositoryText(repoRelativePath: string,): Promise<string> {
+  return readFile(new URL(`../../../../${repoRelativePath}`, import.meta.url,), 'utf8',);
 }
 
 /**
@@ -82,6 +87,46 @@ function sectionUnder({ text, heading, }: { readonly text: string; readonly head
     return (lineLevel > 0) && (lineLevel <= level);
   },);
   return [heading, ...(end === (-1) ? rest : rest.slice(0, end,)),].join('\n',);
+}
+
+/**
+ Lists every Markdown file under a repository folder.
+
+ @param relativeFolder - folder path from the repository root
+
+ @returns absolute paths of its Markdown files
+
+ @example
+ ```ts
+ await markdownFilesUnder('doc/planning');
+ ```
+ */
+async function markdownFilesUnder(relativeFolder: string,): Promise<string[]> {
+  const root = new URL(`../../../../${relativeFolder}`, import.meta.url,).pathname;
+  const entries = await readdir(root, { withFileTypes: true, },);
+  const nested = await Promise.all(entries.map(async function oneEntry(entry,) {
+    const absolute = join(root, entry.name,);
+    if (entry.isDirectory())
+      return markdownFilesUnder(`${relativeFolder}/${entry.name}`,);
+    return entry.name.endsWith('.md',) ? [absolute,] : [];
+  },),);
+  return nested.flat().toSorted();
+}
+
+/**
+ Resolves the repository root path the module-relative URL points at.
+
+ @param entryPath - absolute path under the repository
+
+ @returns path relative to the repository root
+
+ @example
+ ```ts
+ relativePath('/repo/doc/planning/a.md');
+ ```
+ */
+function relativePath(absolutePath: string,): string {
+  return relative(new URL('../../../../', import.meta.url,).pathname, absolutePath,);
 }
 
 //endregion Reading repository documents
@@ -136,6 +181,19 @@ await describe({
         expect(readme,).not.toContain('runStructuredReviewAttempt',);
         expect(readme,).not.toContain('runReviewWithFallback',);
         expect(readme,).not.toContain('StructuredReviewContract',);
+      },
+    },),
+    it({
+      name: 'doc/planning keeps retired owner links only in records that carry the move note',
+      fn: async () => {
+        const files = await markdownFilesUnder('doc/planning',);
+        const violations = (await Promise.all(files.map(async function checkFile(file,) {
+          const text = await readFile(file, 'utf8',);
+          const noted = text.includes('Aquaticats/Monochromatic',)
+            && text.includes('2026-10-15',);
+          return (text.includes('Aquaticat/Monochromatic',) && (!noted)) ? relativePath(file,) : '';
+        },),)).filter(function nonEmpty(path,) { return path !== ''; },);
+        expect(violations,).toEqual([],);
       },
     },),
   ],
