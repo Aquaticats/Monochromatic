@@ -95,7 +95,7 @@ pub(super) fn clean_after_evidence(
             return kept(
                 "owner",
                 format!(
-                    "another command still owns the staging claim: {}. Leave its folder in place until it finishes, or end this checkout's background commit service with `git monochromatic-git-policy-cli service stop` if that process is the service, then run the removal again. A claim whose attempt has ended is taken over by the next command",
+                    "another command still owns the staging claim: {}. Leave its folder in place until it finishes, or end the background commit service of the worktree that started it with `git monochromatic-git-policy-cli service stop` if that process is the service, then run the removal again. A claim whose attempt has ended is taken over by the next command",
                     live_owner_words(&claim, request.claim_path)
                 ),
             );

@@ -343,6 +343,52 @@ fn a_claim_whose_attempt_is_still_at_work_is_not_taken() {
     );
 }
 
+/// An attempt gives its claim back when its value drops while its process lives on.
+///
+/// What holds it:
+///  dropping the attempt value marks the claim ended,
+///  and the owner token stays the live process that ran it.
+#[test]
+fn an_attempt_gives_its_claim_back_when_it_drops() {
+    let root = fixture_root().join("claim-attempt-drop");
+    let common = root.join("common");
+    let cache_path = root.join("cache");
+    std::fs::create_dir_all(common.as_path()).expect("create the disposable common directory");
+    std::fs::create_dir_all(cache_path.as_path()).expect("create the disposable account cache");
+    let cache = File::open(cache_path.as_path()).expect("open the disposable account cache");
+    let guid = DatasetGuid::parse("556").expect("the fixture GUID parses");
+    let attempt =
+        StagingClaimAttempt::begin(common.as_path(), guid).expect("the fixture attempt begins");
+    let nonce = RequestNonce::fresh().expect("draw an unmount request nonce");
+    prepare_claim(common.as_path(), &cache, guid, nonce.as_str(), &attempt)
+        .expect("the attempt writes its claim");
+    let claims = open_claims(common.as_path(), false).expect("the claim folder opens");
+    let before = read_claim(&claims, guid)
+        .expect("the claim reads")
+        .expect("the claim stands");
+    assert!(
+        before.attempt.is_some(),
+        "the claim names the attempt that made it"
+    );
+    assert!(
+        !before.attempt_ended,
+        "the attempt is active before it drops"
+    );
+    drop(attempt);
+    let after = read_claim(&claims, guid)
+        .expect("the claim reads after the attempt ends")
+        .expect("the claim stands as evidence");
+    assert!(after.attempt_ended, "the attempt gave its claim back");
+    assert_eq!(
+        after.attempt, before.attempt,
+        "the claim keeps naming the attempt"
+    );
+    assert_eq!(
+        after.owner, before.owner,
+        "the owner token stays that of the live process"
+    );
+}
+
 /// A writable or redirected parent cannot hold trusted cleanup evidence.
 #[test]
 fn a_symlink_cannot_redirect_the_staging_claim() {

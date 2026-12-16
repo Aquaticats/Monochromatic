@@ -126,11 +126,9 @@ pub(crate) fn owner_has_ended(
     claim: &StagingClaim,
     path: &Path,
 ) -> Result<bool, String> {
-    if CopyOwner::from_token(&claim.owner).is_none() {
-        return Err(format!("the owner of {} is unreadable", path.display()));
-    }
     // What: `claim.attempt_ended` says the attempt that made the claim gave it back.
-    // Why:  the next removal takes such a claim over even while the service process that ran the attempt lives on.
+    // Why:  the next removal takes such a claim over even while the service process that ran the attempt lives on,
+    //       and an ended attempt leaves no work for an unreadable process token to protect.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -138,6 +136,9 @@ pub(crate) fn owner_has_ended(
     // ```
     if claim.attempt_ended {
         return Ok(true);
+    }
+    if CopyOwner::from_token(&claim.owner).is_none() {
+        return Err(format!("the owner of {} is unreadable", path.display()));
     }
     return token_owner_is_dead(Some(&claim.owner), path).map_err(|error| return error.0);
 }

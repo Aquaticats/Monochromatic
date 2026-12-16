@@ -574,7 +574,8 @@ impl ASceneToMake<'_> {
         // ```ts
         // liveRemovalStagingFolder.makeTheFolder(cloneGuid, common, nonce);
         // ```
-        LiveRemovalStagingFolder::new()
+        let staging = LiveRemovalStagingFolder::new();
+        staging
             .make_the_folder(clone_guid, &common, self.nonce)
             .expect("the wrapper makes the staging folder this scene's unmount binds");
         let attached = sweep();

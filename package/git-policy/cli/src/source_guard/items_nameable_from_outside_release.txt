@@ -12432,9 +12432,6 @@ removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_b
 #   45aeb84740 test(git-policy-cli): a host control holds the folder a removal's unmount binds
 #   publishes the release answer, which reads this account's home and the root-written pin
 removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder struct LiveRemovalStagingFolder
-#   df0b1c8c3b fix(git-policy-cli): a staging claim ends with its removal attempt
-#   publishes the constructor the external native_binary staging control makes a live seam through
-removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder fn LiveRemovalStagingFolder::new
 #   45aeb84740 test(git-policy-cli): a host control holds the folder a removal's unmount binds
 #   publishes the whole removal's field for that seam, which the command path fills
 removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs field RemovalCompletion::staging
@@ -13047,3 +13044,16 @@ running_every_check_in_order::checking_version_bumps_in_a_commit::policy_depende
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests field RequestFacts::dataset
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests field RequestFacts::intent
 the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests field RequestFacts::receipt
+
+# New code of commit df0b1c8c3b, published because the commit's own code is, one reason per name:
+#   df0b1c8c3b fix(git-policy-cli): a staging claim ends with its removal attempt
+#   publishes the attempt token a claim names its removal attempt by, which the external staging control writes
+making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim field StagingClaim::attempt
+#   df0b1c8c3b fix(git-policy-cli): a staging claim ends with its removal attempt
+#   publishes whether the attempt that made a claim has ended, which the external staging control writes
+making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim field StagingClaim::attempt_ended
+
+# New code of commit effeb6a2e3, published because the commit's own code is, one reason per name:
+#   effeb6a2e3 fix(git-policy-cli): publish the live staging seam's constructor and format the claim changes
+#   publishes the constructor the external native_binary staging control makes a live seam through
+removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder fn LiveRemovalStagingFolder::new

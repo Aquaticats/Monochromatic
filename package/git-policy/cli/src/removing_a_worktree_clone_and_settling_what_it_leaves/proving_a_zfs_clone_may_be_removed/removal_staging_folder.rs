@@ -113,18 +113,47 @@ pub struct LiveRemovalStagingFolder {
 
 impl LiveRemovalStagingFolder {
     /// What:
-    ///  A live staging folder seam with no attempt started yet.
+    ///  A live staging folder seam with no attempt started yet,
+    ///  whose value lives as long as the removal attempt whose claim it holds.
     /// Why:
-    ///  The attempt is made only when a removal first asks for its staging folder.
+    ///  The attempt is made only when a removal first asks for its staging folder,
+    ///  and dropping this value ends the attempt and gives its claim back.
+    ///  A caller keeps this value for the whole removal and drops it only when the attempt has ended.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const live = new LiveRemovalStagingFolder();
+    /// const live = new LiveRemovalStagingFolder(); // keep until the removal attempt ends
     /// ```
     pub fn new() -> LiveRemovalStagingFolder {
         return LiveRemovalStagingFolder {
             attempt: std::cell::RefCell::new(None),
         };
+    }
+
+    /// What:
+    ///  Leave this attempt's claim for a detached child of this removal.
+    /// Why:
+    ///  A two-force removal hands its remaining work to a child of its own session,
+    ///  and the parent's copy must not mark the claim ended while that child works;
+    ///  the child's own copy of the attempt gives the claim back when the child ends,
+    ///  and a killed child leaves the owner we wrote for the next command.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// staging.leaveClaimForTheChild(); // do not release in this process on drop
+    /// ```
+    pub(crate) fn leave_claim_for_the_child(&self) {
+        // What: `RefCell::borrow_mut` takes the attempt out of the seam's option.
+        // Why:  dropping it here would rewrite the claim ended, so it is leaked until this parent process exits.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.attempt.take();
+        // if (held) { /* intentionally not dropped; child's copy owns the ending */ }
+        // ```
+        if let Some(held) = self.attempt.borrow_mut().take() {
+            std::mem::forget(held);
+        }
     }
 }
 

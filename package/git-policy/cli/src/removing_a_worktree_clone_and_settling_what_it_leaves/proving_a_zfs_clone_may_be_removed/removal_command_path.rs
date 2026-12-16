@@ -254,7 +254,24 @@ pub(crate) fn remove_after_check(
         force,
         forced_arm,
     };
-    let mut answer = match complete_after_check(&input, before_removal) {
+    // What: the completed order's answer is held before this attempt's staging claim is decided.
+    // Why:  a two-force hand-over leaves the rest of the removal to a child of this process,
+    //       so this parent's claim must not be marked ended while that child works.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const completed = completeAfterCheck(input, beforeRemoval);
+    // if (completed.kind === 'the-act-went-to-a-child-of-its-own-session') staging.leaveClaimForTheChild();
+    // const answer = completed.kind === 'done' ? doneAnswer : stopAnswer(completed);
+    // ```
+    let completed = complete_after_check(&input, before_removal);
+    if matches!(
+        &completed,
+        Err(RemovalStop::TheActWentToAChildOfItsOwnSession { .. })
+    ) {
+        staging.leave_claim_for_the_child();
+    }
+    let mut answer = match completed {
         Ok(done) => TheRemovalAnswer {
             lines: done.text(),
             code: REMOVED_EXIT_CODE,

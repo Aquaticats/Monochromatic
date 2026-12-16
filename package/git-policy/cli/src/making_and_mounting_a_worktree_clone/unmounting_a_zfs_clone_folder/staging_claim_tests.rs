@@ -103,6 +103,29 @@ fn a_foreign_shape_is_refused() {
     assert!(claim_from_text("{\"version\":\"v2\",\"kind\":\"staging-claim\"}", guid()).is_err());
 }
 
+/// The attempt fields the new writer writes are refused when malformed.
+#[test]
+fn a_malformed_attempt_field_is_refused() {
+    let encoded = claim().encode();
+    let empty_attempt = encoded.replace(
+        "\"attempt\":\"00112233445566778899aabbccddeeff\"",
+        "\"attempt\":\"\"",
+    );
+    assert_ne!(encoded, empty_attempt);
+    assert!(claim_from_text(empty_attempt.as_str(), guid()).is_err());
+    let bad_state = encoded.replace("\"attempt-ended\":\"false\"", "\"attempt-ended\":\"maybe\"");
+    assert_ne!(encoded, bad_state);
+    assert!(claim_from_text(bad_state.as_str(), guid()).is_err());
+    let ended_without_attempt = claim()
+        .encode()
+        .replace(
+            "\"attempt\":\"00112233445566778899aabbccddeeff\"",
+            "\"attempt\":\"none\"",
+        )
+        .replace("\"attempt-ended\":\"false\"", "\"attempt-ended\":\"true\"");
+    assert!(claim_from_text(ended_without_attempt.as_str(), guid()).is_err());
+}
+
 /// One whole claim is written and read back.
 #[test]
 fn one_whole_claim_is_written() {

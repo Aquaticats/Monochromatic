@@ -122,7 +122,7 @@ pub(crate) fn prepare_claim(
     {
         let claim_path = staging_claim_path(common, guid);
         return Err(format!(
-            "another removal still owns the staging folder {name}: {}. Nothing was unmounted or destroyed. Ways forward: wait for that process to finish and run the removal again; if it is this checkout's background commit service, end it with `git monochromatic-git-policy-cli service stop` in this worktree first. A claim whose attempt has ended is taken over by the next command",
+            "another removal still owns the staging folder {name}: {}. Nothing was unmounted or destroyed. Ways forward: wait for that process to finish and run the removal again; if it is this checkout's background commit service, end it with `git monochromatic-git-policy-cli service stop` in the worktree whose service it is first. A claim whose attempt has ended is taken over by the next command",
             live_owner_words(claim, claim_path.as_path())
         ));
     }
