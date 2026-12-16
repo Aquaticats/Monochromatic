@@ -14,7 +14,6 @@ Error: Unable to prepare VM SSH identity at /home/user/.beam/ssh/vm_ed25519: ssh
 ```
 
 Exit status was 1, and `beam vm list` held no machine of the new name afterwards.
-The saved output is `keep/beam-vm-new-without-no-ssh-apparmor-refusal-2026-12-16.log` in this run's scratch folder.
 
 ## Why it happened
 
