@@ -12,6 +12,7 @@
  */
 /* oxlint-disable test-import/require-eventual-artifact -- this package ships src/ (package.json `files`) and builds font binaries rather than a JS artifact, so the modules beside this test are the shipped ones; see doc/planning/oxlint-test-import-eventual-artifact.md, section "Packages that ship source". */
 import {
+  copyFile,
   mkdir,
   mkdtemp,
   readFile,
@@ -149,6 +150,58 @@ await describe({
 
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('ENOENT',);
+          },
+        },),
+
+        it({
+          name: 'converts a path whose directory name holds a quote and a backslash',
+          timeout: 300_000,
+          fn: async () => {
+            /**
+             Disposable directory named with characters that break a Python string literal.
+             */
+            const directory = await mkdtemp(join(
+              scratchRoot(),
+              'aquaticat-woff2-"quoted"\\-',
+            ),);
+            await using _guard = {
+              [Symbol.asyncDispose]: async function removeDirectory(): Promise<void> {
+                await rm(
+                  directory,
+                  { recursive: true, force: true, },
+                );
+              },
+            };
+            /**
+             OTF source copied from the package build into the quoted directory.
+             */
+            const otfPath = join(
+              directory,
+              'Aquaticat-Regular.otf',
+            );
+            await copyFile(
+              join(
+                import.meta.dirname,
+                '..',
+                'dist',
+                'Aquaticat-Regular.otf',
+              ),
+              otfPath,
+            );
+            /**
+             WOFF2 file the conversion writes beside the quoted source path.
+             */
+            const woff2Path = join(
+              directory,
+              'Aquaticat-Regular.woff2',
+            );
+
+            await convertToWoff2({
+              otfPath,
+              distDir: directory,
+            },);
+
+            expect((await readFile(woff2Path,)).byteLength,).toBeGreaterThan(0,);
           },
         },),
 
