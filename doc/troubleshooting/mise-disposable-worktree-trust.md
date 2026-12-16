@@ -1,5 +1,10 @@
 # Mise 2026.7.0 rejects tasks in a new disposable worktree until its config path is trusted
 
+Note 2026-12-15T21:37:36-05:00:
+`doc/troubleshooting/mise-detached-worktree-trust.md` names this record's `MISE_STATE_DIR` remedy,
+the sibling `doc/troubleshooting/mise-untrusted-temporary-worktree-shell.md` remedy,
+and its own with their tradeoffs and filing decision.
+
 ## Symptom
 
 A package-scoped command in a new Git worktree stopped before the requested command ran:
