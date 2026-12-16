@@ -134,6 +134,9 @@ says so,
 and stops without changing anything.
 It prints each file or link it changed,
 or says that nothing changed when the installed copy is already current.
+The [account installation tests](src/install.unit.test.ts) exercise these cases in disposable homes
+with stand-in built modules;
+the task has not been run against the real account home.
 
 Verify the application's search path and the result of changing the test terminal using the [GIO guide][gio].
 A successful launch should follow the disposable KDE choice when there are no explicit XDG terminal IDs.
