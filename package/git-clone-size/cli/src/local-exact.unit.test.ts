@@ -14,7 +14,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { join, } from 'node:path';
 
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
@@ -76,14 +79,14 @@ function disposableDir(prefix: string): DisposableDir {
  */
 function makeRepo(commits: number): DisposableDir {
   const dir = disposableDir('gcs-fixture-');
-  execFileSync('git', ['init', '-q', dir.path,], { env: fixtureGitEnvironment(), },);
-  execFileSync('git', ['-C', dir.path, 'config', 'user.email', 't@t.t',], { env: fixtureGitEnvironment(), },);
-  execFileSync('git', ['-C', dir.path, 'config', 'user.name', 't',], { env: fixtureGitEnvironment(), },);
+  execFileSync(standingGitProgram, ['init', '-q', dir.path,], { env: fixtureGitEnvironment(), },);
+  execFileSync(standingGitProgram, ['-C', dir.path, 'config', 'user.email', 't@t.t',], { env: fixtureGitEnvironment(), },);
+  execFileSync(standingGitProgram, ['-C', dir.path, 'config', 'user.name', 't',], { env: fixtureGitEnvironment(), },);
   for (let i = 0; i < commits; i += 1) {
     const file = `file${String(i)}.txt`;
     writeFileSync(join(dir.path, file), `content of file ${String(i)} with some bytes to pack\n`);
-    execFileSync('git', ['-C', dir.path, 'add', file,], { env: fixtureGitEnvironment(), },);
-    execFileSync('git', ['-C', dir.path, 'commit', '-q', '-m', `commit ${String(i)}`, file,], { env: fixtureGitEnvironment(), },);
+    execFileSync(standingGitProgram, ['-C', dir.path, 'add', file,], { env: fixtureGitEnvironment(), },);
+    execFileSync(standingGitProgram, ['-C', dir.path, 'commit', '-q', '-m', `commit ${String(i)}`, file,], { env: fixtureGitEnvironment(), },);
   }
   return dir;
 }
@@ -113,8 +116,8 @@ await describe({
         const reference = join(refParent.path, 'ref.git');
         const result = await localExact({ path: repo.path, });
         const fullBytes = nonNullishOrThrow(result.fullBytes,);
-        execFileSync('git', ['clone', '--bare', '-q', `file://${repo.path}`, reference,], { env: fixtureGitEnvironment(), },);
-        execFileSync('git', ['-C', reference, 'repack', '-adq',], { env: fixtureGitEnvironment(), },);
+        execFileSync(standingGitProgram, ['clone', '--bare', '-q', `file://${repo.path}`, reference,], { env: fixtureGitEnvironment(), },);
+        execFileSync(standingGitProgram, ['-C', reference, 'repack', '-adq',], { env: fixtureGitEnvironment(), },);
         const ratio = fullBytes / packBytes(reference);
         expect(ratio).toBeGreaterThan(0.8);
         expect(ratio).toBeLessThan(1.25);
@@ -125,7 +128,7 @@ await describe({
       name: 'never rejects on an unborn HEAD, omitting the unmeasurable shallow tip',
       fn: async ({ expect, }) => {
         using repo = disposableDir('gcs-unborn-');
-        execFileSync('git', ['init', '-q', repo.path,], { env: fixtureGitEnvironment(), },);
+        execFileSync(standingGitProgram, ['init', '-q', repo.path,], { env: fixtureGitEnvironment(), },);
         const result = await localExact({ path: repo.path, });
         const fullBytes = nonNullishOrThrow(result.fullBytes,);
         expect(result.shallowBytes).toBeUndefined();
@@ -143,7 +146,7 @@ await describe({
       name: 'returns a non-negative packed size',
       fn: async ({ expect, }) => {
         using repo = makeRepo(3);
-        execFileSync('git', ['-C', repo.path, 'repack', '-adq',], { env: fixtureGitEnvironment(), },);
+        execFileSync(standingGitProgram, ['-C', repo.path, 'repack', '-adq',], { env: fixtureGitEnvironment(), },);
         const bytes = await countObjectsSizePack({ path: repo.path, });
         expect(isMeasured(bytes,) && (bytes >= 0)).toBe(true);
       },
