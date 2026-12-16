@@ -51,6 +51,12 @@ export {
 const MIRROR_WRITE_REFERENCE_OFFSET_MS: number = MILLISECONDS_PER_SECOND;
 
 /**
+ Repo-relative path of the Playwright image file both the toolchain group's bun pin and the dependency group's Playwright
+ image pin write.
+ */
+const PLAYWRIGHT_DOCKERFILE = 'playwright.Dockerfile';
+
+/**
  The repository toolchain group's files: the lock, the plan it is resolved from, the Dylint library's toolchain file the
  generator writes from the lock's `rust` row, and the Playwright image file the generator writes the lock's `bun` row
  into.
@@ -59,7 +65,7 @@ const TOOLCHAIN_LOCK: PathSelector = {
   exact: [
     'chromapm.lock.json',
     'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
-    'playwright.Dockerfile',
+    PLAYWRIGHT_DOCKERFILE,
   ],
   suffixes: [],
 };
@@ -81,6 +87,17 @@ const PNPM_FILES: PathSelector = {
   exact: [
     PNPM_LOCK_FILE,
     WORKSPACE_FILE,
+  ],
+  suffixes: [],
+};
+
+/**
+ The pnpm files and the Playwright image file the step that proves the lock also writes.
+ */
+const PNPM_FILES_AND_PLAYWRIGHT_IMAGE: PathSelector = {
+  exact: [
+    ...PNPM_FILES.exact,
+    PLAYWRIGHT_DOCKERFILE,
   ],
   suffixes: [],
 };
@@ -120,6 +137,7 @@ const DEPENDENCY_FILES: PathSelector = {
   exact: [
     ...PNPM_FILES.exact,
     ...RUST_DEPENDENCY_FILES.exact,
+    PLAYWRIGHT_DOCKERFILE,
   ],
   suffixes: RUST_DEPENDENCY_FILES.suffixes,
 };
@@ -238,9 +256,9 @@ export function dailyUpdateGroups({
             // `playwright.Dockerfile` restates the lock's `bun` row in three `ARG` lines because a Docker build of a
             // repository-root file cannot read the lock, and the owner chose that each nightly move of bun rewrites them
             // in the same commit as the lock (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-            // section "The owner's answers on `playwright.Dockerfile`"). The `FROM` line's Playwright version is not a
-            // lock row and stays a round's own edit. The file is in `touches`, so a step that fails puts it back with
-            // the lock.
+            // section "The owner's answers on `playwright.Dockerfile`"). The `FROM` line's Playwright version follows
+            // `pnpm-lock.yaml` in the dependency group below. The file is in `touches`, so a step that fails puts it
+            // back with the lock.
             miseTask({
               task: 'chromapm:playwright-dockerfile-bun-pin',
               timeoutMs: INSTALL_TIMEOUT_MS,
@@ -427,6 +445,18 @@ export function dailyUpdateGroups({
               ],
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
+            // `playwright.Dockerfile`'s `FROM` line names the Playwright version `pnpm-lock.yaml` resolves and the digest
+            // the registry answers for that release's tag. The owner chose that the daily update rewrites it in the same
+            // commit as the dependency lock move
+            // (`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+            // section "The daily update moves the Playwright image"). It runs after the lock is final and before the
+            // proof that stays the group's last word; when the registry has no image yet or does not answer, it says so,
+            // leaves the line alone and succeeds so the night goes on. The file is in `touches`, so a step that fails
+            // puts it back with the lock.
+            miseTask({
+              task: 'chromapm:playwright-dockerfile-image-pin',
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),
             // The proof, and the group's last word: the command a merge owner runs in a tree whose lock is current and
             // which has no `node_modules`, so what the group lands is a state that command passes in. Its reference time
             // is the plan's own, one second before the writer's, because the verdict cache answers a run with a record
@@ -450,7 +480,7 @@ export function dailyUpdateGroups({
             },),
           ],
           soft: false,
-          touches: PNPM_FILES,
+          touches: PNPM_FILES_AND_PLAYWRIGHT_IMAGE,
         },
       ],
     },

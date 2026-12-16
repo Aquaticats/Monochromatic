@@ -340,6 +340,7 @@ const EVERY_COMMAND: readonly string[] = [
   'mise exec -- cargo-shadow install --frozen-lockfile',
   'mise run check:files',
   'mise exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
+  'mise run chromapm:playwright-dockerfile-image-pin',
   'mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=',
 ];
 

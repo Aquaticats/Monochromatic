@@ -239,6 +239,8 @@ run = "node -e 0"
 run = "node -e 0"
 [tasks."chromapm:playwright-dockerfile-bun-pin"]
 run = "node -e 0"
+[tasks."chromapm:playwright-dockerfile-image-pin"]
+run = "node -e 0"
 [tasks."fetch:rust-dependencies"]
 run = "node -e 0"
 [tasks."chromapm:update:global"]

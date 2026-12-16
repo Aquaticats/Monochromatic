@@ -11,8 +11,8 @@
  "The owner's answers on `playwright.Dockerfile`"). The control that fails when the file's values stop matching the lock
  is `root-build-file-toolchain.unit.test.ts`; this program writes, and never decides whether the result is right.
 
- This program writes nothing but those three lines: the `FROM` line's Playwright version is not the lock's, and a round
- moves it by hand when the Playwright lock moves.
+ This program writes nothing but those three lines: the `FROM` line's Playwright version and digest are written from
+ `pnpm-lock.yaml` and the registry by `chromapm:playwright-dockerfile-image-pin` in the dependency group's commit.
 
  @example
  ```bash
