@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+# The default CachyOS kernel's release is `<version>-cachyos`; the fallback kernel's is `<version>-cachyos-lts`.
+# `make` is a file of the headers package, and the `-cachyos` suffix keeps the fallback kernel from triggering it.
+Target = usr/lib/modules/*-cachyos/build/Makefile
+
+[Action]
+Description = Rebuilding OpenSnitch's kernel program for the new kernel headers
+When = PostTransaction
+Exec = /usr/bin/node /usr/lib/opensnitch-ebpf-module-rebuild/rebuild.mjs
+NeedsTargets
