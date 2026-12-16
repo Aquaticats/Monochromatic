@@ -76,6 +76,33 @@ export {
 export { SIDE_DRAWER_STYLES, } from './client/component/side-drawer-styles.ts';
 
 /**
+ Task list item helpers, exported for built-artifact verification of list
+ semantics.
+
+ @internal
+ */
+export {
+  buildTaskListItems,
+  createTaskListItem,
+} from './client/lib/task-list.ts';
+
+/**
+ Task card shadow DOM renderer, exported for built-artifact verification of the
+ open and complete controls.
+
+ @internal
+ */
+export { renderTaskCardContent, } from './client/lib/task-card-render.ts';
+
+/**
+ Task shape shared by the task list builders and card renderer, exported for
+ typing built-artifact test fixtures.
+
+ @internal
+ */
+export type { Task, } from './lib/types.ts';
+
+/**
  Generated global stylesheet, exported for built-artifact verification: the
  secondary-text token resolves in both color schemes and meets AA contrast.
 
