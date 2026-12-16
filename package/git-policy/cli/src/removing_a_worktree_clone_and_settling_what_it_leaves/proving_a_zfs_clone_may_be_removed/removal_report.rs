@@ -227,7 +227,7 @@ impl TheRemovalDone {
             lines.push(format!("  {line}"));
         }
         if self.records.plan_removed {
-            lines.push(String::from("  The removal's plan, binding and inventories are gone. The worktree name can be used again. Any root-owned folder record stays in place. With that record a new add at the vacant path can use an ordinary checkout. Choose a new name for a ZFS clone."));
+            lines.push(String::from("  The removal's plan, binding and inventories are gone. The worktree name can be used again for a ZFS clone after a removal root served ends its slot record when the live folder was the recorded one. A record whose folder is gone without such a removal, including one an earlier release left, or one kept because the live folder was not the recorded one, keeps the slot off the clone route: choose a new name for a ZFS clone or use ordinary Git."));
         } else {
             lines.push(format!(
                 "  the removal's plan still stands at {}; nothing was destroyed twice.",

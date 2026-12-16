@@ -765,8 +765,18 @@ impl AScene {
             "{said}"
         );
         assert!(
-            said.contains("the removal's plan, its binding and both inventories are removed"),
+            said.contains("The removal's plan, binding and inventories are gone."),
             "{said}"
+        );
+        let identity_store: SlotIdentityStore =
+            SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+                .expect("the store opens under root control");
+        assert!(
+            matches!(
+                identity_store.slot(slot.as_str()),
+                Err(StoreRefusal::NoSlotRecord { .. })
+            ),
+            "the removal ended the slot's recorded folder identity"
         );
         assert!(
             said.contains(&format!(
