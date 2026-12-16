@@ -505,20 +505,19 @@ lists every way to recover the offer and which of them change what is true rathe
 
 ## Project discovery
 
-The bridge finds a source's configured project by opening the tsconfig.json its
-nearest ancestor declares directly (`openProjects`),
-then checking that the project's program holds the source.
+The bridge finds a source's configured project by opening the `tsconfig.json` its nearest ancestor declares,
+using `openProjects`,
+then checks that the project's program holds the source.
 It does not send the source through TypeScript's API open-file search (`openFiles`),
 because that search panics inside TypeScript 7.1.0-beta's native API server
 when a composite tsconfig excludes the opened file,
 which is the shape a package's `task.ts` has beside a tsconfig that includes only `src`.
 A file outside that project still fails closed with `project-not-found`,
-and a file whose nearest ancestor declares no tsconfig.json still reaches the
-inferred-project check.
-The tradeoff is that project-reference and ancestor solution configs are not
-searched; the repository declares no project references, and a consumer whose
-nearest tsconfig excludes a source is told `project-not-found` instead of being
-assigned to an ancestor project.
+and a file with no tsconfig.json in any ancestor still reaches the inferred-project check.
+The tradeoff is that project-reference and ancestor solution configs are not searched;
+the repository declares no project references,
+and a consumer whose nearest tsconfig excludes a source is told `project-not-found`,
+instead of being assigned to an ancestor project.
 
 ## Self-hosting boundary
 

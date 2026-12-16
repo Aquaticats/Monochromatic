@@ -254,11 +254,11 @@ The panic itself still belongs to `package/oxlint-plugin/prefer-readonly-paramet
 whose bridge lifecycle starts the child that dies.
 
 Note 2026-12-15T23:03:02-05:00:
-the trigger was later identified as opening a source through the TypeScript API's
-open-file search when its composite nearest tsconfig excludes it,
+the trigger was later identified as opening a source through the TypeScript API's open-file search,
+when its composite nearest tsconfig excludes it,
 which is the shape of a package's `task.ts`.
 The bridge now opens the nearest configured project directly instead,
-and `doc/troubleshooting/typescript-7-config-registry-nil-panic.md` records the
-measurement and the change.
-The Oxlint wrapper also fails a run whose file lost semantic evidence and names
-the files it did not judge, while `project-not-found` remains a known good-run gap.
+and `doc/troubleshooting/typescript-7-config-registry-nil-panic.md` records the measurement and the change.
+The Oxlint wrapper also fails a run whose file lost semantic evidence,
+and names the files it did not judge,
+while `project-not-found` remains a known good-run gap.
