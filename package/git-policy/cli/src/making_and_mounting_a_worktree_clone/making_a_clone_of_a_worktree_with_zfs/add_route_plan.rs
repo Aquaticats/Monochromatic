@@ -43,7 +43,8 @@ pub const ORIGIN_SNAPSHOT_PREFIX: &str = "git-worktree-clone-origin-";
 /// The variable that makes a control add die after one named step.
 pub const STOP_AFTER_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
-/// The variable naming the step a control add holds at until a file stands.
+/// The variable naming the steps a control add holds at until a file stands,
+/// separated by commas when it names more than one.
 pub const HOLD_STEP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP";
 
 /// The variable naming the file whose appearance releases a held control add.
@@ -312,6 +313,8 @@ impl Stops {
     ///  when a control named this step.
     /// Why:
     ///  The full-pool arm has to fill the pool between the capture and the snapshot,
+    ///  and the holder arm has to start a process in a mount namespace of its own
+    ///  after the first mount and before the proof and its settle,
     ///  where no other state can tell it the moment arrived;
     ///  the wait is bounded so a dead test ends the add.
     ///  The pause holds the add's own thread,
@@ -326,7 +329,10 @@ impl Stops {
         &self,
         step: &str,
     ) -> Result<(), String> {
-        if self.hold_step.as_deref() != Some(step) {
+        let named: bool = self.hold_step.as_deref().is_some_and(|steps| {
+            return steps.split(',').any(|word| return word == step);
+        });
+        if !named {
             return Ok(());
         }
         let Some(until) = self.hold_until.as_ref() else {

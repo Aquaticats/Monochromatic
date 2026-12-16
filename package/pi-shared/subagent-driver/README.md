@@ -78,6 +78,12 @@ and each offers the step it owns:
 
 Each has a `mise` task of its own name under `//package/pi-shared/subagent-driver:`.
 
+A start that runs for the whole life of a run is started with `mise exec -- node <entry>` rather than through its task:
+`mise run` stays as a parent for the whole life of the command it started (issue 6991),
+while `mise exec -- node ...` replaces the mise process with node and leaves nothing behind.
+The package's own commands already start each other with their own Node (`process.execPath`).
+The task of each command stays for `--help` and for a caller that needs only its short work.
+
 A task hands every word after `--` to its command as an argument,
 so `-- --name=copy-route` reaches the command's own command line,
 and `-- --help` prints that command's usage line and exits zero.
@@ -4112,7 +4118,7 @@ and kept that entry's file.
      --property=StandardError=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
      --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
      --working-directory=/home/user/Monochromatic \
-     mise run //package/pi-shared/subagent-driver:start-held-batches-at-the-writers-pace -- \
+     mise exec -- node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
        --waiting-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \

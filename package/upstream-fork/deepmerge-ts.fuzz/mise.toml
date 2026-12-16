@@ -37,6 +37,8 @@ flag "--round-runs <runs>" help="fast-check runs per property per round (default
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -69,6 +71,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`Fuzz campaign container exited with ${String(code)}; see ${failureDir}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Deterministic because the bounded layer uses a fixed seed: the gate reruns
@@ -82,6 +85,8 @@ flag "--write" help="Refreeze the committed baseline from this run instead of ch
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { execFileSync } = await import('node:child_process')
 const { mkdtempSync, rmSync } = await import('node:fs')
 const { glob } = await import('node:fs/promises')
@@ -108,6 +113,7 @@ try {
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 # Type-level soundness corpus (src/type-case-generate.ts): fixed seed, so the
@@ -128,6 +134,8 @@ flag "--checkout <dir>" required=#true help="Absolute path of the deepmerge-ts c
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -151,6 +159,7 @@ const child = spawn('podman', [
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`fork build container exited with ${String(code)}`)
 console.log(`built ${join(out, 'index.mjs')}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Declared-type fuzzing (src/declared-type-campaign.ts): generated declared
@@ -167,6 +176,8 @@ flag "--no-unions" help="Skip union types, to reach other classes without the kn
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -191,12 +202,14 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`declared-type campaign container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."generate:declared-type-cases"]
 description = "Regenerate src/declared-type-soundness.generated.ts from the fixed-seed draw, dropping cases in pinned classes, in a 2 GiB / 2 CPU podman container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -221,6 +234,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`declared-type corpus container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Proves the declared-type check can fail: tampers one value per clean case to
@@ -229,6 +243,7 @@ if (code !== 0) throw new Error(`declared-type corpus container exited with ${St
 description = "Positive control for the declared-type check in a 2 GiB / 2 CPU podman container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -251,6 +266,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`declared-type positive control container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Mutation testing of a deepmerge-ts checkout (doc/audit/deepmerge-ts-mutation-2026-09-24.md).
@@ -270,6 +286,8 @@ flag "--checkout <dir>" required=#true help="Absolute path of the deepmerge-ts c
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -292,6 +310,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`mutation container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."mutation:sweep"]
@@ -304,6 +323,8 @@ arg "[ids]..." help="Mutant ids to sweep; default every Survived and NoCoverage 
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -325,6 +346,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`mutation sweep container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."mutation:differential"]
@@ -337,6 +359,8 @@ arg "<ids>..." help="Mutant ids to compare"
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -357,6 +381,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`mutation differential container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Historical recall (doc/audit/deepmerge-ts-recall-2026-09-24.md): does the
@@ -372,12 +397,15 @@ flag "--clone <dir>" required=#true help="Absolute path of a full-history deepme
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { resolve } = await import('node:path')
 const child = spawn('node', ['src/recall-setup.ts', resolve(process.env.usage_clone ?? '')], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`recall setup exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."recall:runtime"]
@@ -389,6 +417,8 @@ arg "[ids]..." help="Ledger row ids from src/recall-ledger-runtime.ts; default e
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -414,6 +444,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`recall runtime container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # The result-type run maps `deepmerge-ts` to each release's declarations and
@@ -429,6 +460,8 @@ arg "[args]..." help="corpus: <seed> <size>; check: npm versions; control: one t
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -440,7 +473,7 @@ const repoRoot = resolve(packageRoot, '../../..')
 const out = join(packageRoot, 'dist', 'recall', 'types')
 mkdirSync(out, { recursive: true })
 const npmDir = resolve((process.env.usage_npm ?? '') === '' ? join(homedir(), 'temp', 'agent', 'deepmerge-ts-recall-npm') : (process.env.usage_npm ?? ''))
-const args = (process.env.usage_args ?? '').split(' ').filter((arg) => arg !== '')
+const args = parseUsageArgs(usageArgWords())
 const nodeMajor = process.versions.node.split('.')[0]
 const child = spawn('podman', [
   'run', ...containerLimitArguments(nodeContainerBound), '--rm', '--init',
@@ -456,6 +489,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`recall types container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Six ways to load each release; the mutation image supplies TypeScript 6.0.2
@@ -469,6 +503,8 @@ arg "<versions>..." help="npm versions to probe, such as 7.1.5 7.1.6"
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -495,6 +531,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`recall packaging container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Reports count only sidecar files present when the audit started, listed in
@@ -507,6 +544,8 @@ flag "--baseline-commit <rev>" default="e4237dc8f" help="Commit whose sidecar fi
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdirSync, writeFileSync } = await import('node:fs')
@@ -529,6 +568,7 @@ writeFileSync(join(packageRoot, 'dist', 'recall', 'baseline-files.txt'), `${file
 console.log(`${String(files.length)} baseline files`)
 await run('node', ['src/recall-runtime-report.ts'], false)
 await run('node', ['src/recall-types-report.ts'], false)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Unsearched surfaces (doc/audit/deepmerge-ts-surface-2026-09-24.md). The
@@ -540,6 +580,7 @@ await run('node', ['src/recall-types-report.ts'], false)
 description = "Write and install the surface toolchain (TypeScript 4.7 to 7.0 plus probes) into dist/surface/scratch, in a 2 GiB / 2 CPU podman container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -567,6 +608,7 @@ const inContainer = async (workdir, command) => {
 }
 await inContainer(packageRoot, ['node', 'src/surface-toolchain.ts', scratch])
 await inContainer(scratch, ['npm', 'install', '--no-audit', '--no-fund'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."surface:types"]
@@ -577,6 +619,8 @@ arg "[aliases]..." help="TypeScript aliases such as ts47 ts60 ts70; default ever
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -598,6 +642,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`surface types container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."surface:cost"]
@@ -609,6 +654,8 @@ flag "--repeat <runs>" default="1" help="Runs per case, to measure the run-to-ru
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -629,6 +676,7 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`surface cost container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """
 
 # Bun and Deno run every sidecar unit file from their official images; only
@@ -642,6 +690,8 @@ flag "--runtime <name>" required=#true help="bun or deno"
 '''
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
+{{vars.print_help_for_forwarded_words}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -672,4 +722,5 @@ const child = spawn('podman', [
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`surface runtime container exited with ${String(code)}`)
+{{vars.forwarded_arguments_marker}}
 """

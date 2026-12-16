@@ -61,7 +61,7 @@ function getUser(id: string,): User {
 
 // Good
 function getUser(id: string,): User {
-  return notNullishOrThrow(users.find(function matchesId(candidate,) {
+  return nonNullishOrThrow(users.find(function matchesId(candidate,) {
     return candidate.id === id;
   },),);
 }
@@ -78,7 +78,7 @@ async function getData(key: string,): Promise<Data> {
     const data = await fetchData(key,);
     cache.set(key, data,); // another call may have set it while awaiting
   }
-  return notNullishOrThrow(cache.get(key,),);
+  return nonNullishOrThrow(cache.get(key,),);
 }
 ```
 
@@ -585,17 +585,17 @@ BLOCKER when the diff adds a third copy or the shape already exists at ten or mo
 
 ```ts
 // Bad -- flag as WARNING: one policy, two spellings, no owner
-function isNonEmptyLine(line: string,): boolean {
-  return line !== '';
+function isBlankCharacter(character: string,): boolean {
+  return /\s/.test(character);
 }
 
 // elsewhere in the repository
-function hasText(line: string,): boolean {
-  return line.length > 0;
+function isSpace(character: string,): boolean {
+  return character.trim() === '';
 }
 
 // Good: one owner, and every call site imports it
-import { isNonEmptyLine, } from '@monochromatic-dev/agent-harness-shared-text-scan';
+import { isWhitespace, } from '@monochromatic-dev/agent-harness-shared-text-scan';
 ```
 
 Measured example from this repository:
@@ -664,7 +664,7 @@ export function readCssFile(path: string,): string { ... }
 const apiKey = 'sk-live-abc123def456';
 
 // Good
-const apiKey = notNullishOrThrow(process.env['API_KEY'],);
+const apiKey = nonNullishOrThrow(process.env['API_KEY'],);
 ```
 
 #### Unsanitized user input
@@ -861,7 +861,7 @@ function delay(ms,) {
 }
 
 // Good
-import { wait, } from '@monochromatic-dev/module-es';
+import { wait, } from '@monochromatic-dev/async-time-core';
 // Use wait(ms) directly
 ```
 
@@ -892,7 +892,7 @@ import { readFile, } from 'node:fs/promises';
 
 import { z, } from 'zod';
 
-import { parseConfig, } from '@monochromatic-dev/module-es';
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core';
 
 import { loadSettings, } from './config.ts';
 
@@ -906,10 +906,10 @@ import type { Config, } from './types.ts';
 - Custom error classes extending `Error` for domain errors
 - No `process.exit()`;
    throw instead
-- Multi-line error messages use `outdent` from `@cspotcode/outdent`
+- Multi-line error messages use `dedent` from `string-dedent`
 - `@throws` in TSDoc only for functions that actually throw;
    flag `@throws` on non-throwing functions as NIT
-- `notNullishOrThrow` instead of non-null assertion (`!`)
+- `nonNullishOrThrow` instead of non-null assertion (`!`)
 - Every `catch (error)` uses its binding:
    log the caught value (even expected) through a tagged logger or rethrow
 
@@ -944,7 +944,7 @@ if (!isValid)
   throw new Error('Invalid input',);
 ```
 
-#### `outdent` for multi-line error messages
+#### `dedent` for multi-line error messages
 
 ```ts
 // Bad -- flag as NIT
@@ -955,9 +955,9 @@ throw new Error(
 );
 
 // Good
-import { outdent, } from '@cspotcode/outdent';
+import dedent from 'string-dedent';
 
-throw new Error(outdent`
+throw new Error(dedent`
   Failed to process record.
   Expected type: ${expectedType}
   Received type: ${receivedType}
@@ -995,15 +995,15 @@ function assertIsString(value: unknown,): asserts value is string {
 }
 ```
 
-#### notNullishOrThrow over non-null assertion
+#### nonNullishOrThrow over non-null assertion
 
 ```ts
 // Bad -- flag as BLOCKER
 const value = possiblyUndefined!;
 
 // Good
-import { notNullishOrThrow, } from '@monochromatic-dev/module-es';
-const value = notNullishOrThrow(possiblyUndefined,);
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core';
+const value = nonNullishOrThrow(possiblyUndefined,);
 ```
 
 #### Silent error handling
@@ -1095,7 +1095,7 @@ package name or `*` for multi-package changes.
 #### Single type and scope
 
 ```txt
-feat(module-es): add a
+feat(or-throw-core): add a
 
 Description of a
 ```
@@ -1103,7 +1103,7 @@ Description of a
 #### Multiple types and/or scopes
 
 ```txt
-feat(module-es): enhance error handling utilities
+feat(or-throw-core): enhance error handling utilities
 
 error.assert.throw: add assertion-based error throwing
 - Implement conditional error throwing based on assertions
@@ -1114,7 +1114,7 @@ error.throw: add unified error throwing utility
 - Provide better stack traces
 - Include custom error types
 
-test(module-es): achieve 100% coverage for error utilities
+test(or-throw-core): achieve 100% coverage for error utilities
 - Add comprehensive test cases
 - Use parameterized tests for edge cases
 - Ensure proper type inference testing

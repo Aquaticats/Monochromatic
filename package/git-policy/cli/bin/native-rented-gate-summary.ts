@@ -382,6 +382,157 @@ export function pidNamespaceControlsRan({ gateText }: { readonly gateText: strin
   return (stated.kind === 'stated') && (stated.count === PID_NAMESPACE_CONTROLS.length);
 }
 
+//region The controls the suite's log says did not run
+
+/**
+ The marker every control that did not run prints in its own line, which `--success-output=final` brings into the gate's
+ log for a test that passed without checking anything.
+ */
+const CONTROL_NOT_RUN_MARK = 'CONTROL NOT RUN';
+
+/**
+ The marker the four controls that ran on the machine itself print in the suite's log, which are not controls that failed
+ to run: they ran in the gate's first step and their count line says so.
+ */
+const PID_NAMESPACE_NOT_RUN_MARK = 'PID NAMESPACE CONTROL NOT RUN';
+
+/**
+ One control a run's gate log names as not run: the marker that opened its line and the control's own name.
+ */
+type NotRunControl = {
+  /**
+   The words before `CONTROL NOT RUN`, such as `BTRFS`, `ZFS` or `CLONE`, which name the kind of control.
+   */
+  readonly marker: string;
+  /**
+   The control's own name after the marker's colon, or empty text when its line names none.
+   */
+  readonly control: string;
+};
+
+/**
+ The answer a line that names no control which did not run gives, so absence travels as a value of its own.
+ */
+const NO_NOT_RUN_CONTROL: unique symbol = Symbol('the line names no control that did not run');
+
+/**
+ One line of the gate's log read as a control that did not run, or {@link NO_NOT_RUN_CONTROL} when the line names none or
+ names one of the four that ran on the machine itself.
+
+ @param text - one line of the gate's own log, without its timestamp
+
+ @returns the marker and control that line names, or {@link NO_NOT_RUN_CONTROL} for any other line
+
+ @example
+ ```ts
+ notRunControlOf({ text: 'BTRFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on ext4)' });
+ // { marker: 'BTRFS', control: 'a_module::tests::a_control' }
+ ```
+ */
+function notRunControlOf({ text, }: { readonly text: string; },): NotRunControl | typeof NO_NOT_RUN_CONTROL {
+  /**
+   Where the marker stands in the line, which is no place at all for a line that names no control.
+   */
+  const at = text.indexOf(CONTROL_NOT_RUN_MARK,);
+  if (at === (-1))
+    return NO_NOT_RUN_CONTROL;
+  if (text.includes(PID_NAMESPACE_NOT_RUN_MARK,))
+    return NO_NOT_RUN_CONTROL;
+  /**
+   The words before the marker, which name the kind of control that did not run.
+   */
+  const marker = text.slice(
+    0,
+    at,
+  )
+    .trim();
+  /**
+   What stands after the marker: a colon when the line is the crate's own, and the control's name with a parenthesis
+   naming what it found.
+   */
+  const afterRaw = text.slice(at + CONTROL_NOT_RUN_MARK.length,)
+    .trim();
+  /**
+   That same text without the colon the marker is followed by.
+   */
+  const after = afterRaw.startsWith(':',) ? afterRaw.slice(1,)
+    .trim() : afterRaw;
+  /**
+   Where the parenthesis naming what the control found begins, or the end of the line when it prints none.
+   */
+  const parenthesisAt = after.indexOf(' (',);
+  /**
+   The control's own name, or the rest of the line when no parenthesis follows it.
+   */
+  const control = (parenthesisAt === (-1) ? after : after.slice(
+    0,
+    parenthesisAt,
+  )).trim();
+  return {
+    control,
+    marker: (marker === '') ? 'UNNAMED' : marker,
+  };
+}
+
+/**
+ The lines one gate's verdict prints for every control its log names as not run, and the count that says none of them is
+ counted as passed.
+
+ A control that cannot run on this machine prints its own `CONTROL NOT RUN` line and passes under the image's
+ acknowledgement, which `--success-output=final` brings into the gate's log. Without this reading, a green verdict would
+ leave a reader to count those lines by hand, and a machine whose kernel lacks btrfs or ZFS would look as though every
+ control checked something. Each distinct marker and control is printed once, in the order the log first names it, and
+ the four controls that ran on the machine itself are left out because their own step's line counts them as passed there.
+
+ @param gateText - the gate's own log, as the machine wrote it
+
+ @returns one line per control named as not run, then the sentence saying how many there are and that none is counted as
+   passed; no line at all when the log names none
+
+ @example
+ ```ts
+ const lines = notRunControlLinesOf({ gateText: gateLog });
+ ```
+ */
+export function notRunControlLinesOf({ gateText, }: { readonly gateText: string; },): readonly string[] {
+  /**
+   Every distinct marker and control the log names, in the order it first names each.
+   */
+  const seen = new Set<string>();
+  /**
+   One entry per control that did not run, in the log's order.
+   */
+  const controls: NotRunControl[] = [];
+  for (const line of timedLinesOf({ text: gateText, },)) {
+    /**
+     What this line names, absent for a line that names no control that did not run.
+     */
+    const found = notRunControlOf({ text: line.text, },);
+    if (found === NO_NOT_RUN_CONTROL)
+      continue;
+    /**
+     The key this control is deduplicated by: its marker and its own name.
+     */
+    const key = `${found.marker}\u0000${found.control}`;
+    if (seen.has(key,))
+      continue;
+    seen.add(key,);
+    controls.push(found,);
+  }
+  if (controls.length === 0)
+    return [];
+  return [
+    ...controls.map(function oneLine(control: NotRunControl,): string {
+      return (control.control === '')
+        ? `not run: ${control.marker} ${CONTROL_NOT_RUN_MARK}`
+        : `not run: ${control.marker} ${CONTROL_NOT_RUN_MARK}: ${control.control}`;
+    },),
+    `not run: ${String(controls.length,)} controls this run's gate log names as not run, none of them counted as passed`,
+  ];
+}
+
+//endregion The controls the suite's log says did not run
+
 /**
  The last lines of one gate's own log, printed when the run ended before it printed a stage.
 

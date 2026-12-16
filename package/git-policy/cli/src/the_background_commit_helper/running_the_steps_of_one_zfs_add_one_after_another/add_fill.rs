@@ -182,7 +182,24 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !published_stands(input.admin_path) && !pending_stands(input.admin_path) {
         // The seed is the clone's copied index, which D1 just proved equal to the
         // capture: a fresh read of the source's index could hold a later write.
-        let seed: Vec<u8> = read_regular_file(input.clone_root.join(".git").join("index").as_path(), input.capture.index.size.saturating_add(1)).map_err(|refusal| {
+        let copied_index: std::path::PathBuf = input.clone_root.join(".git").join("index");
+        // What: the bound the copied index may be read to, from its own length beside the capture's recorded one.
+        // Why:  a fill whose proof was waived for a held clone reads an index the capture did not prove, which may be longer than the capture recorded.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bound = Math.max(capture.index.size, statSync(copiedIndex).size) + 1;
+        // ```
+        let copied_length: u64 = std::fs::metadata(copied_index.as_path())
+            .map(|found| return found.len())
+            .unwrap_or(0);
+        let seed_bound: u64 = input
+            .capture
+            .index
+            .size
+            .max(copied_length)
+            .saturating_add(1);
+        let seed: Vec<u8> = read_regular_file(copied_index.as_path(), seed_bound).map_err(|refusal| {
             return format!("the clone's copied index cannot be read for the fill ({refusal:?}); Ways forward: run the add again at the same slot, which resumes this add, or make the worktree with Git's own checkout");
         })?;
         let bytes: Vec<u8> = end_step_with(

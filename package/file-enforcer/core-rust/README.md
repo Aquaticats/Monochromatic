@@ -206,8 +206,27 @@ and the warning says the rule's outputs are neither written nor checked.
 - `mode-only`:
   sets a mode on a file that exists and never creates it.
 - `package-licenses`:
-  copies license texts into each package's `LICENSES` directory according to the manifest's license
+  writes or checks the license texts each package's `LICENSES` directory needs according to the manifest's license
   expression and prunes only the texts the rule owns.
+  An id under `texts` names one repository-wide source file,
+  which is copied into every package that needs it.
+  An id under `packageTexts` names a path inside each package directory,
+  a template whose `{{copyright}}` placeholder is replaced,
+  and a table from each package directory to that package's copyright line:
+  the rule renders the text per package,
+  so an MIT text names the upstream author of the crate that package forked,
+  and a wrong text is drift that `check` reports.
+  The copyright table owns only the package directories it names:
+  a text naming another author, such as a package directory absent from `copyrights`,
+  stays byte for byte,
+  and only an owned text is removed when the expression drops the id.
+  A package that needs the id and has neither a copyright line nor a text of its own fails the run with
+  `license-text-missing`,
+  a missing template fails with `input-missing`,
+  and a template without the placeholder fails with `license-template-placeholder`.
+  A requirement with `operand` names one whole SPDX id of the expression,
+  so `AGPL-3.0-or-later` never pulls the `GPL-3.0-or-later` text;
+  the legacy `contains` field keeps the substring match the configuration on `main` uses.
   A manifest without a license expression is not managed.
 - `mirror`:
   makes a directory an exact copy of another and owns the target outright.

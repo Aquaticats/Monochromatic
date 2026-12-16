@@ -1,5 +1,40 @@
 # Replace proper-lockfile with workspace shim
 
+> Note 2026-12-15T22:59:14-05:00:
+> the dist line anchors and `@earendil-works/pi-coding-agent@0.74.0` in this record,
+> are the measurements of the record's own date;
+> the lockfile now resolves `@earendil-works/pi-coding-agent@1.10.0`.
+> In 1.10.0:
+> `dist/main.js` calls `SettingsManager.create` at lines 100,
+> 524,
+> 590 and 672,
+> and `AuthStorage.create` at line 179;
+> `dist/core/sdk.js` has `ModelRuntime.create` at line 75 and `SettingsManager.create` at line 76;
+> `dist/core/agent-session-services.js` has `ModelRuntime.create` at lines 56 to 61,
+> and `SettingsManager.create` at line 62;
+> `dist/core/resource-loader.js` has `SettingsManager.create` at line 267;
+> `dist/package-manager-cli.js` has `SettingsManager.create` at lines 805 and 894;
+> `dist/core/model-registry.js` has 143 lines,
+> with `getApiKeyAndHeaders` at line 34 and `getApiKeyForProvider` at line 105,
+> so the cited line 519 does not exist.
+> `dist/core/auth-storage.js` imports proper-lockfile at line 7,
+> spans `acquireLockSyncWithRetry` at lines 45 to 62,
+> calls `lockSync` at line 51 with no options,
+> calls `lockfile.lock` at line 93 with `retries: 0` and `stale: 30_000`,
+> and awaits `release()` at lines 118 and 156.
+> `dist/core/settings-manager.js` imports proper-lockfile at line 4,
+> spans `acquireLockSyncWithRetry` at lines 126 to 149,
+> calls `lockSync` at line 132 with `{ realpath: false }`,
+> and acquires the lock only when the settings file exists at lines 156 to 169.
+> `dist/index.js` re-exports auth storage at line 6 and the settings manager at line 24.
+> Further 1.10.0 callers are `dist/core/trust-manager.js:120`,
+> `dist/extensions/mcp/oauth.js:81`,
+> `dist/package-manager-cli.js:165` and 183.
+> `package/pi-plugin/morph-compact`,
+> named under First-party callers,
+> is now `package-paused/pi-plugin/morph-compact` on 2026-10-29 (`64046360d2`);
+> the old wrapper handover named at the end was deleted on 2026-11-23 (`f0f870e305`).
+
 ## Context
 
 `proper-lockfile@4.1.2` (moxystudio/node-proper-lockfile,
@@ -115,8 +150,8 @@ and is out of scope here.
 
 ## Ranked decision
 
-1. **API-compatible shim (recommended).
-   ** Real implementation of `lockSync(path, options)`
+1. **API-compatible shim (recommended).**
+   Real implementation of `lockSync(path, options)`
    and `lock(path, options)` via `node:fs.mkdirSync({ recursive: false })` on a sibling `.<basename>.lock` directory.
    Returns a release function (sync from `lockSync`,
     the same sync function from `lock`).
@@ -141,8 +176,8 @@ and is out of scope here.
     a dead holder is taken over under an arbitration record,
     and `onCompromised` is called.
 
-2. **Silent stub.
-   ** Add `proper-lockfile` to `.pnpmfile.mjs` `POLICY` with `action: 'silent'`.
+2. **Silent stub.**
+   Add `proper-lockfile` to `.pnpmfile.mjs` `POLICY` with `action: 'silent'`.
    Works for the sync path but hangs the async path under `await release` and under `await lockfile.lock(...)`
    because the workspace stub's Proxy treats every property access (including `.then`) as a self-return.
 
@@ -229,12 +264,12 @@ Upstream uses this pattern and we follow it for maximum compatibility.
 
 ## Simplifications versus upstream
 
-- **No `fs.realpath`.
-  ** Both pi-coding-agent callsites always pass `{ realpath: false }`
+- **No `fs.realpath`.**
+  Both pi-coding-agent callsites always pass `{ realpath: false }`
   (verified at `auth-storage.js:38` and `settings-manager.js:44`);
    the shim treats every target as already-resolved through `path.resolve`.
-- **No stale-lock detection.
-  ** Upstream rewrites a sentinel file inside the lock dir on a `stale` interval
+- **No stale-lock detection.**
+  Upstream rewrites a sentinel file inside the lock dir on a `stale` interval
   and removes the lock if no holder is alive.
   The shim has no equivalent.
   If pi crashes while holding the lock,
@@ -244,15 +279,15 @@ Upstream uses this pattern and we follow it for maximum compatibility.
    the lock names its holder,
    a lock whose holder is gone is taken over,
    and no freshness write is needed.
-- **No `onCompromised` callback.
-  ** The option is accepted but never invoked;
+- **No `onCompromised` callback.**
+  The option is accepted but never invoked;
    pi-coding-agent's `auth-storage.js` reads the callback's effect via a `lockCompromised` flag that stays false,
    so its `throwIfCompromised()` checks are no-ops.
   Superseded by the amendment of 2026-11-14:
    the callback is called while the lock is held,
    through the ownership check that runs every `stale / 2` milliseconds.
-- **No `retries.randomize`.
-  ** Backoff is strictly exponential.
+- **No `retries.randomize`.**
+  Backoff is strictly exponential.
   The workspace does not run concurrent pi instances,
    so deterministic backoff is acceptable.
   Superseded by the amendment of 2026-11-14:
@@ -295,39 +330,37 @@ After wiring (`pnpm-workspace.yaml` override added,
 shim package created,
 `pnpm install` run outside sandbox per project convention):
 
-1. **Install reshapes the graph.
-   ** `mise run prepare:pnpm:install` outside sandbox.
+1. **Install reshapes the graph.**
+   `mise run prepare:pnpm:install` outside sandbox.
    `pnpm why proper-lockfile` should show resolution through `link:package/pnpm-override/shim-proper-lockfile`,
     not `proper-lockfile@4.1.2`.
    The `node_modules/.pnpm/proper-lockfile@*` directory should no longer exist.
-2. **Shim loads and exports the right shape.
-   **
+2. **Shim loads and exports the right shape.**
    `node -e "const l = require('@monochromatic-dev/pnpm-override-shim-proper-lockfile'); console.log(typeof l.lockSync, typeof l.lock);"` -> `function function`.
-3. **Sync lock works and `release()` cleans up.
-   ** Probe:
+3. **Sync lock works and `release()` cleans up.**
+   Probe:
     write a target file,
     call `lockSync(p)`,
     check the `.<basename>.lock` directory exists,
     call `release()`,
     check the directory is gone.
-4. **Async lock works under `await release()`.
-   ** Probe:
+4. **Async lock works under `await release()`.**
+   Probe:
     write a target file,
     `release = await lock(p, { retries: 0 })`,
     `await release()`.
    Expect `typeof release === 'function'` and clean release.
-5. **ELOCKED is thrown when the lock is held.
-   ** Probe:
+5. **ELOCKED is thrown when the lock is held.**
+   Probe:
     call `lockSync(p)` twice;
     second call should throw with `err.code === 'ELOCKED'`.
-6. **pi-coding-agent loads end-to-end.
-   **
+6. **pi-coding-agent loads end-to-end.**
    `node -e "import('@earendil-works/pi-coding-agent').then(m => console.log('AuthStorage:', typeof m.AuthStorage, 'SettingsManager:', typeof m.SettingsManager));"`.
    Expect `AuthStorage: function SettingsManager: function`.
    This proves the shim's resolution unblocks pi-coding-agent's module load,
     but does not exercise `withLockAsync`.
-7. **End-to-end via the pi CLI.
-   ** `pi --help` should print help text and exit 0.
+7. **End-to-end via the pi CLI.**
+   `pi --help` should print help text and exit 0.
    A hang indicates the async lock path is still failing.
 
 Caveat:
@@ -339,15 +372,15 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}`.
 
 ## Risk callouts
 
-1. **Crashed pi leaves stale lock dir.
-   ** Without stale detection,
+1. **Crashed pi leaves stale lock dir.**
+   Without stale detection,
     the next pi invocation throws ELOCKED until the user `rmdir`s the lock directory.
    Manual recovery is acceptable in single-instance workflows;
     document in the README so the operator knows where to look.
    Superseded by the amendment of 2026-11-14:
     the next invocation takes the lock over and no manual removal is needed.
-2. **Concurrent pi instances are not supported.
-   ** Upstream's locking provides cross-process safety with retry+jitter;
+2. **Concurrent pi instances are not supported.**
+   Upstream's locking provides cross-process safety with retry+jitter;
     the shim provides only the EEXIST atomic primitive.
    Multiple concurrent pi instances would serialise correctly (mkdirSync is atomic),
     but the deterministic backoff could synchronise their retries into a livelock.
@@ -357,8 +390,8 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}`.
    Superseded by the amendment of 2026-11-14:
     this machine runs sixteen to twenty-two pi agents at once,
     so the condition for revisiting was met and the shim was revisited.
-3. **NFS-mounted home directories.
-   ** The upstream's `realpath` option exists partly to normalize symlinks before locking on NFS.
+3. **NFS-mounted home directories.**
+   The upstream's `realpath` option exists partly to normalize symlinks before locking on NFS.
    The shim never calls `realpath`,
     so on an NFS mount where `~/.pi` is a symlink,
     the lock directory is created at the symlink's target path.
@@ -366,8 +399,8 @@ run `pi` once interactively or seed `<agentDir>/settings.json` with `{}`.
     which is what pi-coding-agent always passes.
    Informational;
     no action required.
-4. **Future pi-coding-agent versions may use `unlock`/`unlockSync`/`check`/`checkSync`.
-   ** The shim does not export these.
+4. **Future pi-coding-agent versions may use `unlock`/`unlockSync`/`check`/`checkSync`.**
+   The shim does not export these.
    If a future version adds calls to them,
     module-load succeeds (since `import lockfile from "proper-lockfile"` only fails if the package is missing,
     not if specific named functions are absent) but the call site throws `TypeError: lockfile.unlock is not a function`.

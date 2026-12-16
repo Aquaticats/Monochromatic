@@ -164,7 +164,7 @@ For dropping a specific transitive child only when imported by a specific parent
 `@earendil-works/pi-ai>@google/genai`),
 keep using the existing `pnpm-workspace.yaml` pattern.
 The 14 existing parent-scoped entries cover surgical cases where the global mechanisms are too broad.
-See `TROUBLESHOOTING.dependencies.md` for the audit trail behind each one.
+See `doc/troubleshooting/dependencies.md` for the audit trail behind each one.
 
 ## How to add an API-compatible shim
 
@@ -187,7 +187,7 @@ Create a workspace package under `package/pnpm-override/shim-<name>/` with five 
 - `README.md`:
    one paragraph stating what the shim replaces,
    the API contract,
-   and a cross-reference to `TROUBLESHOOTING.dependencies.md`.
+   and a cross-reference to `doc/troubleshooting/dependencies.md`.
 
 Wire the substitution by adding one line to `pnpm-workspace.yaml`'s `overrides` block:
 
@@ -200,7 +200,7 @@ pnpm rewrites every transitive edge that resolved `<blocked-name>` to point at t
 the real npm package is no longer installed under `node_modules/.pnpm/`.
 No install-time warning is emitted;
 the substitution is silent.
-Document the rationale in `TROUBLESHOOTING.dependencies.md` so future readers understand why the shim exists.
+Document the rationale in `doc/troubleshooting/dependencies.md` so future readers understand why the shim exists.
 
 ## Worked examples
 
@@ -453,10 +453,10 @@ etc.).
 - `package/pnpm-override/shim-<name>/`:
    workspace shims for API-compatible substitution;
    current entries are `package/pnpm-override/shim-node-domexception/` and `package/pnpm-override/shim-readable-stream/`.
-- `TROUBLESHOOTING.dependencies.md`:
+- `doc/troubleshooting/dependencies.md`:
    the audit trail for the existing parent-scoped overrides;
    cross-link entries here when a substitution replaces or augments one of those overrides.
-- `TROUBLESHOOTING.pnpmfile.md`:
+- `doc/troubleshooting/pnpmfile.md`:
    why the policy implementation is `.pnpmfile.mjs` with JSDoc types rather than `.pnpmfile.ts`;
    source trace,
    maintainer rationale,

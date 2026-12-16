@@ -178,6 +178,13 @@ const WIDER_FOLDER: &str = "Aster Vale";
 const LONG_FOLDER: &str = "ExtraordinarilyLongDirectory";
 
 /// What:
+/// `ISSUE_FOLDER` is the folder name from issue 6942's picture.
+/// Why:
+/// its cut used to show a long head with a fixed three-letter tail,
+/// so it is the guard that the drawn start and end are balanced.
+const ISSUE_FOLDER: &str = "Drunken Goddess Reflux OST";
+
+/// What:
 /// `CJK_FOLDER` is a Japanese folder name,
 /// whose glyphs the bundled Latin face cannot draw.
 /// Why:
@@ -349,15 +356,10 @@ fn deck_at_size(
 ) -> DeckGeometryWindow {
     init_platform();
     let deck = DeckGeometryWindow::new().expect("the deck window should build on the testing backend");
+    crate::ui_deck_labels::wire_deck_labels(deck.global::<crate::DeckLabels>());
     deck.window().set_size(slint::LogicalSize::new(width, 900.0));
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(folder.into());
-    // D1's middle ellipsis draws the head,
-    // then the ellipsis,
-    // then the tail the app splits out of the name.
-    let (head, tail) = music_player::non_spacing_mark::split_tail_clusters(folder, 3);
-    deck.set_shuffle_folder_head(head.as_str().into());
-    deck.set_shuffle_folder_tail(tail.as_str().into());
     deck.set_mode(mode);
     deck.set_text_scale(text_scale);
     deck.show()
@@ -926,6 +928,30 @@ fn shuffle_tail(deck: &DeckGeometryWindow) -> Option<(f32, f32, f32, f32)> {
 }
 
 /// What:
+/// `shuffle_ellipsis` is the box of the middle ellipsis in the Shuffle segment.
+/// Why:
+/// the ellipsis sits between the drawn head and the tail,
+/// and its absence is how a whole label tells itself from a cut one.
+fn shuffle_ellipsis(deck: &DeckGeometryWindow) -> Option<(f32, f32, f32, f32)> {
+    let shuffle = segments(deck)[2];
+    let ellipses: Vec<(f32, f32, f32, f32)> = all(deck, "ModeSegment::ellipsis-text")
+        .iter()
+        .map(box_of)
+        .collect();
+    for ellipsis in ellipses {
+        // An ellipsis belongs to the Shuffle segment when it sits inside that segment's box on the same line.
+        if ellipsis.0 >= shuffle.0
+            && ellipsis.0 < shuffle.0 + shuffle.2
+            && near(ellipsis.1, shuffle.1)
+            && ellipsis.2 > 0.0
+        {
+            return Some(ellipsis);
+        }
+    }
+    return None;
+}
+
+/// What:
 /// `full_label_width` is the width the Shuffle label needs for the whole folder name.
 /// Why:
 /// the segment's own hidden probe measures it,
@@ -1145,6 +1171,53 @@ fn a_name_wider_than_a_stacked_cell_keeps_the_middle_ellipsis() {
     assert!(
         tail.0 + tail.2 <= shuffle.0 + shuffle.2,
         "the head and the tail stay inside the Shuffle cell"
+    );
+}
+
+/// D1 and issue 6942:
+/// a folder name wider than its cell is cut with its drawn head and tail balanced around the ellipsis,
+/// and the two pieces meet the ellipsis without a free gap.
+#[test]
+fn a_cut_shuffle_name_balances_its_drawn_head_and_tail() {
+    let placement = two_by_two();
+    let deck = deck_at(placement, ISSUE_FOLDER, 1);
+    let drawn = shuffle_label(&deck);
+    let ellipsis = shuffle_ellipsis(&deck).expect("a cut name draws the middle ellipsis");
+    let tail = shuffle_tail(&deck).expect("a cut name draws the tail after the ellipsis");
+    let shuffle = segments(&deck)[2];
+    let prefix = box_one(&deck, "TransportDeck::m-shuffle-prefix");
+    let head_width = drawn.2 - prefix.2;
+    let tail_width = tail.2;
+    assert!(
+        head_width > 0.0 && tail_width > 0.0,
+        "{}: the cut draws both name ends: head {head_width} px, tail {tail_width} px",
+        describe(placement)
+    );
+    let difference = (head_width - tail_width).abs();
+    let total = head_width + tail_width;
+    assert!(
+        difference <= total * 0.25,
+        "{}: the drawn head {head_width} px and tail {tail_width} px are balanced around the ellipsis",
+        describe(placement)
+    );
+    assert!(
+        near(ellipsis.0, drawn.0 + drawn.2),
+        "{}: the ellipsis starts at the head's end, {} against {}",
+        describe(placement),
+        ellipsis.0,
+        drawn.0 + drawn.2
+    );
+    assert!(
+        near(tail.0, ellipsis.0 + ellipsis.2),
+        "{}: the tail starts at the ellipsis's end, {} against {}",
+        describe(placement),
+        tail.0,
+        ellipsis.0 + ellipsis.2
+    );
+    assert!(
+        tail.0 + tail.2 <= shuffle.0 + shuffle.2,
+        "{}: the head, ellipsis and tail stay inside the Shuffle cell",
+        describe(placement)
     );
 }
 

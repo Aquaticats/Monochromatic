@@ -247,7 +247,7 @@
     },
     "uv": {
       "request": "github:astral-sh/uv@latest",
-      "version": "0.13.15",
+      "version": "0.13.16",
       "route": "archive",
       "bins": [
         "uv",
@@ -257,20 +257,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "749fd234af76f25cbcce0d2d2e9be86e3c0d66fbfe41d8154f29f29b9face1fe"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "eab6756903bfbaf27015064efa62cf673666824af90cae099f5ba309005fd133"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "c77507dc9736990c165d85d770dd71429145adbca18e26e08a0576d095521511"
         },
         "linux-x64": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "26978cb79bfc8ce241cbe9d991003bd83a261c4e585d54c8a02901ee4783f806"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "9312d81a64fc84137f4dadcd7159dbe5d646abb5d1d409a7f3c5a3ba2f6eed3b"
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "c8fea3319e17287db480499fc84d24047001f5d556415e119101efefa16b1121"
         }
       }
     },
@@ -418,10 +418,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-15",
+      "version": "nightly-2026-12-16",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-15",
+      "packageId": "nightly-2026-12-16",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -435,7 +435,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-15"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-16"
       },
       "options": {
         "rustComponents": [
@@ -1376,7 +1376,7 @@
     },
     "betterleaks": {
       "request": "github:betterleaks/betterleaks@latest",
-      "version": "1.10.1",
+      "version": "2.0.2",
       "route": "bin-sourced",
       "bins": [
         "betterleaks"
@@ -1385,12 +1385,12 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_arm64.tar.gz",
-          "sha256": "62a63199f9f61a6b5e5a6f58f048493db20fbc8c770014f4d903a4d97886e1bf"
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.2/betterleaks_2.0.2_linux_arm64.tar.gz",
+          "sha256": "7176fc928c202e9073caebe390f36f69e868405752d9fa97fc09271f7f5149f3"
         },
         "linux-x64": {
-          "url": "https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz",
-          "sha256": "c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e"
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.2/betterleaks_2.0.2_linux_x64.tar.gz",
+          "sha256": "881659245b702fb12b56ebc7feaac00be47db328e532804f7cc4ebd59c1ca68a"
         }
       }
     },
@@ -1532,5 +1532,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:b42fb0c605414d83d1b00fa31ae94f7f13fada60bc2dc67068b92328178aac2f"
+  "digest": "sha256:6997a92b8d8c6a75ac9d409746be8a7dd9f3a4e6232e5f0ec963a32287c0aa72"
 }

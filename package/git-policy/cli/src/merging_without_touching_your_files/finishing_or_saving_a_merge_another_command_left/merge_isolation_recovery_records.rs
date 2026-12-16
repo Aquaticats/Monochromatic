@@ -20,6 +20,7 @@
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
     a_dead_install_guard,
     clear_install_guard,
+    dead_install_guard_owner,
 };
 /// The one job of the blocking pool that reads the records,
 /// so a disk that makes a read wait holds no worker of the runtime
@@ -200,8 +201,8 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     // The mark of an install whose merge is gone holds nothing: its merge is found by its record, and a merge killed
     //  before it wrote one leaves nothing else that names it. It goes first, so the wait below never takes it for an
     //  install that still runs (`merge_install_guard.rs`).
-    if a_dead_install_guard(git_dir)? {
-        clear_install_guard(git_dir)?;
+    if let Some(dead) = dead_install_guard_owner(git_dir)? {
+        clear_install_guard(git_dir, &dead)?;
     }
     // Every record is read and its owner judged before any is settled, so a record of another namespace older than the patience
     //  stops the command with nothing changed (owner, 2026-11-04, "Refuse and name it (Recommended)"; sol-1 round 3, P1 C).

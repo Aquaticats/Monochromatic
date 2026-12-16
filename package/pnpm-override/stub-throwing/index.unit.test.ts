@@ -1,13 +1,21 @@
 import { existsSync, } from 'node:fs';
-import { readFile, } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { createRequire, } from 'node:module';
-import { join, } from 'node:path';
+import { dirname, join, } from 'node:path';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 //region Fixtures
 
@@ -59,21 +67,58 @@ const MECHANISM_FILES = [
 const REPOSITORY_DOC_PREFIX = 'doc/';
 
 /**
- CommonJS loader a consumer uses, anchored at this test so a package name resolves through its own exports map.
+ CommonJS loader anchored at this test, for the entry point in this package's own folder.
  */
 const requireFromHere = createRequire(import.meta.url,);
 
+/** A CommonJS loader a test calls by specifier. */
+type CommonJsLoader = (specifier: string,) => unknown;
+
+/** Fixture directory and its async dispose, removed when the case ends. */
+type ConsumerFixture = {
+  readonly path: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
 /**
- Loads a specifier through the CommonJS loader and hands back what it threw,
+ Creates a disposable consumer package whose `node_modules` links this package by its manifest name.
+
+ @param packageName - Published name the consumer requires
+
+ @returns Fixture root and an async dispose that removes it
+ */
+async function makeConsumerFixture(packageName: string,): Promise<ConsumerFixture> {
+  const path = await mkdtemp(join(scratchRoot(), 'stub-throwing-consumer-',),);
+  const packageLink = join(path, 'node_modules', ...packageName.split('/',),);
+  await mkdir(dirname(packageLink,), { recursive: true, },);
+  await symlink(packageFolder, packageLink, 'dir',);
+  await writeFile(
+    join(path, 'package.json',),
+    `${JSON.stringify({ name: 'stub-throwing-consumer', private: true, type: 'module', }, undefined, 2,)}\n`,
+    'utf8',
+  );
+  return {
+    path,
+    async [Symbol.asyncDispose]() {
+      await rm(path, { force: true, recursive: true, },);
+    },
+  };
+}
+
+/**
+ Loads a specifier through a CommonJS loader and hands back what it threw,
  so each case asserts on the error itself.
 
- @param specifier - Entry point path, or the package name a consumer imports
+ @param options - Loader and specifier to load
 
  @returns What loading threw, or `undefined` when it returned
  */
-function loadError(specifier: string,): unknown {
+function loadError({ load = requireFromHere, specifier, }: {
+  readonly load?: CommonJsLoader;
+  readonly specifier: string;
+},): unknown {
   try {
-    requireFromHere(specifier,);
+    load(specifier,);
   }
   catch (error) {
     return error;
@@ -89,7 +134,7 @@ function loadError(specifier: string,): unknown {
  @throws Error when loading did not throw, so the stub no longer refuses the blocked package
  */
 function refusalMessage(): string {
-  const error = loadError('./index.cjs',);
+  const error = loadError({ specifier: './index.cjs', },);
   if (Error.isError(error,))
     return error.message;
   throw new Error('Loading ./index.cjs did not throw, so the stub no longer refuses the blocked package.',);
@@ -187,14 +232,16 @@ await describe({
         it({
           name: 'throws an Error instead of exporting the blocked package',
           fn: async () => {
-            expect(loadError('./index.cjs',),).toBeInstanceOf(Error,);
+            expect(loadError({ specifier: './index.cjs', },),).toBeInstanceOf(Error,);
           },
         },),
         it({
           name: 'throws the same refusal when a consumer resolves the package name through the exports map',
           fn: async () => {
             const manifest = await readManifest();
-            const byName = loadError(manifest.name,);
+            await using consumer = await makeConsumerFixture(manifest.name,);
+            const consumerRequire = createRequire(join(consumer.path, 'package.json',),);
+            const byName = loadError({ load: consumerRequire, specifier: manifest.name, },);
             expect(byName,).toBeInstanceOf(Error,);
             expect((byName as Error).message,).toBe(refusalMessage(),);
           },

@@ -94,12 +94,17 @@ async function rejectionOf(operation: Promise<unknown>,): Promise<Error> {
 }
 
 /**
+ Login name the fixture environment gives the copy.
+ */
+const FIXTURE_OWNER = 'fixture-user';
+
+/**
  Disk image the copy cases hand the step, spelled as the entry scripts resolve it.
  */
 const FIXTURE_DISK = {
   sourcePath: '/fixture/home/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
   destinationPath: '/var/lib/libvirt/images/monochromatic-dev.qcow2',
-  owner: 'fixture-user',
+  env: { USER: FIXTURE_OWNER, },
 };
 
 /**
@@ -169,11 +174,30 @@ await describe({
                 cmd: 'sudo',
                 args: [
                   'chown',
-                  `${FIXTURE_DISK.owner}:${FIXTURE_DISK.owner}`,
+                  `${FIXTURE_OWNER}:${FIXTURE_OWNER}`,
                   FIXTURE_DISK.destinationPath,
                 ],
               },
             ],);
+          },
+        },),
+        it({
+          name: 'falls back to the user default when the environment names no account',
+          fn: async () => {
+            const { commands, runner, } = recordCommands();
+            await copyDiskImageIntoLibvirt({
+              ...FIXTURE_DISK,
+              env: {},
+              runner,
+            },);
+            expect(commands.at(-1,),).toStrictEqual({
+              cmd: 'sudo',
+              args: [
+                'chown',
+                'user:user',
+                FIXTURE_DISK.destinationPath,
+              ],
+            },);
           },
         },),
         it({

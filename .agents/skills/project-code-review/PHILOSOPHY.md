@@ -54,7 +54,7 @@ which produces inconsistent output -- the same pattern flagged as WARNING in one
 
 The annotations encode project-specific severity decisions:
 
-- Non-null assertions (`!`) are BLOCKER because `notNullishOrThrow` exists and is always available
+- Non-null assertions (`!`) are BLOCKER because `nonNullishOrThrow` exists and is always available
 - Missing explicit return types are WARNING,
    not NIT,
    because inference failures propagate silently

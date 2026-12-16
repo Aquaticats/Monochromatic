@@ -44,9 +44,18 @@ use super::{
 /// Run the batch within its deadline and retain the command for a diagnostic.
 use crate::bounded_run::{
     Bound,
-    output_within,
     rerun_text,
 };
+/// What:
+/// `use crate::bounded_run_progress::output_within_until_no_sign_of_work;` imports the run that ends a working Git read only on no work or its ceiling.
+/// Why:
+/// The group lockfile reads use the shared quiet window and ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputWithinUntilNoSignOfWork } from './bounded-run-progress.ts';
+/// ```
+use crate::bounded_run_progress::output_within_until_no_sign_of_work;
 /// Give a failed group read the usual Cargo shadow warning prefix.
 use crate::constants::WARNING_LEAD;
 
@@ -105,7 +114,7 @@ struct GitLockfiles {
     root: PathBuf,
     /// Read every path at this resolved revision.
     commit: String,
-    /// Bound each Git invocation even when a group needs individual reads.
+    /// Quiet window of each Git invocation even when a group needs individual reads.
     limit: Duration,
 }
 
@@ -143,7 +152,7 @@ impl ReadBaseLockfiles for GitLockfiles {
             ])
             .current_dir(&self.root);
         let bound = Bound {
-            limit: self.limit,
+            limit: Duration::from_secs(crate::git_refs::GIT_CALL_CEILING_SECONDS),
             what: format!(
                 "`git cat-file --batch` (cargo-shadow reads {} lockfiles at the verification base {})",
                 roots.len(),
@@ -151,7 +160,12 @@ impl ReadBaseLockfiles for GitLockfiles {
             ),
             rerun: rerun_text(),
         };
-        let output = match output_within(&mut command, Some(&input), &bound) {
+        let output = match output_within_until_no_sign_of_work(
+            &mut command,
+            Some(&input),
+            &bound,
+            self.limit,
+        ) {
             Ok(done) if done.status.success() => done,
             // Older Git can reject the NUL protocol. The established reader also
             // handles a process that exited after printing only part of a reply.
@@ -329,15 +343,15 @@ fn lockfiles_the_base_holds(
     // const bound = { limit, what: `git ls-tree ${commit}`, rerun: rerunText() };
     // ```
     let bound: Bound = Bound {
-        limit,
+        limit: Duration::from_secs(crate::git_refs::GIT_CALL_CEILING_SECONDS),
         what: format!(
             "`git ls-tree {commit} -- {} lockfiles` (cargo-shadow asks which lockfiles of the verification base a batch could not read)",
             paths.len()
         ),
         rerun: rerun_text(),
     };
-    // `output_within(...)`: runs the command under that bound and answers what it wrote, or why it did not end.
-    let listed = match output_within(&mut command, None, &bound) {
+    // `output_within_until_no_sign_of_work(...)`: runs the command under that ceiling and quiet window and answers what it wrote, or why it did not end.
+    let listed = match output_within_until_no_sign_of_work(&mut command, None, &bound, limit) {
         Ok(done) if done.status.success() => done,
         // A call that ended any other way, or stopped at its bound, proved nothing.
         Ok(_) => return None,

@@ -6,6 +6,13 @@
 > `package/cli/mvm` is now `package/mvm/cli`;
 > `package/cli/vmsync` is now `package/vmsync/cli`.
 
+> Note 2026-12-15T23:04:15-05:00:
+> `package/desktop-daemon/editord` and `package/stylesheet/monochromatic` moved to
+> `package-paused/desktop-daemon/editord` and `package-paused/stylesheet/monochromatic`
+> on 2026-05-25 (`e26035dbb2`);
+> `package/test-fixture/file-enforcer-perf` was retired on 2026-10-31 (`60ff5e26d5`);
+> `package/module/es` moved to `package-paused/module/es` on 2026-06-10 (`73997634ea`).
+
 Evaluation of [fallow.tools](https://docs.fallow.tools),
 an MIT-licensed codebase-intelligence CLI for TypeScript and JavaScript that surfaces unused code,
 duplication,

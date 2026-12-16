@@ -241,7 +241,10 @@ async function runTool(): Promise<ToolResult> {
  
  @example
  ```ts
- assertOutcome({ scenario: SCENARIOS[0], result: { ok: true, stdout: '...' } });
+ const [scenario] = SCENARIOS;
+ if (scenario === undefined)
+   throw new Error('the matrix declares no scenario',);
+ assertOutcome({ scenario, result: { ok: true, output: '...' } });
  ```
  */
 function assertOutcome(

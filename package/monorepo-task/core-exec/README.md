@@ -746,7 +746,7 @@ the wrapper injects `--threads <value>`.
 oxlint ignores `RAYON_NUM_THREADS`,
 so this env var is the only way to pin threads without editing every call site.
 
-**A crashed analysis child fails the run.
+**A crashed analysis child or a file without semantic evidence fails the run.
 ** Oxlint's type-aware pass runs helper programs beside itself:
 `tsgolint`
 for the `typescript/*` rules,
@@ -754,16 +754,24 @@ and the TypeScript API server a JavaScript plugin reaches through `typescript/sy
 Both are Go programs,
 so a panic inside one kills an analyzer while Oxlint itself carries on and exits on the
 diagnostics the survivors produced.
-A run like that looks clean and is not.
+The `prefer-readonly-parameter-type` rule also warns
+`semantic evidence unavailable for <file>: <reason>: SemanticBridgeError: ...`
+and skips a file when the bridge cannot answer for it.
+A run like either case looks clean and is not.
 The wrapper reads the crash report the dying child writes to the inherited standard error
-and throws instead of reporting success,
-so the task fails with a message saying the run's findings are incomplete.
+and reads those unavailable-evidence warnings from standard error
+(`src/oxlint-semantic-evidence-loss.ts`),
+then throws one `UnjudgedAnalysisError` after forwarding Oxlint's own output,
+so the task fails and names every file whose evidence was lost.
 Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
 so output that merely mentions a panic is not treated as a crash.
+A warning whose reason is `project-not-found` is a known state of a good run,
+for example a package's `task.ts` outside every configured project,
+and is left out so that a package whose only semantic warning is that one stays green.
 Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.
 A `--fix` run is judged by its final convergence pass:
-a crash in an earlier pass that the final pass does not repeat goes unreported.
+a crash or lost evidence in an earlier pass that the final pass does not repeat goes unreported.
 
 ### task-pnpm
 

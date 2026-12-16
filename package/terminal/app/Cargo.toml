@@ -75,5 +75,5 @@ libghostty-vt = { git = "https://github.com/Uzaaft/libghostty-rs", rev = "84373f
 portable-pty = { git = "https://github.com/wezterm/wezterm", rev = "f78f72f2f18bf459561e3681f016365273d3e281" }
 slint = ">=1.19.1"
 slint-build = ">=1.19.1"
-tracing = ">=0.1.44"
-tracing-subscriber = ">=0.3.23"
+tracing = ">=0.1.45"
+tracing-subscriber = ">=0.3.24"

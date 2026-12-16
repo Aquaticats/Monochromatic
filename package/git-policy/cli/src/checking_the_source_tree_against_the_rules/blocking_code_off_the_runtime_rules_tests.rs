@@ -394,7 +394,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               pause for the same reason",
     },
     Allowed {
-        file: "combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard.rs",
+        file: "combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard_waiting.rs",
         rule: "blocking-sleep",
         why: "the wait for another merge installing in this worktree: the inotify watch on the record folder replaces it, and this \
               pause is the fallback where no watch can be set, as the open merge's own wait keeps its pause for the same reason",

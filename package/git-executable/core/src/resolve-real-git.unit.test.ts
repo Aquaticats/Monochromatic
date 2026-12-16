@@ -9,6 +9,7 @@ import {
   delimiter,
   join,
   posix,
+  win32,
 } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 import { promisify, } from 'node:util';
@@ -20,6 +21,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  commonGitPathsForPlatform,
   RealGitNotFoundError,
   resolveRealGit,
   SELF_SHIM_MARKERS,
@@ -628,6 +630,97 @@ await describe({
           pathExtensions: '.COM;.EXE;.BAT;.CMD',
           commonGitPaths: [exeGit.toLowerCase(),],
         },),).toBe(exeGit,);
+      },
+    },),
+    it({
+      name: 'reads an injected Windows PATH spelled with initial capital',
+      fn: async function readsCapitalizedWindowsPath(): Promise<void> {
+        await using tempDirectory = await createTempDirectory({ prefix: 'git-executable-', },);
+        /**
+         PATH directory exposed only through the capitalized environment key.
+         */
+        const externalBin = join(tempDirectory.path, 'external-bin',);
+        await mkdir(externalBin,);
+        /**
+         Executable selected from the capitalized environment key.
+         */
+        const externalGit = join(externalBin, 'git.EXE',);
+        await writeExecutable({ path: externalGit, content: REAL_GIT_CONTENT, },);
+
+        expect(await resolveRealGit({
+          platform: 'win32',
+          environment: { Path: externalBin, },
+          commonGitPaths: [],
+        },),).toBe(externalGit,);
+      },
+    },),
+    it({
+      name: 'reads an injected Windows PATHEXT spelled with initial capital',
+      fn: async function readsCapitalizedWindowsPathExtensions(): Promise<void> {
+        await using tempDirectory = await createTempDirectory({ prefix: 'git-executable-', },);
+        /**
+         PATH directory containing the fixture executable.
+         */
+        const externalBin = join(tempDirectory.path, 'external-bin',);
+        await mkdir(externalBin,);
+        /**
+         Executable extension supplied only through the capitalized PATHEXT key.
+         */
+        const externalGit = join(externalBin, 'git.ABC',);
+        await writeExecutable({ path: externalGit, content: REAL_GIT_CONTENT, },);
+
+        expect(await resolveRealGit({
+          platform: 'win32',
+          environment: {
+            PATH: externalBin,
+            PathExt: '.ABC',
+          },
+          commonGitPaths: [],
+        },),).toBe(externalGit,);
+      },
+    },),
+    it({
+      name: 'reads Windows installation roots from mixed-case environment keys',
+      fn: async () => {
+        /**
+         Program Files root spelled in lowercase in the environment object.
+         */
+        const programFiles = String.raw`C:\program-files`;
+        /**
+         Native program files root spelled in lowercase in the environment object.
+         */
+        const programW6432 = String.raw`C:\program-files-64`;
+        /**
+         Thirty-two-bit program files root spelled in lowercase in the environment object.
+         */
+        const programFilesX86 = String.raw`C:\program-files-32`;
+        /**
+         Local application data root spelled in lowercase in the environment object.
+         */
+        const localAppData = String.raw`C:\local-app-data`;
+        /**
+         Common Git paths derived from the mixed-case environment object.
+         */
+        const commonPaths = commonGitPathsForPlatform({
+          platform: 'win32',
+          environment: {
+            programfiles: programFiles,
+            programw6432: programW6432,
+            'programfiles(x86)': programFilesX86,
+            localappdata: localAppData,
+          },
+        },);
+
+        for (const root of [programFiles, programW6432, programFilesX86,]) {
+          expect(commonPaths,).toContain(win32.join(root, 'Git', 'cmd', 'git.exe',),);
+          expect(commonPaths,).toContain(win32.join(root, 'Git', 'bin', 'git.exe',),);
+        }
+        expect(commonPaths,).toContain(
+          win32.join(localAppData, 'Programs', 'Git', 'cmd', 'git.exe',),
+        );
+        expect(commonPaths,).toContain(
+          win32.join(localAppData, 'Programs', 'Git', 'bin', 'git.exe',),
+        );
       },
     },),
     it({

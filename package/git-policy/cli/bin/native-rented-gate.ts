@@ -17,14 +17,20 @@
  containers ran on.
 
  ```sh
- # package/git-policy/cli: the round's two letters, the size the question is measured at, and the machine's name; the
- # sample name and the sample prefix word are refused on purpose, so a pasted example reaches no provider
- mise run //package/git-policy/cli:native:rented:gate -- --prefix sample --backend ovh --flavor c3-16-flex sample-r1
+ # package/git-policy/cli: the round's two letters and the machine's name, on Beam first; the sample name and the
+ # sample prefix word are refused on purpose, so a pasted example reaches no provider
+ mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample sample-r1
  # package/git-policy/cli: the same machine, checks only, while a check is mended
- mise run //package/git-policy/cli:native:rented:gate -- --prefix sample checks sample-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample checks sample-r1
  # package/git-policy/cli: and this ends every machine of the round's prefix, the machine named among them
- mise run //package/git-policy/cli:native:rented:gate -- --prefix sample destroy sample-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --backend beam --prefix sample destroy sample-r1
+ # package/git-policy/cli: OVHcloud, whose catalogue names a size the call may pass with --flavor
+ mise run //package/git-policy/cli:native:rented:gate -- --backend ovh --prefix sample --flavor c3-16-flex sample-r1
  ```
+
+ A call asks for the size its work needs, eight vCPUs and sixteen gibibytes: OVHcloud through the catalogue flavor
+ `c3-16-flex`, which `--flavor` may replace, and Beam and libvirt through `mvm create --vcpus 8 --memory 16`. `--flavor`
+ on a backend without named sizes is refused before anything reaches a provider, with the words a person types instead.
 
  A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
  ends: a machine bills by the second until it is destroyed.
@@ -58,11 +64,19 @@ import {
   rentedGateOptionsOf,
 } from './native-rented-gate-options.ts';
 import {
+  RentedMachineError,
+} from './native-rented-machine-error.ts';
+import {
   gateMachineCreateWords,
   gateMachineImageLineOf,
   gateMachineKernelLineOf,
   readTheMachinesKernelRelease,
 } from './native-rented-gate-machine-image.ts';
+import {
+  gateFlavorVerdict,
+  gateMachineSizeLineOf,
+  ovhFlavorInEffect,
+} from './native-rented-gate-machine-size.ts';
 import {
   prepareTheGate,
   readMachineFile,
@@ -88,6 +102,7 @@ import {
 } from './native-rented-machine-destroy-of-the-round.ts';
 import {
   gateTailOf,
+  notRunControlLinesOf,
   pidNamespaceControlLinesOf,
   pidNamespaceControlsRan,
   stageLinesOf,
@@ -158,11 +173,30 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     env: process.env,
   },);
   /**
-   The size this call's create takes, which `mvm` reads out of its own environment and this call sets for itself alone:
-   a call that named no size leaves the variable as it found it.
+   The verdict on `--flavor`, which on a backend without named sizes is refused before anything reaches a provider and
+   names what a person types instead.
    */
-  if (options.flavor !== undefined)
-    process.env[FLAVOR_VARIABLE] = options.flavor;
+  const flavorVerdict = gateFlavorVerdict({
+    backend,
+    ...(options.flavor === undefined ? {} : { flavor: options.flavor, }),
+  },);
+  if (flavorVerdict.kind === 'refused')
+    throw new RentedMachineError(flavorVerdict.problem,);
+  /**
+   The size this call's create takes on OVHcloud, which `mvm` reads out of its own environment and this call sets for
+   itself alone: a call that named no flavor keeps a flavor the environment already set, and otherwise asks for the
+   size the gate's work needs.
+   */
+  if (backend.kind === 'ovh') {
+    /**
+     What the environment held for `MVM_OVH_FLAVOR` before this call set it, absent when it named none.
+     */
+    const inheritedFlavor = process.env[FLAVOR_VARIABLE];
+    process.env[FLAVOR_VARIABLE] = ovhFlavorInEffect({
+      ...((inheritedFlavor === undefined) || (inheritedFlavor === '') ? {} : { environmentFlavor: inheritedFlavor, }),
+      ...(options.flavor === undefined ? {} : { flavor: options.flavor, }),
+    },);
+  }
   /**
    The machine this call names and the folder its logs go in.
    */
@@ -199,14 +233,20 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
   const madeNow = await makeTheMachineWhenNoneIsListed({
     chosen,
     backend,
-    createWords: gateMachineCreateWords(),
+    createWords: gateMachineCreateWords({ backend, },),
   },);
   if (madeNow)
-    console.error(`git-policy rented gate: '${chosen.name}' is made${options.flavor === undefined ? '' : ` at ${options.flavor}`}`,);
-  // What the machine is, said before anything is built on it: the image every gate call makes its machine from, and, once
-  // the machine answers, the kernel it boots. The provider moves a catalogue image without asking, so the second line is a
-  // measurement and not a promise.
-  console.error(gateMachineImageLineOf({ name: chosen.name, },),);
+    console.error(`git-policy rented gate: '${chosen.name}' is made at ${gateMachineSizeLineOf({
+      backend,
+      ovhFlavor: process.env[FLAVOR_VARIABLE] ?? '',
+    },)}`,);
+  // What the machine is, said before anything is built on it: the image this backend's gate call makes its machine from,
+  // and, once the machine answers, the kernel it boots. A provider moves a catalogue image without asking, so the second
+  // line is a measurement and not a promise.
+  console.error(gateMachineImageLineOf({
+    backend,
+    name: chosen.name,
+  },),);
   // The shared preparation comes first, because the gate's own pieces stand on it: the same account, the same Git, the
   // same Rust toolchain, and the fixture filesystem the crate's controls ask for.
   await prepareTheMachine({
@@ -298,6 +338,8 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     },))
       console.log(line,);
     for (const line of pidNamespaceControlLinesOf({ gateText: gate.log, },))
+      console.log(line,);
+    for (const line of notRunControlLinesOf({ gateText: gate.log, },))
       console.log(line,);
   }
   /**

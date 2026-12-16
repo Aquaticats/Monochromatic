@@ -4,6 +4,7 @@
  Loaded by the browser as `<script type="module" src="/dist/client/inbox.js">`.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from './lib/app-path.ts';
 import {
   buildTaskList,
   type InboxPageData,
@@ -56,7 +57,7 @@ const app = appElement;
  */
 function openTask(taskId: string,): void {
   globalThis.location
-    .href = `/tasks/${taskId}`;
+    .href = appPath(`tasks/${taskId}`,);
 }
 
 /**
@@ -66,7 +67,7 @@ function openTask(taskId: string,): void {
  */
 async function completeTask(taskId: string,): Promise<void> {
   await api({
-    path: `/api/tasks/${taskId}/complete`,
+    path: `api/tasks/${taskId}/complete`,
     options: { method: 'POST', },
   },);
   globalThis.location

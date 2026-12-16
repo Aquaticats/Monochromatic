@@ -8,14 +8,16 @@
 import { execFileSync, spawnSync, } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, } from 'node:fs';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { dirname, join, } from 'node:path';
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 
 //region Fixture ownership and workflow extraction
 
-/** Linux-hosted workflow uses system Git, not the developer's cli-git wrapper. */
-const GIT = '/usr/bin/git';
 /** Optional older Node executable tests the deployed artifact without downgrading the test harness. */
 const SCOPE_NODE = process.env.SCOPE_TEST_NODE ?? process.execPath;
 /** Preexisting output proves failure did not append a false success result. */
@@ -70,10 +72,9 @@ function fixture(): Fixture {
   mkdirSync(root,);
   /** Minimal child environment excludes credentials, Git overrides, and developer wrappers. */
   const environment = {
-    PATH: '/usr/bin:/bin',
+    ...fixtureGitEnvironment(),
     HOME: temporary,
     TMPDIR: temporary,
-    GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: join(temporary, 'missing-global-config',),
     GIT_AUTHOR_NAME: 'Scope fixture',
     GIT_AUTHOR_EMAIL: 'scope@example.invalid',
@@ -82,7 +83,7 @@ function fixture(): Fixture {
   };
   /** Fixture Git is isolated from the user's wrapper and repository state. */
   function git(args: readonly string[],): string {
-    return execFileSync(GIT, [...args,], { cwd: root, env: environment, encoding: 'utf8', },).trim();
+    return execFileSync(standingGitProgram, [...args,], { cwd: root, env: environment, encoding: 'utf8', },).trim();
   }
   git(['init', '--quiet', '--initial-branch=main',],);
   git(['commit', '--quiet', '--allow-empty', '--message', 'initial fixture',],);

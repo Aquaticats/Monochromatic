@@ -80,6 +80,7 @@ export {
   beamPush,
   beamRun,
   beamShell,
+  PULL_CHUNK_BYTES,
 } from './exec.ts';
 export {
   beamDestroy,

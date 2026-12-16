@@ -46,7 +46,9 @@ usage = 'arg "[args]" var=#true help="Optional mutation-test flags and package-r
 dir = "../../.."
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.parse_usage_args}}
 {{vars.dispatch_workspace_node}}
-const args = (process.env.usage_args ?? '').trim().split(' ').filter(Boolean)
+const args = parseUsageArgs(usageArgWords())
 runWorkspaceNode('package/mutation-test/cli', 'cli', ['--package', 'package/upstream-fork/p-map', '--report', 'package/upstream-fork/p-map/dist/mutation-report.json', ...args])
+{{vars.forwarded_arguments_marker}}
 """

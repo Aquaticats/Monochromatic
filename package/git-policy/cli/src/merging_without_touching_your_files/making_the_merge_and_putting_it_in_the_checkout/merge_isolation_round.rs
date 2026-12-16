@@ -69,7 +69,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// before this merge reads the checkout.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_before_the_merge::recover_dead_merges;
 /// The wait for another merge that is installing in this worktree.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::wait_for_an_install_before_the_round;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_writes::write_the_rounds_merge;
 /// The values an isolated merge passes between its steps,

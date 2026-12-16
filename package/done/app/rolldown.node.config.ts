@@ -24,6 +24,7 @@ const config: NodeFlavorConfig = nodeConfig({
     index: './src/index.ts',
     testing: './src/testing.ts',
     sectionHeading: './src/client/component/section-heading.ts',
+    server: './src/server.ts',
   },
 },);
 

@@ -11,6 +11,7 @@ import {
   type H3Event,
   HTTPError,
 } from 'h3';
+import { APP_ROUTES, } from './lib/base-path.ts';
 import { handleAutofill, } from './server/api/ai-autofill.ts';
 import {
   handleCreateTask,
@@ -78,14 +79,14 @@ function requireParam({
  */
 export function registerApiRoutes(app: H3,): void {
   app.post(
-    '/api/tasks',
+    APP_ROUTES.createTask,
     defineHandler(function handleCreateTaskRoute(event,) {
       return handleCreateTask(event.req,);
     },),
   );
 
   app.put(
-    '/api/tasks/:id',
+    APP_ROUTES.taskById,
     defineHandler(function handleUpdateTaskRoute(event,) {
       /**
        Required route slug; thrown as 400 by {@link requireParam} when absent.
@@ -102,7 +103,7 @@ export function registerApiRoutes(app: H3,): void {
   );
 
   app.delete(
-    '/api/tasks/:id',
+    APP_ROUTES.taskById,
     defineHandler(function handleDeleteTaskRoute(event,) {
       /**
        Required route slug; thrown as 400 by {@link requireParam} when absent.
@@ -116,7 +117,7 @@ export function registerApiRoutes(app: H3,): void {
   );
 
   app.post(
-    '/api/tasks/:id/start',
+    APP_ROUTES.startTask,
     defineHandler(function handleStartTimerRoute(event,) {
       /**
        Required route slug; thrown as 400 by {@link requireParam} when absent.
@@ -130,7 +131,7 @@ export function registerApiRoutes(app: H3,): void {
   );
 
   app.post(
-    '/api/tasks/:id/stop',
+    APP_ROUTES.stopTask,
     defineHandler(function handleStopTimerRoute(event,) {
       /**
        Required route slug; thrown as 400 by {@link requireParam} when absent.
@@ -144,7 +145,7 @@ export function registerApiRoutes(app: H3,): void {
   );
 
   app.post(
-    '/api/tasks/:id/complete',
+    APP_ROUTES.completeTask,
     defineHandler(function handleCompleteTaskRoute(event,) {
       /**
        Required route slug; thrown as 400 by {@link requireParam} when absent.
@@ -158,7 +159,7 @@ export function registerApiRoutes(app: H3,): void {
   );
 
   app.post(
-    '/api/ai/autofill',
+    APP_ROUTES.autofill,
     defineHandler(function handleAutofillRoute(event,) {
       return handleAutofill(event.req,);
     },),

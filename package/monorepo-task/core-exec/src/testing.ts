@@ -24,6 +24,7 @@ export {
   NO_NATIVE_ANALYSIS_CRASH,
   type NativeAnalysisCrash,
 } from './oxlint-analysis-crash.ts';
+export { filesWithoutSemanticEvidence, } from './oxlint-semantic-evidence-loss.ts';
 export {
   fixUntilStable,
   MAX_AUTOFIX_PASSES,
@@ -54,7 +55,7 @@ export {
 export { buildTscArgs, } from './tsc-args.ts';
 export {
   type CapturedSubprocessFailure,
-  AnalysisCrashError,
+  UnjudgedAnalysisError,
   isCapturedSubprocessFailure,
   ToolKilledBySignalError,
   ToolNotStartedError,

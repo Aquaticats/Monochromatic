@@ -5719,7 +5719,10 @@ and every step reads the state a kill at the step before it leaves:
   The capture is the record grammar's version 2;
   a version 1 record holds none of these digests and is refused rather than read.
   A difference refuses and names the path and the field.
-  The proof's phase marker is published once.
+  The proof's phase marker is published once;
+  a fill whose frozen proof is waived for a clone another mount namespace held
+  carries `waived=unmount-held` after the nonce in the same marker file,
+  which the fill's reader accepts as this add's gate.
   That refusal is the one refusal that earns another attempt (issue 6974),
   and the add makes at most two attempts in all:
   the first and one retry.
@@ -5782,6 +5785,23 @@ and every step reads the state a kill at the step before it leaves:
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
+  When the handler refuses the unmount because another mount namespace holds a copy of the clone's mount,
+  the add cannot put the clone away and does not wait for that process:
+  it rechecks the tree digest the settle marker recorded,
+  publishes the fill's marker with `waived=unmount-held` beside the add's nonce,
+  writes the binding back at `mounted` without a settle reason,
+  rewrites the settle marker at `next=fill`,
+  and runs the fill's leave-outs,
+  private index,
+  restore,
+  conversion write,
+  check and pointer exchange on the mounted clone,
+  whose result is checked the same way a proven clone's fill is.
+  The clone and its origin snapshot stay as the worktree's own and the ordinary removal takes them later;
+  nothing is unmounted while the holder keeps its mount,
+  the person reads a line saying the clone stays mounted and Git's own checkout finishes the worktree from it,
+  and a kill during that fill leaves the marker and the fill's own state for the next add to resume.
+  The same refusal in either the retry or the fallback settle takes this path.
   A kill during either settle leaves its marker and a later add at the same slot,
   after proving the same request and nonce,
   finishes that settle before any step of a new attempt;
@@ -5899,7 +5919,8 @@ one `key=value` line per field,
 flushed on every write,
 with the two inventories beside it,
 the capture under its own name,
-and the proof settle's `<slot>.settle` marker beside them while a settle is running.
+and the proof settle's `<slot>.settle` marker beside them while a settle is running,
+whose `next=fill` names a clone kept mounted for the worktree after another mount namespace held its unmount.
 A record this release cannot read,
 a record of another add at this slot,
 and a record whose phase is ahead of the live facts all refuse and change nothing.
@@ -5910,6 +5931,9 @@ and the record's phase names the last step that wrote.
 The next add at the same slot takes the next claim generation,
 proves it is the same request,
 and continues from that phase:
+a recorded request that made a new branch with `-b <name>` matches a later add whose target is `<name>`,
+because the stopped add already made that branch and the later add names the branch it made,
+while any other difference between the recorded and the new request refuses the resume.
 it re-makes the slot only before a registration is named,
 recovers the clone's identity from the pool when the clone stands and the record does not name it,
 rebuilds a missing inventory while the clone holds no snapshot of its own,
@@ -13441,6 +13465,12 @@ A mark whose owner runs is never touched;
 a mark whose owner is gone holds nothing,
 and the next command clears it on the proof recovery acts on for a dead record,
 so a killed merge leaves nothing for a person to remove.
+The clearing sets the mark aside under a private name first and reads the file it took,
+removes it only when the record is the dead one recovery judged,
+and puts any other mark back by a hard link that never replaces one standing there by now.
+Two commands that both judged one dead mark therefore cannot clear the live mark the first published,
+and a guard's drop takes the same judged removal,
+so it removes only a mark that still names its own record.
 The mark covers one worktree's install and nothing else:
 a worktree's records live in its own Git directory,
 so a merge in another worktree of the same repository installs beside this one.

@@ -285,13 +285,13 @@ async function physicalCoreCount(): Promise<PhysicalCores | typeof CORES_UNDETEC
 /**
  Resolves the worker count for the fan-out.
  
- Precedence: an explicit `ZSTD_WORKERS` env override (escape hatch), else a
- heuristic of physical cores, falling back to half the available parallelism
- when cores are undetectable. The override is capped only by the file count.
- The heuristic path is capped by {@link availableParallelism} and the file count;
- that {@link availableParallelism} cap is mandatory because /proc/cpuinfo reports
- host topology and would oversubscribe a CPU-limited container or CI runner,
- whereas {@link availableParallelism} respects cgroup quotas.
+ Precedence: an explicit `ZSTD_WORKERS` env override, else a heuristic of
+ physical cores, falling back to half the available parallelism when cores are
+ undetectable. Both paths are capped by {@link availableParallelism} and the
+ file count. The {@link availableParallelism} cap is mandatory because an
+ operator override and /proc/cpuinfo both describe the host rather than the
+ cgroup's CPU quota, so either would oversubscribe a CPU-limited container or
+ CI runner, whereas {@link availableParallelism} respects cgroup quotas.
  
  @param fileCount - candidate count; >= 1 (callers handle the empty case) and an upper bound on useful workers
  
@@ -325,6 +325,7 @@ export async function resolveWorkerCount(
     return asWorkerCount({
       value: Math.min(
         requested,
+        available,
         fileCount,
       ),
     },);

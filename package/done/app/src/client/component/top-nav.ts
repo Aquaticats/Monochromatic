@@ -3,6 +3,7 @@
  Dispatches a `menu-open` composed event when the hamburger is clicked.
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
+import { appPath, } from '../lib/app-path.ts';
 import { TOP_NAV_STYLES, } from './top-nav-styles.ts';
 
 /**
@@ -92,7 +93,7 @@ class TopNav extends HTMLElement {
         tag: 'a',
         class: 'action',
         attrs: {
-          href: '/search',
+          href: appPath('search'),
           'aria-label': 'Search',
         },
         children: [

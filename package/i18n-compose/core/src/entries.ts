@@ -138,7 +138,9 @@ export type NounEntry = {
    */
   readonly surface: string;
   /**
-   Plural surface or a function producing one from a count.
+   Plural surface or a function producing one from a count. Catalan counted
+   phrases with a count other than 1 require it; omitting it throws rather
+   than deriving a plural from the surface.
    */
   readonly plural?: NounPlural;
   /**

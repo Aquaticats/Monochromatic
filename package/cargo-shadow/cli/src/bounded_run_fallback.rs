@@ -146,6 +146,7 @@ pub(crate) fn run_bounded(
     input: Option<&[u8]>,
     bound: &Bound,
     clean_environment: bool,
+    quiet: Option<Duration>,
 ) -> Result<Output, RunError> {
     // What:     `contain` answers the containment the run is given, and `?` gives the caller the refusal instead, which is the
     //           route no wait of this tool ends.
@@ -173,8 +174,14 @@ pub(crate) fn run_bounded(
     // ```ts
     // const first = runOnce(command, input, bound, cleanEnvironment, containment)
     // ```
-    let first: Result<OneAttempt, RunError> =
-        run_once(command, input, bound, clean_environment, &containment);
+    let first: Result<OneAttempt, RunError> = run_once(
+        command,
+        input,
+        bound,
+        clean_environment,
+        quiet,
+        &containment,
+    );
     // What:     `words` is the manager's refusal of this call's deadline read out of that run's output, and only a scope has a
     //           deadline to refuse.
     // Why:      A run that already went on in a process group started no launcher, so there is nothing to read.
@@ -280,6 +287,7 @@ pub(crate) fn run_bounded(
             what: bound.what.clone(),
             limit: bound.limit,
             rerun: bound.rerun.clone(),
+            waited_for: None,
         });
     }
     let retry: Bound = Bound {
@@ -287,6 +295,6 @@ pub(crate) fn run_bounded(
         what: bound.what.clone(),
         rerun: bound.rerun.clone(),
     };
-    return run_once(command, input, &retry, clean_environment, &fallback)
+    return run_once(command, input, &retry, clean_environment, quiet, &fallback)
         .map(|retried| return retried.output);
 }

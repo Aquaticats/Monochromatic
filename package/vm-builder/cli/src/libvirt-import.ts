@@ -15,6 +15,7 @@ import {
   type CommandRunner,
   exec,
 } from './exec.ts';
+import { resolveCurrentUser, } from './output-ownership.ts';
 
 /**
  Application ID of the virt-manager Flatpak, which the overrides name.
@@ -35,13 +36,14 @@ const FILESYSTEM_SUFFIXES: readonly string[] = [
  Copies the built qcow2 where QEMU may open it, then hands the copy to the user running the pipeline.
 
  Both commands run as root: the destination directory is root-owned, and the root-owned `sudo cp` leaves the copy owned
- by root, which the user's QEMU process could not write.
+ by root, which the user's QEMU process could not write. The owner comes from {@link resolveCurrentUser}, the one rule
+ both entry points use, rather than from a field each caller could fill differently.
 
  @param sourcePath - Qcow2 the converter produced
 
  @param destinationPath - Path of the copy inside the libvirt images directory
 
- @param owner - Login name the copy is handed back to
+ @param env - environment to read the account name from, normally `process.env`; a test passes a fixture instead
 
  @param runner - Command runner; tests pass one that records the calls instead of running them
 
@@ -52,7 +54,7 @@ const FILESYSTEM_SUFFIXES: readonly string[] = [
  await copyDiskImageIntoLibvirt({
    sourcePath: '/home/user/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
    destinationPath: '/var/lib/libvirt/images/monochromatic-dev.qcow2',
-   owner: 'user',
+   env: process.env,
  },);
  ```
  */
@@ -60,15 +62,19 @@ export async function copyDiskImageIntoLibvirt(
   {
     sourcePath,
     destinationPath,
-    owner,
+    env,
     runner = exec,
   }: {
     readonly sourcePath: string;
     readonly destinationPath: string;
-    readonly owner: string;
+    readonly env: Readonly<NodeJS.ProcessEnv>;
     readonly runner?: CommandRunner;
   },
 ): Promise<void> {
+  /**
+   Login name the copy is handed back to, resolved by the package's one owner rule.
+   */
+  const owner = resolveCurrentUser({ env, },);
   console.log(`[vm-builder] copying ${sourcePath} to ${destinationPath}...`,);
   await runner({
     cmd: 'sudo',

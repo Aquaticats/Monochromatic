@@ -47,10 +47,12 @@ export type DispatchResult = JsonRpcOutbound | typeof NO_RESPONSE;
  
  @example
  ```ts
+ import { type ToolEntry, strictArguments, } from '\@monochromatic-dev/mcp-stdio';
+
  const entry: ToolEntry = {
    name: 'ping',
    description: 'Returns pong.',
-   schema: v.strictObject({}),
+   schema: strictArguments({}),
    handler: async () => ({ content: [{ type: 'text', text: 'pong' }] }),
  };
  ```
@@ -75,10 +77,12 @@ export type ToolEntry = {
  
  @example
  ```ts
+ import { type RegisteredTool, strictArguments, } from '\@monochromatic-dev/mcp-stdio';
+
  const tool: RegisteredTool = {
    definition: { name: 'ping', description: 'Returns pong.', inputSchema: { type: 'object' } },
    handler: async () => ({ content: [{ type: 'text', text: 'pong' }] }),
-   schema: v.strictObject({}),
+   schema: strictArguments({}),
  };
  ```
  */

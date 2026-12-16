@@ -35,6 +35,8 @@ const asRoot = [
   'a_refused_settle_leaves_a_state_the_next_add_continues',
   'a_refused_settle_leaves_a_state_git_worktree_remove_clears',
   'a_person_write_into_a_half_filled_worktree_is_kept_and_named',
+  'a_holder_in_another_mount_namespace_still_leaves_a_right_worktree',
+  'adding_the_branch_a_stopped_add_made_continues_it',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',

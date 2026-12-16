@@ -75,6 +75,7 @@ pub(crate) use crate::git_refs_environment::{
 /// The environment and the Git program a native read runs with.
 /// (split out of the git refs module).
 pub(crate) use crate::git_refs_environment::{
+    GIT_CALL_CEILING_SECONDS,
     GIT_CALL_SECONDS,
     NativeEnvironment,
     SHARED_NAMESPACES,

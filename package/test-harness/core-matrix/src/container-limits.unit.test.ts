@@ -138,6 +138,22 @@ await describe({
           },
         },),
         it({
+          name: 'mounts the checkout read-only at /workspace, so a cell cannot change the tree it started from',
+          fn: async () => {
+            const args = containerRunArguments({
+              image: 'docker.io/library/ubuntu:latest',
+              monorepoRoot: '/repo',
+              command: 'true',
+            },);
+            /**
+             Every mount option that names the checkout, so a second writable mount of it fails too.
+             */
+            const checkoutMounts = args.filter((argument,) => argument.includes('/repo:',),);
+            expect(checkoutMounts,).toEqual(['/repo:/workspace:ro',],);
+            expect(args,).not.toContain('/repo:/workspace',);
+          },
+        },),
+        it({
           name: 'puts the limits before the image and ends with the shell command',
           fn: async () => {
             const args = containerRunArguments({
