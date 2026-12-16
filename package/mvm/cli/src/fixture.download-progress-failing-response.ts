@@ -72,7 +72,8 @@ const response = new Response(
  */
 const rl = {
   info(message: string,): void {
-    process.stderr.write(message,);
+    process.stderr
+      .write(message,);
   },
 };
 
