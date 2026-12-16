@@ -193,11 +193,12 @@ export function sweepCommands({ baseUrl, visits, }: {
       probeScript(visit.families,),
     ],);
   }
-  commands.push(['errors', '--json'],);
+  // The batch's own `--json` option shapes each entry, so these commands omit it: agent-browser 0.45 rejects a
+  // global option inside a batch item.
+  commands.push(['errors'],);
   commands.push([
     'network',
     'requests',
-    '--json',
     '--filter',
     'http',
   ],);
@@ -266,19 +267,19 @@ export async function runSweep({ commands, }: { commands: readonly string[][]; }
   const session = `design-offline-${process.pid}`;
   const result = await runChild({
     args: [
-      'batch',
-      '--json',
       '--session',
       session,
+      'batch',
+      '--json',
     ],
     deadlineMs: SWEEP_DEADLINE_MS,
     input: JSON.stringify(commands,),
   },);
   await runChild({
     args: [
-      'close',
       '--session',
       session,
+      'close',
     ],
     deadlineMs: CLOSE_DEADLINE_MS,
   },);
