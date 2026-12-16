@@ -22,8 +22,6 @@ import type {
 
 //region Shared helpers
 
-//region Shared helpers
-
 /**
  Hetzner error code returned when a server type is out of stock or not offered
  in a location.

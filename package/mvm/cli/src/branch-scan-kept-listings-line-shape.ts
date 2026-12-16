@@ -684,3 +684,5 @@ export function isAPlaceClauseAtStart(text: string,): boolean {
    */
   return placeWordLengthAtStartOf(place,) !== 0;
 }
+
+//endregion The shape one line of a listing has
