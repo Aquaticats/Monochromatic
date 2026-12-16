@@ -6,17 +6,27 @@ import {
   writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
+import {
+  hasPreselectedRadio,
+  occurrencesOf,
+  pngPayloads,
+  usesClipboardApi,
+} from './command-question.markup-scan.mjs';
 
 const root = process.cwd();
+// This round is archived: its template and page live in `questions/archive`, and
+// `questions/current.*` belong to the selected Fold Search review now.
 const templatePath = join(
   root,
   'questions',
-  'current.template.html'
+  'archive',
+  'command-igr-rejected.template.html'
 );
 const outputPath = join(
   root,
   'questions',
-  'current.html'
+  'archive',
+  'command-igr-rejected.html'
 );
 const renderPath = join(
   root,
@@ -203,12 +213,12 @@ function validate() {
     'utf8'
   );
   if (slots.some((slot) => html.includes(`__${slot}_CARDS__`)) || html.includes('__MD3_REFERENCE__')) throw new Error('Command questionnaire retains a capture placeholder.');
-  if (/<script\s+[^>]*src=|<link\s+[^>]*href=/i.test(html) || /navigator\.clipboard|clipboardData|execCommand\(\s*['"]copy/.test(html)) {
+  if (/<script\s+[^>]*src=|<link\s+[^>]*href=/i.test(html) || usesClipboardApi(html)) {
     throw new Error('Command questionnaire depends on an external resource or clipboard API.');
   }
   const scenes = Object.values(groups)
     .flat();
-  const urls = [...html.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map((match) => match[1]);
+  const urls = pngPayloads(html);
   const reference = readFileSync(join(
     root,
     'questions',
@@ -287,7 +297,7 @@ function validate() {
     const figure = figures[index];
     const expectedCode = `${scene.kind
       .toUpperCase()}${scene.variant}`;
-    const captures = [...figure.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)].map((match) => match[1]);
+    const captures = pngPayloads(figure);
     const expectedWidth = scene.size === 'wide' ? 1_100 : (scene.size === 'stress' ? 360 : 480);
     const expectedHeight = scene.size === 'compact' ? 600 : 640;
     if ((!figure.includes(`data-label="${expectedCode} ·`)) || (captures.length !== 2)
@@ -331,7 +341,7 @@ function validate() {
       }
     }
   }
-  if (/<input[^>]*type="radio"[^>]*checked/.test(html)) throw new Error('Command questionnaire must not preselect a choice.');
+  if (hasPreselectedRadio(html)) throw new Error('Command questionnaire must not preselect a choice.');
   for (const text of [
     'name="inapp"',
     'name="global"',
@@ -354,7 +364,7 @@ function validate() {
   ]) {
     if (!html.includes(text)) throw new Error(`Command questionnaire is missing ${text}.`);
   }
-  if (((html.match(/type="radio"/g) ?? []).length !== 7) || ((html.match(/<fieldset>/g) ?? []).length !== 3)) {
+  if ((occurrencesOf(html, 'type="radio"') !== 7) || (occurrencesOf(html, '<fieldset>') !== 3)) {
     throw new Error('Command questionnaire must ask three separable questions with seven radio choices.');
   }
   if (((html.match(/class="capture/g) ?? []).length !== scenes.length) || ((html.match(/data-scheme="dark"/g) ?? []).length !== scenes.length)

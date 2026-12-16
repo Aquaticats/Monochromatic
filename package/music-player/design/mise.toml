@@ -389,16 +389,28 @@ dir = "{{config_root}}"
 run = "node selected-search-question.mjs validate"
 
 [tasks."test:unit"]
-description = "Check the selected Fold Search artifact against its sanitized captures, then the package prose bans and the shared evidence scans"
+description = "Check the selected Fold Search artifact against its sanitized captures, the shared text and evidence scans, then the package prose bans"
 dir = "{{config_root}}"
 run = [
   "node selected-search-question.mjs validate",
+  "node text-scan-test.mjs",
   "node prose-dashes-test.mjs",
   "node prose-emphasis-test.mjs",
   "node crease-floor-question-test.mjs",
+  "node command-question-test.mjs",
   "node evidence-text-scan-test.mjs",
   "node evidence-html-scan-test.mjs",
 ]
+
+[tasks."test:text-scan"]
+description = "Check the cursor scans that stand in for the design tools' regular expressions"
+dir = "{{config_root}}"
+run = "node text-scan-test.mjs"
+
+[tasks."test:command-question"]
+description = "Build the archived command questionnaire in a disposable copy and hold its guards to the readings the audit filed"
+dir = "{{config_root}}"
+run = "node command-question-test.mjs"
 
 [tasks."test:evidence-text-scan"]
 description = "Exercise the shared evidence text scans on fixtures the removed patterns define"
