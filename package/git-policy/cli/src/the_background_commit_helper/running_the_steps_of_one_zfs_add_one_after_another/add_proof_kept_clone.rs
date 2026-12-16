@@ -145,17 +145,11 @@ pub(crate) fn a_verified_mounted_clone_is_held(
     if !mounted {
         return Ok(false);
     }
-    let live = steps
-        .device
-        .identity_of(record.clone_dataset.as_str())
-        .map_err(StepRefusal::refused)?;
+    let Ok(live) = steps.device.identity_of(record.clone_dataset.as_str()) else {
+        return Ok(false);
+    };
     if live.guid != guid {
-        return Err(StepRefusal::refused(format!(
-            "the clone `{}` answers GUID {}, and the record names GUID {}; nothing is unmounted or destroyed",
-            record.clone_dataset,
-            live.guid.file_name(),
-            guid.file_name()
-        )));
+        return Ok(false);
     }
     return Ok(a_holder_in_this_accounts_other_mount_namespace(
         Path::new("/proc"),
