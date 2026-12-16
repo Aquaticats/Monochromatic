@@ -277,6 +277,10 @@ if (args.length === 0) {
   const base = process.env.TASK_PACKAGE_PATH === undefined ? process.cwd() : join(process.env.TASK_REPO_ROOT, process.env.TASK_PACKAGE_PATH)
   files = args.map((file) => existsSync(file) ? file : join(base, file))
 }
+if (files.length === 0) {
+  const packageName = process.env.TASK_PACKAGE_PATH === undefined || process.env.TASK_PACKAGE_PATH === '' ? 'the repository root' : process.env.TASK_PACKAGE_PATH
+  throw new Error('test:unit: no *.unit.test.ts files found for ' + packageName + '; add a *.unit.test.ts file, or remove its test:unit task if it has nothing to test')
+}
 await runTestFiles(files, [])
 `,
       },
