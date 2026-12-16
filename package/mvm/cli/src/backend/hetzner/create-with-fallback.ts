@@ -9,8 +9,6 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
 import { HetznerApiError, } from './api.ts';
 import { createServer, } from './api-resources.ts';
 import {
@@ -21,16 +19,6 @@ import type {
   HetznerAction,
   HetznerServer,
 } from './types.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
-
- @example
- ```ts
- const rl = tagged({ tag: someFunction.name, l, },);
- ```
- */
-const l = tagged({ tag: 'mvm', },);
 
 //region Shared helpers
 
