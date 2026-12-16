@@ -640,7 +640,19 @@ export async function waitForTheRounds({
     if ((lines.size >= items.length) || ((!untilAll) && (lines.size > 0))) {
       break;
     }
-    await wait(periodMilliseconds,);
+    /**
+     How much of the wait's bound is left, which is all the sleep before the next look may take.
+     */
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      break;
+    }
+    await wait(
+      Math.min(
+        periodMilliseconds,
+        remaining,
+      ),
+    );
     await look();
   }
   /* oxlint-enable eslint/no-await-in-loop */
