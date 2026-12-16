@@ -597,3 +597,40 @@ What it costs,
 as the question said:
 every build of the wrapper also compiles a C library and needs its build tools,
 on each platform it is released for.
+
+## Two answers on the guardrail's time and on plugin bundles (recorded 2026-12-16T09:20:34-05:00)
+
+Both were asked together at about 2026-12-15T23:07-05:00 and answered by 2026-12-16T09:20:34-05:00.
+
+### The watcher waits for the guardrail's own limit
+
+Asked whether `guardrail` may take longer than 4 s when the machine stalls,
+the owner picked "Wait for its limit (Recommended)".
+The option's text,
+quoted:
+"The watcher leaves hooks that decide whether something may run alone until their own 45 seconds are over,
+then ends them as today and logs that a command went through unchecked.
+All other hooks keep the 4 seconds."
+What it gives up,
+as the question said:
+a stuck guardrail can hold up a session for up to 45 s instead of 4.
+This is an exception to
+"A hook run makes no progress when nothing of it moved across two of the watcher's own intervals"
+in the owner's answers of 2026-11-29,
+and it leaves that rule as it is for every other hook.
+The reason is in the watcher's log:
+it ended two runs of `ccgr` on 2026-12-08 at 09:03 while the machine stood still,
+and Claude Code runs a command whose hook gave no verdict.
+
+### A check after each push compares each plugin bundle with its source
+
+Asked what checks that a plugin's committed build matches its source (issue 6265),
+the owner picked "Check after push (Recommended)".
+The option's text,
+quoted:
+"The checks that run on GitHub after each push build every plugin again and compare the result with the committed file."
+What it gives up:
+an outdated build is noticed after the push,
+and somebody still has to rebuild.
+`file-enforcer` does not own these files,
+and the Git wrapper refuses no commit for them.
