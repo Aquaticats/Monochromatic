@@ -91,7 +91,8 @@ pub enum Hover {
 }
 
 /// What:
-///  What the server does with one inlay-hint request, or one pull-diagnostics request
+///  What the server does with one inlay-hint request,
+///  or one pull-diagnostics request
 ///  where only `Silent` leaves the request unanswered and every other step sends the full result,
 ///  chosen by the request's number among the requests of its kind.
 ///  `Copy` lets a value be passed like a number.

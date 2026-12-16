@@ -2,7 +2,9 @@
 //! and the job that starts one.
 //!
 //! What:
-//! `SweepReport` carries measures, progress, unreadable files and refresh completion tagged with the
+//! `SweepReport` carries measures,
+//! progress,
+//! unreadable files and refresh completion tagged with the
 //! generation of the queue load that started them,
 //! and `SweepJob` describes one sweep over a queue.
 //! Why:

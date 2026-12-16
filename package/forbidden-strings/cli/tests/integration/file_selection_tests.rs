@@ -263,7 +263,8 @@ fn all_mode_skips_configured_rules_file() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// From a repository subdirectory, the implicit default rules file and the
+/// From a repository subdirectory,
+/// the implicit default rules file and the
 /// `--all` walk both resolve from the repository root.
 #[test]
 fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
@@ -310,7 +311,8 @@ fn default_rules_and_all_resolve_from_repository_root_from_a_subdirectory() {
     let _ = fs::remove_dir_all(&root);
 }
 
-/// From a repository subdirectory, a relative `--rules` entry resolves from the
+/// From a repository subdirectory,
+/// a relative `--rules` entry resolves from the
 /// repository root.
 #[test]
 fn relative_rules_path_resolves_from_repository_root_from_a_subdirectory() {
