@@ -205,6 +205,14 @@ mise run //package/file-enforcer/cli:test
 
 The tests run the built binary in scratch worktrees with their own runtime directories,
 and a guard stops any server a test leaves.
+The watch notification test runs the binary on the private session bus of
+`package/nested-wayland-session/cli`'s notification recorder
+(`mise run //package/nested-wayland-session/cli:build:debug`),
+with a stand-in `notify-send` that records the watcher's arguments and forwards one `dbus-send` `Notify` call,
+and reads the notification back from that recorder's log.
+The stand-in keeps the test off the real desktop because this workstation's AppArmor profile for `/usr/bin/notify-send`
+refuses a bus socket on the private path
+(`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md`).
 
 ## Closure lint suppression
 

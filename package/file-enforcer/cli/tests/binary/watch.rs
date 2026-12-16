@@ -113,6 +113,7 @@ fn watch_regenerates_on_input_changes_and_warns_on_hand_edits() {
 #[test]
 fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
     use std::io::BufRead;
+    use std::os::unix::fs::PermissionsExt;
     use std::process::{
         Command,
         Stdio,
@@ -125,6 +126,32 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
         .join("..")
         .join("..");
     let recorder = notification_recorder(&repository);
+    // The stand-in `notify-send` records the arguments the watcher gave it and forwards one Notify call
+    // through `dbus-send`, because the host's AppArmor profile for `/usr/bin/notify-send` refuses a private bus path.
+    let bin = harness.runtime.path().join("bin");
+    std::fs::create_dir_all(&bin).expect("make the stand-in bin folder");
+    let standin = bin.join("notify-send");
+    std::fs::write(
+        &standin,
+        r#"#!/usr/bin/env node
+const { appendFileSync } = require('node:fs');
+const { spawnSync } = require('node:child_process');
+const args = process.argv.slice(2);
+const appArgument = args.find(function findApp(argument) { return argument.startsWith('--app-name='); });
+const app = appArgument === undefined ? '' : appArgument.slice('--app-name='.length);
+const positional = args.filter(function notOption(argument) { return !argument.startsWith('--'); });
+const [title = '', body = ''] = positional;
+if (process.env.FAKE_NOTIFY_ARGUMENTS_LOG) appendFileSync(process.env.FAKE_NOTIFY_ARGUMENTS_LOG, JSON.stringify(args) + '\n');
+const result = spawnSync('dbus-send', ['--session', '--print-reply', '--dest=org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications.Notify', 'string:' + app, 'uint32:0', 'string:', 'string:' + title, 'string:' + body, 'array:string:', 'dict:string:variant:', 'int32:5000'], { encoding: 'utf8' });
+process.exit(result.status === null ? 1 : result.status);
+"#,
+    )
+    .expect("write the stand-in notify-send");
+    std::fs::set_permissions(&standin, std::fs::Permissions::from_mode(0o755))
+        .expect("make the stand-in executable");
+    let arguments_log = harness.runtime.path().join("notify-arguments.log");
+    let host_path = std::env::var("PATH").unwrap_or_default();
+    let recorder_path = format!("{}:{host_path}", bin.display());
     let log = harness.runtime.path().join("notifications.log");
     let mut recorder_child = Command::new(&recorder)
         .arg("--log")
@@ -133,6 +160,8 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
         .arg(env!("CARGO_BIN_EXE_file-enforcer"))
         .arg("watch")
         .current_dir(harness.repo.path())
+        .env("PATH", recorder_path)
+        .env("FAKE_NOTIFY_ARGUMENTS_LOG", &arguments_log)
         .env("XDG_RUNTIME_DIR", harness.runtime.path())
         .env("HOME", harness.home.path())
         .env("XDG_CACHE_HOME", harness.home.path().join(".cache"))
@@ -191,22 +220,26 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
         libc::kill(server_pids[0], libc::SIGTERM);
     }
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    let mut status = None;
+    let mut exited = false;
     while std::time::Instant::now() < deadline {
-        if let Some(exit) = recorder_child.try_wait().expect("wait the recorder") {
-            status = Some(exit);
+        if recorder_child
+            .try_wait()
+            .expect("check the recorder")
+            .is_some()
+        {
+            exited = true;
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
-    if status.is_none() {
+    if !exited {
         let _ = recorder_child.kill();
-        let _ = recorder_child.wait();
     }
+    let status = recorder_child.wait().expect("reap the recorder");
     let _ = reader.join();
     assert!(
-        status.is_some(),
-        "the recorder ends after the watch client leaves"
+        exited,
+        "the recorder ends after the watch client leaves: {status}"
     );
     let text = std::fs::read_to_string(&log).expect("the recorder wrote its notification log");
     assert!(
@@ -223,5 +256,67 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
     assert!(
         text.contains("summary=file-enforcer%3A%20write%20protected"),
         "{text}"
+    );
+}
+
+/// What:
+///  Runs the watch command with no `notify-send` on its `PATH`,
+///  edits a generated file by hand,
+///  and checks the warning and regeneration still arrive.
+/// Why:
+///  The notification is an extra message,
+///  so a missing desktop program must never fail or hide a watch run's terminal report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps reporting a hand edit when notify-send is missing', () => { ... });
+/// ```
+#[test]
+fn watch_still_reports_a_hand_edit_when_notify_send_is_missing() {
+    use std::io::BufRead;
+    let harness = Harness::new();
+    harness.write("file-enforcer.config.jsonc", CONFIG);
+    harness.write("AGENTS.md", "body\n");
+    let empty_bin = harness.runtime.path().join("empty-bin");
+    std::fs::create_dir_all(&empty_bin).expect("make an empty bin folder");
+    let mut child = harness
+        .command(&["watch"])
+        .env("PATH", &empty_bin)
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn");
+    let stdout = child.stdout.take().expect("piped stdout");
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in std::io::BufReader::new(stdout)
+            .lines()
+            .map_while(Result::ok)
+        {
+            if let Ok(value) = serde_json::from_str(&line) {
+                let _ = sender.send(value);
+            }
+        }
+    });
+    wait_for_code(&receiver, "watch-started", 15);
+    wait_for_code(&receiver, "file-written", 15);
+    harness.write("AGENTS.md", "prepared\n");
+    wait_for_code(&receiver, "file-written", 15);
+    assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
+    harness.write("CLAUDE.md", "edited by hand\n");
+    let warning = wait_for_code(&receiver, "generated-file-edited", 15);
+    assert!(
+        warning["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("CLAUDE.md"),
+        "{warning}"
+    );
+    wait_for_code(&receiver, "file-written", 15);
+    assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
+    child.kill().expect("kill the watch client");
+    let _ = child.wait();
+    assert!(
+        harness.servers_gone_within(15),
+        "the server notices the client left and exits when idle"
     );
 }
