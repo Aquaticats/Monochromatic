@@ -57,6 +57,7 @@ description = "Cross-compile the native engine .so for both 64-bit ABIs (arm64-v
 dir = "{{config_root}}/rust"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { existsSync, readdirSync, readFileSync, rmSync } = await import("node:fs");
 const { join } = await import("node:path");
 const sdk = process.env.ANDROID_HOME;
@@ -184,6 +185,7 @@ dir = "{{config_root}}"
 depends = ["build:release"]
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import("node:child_process");
 const { join } = await import("node:path");
 const sdk = process.env.ANDROID_HOME;
@@ -269,6 +271,7 @@ description = "Apply Clippy's machine-applicable suggestions to every Android-na
 dir = "{{config_root}}/rust"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.android_clippy_dispatch}}
 runAndroidClippy(["clippy", "--fix", "--allow-dirty", "--allow-staged", "--allow-no-vcs", "--all-targets"])
 {{vars.forwarded_arguments_marker}}
@@ -279,6 +282,7 @@ description = "Run Clippy over every Android-native Rust target for both support
 dir = "{{config_root}}/rust"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.android_clippy_dispatch}}
 runAndroidClippy(["clippy", "--release", "--all-targets", "--", "--deny", "warnings"])
 {{vars.forwarded_arguments_marker}}

@@ -14,6 +14,7 @@ run = [
 description = "Remove generated app and tool outputs"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { rmSync } = await import('node:fs')
 for (const path of ['dist/app', 'dist/main', 'dist/preload', 'dist/tools']) {
   rmSync(path, { recursive: true, force: true })

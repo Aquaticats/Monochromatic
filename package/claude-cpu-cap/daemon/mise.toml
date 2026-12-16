@@ -16,6 +16,7 @@ extends = "test:unit"
 description = "Fail when the installed claude-cpu-watch.service is not a regular copy of systemd/claude-cpu-watch.service"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { readFile, lstat } = await import('node:fs/promises');
 const { homedir } = await import('node:os');
 const { join } = await import('node:path');

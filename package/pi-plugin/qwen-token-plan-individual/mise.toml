@@ -54,6 +54,7 @@ run = "node src/mise.verify-extension.ts"
 description = "Regenerate the pinned builtin qwen-token-plan-individual catalog rows from the installed pi-ai catalog"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { readFileSync, writeFileSync } = await import('node:fs')
 const { fileURLToPath } = await import('node:url')
 const dataDirectory = fileURLToPath(new URL('./data/', import.meta.resolve('@earendil-works/pi-ai/providers/all')))
@@ -88,6 +89,7 @@ QWEN_TOKEN_PLAN_INDIVIDUAL_VERIFY_HOST = "1"
 description = "Install this extension into the global pi settings without changing anything outside packages"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'

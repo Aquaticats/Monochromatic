@@ -209,6 +209,7 @@ if (code !== 0) throw new Error(`declared-type campaign container exited with ${
 description = "Regenerate src/declared-type-soundness.generated.ts from the fixed-seed draw, dropping cases in pinned classes, in a 2 GiB / 2 CPU podman container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -242,6 +243,7 @@ if (code !== 0) throw new Error(`declared-type corpus container exited with ${St
 description = "Positive control for the declared-type check in a 2 GiB / 2 CPU podman container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
@@ -578,6 +580,7 @@ await run('node', ['src/recall-types-report.ts'], false)
 description = "Write and install the surface toolchain (TypeScript 4.7 to 7.0 plus probes) into dist/surface/scratch, in a 2 GiB / 2 CPU podman container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.container_limits}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')

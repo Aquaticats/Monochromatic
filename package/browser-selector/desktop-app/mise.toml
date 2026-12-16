@@ -19,6 +19,7 @@ description = "Install the picker and register its per-user desktop entry"
 depends = ["build"]
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.desktop_paths}}
 import { chmodSync, copyFileSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
@@ -78,6 +79,7 @@ for (const type of declaredTypes) {
 description = "Remove the picker and its per-user desktop entry"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.desktop_paths}}
 import { existsSync } from 'node:fs'
 

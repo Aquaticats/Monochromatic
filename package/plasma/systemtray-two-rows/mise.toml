@@ -29,6 +29,7 @@ extends = "test:unit"
 description = "Symlink the plasmoid into ~/.local/share/plasma/plasmoids and add it to the System Tray panel"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync, } from 'node:child_process';
 import { installPlasmoid, } from './src/index.ts';
 
@@ -54,6 +55,7 @@ await installPlasmoid({
 description = "Remove the plasmoid from Plasma panels and delete its symlink"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync, } from 'node:child_process';
 import { uninstallPlasmoid, } from './src/index.ts';
 

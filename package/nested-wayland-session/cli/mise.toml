@@ -263,6 +263,7 @@ const runInDecoy = async ({ prefix, sessionOptions, client, clientArguments = []
 description = "Build the CachyOS build container image"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { resolve } = await import('node:path')
 const baseImageArgument = execFileSync('node', [resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/cachyos-image.ts'), '--image-name', 'nested-wayland-session', '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
@@ -277,6 +278,7 @@ execFileSync('podman', ['build', ...imageBuildLimitArguments({ memory: '2g', cpu
 description = "Release build (host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['build', '--release'])
 {{vars.forwarded_arguments_marker}}
@@ -286,6 +288,7 @@ runCargo(['build', '--release'])
 description = "Debug build (host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['build'])
 {{vars.forwarded_arguments_marker}}
@@ -295,6 +298,7 @@ runCargo(['build'])
 description = "cargo check, no codegen (host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['check'])
 {{vars.forwarded_arguments_marker}}
@@ -304,6 +308,7 @@ runCargo(['check'])
 description = "Run clippy with warnings denied (host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--release', '--all-targets', '--', '-D', 'warnings'])
 {{vars.forwarded_arguments_marker}}
@@ -315,6 +320,7 @@ description = "Apply clippy's machine-applicable suggestions in place (host if d
 # package dir is bind-mounted so the repo-root .git is not visible.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs', '--all-targets'])
 {{vars.forwarded_arguments_marker}}
@@ -324,6 +330,7 @@ runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs'
 description = "cargo nextest run (host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['nextest', 'run'])
 {{vars.forwarded_arguments_marker}}
@@ -333,6 +340,7 @@ runCargo(['nextest', 'run'])
 description = "cargo nextest run that reports every failing test instead of stopping at the first (host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['nextest', 'run', '--no-fail-fast'])
 {{vars.forwarded_arguments_marker}}
@@ -342,6 +350,7 @@ runCargo(['nextest', 'run', '--no-fail-fast'])
 description = "Build the crates.io package tarball (container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['package'])
 {{vars.forwarded_arguments_marker}}
@@ -352,6 +361,7 @@ depends = ["build"]
 description = "Verify nested clipboard text, binary data, replacement, and clearing without host clipboard access"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const client = async () => {
   const { spawn, spawnSync } = await import('node:child_process')
@@ -429,6 +439,7 @@ depends = ["build"]
 description = "Verify the runtime color-scheme switch on the private bus with a bus monitor, a Slint client, screenshots, and a decoy session bus"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn, spawnSync } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync, writeFileSync } = await import('node:fs')
@@ -590,6 +601,7 @@ depends = ["build"]
 description = "Verify screenshots stay current while a parent compositor withholds frame callbacks, by hosting one session inside another"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync } = await import('node:fs')
@@ -664,6 +676,7 @@ depends = ["build"]
 description = "Verify --scale and the runtime scale command with a Slint client: reported scale, protocol events, screenshot size, rendered geometry, and click coordinates"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync, mkdirSync } = await import('node:fs')
@@ -891,6 +904,7 @@ depends = ["build"]
 description = "Verify a resize made while recording reaches an animating Slint client within the same recorder tick: its frame callback follows the configure at once, once, and the first frame recorded after the command shows the new size"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync, mkdirSync } = await import('node:fs')
@@ -1064,6 +1078,7 @@ run = "./target/debug/monochromatic-nested-wayland-session"
 description = "Exercise clap parsing and real CLI help without a display in the bounded container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['nextest', 'run', '--lib', 'cli::tests'])
 containerCargo(['nextest', 'run', '--test', 'cli'])
@@ -1074,6 +1089,7 @@ containerCargo(['nextest', 'run', '--test', 'cli'])
 description = "Format the compositor's Rust sources in the build container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['fmt'])
 {{vars.forwarded_arguments_marker}}
@@ -1083,6 +1099,7 @@ containerCargo(['fmt'])
 description = "Force the release build inside the container regardless of host libraries"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['build', '--release'])
 {{vars.forwarded_arguments_marker}}
@@ -1092,6 +1109,7 @@ containerCargo(['build', '--release'])
 description = "Force clippy inside the container (the stable reference lint)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['clippy', '--release', '--', '-D', 'warnings'])
 {{vars.forwarded_arguments_marker}}
@@ -1101,6 +1119,7 @@ containerCargo(['clippy', '--release', '--', '-D', 'warnings'])
 description = "Force the tests inside the container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['nextest', 'run'])
 {{vars.forwarded_arguments_marker}}
@@ -1135,6 +1154,7 @@ depends = ["build"]
 description = "Verify move, held button down and up with a long press, and live title and app-id answers against a Slint client's Wayland protocol log"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
@@ -1250,6 +1270,7 @@ depends = ["build"]
 description = "Verify taskbar progress updates emitted on the private bus: merged state, ordered launcher-log records, percent-encoded URIs, and launcher-clear"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn, spawnSync } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync } = await import('node:fs')
@@ -1334,6 +1355,7 @@ depends = ["build"]
 description = "Verify the recording org.freedesktop.Notifications service: Notify, replacement, close reasons, actions, notification-log, and clear, with a bus client, a signal monitor, and a decoy session bus"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.decoy_runner}}
 // Runs inside the nested session as the hosted command; its environment holds the private bus address.
 const client = async () => {
@@ -1404,6 +1426,7 @@ depends = ["build"]
 description = "Verify the recording Plasma job view server like a KJob client: requestView, no-reply updates, suspended flag, terminate, and the V3 signals, with a decoy session bus"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.decoy_runner}}
 // Runs inside the nested session as the hosted command; its environment holds the private bus address.
 const client = async () => {
@@ -1466,6 +1489,7 @@ depends = ["build"]
 description = "Verify the private accent-color setting with a bus monitor, a Slint client that reports its accent hue, and a decoy session bus"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.decoy_runner}}
 // Runs inside the nested session as the hosted command; its environment holds the private bus address.
 const client = async () => {
@@ -1540,6 +1564,7 @@ depends = ["build"]
 description = "Compare the fake services' introspected members with the live host's Plasma services, read-only: introspection only, no job or notification is created on the host"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.decoy_runner}}
 // Members of the named interfaces from `busctl introspect` output, as "kind name signature result" lines.
 const members = (text, interfaces) => {
@@ -1601,6 +1626,7 @@ description = "Verify key names, chords, holds with client key repeat, Unicode t
 # Needs slint-viewer, and python3 with GTK 4 for the drop target. Every check runs and is reported; any failure exits 1.
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { createConnection } = await import('node:net')
@@ -2083,6 +2109,7 @@ description = "Verify --headless with a Slint client and no parent display: GPU 
 # draws on the GPU through EGL and dmabuf. Every check runs and is reported; any failure exits 1.
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { createServer, createConnection } = await import('node:net')
@@ -2421,6 +2448,7 @@ description = "Verify --headless --gpu on every usable device of this host (each
 # Every check runs and is reported; any failure exits 1.
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn, spawnSync } = await import('node:child_process')
 const { once } = await import('node:events')
 const { mkdtempSync, mkdirSync, readFileSync, readdirSync, readlinkSync, writeFileSync } = await import('node:fs')

@@ -271,7 +271,10 @@ so they land in the TypeScript instead of reaching the task:
    and six parser bodies act before their first read;
 - every inline node-eval body ends at the marker,
   and a task whose `usage` spec names its arguments prints
-  the task help for the words that bypassed the parser (the follow-up round on issue 6328).
+  the task help for the words that bypassed the parser (the follow-up round on issue 6328);
+- a task that declares no `usage` and reads no words refuses forwarded words before its body runs,
+  naming the task and the words and failing,
+  while a word whose line break leaves unparsable code fails in node before that check can name it.
 
 ### [mise watch](mise-watch.md)
 

@@ -178,6 +178,7 @@ description = "Create the output directory before nextest opens its temporary ar
 hide = true
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { mkdirSync } from 'node:fs'
 mkdirSync('target/verification', { recursive: true })
 {{vars.forwarded_arguments_marker}}

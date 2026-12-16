@@ -203,6 +203,10 @@ the follow-up round on [issue 6328](https://github.com/Aquaticats/Monochromatic/
 ended every inline node-eval body with the marker and gave the 63 tasks that declare a `usage` spec a recovery,
 recorded in [mise inline task arguments](mise-inline-task-arguments-land-in-the-script.md)
 under "Follow-up round on issue 6328".
+A task body that declares no `usage` and reads no words now refuses forwarded words before its body runs,
+names the task and the words,
+says that it takes none and fails,
+recorded there under "Refusal for a task that takes no words".
 
 This preserves spaces,
 quotes,

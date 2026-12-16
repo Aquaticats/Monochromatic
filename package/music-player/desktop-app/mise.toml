@@ -160,6 +160,7 @@ const runWindowsGnu = (cargoArgs) => {
 description = "Build the CachyOS build/run container image"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
@@ -178,6 +179,7 @@ containerImageBuild({ image: 'localhost/monochromatic/music-player', containerfi
 description = "Release build (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['build', '--release'])
 {{vars.forwarded_arguments_marker}}
@@ -187,6 +189,7 @@ runCargo(['build', '--release'])
 description = "Debug build (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['build'])
 {{vars.forwarded_arguments_marker}}
@@ -196,6 +199,7 @@ runCargo(['build'])
 description = "cargo check, no codegen (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['check'])
 {{vars.forwarded_arguments_marker}}
@@ -205,6 +209,7 @@ runCargo(['check'])
 description = "Run clippy with warnings denied (macOS/Windows native, else Linux host if dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--release', '--all-targets', '--', '-D', 'warnings'])
 {{vars.forwarded_arguments_marker}}
@@ -217,6 +222,7 @@ description = "Apply clippy's machine-applicable suggestions in place (host if d
 # repo-root .git is not visible and cargo fix would otherwise refuse to run.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs', '--all-targets'])
 {{vars.forwarded_arguments_marker}}
@@ -257,6 +263,7 @@ run = "node bin/third-party-notices.mjs --product desktop --features alsa-fallba
 description = "Build the CachyOS cross-compile + Wine image for x86_64-pc-windows-gnu (Linux only)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
@@ -274,6 +281,7 @@ description = "Release build for x86_64-pc-windows-gnu with MinGW-w64 GNU ld (na
 # target/windows-gnu/x86_64-pc-windows-gnu/release/music-player.exe from the Linux container.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 {{vars.windows_gnu_dispatch}}
 runWindowsGnu(['build', '--release', '--target', gnuTarget])
@@ -288,6 +296,7 @@ description = "cargo nextest run for x86_64-pc-windows-gnu (native on Windows wi
 # instead of failing. (cargo nextest run takes `--config KEY=VALUE` for Cargo, not for nextest, so the timeout needs this file.)
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 {{vars.windows_gnu_dispatch}}
 process.env.SLINT_EMIT_DEBUG_INFO = '1'
@@ -374,6 +383,7 @@ description = "Render ui/app.slint to target/app.slint.png HEADLESS; set SLINT_S
 # gitignored derived source so the actual component defaults remain unchanged.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs')
 mkdirSync('target', { recursive: true })
@@ -403,6 +413,7 @@ console.error(`rendered ${sourcePath} at ${width}x${height} -> target/app.slint.
 description = "Release build forced inside the container (asserts the container path)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['build', '--release'])
 {{vars.forwarded_arguments_marker}}
@@ -412,6 +423,7 @@ containerCargo(['build', '--release'])
 description = "clippy with warnings denied forced inside the container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['clippy', '--release', '--', '-D', 'warnings'])
 {{vars.forwarded_arguments_marker}}
@@ -423,6 +435,7 @@ description = "cargo nextest run forced inside the container"
 # need element ids in the generated UI. containerCargo forwards it via `-e`.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 process.env.SLINT_EMIT_DEBUG_INFO = '1'
 containerCargo(['nextest', 'run', '--release'])
@@ -436,6 +449,7 @@ description = "Alpine (musl) guard in podman, the same commands as the test-alpi
 # reference: change a command in both places.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync } = await import('node:fs')
 const { join, resolve } = await import('node:path')
@@ -470,6 +484,7 @@ description = "Assert the container build/clippy/test path works even when the h
 # path fails the task rather than being masked by a later passing step.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 execFileSync('mise', ['run', 'image'], { stdio: 'inherit' })
 containerCargo(['build', '--release'])
@@ -597,6 +612,7 @@ description = "Generate tiny per-codec audio fixtures with host ffmpeg (run once
 # (8000/12000/16000/24000/48000); 48000 is the safe common rate.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const specs = [
   { ext: 'wav', args: [] },
@@ -629,6 +645,7 @@ description = "Regenerate the macOS .icns + Windows .ico from asset/icon.svg (ru
 # gitignored); the committed outputs are asset/music-player.{icns,ico}.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync } = await import('node:fs')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
@@ -675,6 +692,7 @@ description = "Assemble dist/Music Player.app around the macOS Mach-O (synced fr
 # Cargo.toml version; asset/music-player.icns is the committed bundle icon.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { existsSync, rmSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, chmodSync } = await import('node:fs')
 const bin = process.env.MP_MACOS_BINARY ?? 'dist/music-player'
 if (!existsSync(bin)) { throw new Error(`macOS binary not found at ${bin}. Build on the Mac then copy target/release/music-player to ${bin}. Build task: //package/music-player/desktop-app:build`) }
@@ -701,6 +719,7 @@ description = "Sign dist/Music Player.app with rcodesign (Developer ID from env,
 # dist/selfsign, neutral subject; such a build will NOT pass Gatekeeper.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { existsSync, mkdirSync } = await import('node:fs')
 const app = 'dist/Music Player.app'
@@ -730,6 +749,7 @@ description = "Submit dist/Music Player.app to Apple notary and staple the ticke
 # with a real Developer ID (sign:macos with MP_MACOS_P12).
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { existsSync } = await import('node:fs')
 const app = 'dist/Music Player.app'
@@ -749,6 +769,7 @@ description = "Authenticode-sign dist/music-player.exe in the sign container (or
 # self-signed .pfx under dist/selfsign; SmartScreen will not trust it.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { existsSync, mkdirSync } = await import('node:fs')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
@@ -792,6 +813,7 @@ description = "Self-signed end-to-end check of the signing pipeline (needs dist/
 # produced are NOT distributable.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 console.log('== macOS: bundle + self-signed sign + verify ==')
 execFileSync('mise', ['run', 'bundle:macos'], { stdio: 'inherit' })

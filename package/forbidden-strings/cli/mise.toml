@@ -122,6 +122,7 @@ description = "Scan the complete repository with the release forbidden-strings b
 depends = ["build"]
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 // No --rules flag: the root mise [env] exports FORBIDDEN_STRINGS_RULES

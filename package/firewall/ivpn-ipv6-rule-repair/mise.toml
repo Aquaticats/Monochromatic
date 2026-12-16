@@ -47,6 +47,7 @@ description = "Run the repair against the kernel's own ip6tables, in a network n
 # which the image has, while the machine's packaged Node also needs libuv, abseil and ICU, which it does not.
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { spawn, } = await import('node:child_process');
 const { once, } = await import('node:events');
 const packageFolder = process.env.MISE_CONFIG_ROOT ?? process.cwd();
@@ -80,6 +81,7 @@ description = "Fail when an installed unit, timer or script differs from the rep
 # `install` calls, `enable` carries `--no-reload`, and `start` loads the unit files from disk as they now stand.
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { readFile, lstat, } = await import('node:fs/promises');
 const { join, } = await import('node:path');
 const repository = process.env.MISE_CONFIG_ROOT ?? process.cwd();

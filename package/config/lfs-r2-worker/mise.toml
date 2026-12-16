@@ -327,6 +327,7 @@ description = "HEAD every Worker object URL embedded in repository Markdown and 
 dir = "{{config_root}}/../../.."
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -401,6 +402,7 @@ if (failed.length > 0) { throw new Error(`${failed.length} Worker object URL(s) 
 description = "Fail when any Git configuration scope, or a tracked tool config, carries a credential in a URL, a key name or an Authorization header. Prints finding locations with credentials masked, then credential-free: yes or no."
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'

@@ -26,7 +26,11 @@
  spec names its arguments reads them from mise's `usage_<name>` variables, which mise sets only while its usage parser
  runs, so the words that arrive past the marker mean a bypassed parser: the task prints its own help and runs none of
  its body instead of running on the defaults. A task whose spec takes `var=#true` words reads them through
- `parseUsageArgs(usageArgWords())`, never by splitting mise's shell-escaped `usage_args` on a space.
+ `parseUsageArgs(usageArgWords())`, never by splitting mise's shell-escaped `usage_args` on a space. A task body that
+ declares no `usage` and reads no words starts with the shared refusal check, so words mise appends past the marker name
+ the task and the words, say the task takes none, run none of its body and fail; the check also refuses a word carrying
+ a line break when node can parse the pasted lines, and a real mise run through a root template and a package own body
+ shows both leave no trace of the body running.
  */
 
 import {
@@ -37,7 +41,12 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { spawnSync, } from 'node:child_process';
 import {
+  existsSync,
+  readFileSync,
+} from 'node:fs';
+import {
   glob,
+  mkdir,
   mkdtempDisposable,
   readFile,
   realpath,
@@ -107,6 +116,16 @@ const forwardedMarkerSnippet = '{{vars.forwarded_arguments_marker}}';
  The declaration of the marker's text.
  */
 const forwardedMarkerDeclaration = 'forwarded_arguments_marker = "';
+
+/**
+ The shared snippet that refuses forwarded words for a task that declares no usage and reads none.
+ */
+const refusalSnippet = '{{vars.refuse_forwarded_words_without_usage}}';
+
+/**
+ The declaration of the shared refusal check.
+ */
+const refusalDeclaration = 'refuse_forwarded_words_without_usage = """';
 
 /**
  The repository root, which holds the root task file and the package task files.
@@ -789,6 +808,27 @@ function namedWord(message: string,): string {
 }
 
 /**
+ Whether a node-eval task section's body reads forwarded words through the shared parser or a `usage_` variable.
+
+ @param section - one task section
+
+ @returns true when the body consumes words, so it is not a wordless task
+
+ @example
+ ```ts
+ readsItsWords(sectionWithParserCall); // true
+ ```
+ */
+function readsItsWords(section: TaskSection,): boolean {
+  for (const body of section.bodies) {
+    if (parserCalls(body,).some((line) => recoversItsWords(line,),)) return true;
+    if (body.includes('process.env.usage_',)) return true;
+    if (body.includes('forwardedHelpWords',)) return true;
+  }
+  return false;
+}
+
+/**
  Whether one word carries a line terminator.
 
  @param word - one forwarded word as the caller typed it
@@ -852,6 +892,55 @@ process.stdout.write('body ran with runs ' + (process.env.usage_runs ?? 'unset')
 {{vars.forwarded_arguments_marker}}
 """
 `;
+}
+
+/**
+ A scratch repository whose root template and package own body each write a trace file in their body.
+
+ Both bodies interpolate the root's own refusal check and end at the marker, so a refusal before the trace line proves
+ the check runs before the body text and the trace file is absent otherwise.
+
+ @returns TOML for the fixture root and for its `package/fixture/demo/mise.toml`
+
+ @example
+ ```ts
+ const { root, package: packageConfig } = wordlessRefusalConfiguration();
+ ```
+ */
+function wordlessRefusalConfiguration(): {
+  readonly root: string;
+  readonly packageConfig: string;
+} {
+  const traceLine = "await (await import('node:fs/promises')).writeFile(process.env.TRACE_FILE ?? '', 'body ran')\n";
+  return {
+    root: `monorepo_root = true
+[monorepo]
+config_roots = ["package/*/*"]
+[settings]
+experimental = true
+task.monorepo_depth = 3
+task.disable_spec_from_run_scripts = true
+[vars]
+${variableDeclaration('forwarded_arguments_marker',)}
+${variableDeclaration('refuse_forwarded_words_without_usage',)}
+[task_templates.traced]
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.refuse_forwarded_words_without_usage}}
+${traceLine}{{vars.forwarded_arguments_marker}}
+"""
+`,
+    packageConfig: `[tasks.from-template]
+extends = "traced"
+
+[tasks.own-body]
+shell = "node --input-type=module-typescript -e"
+run = """
+{{vars.refuse_forwarded_words_without_usage}}
+${traceLine}{{vars.forwarded_arguments_marker}}
+"""
+`,
+  };
 }
 
 /**
@@ -1168,6 +1257,42 @@ await describe({
       },
     },),
     it({
+      name: 'declares the wordless refusal check once in the root file and never in a package task file',
+      fn: async function refusalHasOneHome() {
+        expect(countOf(sharedSnippets, refusalDeclaration,),).toBe(1,);
+        const declarations = packageTaskFiles.filter((file) => file.text.includes(refusalDeclaration,),).map((file) => file.path);
+        expect(declarations,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts every inline node-eval body that takes no words with the shared refusal check and leaves word readers unguarded',
+      fn: async function everyWordlessBodyRefusesForwardedWords() {
+        expect(nodeEvalSections.length,).toBeGreaterThan(0,);
+        const wordless: LocatedSection[] = [];
+        const wordReaders: LocatedSection[] = [];
+        for (const entry of nodeEvalSections) {
+          if (entry.section.declaresUsage) continue;
+          if (readsItsWords(entry.section,)) wordReaders.push(entry,);
+          else wordless.push(entry,);
+        }
+        expect(wordless.length,).toBeGreaterThan(0,);
+        expect(wordReaders.length,).toBeGreaterThan(0,);
+        const unguarded = wordless.flatMap(function missingRefusal({ file, section },) {
+          return section.bodies
+            .map((body) => body.split('\n',)[0]?.trim() ?? '',)
+            .filter((first) => first !== refusalSnippet,)
+            .map((first) => `${file} ${section.name}: starts with ${first}`,);
+        },);
+        expect(unguarded,).toEqual([],);
+        const guardedReaders = wordReaders.flatMap(function unsolicitedRefusal({ file, section },) {
+          return section.bodies
+            .filter((body) => body.includes(refusalSnippet,),)
+            .map(() => `${file} ${section.name}`,);
+        },);
+        expect(guardedReaders,).toEqual([],);
+      },
+    },),
+    it({
       name: 'ends every inline node-eval task body with the marker comment, in the root file and in every package task file',
       fn: async function everyNodeEvalBodyIsMarked() {
         expect(nodeEvalSections.length,).toBeGreaterThan(0,);
@@ -1207,6 +1332,54 @@ await describe({
           return section.bodies.some((body) => body.includes('process.env.usage_args',),);
         },);
         expect(splitters.map(({ file, section }) => `${file} ${section.name}`,),).toEqual([],);
+      },
+    },),
+    it({
+      skip: notWindows,
+      name: 'refuses words before a root-template body or a package own body runs, naming the task and the words and leaving no trace',
+      fn: async function wordlessTasksRefuseForwardedWords() {
+        await using directory = await mkdtempDisposable(join(scratchRoot(), 'mise-wordless-refusal-',),);
+        const root = await realpath(directory.path,);
+        const mise = await resolveMise();
+        const configs = wordlessRefusalConfiguration();
+        await writeFile(join(root, 'mise.toml',), configs.root,);
+        const packageRoot = join(root, 'package', 'fixture', 'demo',);
+        await mkdir(packageRoot, { recursive: true, },);
+        await writeFile(join(packageRoot, 'mise.toml',), configs.packageConfig,);
+        const environment = fixtureEnvironment({ root, mise, },);
+        const runTask = (task: string, words: readonly string[], traceName: string,) => {
+          const traceFile = join(root, traceName,);
+          const separators = words.length === 0 ? [] : ['--',];
+          const result = spawnSync(mise, ['run', task, ...separators, ...words,], {
+            cwd: root,
+            env: { ...environment, TRACE_FILE: traceFile, },
+            encoding: 'utf8',
+            timeout: 60_000,
+            maxBuffer: 8_000_000,
+          },);
+          return { result, traceFile, };
+        };
+        const cases = [
+          { task: '//package/fixture/demo:from-template', name: 'root-template', },
+          { task: '//package/fixture/demo:own-body', name: 'package-own-body', },
+        ];
+        for (const { task, name, } of cases) {
+          const control = runTask(task, [], `${name}-control-trace`,);
+          expect(exitText(control.result.status ?? undefined,),).toBe('0',);
+          expect(readFileSync(control.traceFile, 'utf8',),).toBe('body ran',);
+          const refused = runTask(task, ['one-file.ts',], `${name}-words-trace`,);
+          expect(refused.result.status,).not.toBe(0,);
+          const stderr = refused.result.stderr ?? '';
+          expect(stderr,).toContain(task,);
+          expect(stderr,).toContain('takes no arguments',);
+          expect(stderr,).toContain('one-file.ts',);
+          expect(stderr,).toContain('none of its body ran',);
+          expect(existsSync(refused.traceFile,),).toBe(false,);
+          const broken = runTask(task, ['a\n// b',], `${name}-line-break-trace`,);
+          expect(broken.result.status,).not.toBe(0,);
+          expect(broken.result.stderr ?? '',).toContain('contains a line break',);
+          expect(existsSync(broken.traceFile,),).toBe(false,);
+        }
       },
     },),
     it({

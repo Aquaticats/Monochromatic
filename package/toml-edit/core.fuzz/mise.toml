@@ -21,6 +21,7 @@ run = "node src/ci-scope.unit.test.ts"
 description = "Lint the dependency-free scope entry and its subprocess regression tests"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src/ci-scope.ts', 'src/ci-scope-git.ts', 'src/ci-scope-error.ts', 'src/ci-scope.unit.test.ts'])

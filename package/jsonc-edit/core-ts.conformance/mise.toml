@@ -21,6 +21,7 @@ run = "node src/jsonc.conformance.unit.test.ts"
 description = "Fail when the shared JSONC conformance fixture copies drift"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { createHash } = await import('node:crypto')
 const { readFile } = await import('node:fs/promises')
 const { resolve } = await import('node:path')

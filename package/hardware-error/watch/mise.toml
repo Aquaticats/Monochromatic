@@ -20,6 +20,7 @@ run = "node src/bin/since-boot.ts"
 description = "Fail when the installed hardware-error-watch.service differs from systemd/hardware-error-watch.service"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 // The install is three commands, and none of them reloads the service manager: a session on this machine
 // never does that, so `enable` carries `--no-reload` and `start` loads the unit's files from disk as they
 // now stand. The running unit is confirmed, not assumed, with the `show` line this task prints.

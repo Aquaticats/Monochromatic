@@ -227,6 +227,7 @@ run = "node bin/test-container.ts rust_inferred_constants"
 description = "Verify processors in a mount-free, network-disabled snapshot with cached native dependencies"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { spawnSync } from 'node:child_process';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -287,6 +288,7 @@ run = "rustfmt --edition 2024 src/processors.rs src/processors_check.rs src/proc
 description = "Probe consumer failure anchors against the existing immutable library without rebuilding it"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { spawnSync } from 'node:child_process';
 import { diskWeightArguments } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 function podman(args, allowFailure = false) {
@@ -313,6 +315,7 @@ try {
 description = "Record processor source hashes and render-check the scoped Markdown handoff"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { createHash } from 'node:crypto';
 import { readdir, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -371,6 +374,7 @@ run = ["cargo mutants --help", "rustc --help"]
 description = "Inspect concrete guard mutant identities without compiling or mutating source"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { spawnSync } from 'node:child_process';
 import { exclusionArguments } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 const files = ['src/processors_projection.rs', 'src/processors_prepare.rs', 'src/processors_rewrite.rs'];
@@ -384,6 +388,7 @@ description = "Run Clippy against the processor-tested bounded source snapshot"
 depends = ["test:processors"]
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 import { spawnSync } from 'node:child_process';
 import { diskWeightArguments } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 const compiler = spawnSync('rustc', ['--print', 'sysroot'], { encoding: 'utf8' });

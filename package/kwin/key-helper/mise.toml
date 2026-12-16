@@ -57,6 +57,7 @@ run = "mise watch -w src -r -- node src/index.ts"
 description = "Embed the built ESM bundle into a Node SEA binary (key-helper-service)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync, } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, } from 'node:fs'
 import { basename, join, resolve, } from 'node:path'
@@ -97,6 +98,7 @@ description = "Symlink the KWin script, point autostart at the in-repo binary, e
 # checkout path with a space or a quote used to break it silently.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 import { execFileSync } from 'node:child_process'
 import { installKeyHelper } from './src/install.ts'
 

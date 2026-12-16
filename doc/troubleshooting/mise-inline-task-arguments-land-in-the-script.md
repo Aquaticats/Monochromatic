@@ -386,6 +386,49 @@ which only a session allowed to edit `doc/decision/` may amend;
 and a task that reads no arguments now ignores forwarded words silently,
 which is the shape the shared parser already gave `check:bundle-imports`.
 
+### Refusal for a task that takes no words, recorded 2026-12-15T23:36:11-05:00
+
+Unapproved and non-final:
+a Pi run wrote this note;
+the owner has not accepted the change.
+
+The silent drop above is mended for every inline node-eval task that declares no `usage` spec:
+1,499 tasks measured with `mise tasks --all --hidden --json` on this tree,
+with `format:oxlint` among them.
+A task given words now names the task and the words,
+says that it takes none,
+runs none of its body and ends with a failure.
+A task whose `usage` spec takes or names words,
+and the answer to `--help` and `-h` where a help exists,
+keep the behavior recorded under
+[Follow-up round on issue 6328](#follow-up-round-on-issue-6328-recorded-2026-12-16t035000-0500).
+
+The shared `vars.refuse_forwarded_words_without_usage` block is the check.
+It stands as the first line of each affected body instead of a static import near the marker:
+the bodies come from root templates,
+shared variables and package bodies,
+and a reader sees the refusal check at the top of the body and its name in the task file.
+The check reads the words mise appended past the marker from `process.execArgv`,
+the same source `vars.parse_usage_args` reads,
+and throws before the next body line.
+It is interpolated into 204 body sections:
+27 sections in the root `mise.toml` (the no-usage templates and root own-body tasks)
+and 177 sections in 53 `package/*/*/mise.toml` files.
+`lint:monochromatic-lint`, the one no-usage body that reads its words,
+does not interpolate the check.
+A body inheriting a root template gets the check with the template body;
+a package task that adds a `usage` spec overrides the body and its own recovery instead.
+`root-task-shared-shapes.unit.test.ts` holds every wordless body to the check,
+leaves word readers unguarded,
+and runs both a root-template task and a package own-body task through real mise,
+each with a body that would write a trace file:
+no arguments writes the trace and exits 0,
+an ordinary word or a parseable line-break word exits non-zero naming the task and the words,
+and no trace file appears.
+
+A word carrying a line break whose pasted lines do not parse is refused by node's TypeScript parser before the check runs,
+so the check cannot name that word.
+
 ## Verified workarounds
 
 ### End the body with a marker comment and read the words from node's eval source

@@ -5,6 +5,7 @@ extends = "lint"
 description = "Lint this sidecar's authored source with Oxlint; upstream-conf/ is a vendored oracle fixture, not repository-owned code"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.dispatch_workspace_node}}
 ensureOxlintConfig()
 runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['src'])

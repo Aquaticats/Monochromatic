@@ -155,6 +155,7 @@ run = "node --test bin/ghostty-offline-inputs.test.ts"
 description = "Build the CachyOS build/run container image"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 // CACHYOS_IMAGE is the CachyOS image this host's CPU level supports (cachyos-v4, -v3 or plain), resolved by the repository's
 // cachyos-image command; it throws on a host that is not x86-64, because these images have no Alpine variant.
@@ -173,6 +174,7 @@ containerImageBuild({ image: 'localhost/monochromatic/terminal', containerfile: 
 description = "Build the Ubuntu 24.04 release container image: the base of the IDE release image, so shipped binaries keep the glibc of Ubuntu 24.04"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 // RUST_TOOLCHAIN is the nightly chromapm.lock.json records; the Containerfile has no default, so a build without it stops.
 const rustToolchainBuildArgument = execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/locked-rust-toolchain.ts'), '--build-argument'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim()
@@ -188,6 +190,7 @@ containerImageBuild({ image: 'localhost/monochromatic/terminal-release', contain
 description = "Release build (host if Zig + dev libs present, else container), then stage runtime shared libraries"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['build', '--release'])
 execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
@@ -198,6 +201,7 @@ execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'
 description = "Debug build (host if Zig + dev libs present, else container), then stage runtime shared libraries"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['build'])
 execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:debug'], { stdio: 'inherit' })
@@ -208,6 +212,7 @@ execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:debug'],
 description = "Copy release libghostty-vt shared libraries into the binary rpath directory"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.stage_runtime_libs}}
 stageLibghosttyRuntimeLibs('release')
 {{vars.forwarded_arguments_marker}}
@@ -217,6 +222,7 @@ stageLibghosttyRuntimeLibs('release')
 description = "Copy debug libghostty-vt shared libraries into the binary rpath directory"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.stage_runtime_libs}}
 stageLibghosttyRuntimeLibs('debug')
 {{vars.forwarded_arguments_marker}}
@@ -226,6 +232,7 @@ stageLibghosttyRuntimeLibs('debug')
 description = "cargo check (host if Zig + dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['check'])
 {{vars.forwarded_arguments_marker}}
@@ -235,6 +242,7 @@ runCargo(['check'])
 description = "Run clippy with warnings denied (host if Zig + dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 {{vars.forwarded_arguments_marker}}
@@ -247,6 +255,7 @@ description = "Apply clippy's machine-applicable suggestions in place (host if Z
 # repo-root .git is not visible and cargo fix would otherwise refuse to run.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs', '--all-targets'])
 {{vars.forwarded_arguments_marker}}
@@ -256,6 +265,7 @@ runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs'
 description = "cargo nextest run (host if Zig + dev libs present, else container)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 runCargo(['nextest', 'run', '--release'])
 {{vars.forwarded_arguments_marker}}
@@ -271,6 +281,7 @@ description = "Build --features slint/mcp (debug), stage libs, and run HEADLESS 
 # target/mcp-xdg. Port 9316 keeps it distinct from the music player's 9315.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 {{vars.stage_runtime_libs}}
 const { mkdirSync, copyFileSync } = await import('node:fs')
@@ -301,6 +312,7 @@ run = "slint-viewer --check ui/app.slint"
 description = "Render ui/app.slint to target/app.slint.png HEADLESS (slint-viewer --screenshot, default property values, no window) for a quick static-layout snapshot"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync } = await import('node:fs')
 mkdirSync('target', { recursive: true })
@@ -313,6 +325,7 @@ console.error('rendered ui/app.slint -> target/app.slint.png')
 description = "Release build forced inside the container, then stage runtime libraries (asserts the container path)"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['build', '--release'])
 execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
@@ -323,6 +336,7 @@ execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'
 description = "clippy with warnings denied forced inside the container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
 {{vars.forwarded_arguments_marker}}
@@ -332,6 +346,7 @@ containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
 description = "cargo nextest run forced inside the container"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 containerCargo(['nextest', 'run', '--release'])
 {{vars.forwarded_arguments_marker}}
@@ -343,6 +358,7 @@ description = "Assert the container build/clippy/test path works even when the h
 # path fails the task rather than being masked by a later passing step.
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 execFileSync('mise', ['run', 'image'], { stdio: 'inherit' })
 containerCargo(['build', '--release'])
@@ -355,6 +371,7 @@ containerCargo(['nextest', 'run', '--release'])
 description = "Build (host if Zig + dev libs present, else container), install desktop metadata and runtime libraries, then run the GUI on the host"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
 const { mkdirSync, copyFileSync } = await import('node:fs')
 const { join } = await import('node:path')

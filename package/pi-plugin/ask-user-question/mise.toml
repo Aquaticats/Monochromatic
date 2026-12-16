@@ -46,6 +46,7 @@ run = ["mise run //package/pi-plugin/ask-user-question:build", "mise run //packa
 hide = true
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { createRequestRegistry, requestExternalAnswer } = await import('./dist/final/node/index.mjs')
 const { mkdtempDisposable } = await import('node:fs/promises')
 const { tmpdir } = await import('node:os')

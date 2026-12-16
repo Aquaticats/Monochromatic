@@ -25,6 +25,7 @@ extends = "test:unit"
 description = "Smoke-test Storage Box hostname resolver without network access"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const result = JSON.parse(execFileSync('node', ['src/resolve_storagebox_hosts.ts'], { input: '{"hostnames":""}', encoding: 'utf8' }))
 if (result.ips !== '') { throw new Error(`expected empty ips, got ${result.ips}`) }
@@ -52,6 +53,7 @@ if (result.ips === '') { throw new Error(`expected resolved ips for ${host}`) }
 description = "Smoke-test service hostname resolver without network access"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const result = JSON.parse(execFileSync('node', ['src/resolve_hosts.ts'], { input: '{"hostnames":""}', encoding: 'utf8' }))
 if (Object.keys(result).length !== 0) { throw new Error(`expected empty map, got ${JSON.stringify(result)}`) }
@@ -79,6 +81,7 @@ if (!result[host]) { throw new Error(`expected resolved ips for ${host}`) }
 description = "Verify ASN database filtering, atomic cache replacement, and corrupt-cache rejection"
 shell = "node --input-type=module-typescript -e"
 run = '''
+{{vars.refuse_forwarded_words_without_usage}}
 const { mkdtemp, readdir, rm, unlink, writeFile } = await import('node:fs/promises')
 const { tmpdir } = await import('node:os')
 const { join } = await import('node:path')
@@ -128,6 +131,7 @@ if (!malformedRecordRejected) { throw new Error('expected malformed target ASN r
 description = "Smoke-test OpenTofu external helpers against local cache files when present"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { existsSync, readFileSync } = await import('node:fs')
 if (existsSync('src/cache_AS41231.txt')) {
