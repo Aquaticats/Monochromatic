@@ -223,10 +223,10 @@ pub fn parse_remove_plan(
     // if (operands.length !== 1 || !operand) return undefined;
     // ```
     let operands: Vec<&OsString> = operands_after_options(rest);
-    let [operand] = operands.as_slice() else {
+    let [typed] = operands.as_slice() else {
         return None;
     };
-    let operand: &OsString = operand;
+    let operand: &OsString = typed;
     // Joined to the start directory an empty operand would name that directory, while Git answers that '' is not a working tree.
     if operand.is_empty() {
         return None;
