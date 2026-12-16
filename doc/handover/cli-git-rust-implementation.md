@@ -11397,6 +11397,14 @@ and put the rule `package-publish-exports` back as commit `a8922f7bc25` has it.
 The installed release refuses a rule it does not know,
 so the order matters.
 
+### A package that has to reach npm first (recorded 2026-12-16T16:12:56-05:00)
+
+`@monochromatic-dev/type-guard-core` is on `main` since 2026-12-16 and is not published.
+Public packages use it,
+`config-rolldown` and `watch-restart-cli` among them.
+Publish it before or with the next release of any of them:
+a published package depends only on published packages (`doc/decision/npm-publishing.md`).
+
 ### Agents
 
 How many run at once and what bounds them is in
