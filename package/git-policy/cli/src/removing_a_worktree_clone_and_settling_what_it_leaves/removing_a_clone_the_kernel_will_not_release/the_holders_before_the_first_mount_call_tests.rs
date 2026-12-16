@@ -925,7 +925,7 @@ fn a_container_or_another_process_keeps_the_holder_refusal_as_today() {
         .before_the_first_mount_call(&container_question.at())
         .expect("a running container's namespace still refuses the removal");
     let UnmountOutcome::Refused {
-        said,
+        said: container_said,
         ..
     } = container_refused
     else {
@@ -937,12 +937,15 @@ fn a_container_or_another_process_keeps_the_holder_refusal_as_today() {
         "fewer than two forces were given",
         "git worktree remove --force --force",
     ] {
-        assert!(said.contains(part), "the sentence says {part}: {said}");
+        assert!(
+            container_said.contains(part),
+            "the sentence says {part}: {container_said}"
+        );
     }
     for part in ["Podman's idle pause process", "podman system migrate"] {
         assert!(
-            !said.contains(part),
-            "a container is not named as Podman's pause: {said}"
+            !container_said.contains(part),
+            "a container is not named as Podman's pause: {container_said}"
         );
     }
 }
