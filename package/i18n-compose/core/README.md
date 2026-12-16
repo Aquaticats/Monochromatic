@@ -163,6 +163,22 @@ const nouns = {
 i18n.np('en', { kind: 'noun.counted', count: 2, noun: 'water', },); // throws
 ```
 
+## Catalan plural forms
+
+Catalan plural morphology cannot be derived reliably from the noun surface,
+so every Catalan `NounEntry` used in `noun.counted` with a count other than 1
+must declare `plural`.
+A missing `plural` throws instead of appending an English `s`.
+
+```ts
+const nouns = {
+  cosa: {
+    surface: 'cosa',
+    plural: 'coses',
+  },
+};
+```
+
 ## English auxiliary strategies
 
 English verb entries may set `auxiliaryStrategy` for question and complement construction.

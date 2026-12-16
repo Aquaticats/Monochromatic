@@ -18,29 +18,42 @@ import type { GrammaticalNumber, } from '../../grammar-primitives.ts';
 /**
  Returns the plural surface for a noun under a specific count.
  
+ Catalan plural morphology is not derivable from the surface alone, so the
+ entry must declare its plural explicitly rather than inheriting an English
+ `s` fallback.
+ 
  @param entry - resolved noun entry
  
  @param count - count requesting the form
  
- @returns plural surface; falls back to `surface + s`
+ @param noun - noun key used in the diagnostic when no plural is declared
+ 
+ @returns plural surface declared by the noun entry
+ 
+ @throws Error when the noun entry declares no plural
  
  @example
  ```ts
- nounPlural({ entry: { surface: 'gat', plural: 'gats' }, count: 2 }); // 'gats'
+ nounPlural({ entry: { surface: 'gat', plural: 'gats' }, count: 2, noun: 'cat' }); // 'gats'
  ```
  */
 function nounPlural(
   {
     entry,
     count,
+    noun,
   }: {
     readonly entry: NounEntry;
     readonly count: number;
+    readonly noun: string;
   },
 ): string {
   if (entry.plural
-    === undefined)
-    return `${entry.surface}s`;
+    === undefined) {
+    throw new Error(
+      `Catalan noun '${noun}' has no declared plural; add plural to its NounEntry`,
+    );
+  }
   if ((typeof entry.plural) === 'string')
     return entry.plural;
   return entry.plural(count,);
@@ -183,6 +196,7 @@ export function makeCatalanNounPhraseRenderer<S extends string, N extends string
         : nounPlural({
           entry,
           count: phrase.count,
+          noun: phrase.noun,
         },);
       return `${String(phrase.count,)} ${surface}`;
     }
