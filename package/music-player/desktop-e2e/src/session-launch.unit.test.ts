@@ -68,6 +68,23 @@ function propertyValues({ args, property, }: { readonly args: readonly string[];
     .map((argument,) => argument.slice(prefix.length,),);
 }
 
+/**
+ Restores the host variables a test changed from a snapshot, deleting the ones that were unset.
+
+ @param saved - the variables as they were before the test
+ */
+function restoreHostEnvironment(saved: NodeJS.ProcessEnv,): void {
+  process.env.WAYLAND_DISPLAY = saved.WAYLAND_DISPLAY ?? '';
+  process.env.XDG_RUNTIME_DIR = saved.XDG_RUNTIME_DIR ?? '';
+  process.env.PATH = saved.PATH ?? '';
+  if (saved.WAYLAND_DISPLAY === undefined)
+    delete process.env.WAYLAND_DISPLAY;
+  if (saved.XDG_RUNTIME_DIR === undefined)
+    delete process.env.XDG_RUNTIME_DIR;
+  if (saved.PATH === undefined)
+    delete process.env.PATH;
+}
+
 await describe({
   name: unitNameOf.name,
   children: [
@@ -100,13 +117,32 @@ await describe({
           runtimeDir: '/run/user/1234',
           path: '/usr/bin',
         },);
-        process.env.WAYLAND_DISPLAY = saved.WAYLAND_DISPLAY ?? '';
-        process.env.XDG_RUNTIME_DIR = saved.XDG_RUNTIME_DIR ?? '';
-        process.env.PATH = saved.PATH ?? '';
-        if (saved.WAYLAND_DISPLAY === undefined)
-          delete process.env.WAYLAND_DISPLAY;
-        if (saved.XDG_RUNTIME_DIR === undefined)
-          delete process.env.XDG_RUNTIME_DIR;
+        restoreHostEnvironment(saved,);
+      },
+    },),
+    it({
+      name: 'restores each host variable as it was, deleting the ones that were unset and keeping the set ones',
+      fn: async ({ expect, }) => {
+        const saved = { ...process.env, };
+        try {
+          process.env.WAYLAND_DISPLAY = 'wayland-7';
+          process.env.XDG_RUNTIME_DIR = '/run/user/7';
+          process.env.PATH = '/usr/bin';
+          restoreHostEnvironment({ ...saved, WAYLAND_DISPLAY: undefined, XDG_RUNTIME_DIR: undefined, PATH: undefined, },);
+          expect(process.env.WAYLAND_DISPLAY,).toBeUndefined();
+          expect(process.env.XDG_RUNTIME_DIR,).toBeUndefined();
+          expect(process.env.PATH,).toBeUndefined();
+          process.env.WAYLAND_DISPLAY = 'wayland-8';
+          process.env.XDG_RUNTIME_DIR = '/run/user/8';
+          process.env.PATH = '/bin';
+          restoreHostEnvironment({ ...saved, WAYLAND_DISPLAY: 'wayland-9', XDG_RUNTIME_DIR: '/run/user/9', PATH: '/sbin', },);
+          expect(process.env.WAYLAND_DISPLAY,).toBe('wayland-9',);
+          expect(process.env.XDG_RUNTIME_DIR,).toBe('/run/user/9',);
+          expect(process.env.PATH,).toBe('/sbin',);
+        }
+        finally {
+          restoreHostEnvironment(saved,);
+        }
       },
     },),
   ],
