@@ -39,6 +39,9 @@
 //!   repairing the new worktree and handing its trash over.
 //! - `a_slot_that_already_has_a_root_record.rs`:
 //!   exclude a fresh clone that the recorded identities would prevent mounting.
+//! - `add_proof_tree.rs`:
+//!   the digest of a mounted copy's tree,
+//!   and the refusal that keeps a tree holding what the add did not write.
 //! - `add_proof_objects.rs`:
 //!   unmounting and destroying the clone and origin snapshot an add itself recorded.
 //! - `add_proof_retry.rs`:
@@ -82,6 +85,9 @@ pub mod add_fill_restore;
 
 /// A fresh add at a previously recorded slot can still use an ordinary checkout.
 pub mod a_slot_that_already_has_a_root_record;
+
+/// The digest of a mounted copy's tree and the refusal that keeps an outsiders' tree.
+pub(crate) mod add_proof_tree;
 
 /// Unmounting and destroying the clone and snapshot an add itself recorded.
 pub(crate) mod add_proof_objects;

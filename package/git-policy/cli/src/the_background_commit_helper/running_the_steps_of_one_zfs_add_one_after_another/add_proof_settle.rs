@@ -22,13 +22,19 @@
 //! const lines = await finishWithGitsOwnCheckout(steps, record, reason);
 //! ```
 
-use super::add_proof_fallback::finish_with_gits_own_checkout;
-use super::add_proof_objects::unmount_the_added_clone;
+use super::add_proof_fallback::{
+    finish_with_gits_own_checkout,
+    settle_marker_tree,
+};
+use super::add_proof_objects::{
+    keep_a_tree_the_add_did_not_write,
+    unmount_the_added_clone,
+};
 use super::add_proof_retry::{
     SettleNext,
     read_settle_marker,
     remove_settle_marker,
-    write_settle_marker,
+    settle_refused_line,
 };
 use super::add_route_report::end_step_with;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
@@ -94,18 +100,17 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     reason: &str,
     attempt: u32,
 ) -> Result<(), StepRefusal> {
-    write_settle_marker(
-        steps.home_path,
-        steps.route.slot.as_str(),
-        &record.nonce,
-        SettleNext::Retry,
-        attempt,
-        reason,
-    )
-    .map_err(StepRefusal::refused)?;
-    end_step_with(
+    if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
+        record.phase = Phase::Settling;
+        record.settle_reason = Some(SettleReason::Proof);
+        write_the_record(steps, record)?;
+    }
+    let tree: Option<String> =
+        settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
+    let result: Result<(), StepRefusal> = end_step_with(
         begin_step("zfsProofRetrySettle"),
         (|| -> Result<(), StepRefusal> {
+            keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
             unmount_the_added_clone(steps, record)?;
             if let (Some(guid), Some(txg)) = (record.clone_guid, record.clone_createtxg) {
                 steps
@@ -118,7 +123,7 @@ pub(crate) fn settle_this_attempt_for_a_retry(
                     )
                     .map_err(StepRefusal::refused)?;
             }
-            if matches!(record.phase, Phase::Mounted | Phase::Cloned) {
+            if matches!(record.phase, Phase::Mounted | Phase::Cloned | Phase::Settling) {
                 record.phase = Phase::Snapshotted;
                 record.settle_reason = None;
                 record.clone_guid = None;
@@ -161,7 +166,17 @@ pub(crate) fn settle_this_attempt_for_a_retry(
                 .map_err(StepRefusal::refused)?;
             return Ok(());
         })(),
-    )
+    );
+    return result.map_err(|failure| {
+        return StepRefusal {
+            message: settle_refused_line(
+                steps.route.slot.as_str(),
+                failure.message.as_str(),
+            ),
+            code: failure.code,
+            proof: false,
+        };
+    });
 }
 
 /// What:

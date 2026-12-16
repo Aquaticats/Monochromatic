@@ -66,13 +66,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::TheLiveSettle;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::LiveRemovalStagingFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::staged_unmount::clean_up_after_the_unmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_self_cancelling_seam::TheRemovalCancelling;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::LiveRemovalUnmount;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::path::Path;
-use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_claim_sweep::report_staging_after_removal;
 
 /// The status a removal that finished ends in,
 /// because the worktree is gone.
@@ -278,7 +278,12 @@ pub(crate) fn remove_after_check(
         },
         Err(stop) => the_answer_of_a_stop(stop),
     };
-    report_staging_after_removal(common_dir, recorded.clone_guid, &mut answer.lines);
+    for notice in clean_up_after_the_unmount(common_dir, recorded.clone_guid) {
+        if !answer.lines.is_empty() && !answer.lines.ends_with('\n') {
+            answer.lines.push('\n');
+        }
+        answer.lines.push_str(notice.as_str());
+    }
     return answer;
 }
 

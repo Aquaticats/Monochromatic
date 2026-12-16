@@ -67,6 +67,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// Import the folder the unmount handler binds,
 /// which the wrapper makes before it asks.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::RemovalStagingFolder;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::staged_unmount::AStagedUnmount;
 /// Import every way the removal stops,
 /// and which step of the plan's write could not be done.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::{
@@ -81,7 +82,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     ExpectedUnmount,
-    RemovalIntent,
     RemovalUnmount,
     UnmountProof,
     verify_the_clone_unmount,
@@ -295,32 +295,25 @@ fn the_steps_of_the_unmount(
     // const cloneGuid = prepared.proven.identities.clone.guid;
     // ```
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    // The handler's unmount turn opens this folder before anything else, so the wrapper makes it before it asks.
-    let intent: RemovalIntent = RemovalIntent::fresh()?;
-    request
-        .staging
-        .make_the_folder(clone_guid, request.common_dir, intent.nonce.as_str())?;
-    // What: the clone-local values this removal's intent is written with, which a forced removal's arm names.
-    // Why:  the intent and the caller's value and the force word travel as one property list,
-    //  so no call lands the intent without them and one request carries all three under one nonce.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const values = theValuesTheUnmountCarries(request, intent.nonce);
-    // ```
-    let values: NvList = the_values_the_unmount_carries(request, &intent.nonce)?;
-    let answer =
-        request
-            .unmount
-            .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
-    let proof: UnmountProof = verify_the_clone_unmount(
-        &answer,
-        &ExpectedUnmount {
-            clone_guid,
-            nonce: intent.nonce.clone(),
+    let proof: UnmountProof = AStagedUnmount {
+        common_dir: request.common_dir,
+        clone_guid,
+        staging: request.staging,
+        unmount: request.unmount,
+    }
+    .request(
+        |nonce| return the_values_the_unmount_carries(request, nonce),
+        |answer, nonce| {
+            return verify_the_clone_unmount(
+                answer,
+                &ExpectedUnmount {
+                    clone_guid,
+                    nonce: nonce.clone(),
+                },
+                prepared.recorded.clone_dataset.as_str(),
+                &ScanFile::live(),
+            );
         },
-        prepared.recorded.clone_dataset.as_str(),
-        &ScanFile::live(),
     )?;
     // The design verifies the clone GUID, the underlay identity and the Git registration again after the unmount, so a
     // registration swapped during the request stops the plan rather than the destroy. The proof is the same identity
@@ -441,30 +434,25 @@ fn the_steps_of_a_resumed_plan(
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    let intent: RemovalIntent = RemovalIntent::fresh()?;
-    request
-        .staging
-        .make_the_folder(clone_guid, request.common_dir, intent.nonce.as_str())?;
-    // What: the clone-local values the second intent is written with, under this run's own nonce.
-    // Why:  a resumed removal rewrites the plan under its own request, so its values carry that request's nonce and no other's.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const values = theValuesTheUnmountCarries(request, intent.nonce);
-    // ```
-    let values: NvList = the_values_the_unmount_carries(request, &intent.nonce)?;
-    let answer =
-        request
-            .unmount
-            .request_the_unmount(&intent.mount_intent(), &values, clone_guid)?;
-    let proof: UnmountProof = verify_the_clone_unmount(
-        &answer,
-        &ExpectedUnmount {
-            clone_guid,
-            nonce: intent.nonce.clone(),
+    let proof: UnmountProof = AStagedUnmount {
+        common_dir: request.common_dir,
+        clone_guid,
+        staging: request.staging,
+        unmount: request.unmount,
+    }
+    .request(
+        |nonce| return the_values_the_unmount_carries(request, nonce),
+        |answer, nonce| {
+            return verify_the_clone_unmount(
+                answer,
+                &ExpectedUnmount {
+                    clone_guid,
+                    nonce: nonce.clone(),
+                },
+                prepared.recorded.clone_dataset.as_str(),
+                &ScanFile::live(),
+            );
         },
-        prepared.recorded.clone_dataset.as_str(),
-        &ScanFile::live(),
     )?;
     prove_the_adds_registration(request.common_dir, &prepared.recorded)
         .map_err(|stop| return stop.after_the_unmount(request.slot))?;

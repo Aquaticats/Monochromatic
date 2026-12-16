@@ -110,6 +110,9 @@ pub(crate) struct SettleMarker {
     /// The proof refusal's own words,
     /// on one line.
     pub(crate) reason: String,
+    /// The tree digest the refused attempt left while its clone stood mounted,
+    /// or nothing when the clone was already unmounted.
+    pub(crate) tree: Option<String>,
 }
 
 /// What:
@@ -168,15 +171,19 @@ pub(crate) fn write_settle_marker(
     next: SettleNext,
     attempt: u32,
     reason: &str,
+    tree: Option<&str>,
 ) -> Result<PathBuf, String> {
     let path: PathBuf = home.join(settle_name(slot));
-    let text: String = format!(
+    let mut text: String = format!(
         "nonce={}\nnext={}\nattempt={}\nreason={}\n",
         nonce.as_str(),
         next.word(),
         attempt,
         reason_on_one_line(reason)
     );
+    if let Some(digest) = tree {
+        text.push_str(format!("tree={digest}\n").as_str());
+    }
     replace_private_file(path.as_path(), text.as_bytes()).map_err(|error| {
         return format!(
             "the settle marker {} cannot be written ({error}), so the add changed nothing",
@@ -222,6 +229,7 @@ pub(crate) fn read_settle_marker(
     let mut next: Option<SettleNext> = None;
     let mut attempt: Option<u32> = None;
     let mut reason: String = String::new();
+    let mut tree: Option<String> = None;
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else {
             return Err(format!(
@@ -248,6 +256,7 @@ pub(crate) fn read_settle_marker(
                 })?);
             }
             "reason" => reason = String::from(value),
+            "tree" => tree = Some(String::from(value)),
             _other => {}
         }
     }
@@ -262,6 +271,7 @@ pub(crate) fn read_settle_marker(
             return format!("the settle marker {} names no attempt", path.display());
         })?,
         reason,
+        tree,
     }));
 }
 
@@ -351,22 +361,44 @@ pub(crate) fn fallback_route_line(
 }
 
 /// What:
-///  The refusal when the fallback settle could not finish,
-///  naming the same slot for the next add and where to inspect it.
+///  The refusal when a settle of this add could not finish,
+///  naming the slot and the two commands that get it out of its state.
 /// Why:
 ///  The marker makes the next add at the same name continue the settle,
-///  so the advice is followable at the same name.
+///  and the removal's own command gets the slot out of a half-filled worktree,
+///  so both commands are named in one line a person can follow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const line = fallback_failed_line(slot, reason);
+/// const line = settleRefusedLine(slot, reason);
+/// ```
+pub(crate) fn settle_refused_line(
+    slot: &str,
+    reason: &str,
+) -> String {
+    return format!(
+        "the settle of `{slot}` stopped: {reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)"
+    );
+}
+
+/// What:
+///  The refusal when the fallback settle could not finish,
+///  naming the same slot and both commands that get the slot out of its state.
+/// Why:
+///  The marker makes the next add at the same name continue the settle,
+///  and the removal's own command gets the slot out of a half-filled worktree;
+///  the sentence says both so a person picks the one that fits what they wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = fallbackFailedLine(slot, reason);
 /// ```
 pub(crate) fn fallback_failed_line(
     slot: &str,
     reason: &str,
 ) -> String {
     return format!(
-        "{reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle; if it still refuses, inspect the slot with `git worktree list` and `git monochromatic-git-policy-cli doctor`"
+        "the settle of `{slot}` stopped: {reason}. The add left its settle marker and records for the same slot. Ways forward: run the add again at `{slot}`, which continues this settle, or remove the worktree with `git worktree remove -- {slot}` (adding `--force` if Git refuses it)"
     );
 }
 

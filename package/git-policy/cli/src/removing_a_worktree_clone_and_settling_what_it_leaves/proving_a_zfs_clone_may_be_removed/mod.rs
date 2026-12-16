@@ -232,6 +232,11 @@
 //!   the unmount and its verified answer,
 //!   and the plan this run writes.
 //!
+//! - `staged_unmount.rs`:
+//!   the staging folder and its claim before an unmount request,
+//!   and the cleanup after it,
+//!   shared by a removal and an add's settle.
+//!
 //! - `removal_entry.rs`:
 //!   the one order a removal's proof,
 //!   intent,
@@ -384,6 +389,7 @@ pub mod removal_entry_facts;
 mod removal_entry_types;
 
 mod removal_entry_unmount_and_plan;
+pub(crate) mod staged_unmount;
 
 pub mod removal_force;
 
