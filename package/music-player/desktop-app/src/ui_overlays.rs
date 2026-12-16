@@ -118,7 +118,8 @@ fn now_ms() -> i64 {
 
 /// What:
 /// `add_message` shows one message for the time its text and `hold` call for,
-/// and returns its id.
+/// and returns its id,
+/// or logs the refusal and returns None when the queue rejects its text.
 /// Why:
 /// every feedback path goes through this,
 /// so ids and timestamps stay consistent;
@@ -138,7 +139,20 @@ fn add_message(
         FeedbackKind::Error => "error",
     };
     let id = format!("{prefix}-{}", state.next_id);
-    let message = FeedbackMessage::new(&id, text, kind, action_label).ok()?;
+    let message = match FeedbackMessage::new(&id, text, kind, action_label) {
+        Ok(message) => message,
+        Err(error) => {
+            // The text is not logged: it can name a file. The id, kind and length explain the refusal.
+            tracing::warn!(
+                id = %id,
+                ?kind,
+                text_length = text.len(),
+                %error,
+                "feedback message rejected"
+            );
+            return None;
+        }
+    };
     let duration_ms = visible_time_ms(text, hold);
     state.queue = match state.queue.show_for(message, now_ms(), duration_ms) {
         Ok(queue) => queue,
@@ -449,3 +463,11 @@ fn start_expiry_timer(app: &AppWindow) {
     );
     EXPIRY_TIMER.set(Some(timer));
 }
+
+/// Unit tests of `ui_overlays`,
+/// in the sidecar file `ui_overlays_tests.rs`.
+/// Role of the module:
+/// window binding for the feedback messages and the first-run pane.
+#[cfg(test)]
+#[path = "ui_overlays_tests.rs"]
+mod tests;
