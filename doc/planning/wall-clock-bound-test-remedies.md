@@ -43,6 +43,11 @@ that the parallel `test:unit` runner
 `mise.toml:571`) can stretch past,
 and proposes quarantining them as `*.expensive.*` or replacing the bounds.
 
+Note added 2026-12-15T18:58:50-05:00:
+the citation `mise.toml:571` no longer lands on the runner width;
+in the current `mise.toml` the `[task_templates."test:unit"]` runner sizes workers through `permittedProcessors` and `fileWorkerPlan`,
+and `permittedProcessors` now caps `availableParallelism()` at the cgroup's CPU quota.
+
 The investigation corrected the record:
 
 - The inventory is seven real-elapsed upper-bound assertions in five files.
@@ -79,6 +84,18 @@ The investigation corrected the record:
   visible at `create-logger.unit.test.ts:980` in the current tree).
   The repo's own precedent is observation rewrites,
   not quarantine.
+
+Note added 2026-12-15T18:58:50-05:00:
+the citation `mise.toml:669` no longer lands on the `.expensive.` rule either;
+in the current `mise.toml` the `[task_templates."test:unit"]` description and its glob filter in the task body decide `*.expensive.*` exclusion.
+
+Note added 2026-12-15T18:58:50-05:00:
+the review and the refined plan record the inventory as seven assertions in six files,
+the additional file being `package/pi-plugin/bash-poke/src/job-runner.unit.test.ts`,
+whose test `ends a long job early when cancelled and marks it cancelled` holds the seventh assertion.
+The approved scope in this plan lists five test-site remedies (work items 2 to 6),
+which name six assertions in five files;
+the refined plan adds the bash-poke site as its own item 9.
 
 Two harness facts constrain the design:
 

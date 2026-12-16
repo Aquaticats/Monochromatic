@@ -6,6 +6,13 @@ This is a PROPOSAL.
 Nothing here is decided,
 and nothing has been landed.
 
+Note added 2026-12-15T18:58:50-05:00:
+the plan's two features were wired on 2026-08-13:
+`alignHeadingsForced` replaced the proportional merge in `alignDocumentSections` in `4a4a8b6bcb`,
+and `runDerivabilityProbe` was wired into the recall benchmark in `fd9e5c4925`.
+The proportional aligner was deleted in `3d34b72e26`,
+and the translation-repair family moved to `package-paused/translation-repair` in `7626767621`.
+
 ## Verdict, in short
 
 SUPERSEDED IN PART,
@@ -51,6 +58,12 @@ and it is blocked on nothing.
 Wiring it is additive,
 adding a third recall figure beside strict and lenient without changing either,
 so it can be decided on its own and is the cheaper of the two to act on.
+
+Note added 2026-12-15T18:58:50-05:00:
+the part that owns the derivability probe measured one partial seed in the last recall run and recommended deferral in `657e64662a`;
+later that day `fd9e5c4925` wired the probe into `repair-benchmark.ts` as `seedDerivability`,
+so the recommendation to act was carried out and the owning part's deferral no longer describes the tree.
+The family is now under `package-paused/translation-repair`.
 
 Everything below is supporting evidence,
 including four prototype attempts

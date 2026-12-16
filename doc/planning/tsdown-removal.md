@@ -210,6 +210,13 @@ Pilot findings folded into the design:
   Unit tests for the new `package-externals` and `shebang-executable`
   helpers are still owed before the package counts as complete (PKG).
 
+Note added 2026-12-15T18:58:50-05:00:
+both helper test files exist now:
+`package/config/rolldown/src/package-externals.unit.test.ts` and
+`package/config/rolldown/src/shebang-executable.unit.test.ts`,
+added in `55c103c87c`,
+so this completion condition is met.
+
 ## Open items
 
 - Identify the source of truth for `mise.toml` versus `mise.no-env.toml`
@@ -217,6 +224,12 @@ Pilot findings folded into the design:
   (`file-enforcer.config.ts` does not manage them;
   the duplication mechanism is unidentified).
 - Bump rolldown catalog floor to `>=1.2.0` once the age gate clears.
+
+  Note added 2026-12-15T18:58:50-05:00:
+  this item landed:
+  `pnpm-workspace.yaml` now pins `'rolldown': '>=1.5.0'`
+  (raised to 1.3.1 in `ac6f5822b1` and later to `>=1.5.0` in `4678216af2`).
+
 - Follow-up audit (separate from this migration):
   shrink `dts` to packages whose dist types are actually consumed;
   requires auditing the 268 bare-name workspace imports.

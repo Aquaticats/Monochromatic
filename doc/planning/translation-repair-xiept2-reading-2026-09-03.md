@@ -18,6 +18,16 @@ The page:
 the source:
 `people/XIEPT2/page.md` at the pinned corpus commit.
 
+Note added 2026-12-15T18:58:50-05:00:
+the two minute stamps above,
+02:04 UTC and 04:14 UTC,
+are 130 minutes apart,
+while the record prints 129 minutes.
+The tally's own `ms=7761380` field,
+recorded in [the launch record](translation-repair-roster-calibration-2026-09-01-xiept2-launches-2026-09-02-night-to-2026-09-03.md) under "XIEPT2 landed at 04:14 UTC in 129 minutes on the paced client",
+is 129 minutes 21 seconds,
+so the elapsed figure comes from that field and the minute stamps are rounded.
+
 ## What the run proved about the pacer
 
 - 1,852 successful Hyper calls,
@@ -135,6 +145,14 @@ not a queue.
   2 rosters incomplete.
   The 10 issues raised,
   4 accepted and 4 resolved in the tally are the repair of the three chunks that had text.
+
+Note added 2026-12-15T18:58:50-05:00:
+the classes listed here add to 129,
+not the 140 stated for the repair lane:
+50 + 34 + 9 + 8 + 6 + 6 + 6 + 6 + 2 + 2 = 129,
+leaving 11 of the 140 strings without a named class.
+`artifacts/XIEPT2.json` is not in this repository,
+so the eleven strings cannot be attributed from this record.
 - Translate lane:
   183 `translate-matched-incumbent`,
   172 `stage-voice-lost` (the cut judge seats),

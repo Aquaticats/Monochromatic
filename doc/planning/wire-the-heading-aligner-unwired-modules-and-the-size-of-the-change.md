@@ -3,6 +3,12 @@
 Part of [Two features were built and never wired, and what to do about the aligner](wire-the-heading-aligner.md),
 which lists every file of this record.
 
+Note added 2026-12-15T18:58:50-05:00:
+the aligner and the derivability probe were wired on 2026-08-13
+(`4a4a8b6bcb` and `fd9e5c4925`),
+the proportional aligner was deleted in `3d34b72e26`,
+and the family moved to `package-paused/translation-repair` in `7626767621`.
+
 ## The same check, run systematically
 
 The aligner was found by asking whether a built feature fires.
@@ -34,6 +40,13 @@ which is independently known to be uncalled and must therefore appear.
 Four are pure re-export layers and are fine.
 The other four are two features.
 
+Note added 2026-12-15T18:58:50-05:00:
+the walk's figures disagree:
+155 source modules with 146 reachable and 8 unreachable leaves one module unaccounted for,
+since 155 minus 8 is 147.
+The eight unreachable modules named above are the only ones named,
+and the record gives no way to tell whether the total or the reachable count is off.
+
 ### The derivability probe is also unwired
 
 `runDerivabilityProbe` was added in `616264bdb`.
@@ -48,6 +61,11 @@ the driver behind the `recall-benchmark` task,
 imports its dependencies individually rather than through a barrel and never mentions derivability.
 The restoration judge beside it IS reached;
 the derivability probe is not.
+
+Note added 2026-12-15T18:58:50-05:00:
+the derivability probe is no longer unwired:
+`fd9e5c4925` wired `runDerivabilityProbe` into `repair-benchmark.ts`,
+where it is the `derivability` option and feeds `seedDerivability`.
 
 The consequence is specific rather than cosmetic:
 recall measurements charge a partial restoration against the pipeline even where the deleted sentence was

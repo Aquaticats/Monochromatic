@@ -38,10 +38,10 @@ which no harness clock can virtualize.
     the harness now removes it.
 5.  The runner gains a per-file wall-clock budget and process-group kill,
     so a hung file fails as a bounded hang instead of occupying a worker.
-6.  Item 5 (mvm) drops the bound for a marker observation.
+6.  The approved plan's item 5 (mvm) drops the bound for a marker observation.
     The lingering child prints a marker at the end of its hold;
     the test asserts the marker is absent from captured stdout.
-7.  Item 6 (wg-quicker) is not documentation-only.
+7.  The approved plan's item 6 (wg-quicker) is not documentation-only.
     The measured 250 ms ceiling at 4000 prefixes is regression-blind.
     The refined plan prefers a test-only operation counter
     and falls back to an audited real-time bound with a positive control.
@@ -89,11 +89,11 @@ These from [the plan review](wall-clock-bound-test-remedies-review.md) are uncha
   so the record must be amended.
 - The appendix's no-flag deadlock does not reproduce;
   the guard test asserts the thrown `FakeTimers` error.
-- The review's item 6 measurement:
+- The review's measurement of the approved plan's item 6 (wg-quicker):
   the per-prefix split model costs 203 ms at 4000 prefixes,
   under the 250 ms bound,
   while at 16000 it costs 3.1 s against a 0.116 ms linear parse.
-- The review's item 5 finding:
+- The review's finding on the approved plan's item 5 (mvm):
   a marker observation exists,
   so the mvm bound can go.
 - The review's citation corrections (`mise.toml:663` and `:683`,
@@ -172,8 +172,8 @@ the reverse direction (schedule under fake,
 clear after restore) is covered.
 
 Dependencies:
-item 1 for the harness clock;
-item 3 can land first with its own fixture.
+none;
+item 3 needs no earlier item and can land first with its own fixture.
 
 ### 4. Logger deadline tests on the scope clock
 
