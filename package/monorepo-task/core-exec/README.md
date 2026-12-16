@@ -1729,6 +1729,11 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-task-v1`:
   the twelve fast-subset tasks,
   `build-` and `unit-` by id.
+  `unit-git-policy-cli` runs `//package/git-policy/cli:test:unit`,
+  and reads the package,
+  its fuzz sidecar,
+  the linter fuzz scripts,
+  the crate-release list and the two planning files its tests read.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v1`:
