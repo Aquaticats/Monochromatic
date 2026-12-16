@@ -270,6 +270,12 @@ function closeActivePane({ session, }: { readonly session: RendererSession; },):
 //region Key dispatch and installation
 
 /**
+ Attribute a native control sets to let strip shortcuts handle its key
+ events even while the control has focus.
+ */
+export const STRIP_SHORTCUTS_OPT_IN_ATTRIBUTE = 'data-strip-shortcuts';
+
+/**
  Dispatches one keydown event through the strip keyboard model: a key the
  lookup names is prevented and its action runs, any other key is ignored.
  
