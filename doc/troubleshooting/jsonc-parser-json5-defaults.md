@@ -964,6 +964,12 @@ JSON one.
 Decision:
 all six constraints hold,
 so the draft in "Draft issue" is fileable once a human completes "Before filing".
+Filing is the poster's decision.
+Posting puts a real person's account in front of trust and blocklist systems that can close or lock reports from unvouched accounts;
+a maintainer can denounce the poster,
+and that judgement can follow the person to other projects.
+An agent-written report judged low-effort is the case those systems exist for;
+the reproduction and source trace lower that risk and do not remove it.
 
 1.  **Upstream's fault:**
     yes.
