@@ -285,16 +285,21 @@ export function walkRecord({
   const shared: (string | symbol)[] = [];
   for (const key of enumerableKeys(actual,)) {
     /**
+     Pairing key shared by equal record keys.
+     */
+    const keyKey = entryKey({
+      value: key,
+      registry,
+    },);
+    if (expectedByKey.has(keyKey,)) {
+      shared.push(key,);
+      expectedByKey.delete(keyKey,);
+      continue;
+    }
+    /**
      Text labelling the key on every line naming it.
      */
     const label = renderValue(key,);
-    if (expectedByKey.has(entryKey({
-      value: key,
-      registry,
-    },))) {
-      shared.push(key,);
-      continue;
-    }
     pushLine({
       sink,
       line: `${prefix}key ${label}: only in actual: ${recordPropertyText({
@@ -303,22 +308,11 @@ export function walkRecord({
       },)}`,
     },);
   }
-  for (const [keyKey, key] of expectedByKey) {
+  for (const key of expectedByKey.values()) {
     /**
      Text labelling the key on every line naming it.
      */
     const label = renderValue(key,);
-    /**
-     Whether some shared key already pairs with this expected key.
-     */
-    const paired = shared.some(function isSameKey(known,) {
-      return entryKey({
-        value: known,
-        registry,
-      },) === keyKey;
-    },);
-    if (paired)
-      continue;
     pushLine({
       sink,
       line: `${prefix}key ${label}: only in expected: ${recordPropertyText({

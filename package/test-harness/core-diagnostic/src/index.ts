@@ -13,6 +13,10 @@ export {
 } from './format-error.ts';
 
 export {
+  HARNESS_INTERNAL_FRAGMENTS,
+} from './harness-frames.ts';
+
+export {
   DEFAULT_MAX_DIFFERENCES,
   errorDifferenceLines,
   valueDifferenceLines,
