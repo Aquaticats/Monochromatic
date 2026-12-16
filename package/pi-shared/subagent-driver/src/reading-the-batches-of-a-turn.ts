@@ -54,6 +54,11 @@ export function batchTurnOptionsErrorOf(message: string,): Error {
  @returns its text
 
  @throws BatchTurnOptionsError when the file cannot be read
+
+ @example
+ ```ts
+ const text = await textOfFile({ file: '/runs/batch-of-2026-12-07-a.json' },);
+ ```
  */
 export async function textOfFile({ file, }: { readonly file: string },): Promise<string> {
   try {
@@ -75,6 +80,11 @@ export async function textOfFile({ file, }: { readonly file: string },): Promise
  @param folder - the folder
 
  @returns its entries' names
+
+ @example
+ ```ts
+ const names = await entriesOf({ folder: '/runs' },);
+ ```
  */
 export async function entriesOf({ folder, }: { readonly folder: string },): Promise<readonly string[]> {
   try {
@@ -104,6 +114,11 @@ export async function entriesOf({ folder, }: { readonly folder: string },): Prom
  @returns the list's path
 
  @throws BatchTurnOptionsError when no list carries the name, or more than one does
+
+ @example
+ ```ts
+ const file = batchFileOf({ batch: 'a', entries: ['batch-of-2026-12-07-a.json'], runsFolder: '/runs' },);
+ ```
  */
 export function batchFileOf({
   batch,
@@ -160,6 +175,11 @@ export function batchFileOf({
  @returns the rounds' names, in the list's order
 
  @throws BatchTurnOptionsError when the list cannot be read as a list of rounds
+
+ @example
+ ```ts
+ const rounds = await roundsOf({ batchFile: '/runs/batch-of-2026-12-07-a.json' },);
+ ```
  */
 export async function roundsOf({ batchFile, }: { readonly batchFile: string },): Promise<readonly string[]> {
   /**
@@ -194,8 +214,16 @@ export async function roundsOf({ batchFile, }: { readonly batchFile: string },):
  @param runsFolder - the folder the runs live in
 
  @returns how many folders in the runs folder are that round's
+
+ @example
+ ```ts
+ const count = await foldersOf({ name: 'a-round', runsFolder: '/runs' },);
+ ```
  */
-export async function foldersOf({ name, runsFolder }: {
+export async function foldersOf({
+  name,
+  runsFolder,
+}: {
   readonly name: string;
   readonly runsFolder: string;
 },): Promise<number> {
@@ -220,8 +248,16 @@ export async function foldersOf({ name, runsFolder }: {
  @param runsFolder - the folder the runs live in
 
  @returns when the log was written
+
+ @example
+ ```ts
+ const at = await failedAtOf({ name: 'a-round', runsFolder: '/runs' },);
+ ```
  */
-export async function failedAtOf({ name, runsFolder }: {
+export async function failedAtOf({
+  name,
+  runsFolder,
+}: {
   readonly name: string;
   readonly runsFolder: string;
 },): Promise<number> {

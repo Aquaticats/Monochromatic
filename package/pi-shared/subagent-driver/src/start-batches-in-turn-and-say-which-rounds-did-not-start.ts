@@ -313,7 +313,10 @@ for (const {
     await Promise.all(rounds.map(async function readOne(name,) {
       return [
         name,
-        await foldersOf({ name, runsFolder, },),
+        await foldersOf({
+          name,
+          runsFolder,
+        },),
       ] as const;
     },)),
   );
@@ -377,8 +380,14 @@ for (const {
           unitName: name.startsWith('pi-',) ? name.endsWith('.service',) ? name : `${name}.service` : `pi-${name}.service`,
         },)) === 'active',
         foldersBefore: before.get(name,) ?? 0,
-        foldersNow: await foldersOf({ name, runsFolder, },),
-        failedAfterTheStartBegan: (await failedAtOf({ name, runsFolder, },)) >= began,
+        foldersNow: await foldersOf({
+          name,
+          runsFolder,
+        },),
+        failedAfterTheStartBegan: (await failedAtOf({
+          name,
+          runsFolder,
+        },)) >= began,
       };
     },
     wait: waitFor,
