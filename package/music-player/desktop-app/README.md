@@ -1423,9 +1423,10 @@ Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
 Text sizes are the logical pixel sizes in `ui/theme.slint`,
 and main text is 16px.
 The template editor's template field,
-help signature and field insert column ask for `Noto Sans Mono`,
-which the package does not bundle;
-a machine without it draws them in its own fallback family.
+help signature and field insert column take the window's own font,
+Inter Variable,
+with no family of their own (D143);
+the package bundles no monospace face.
 
 ## Folder navigation UX choices
 
