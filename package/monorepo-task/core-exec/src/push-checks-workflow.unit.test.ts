@@ -963,8 +963,8 @@ await describe({
              The lint step's whole text, which holds its environment block.
              */
             const lintText = (steps[oxlintAt]?.lines ?? []).join('\n',);
-            expect(lintText,).toContain('SINCE: \${{ needs.quick.outputs.check-oxlint-packages-since }}',);
-            expect(lintText,).toContain('PACKAGES: \${{ needs.quick.outputs.check-oxlint-packages-packages }}',);
+            expect(lintText,).toContain('SINCE: ${{ needs.quick.outputs.check-oxlint-packages-since }}',);
+            expect(lintText,).toContain('PACKAGES: ${{ needs.quick.outputs.check-oxlint-packages-packages }}',);
             // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
             expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
               .some(function isOxlint(candidate: WorkflowStep,): boolean {

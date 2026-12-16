@@ -1072,8 +1072,16 @@ no reviewer from another vendor has read it.
   and the last job's comparison all read that one name.
   Then the frozen-lockfile check
   and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
-  The Oxlint package check is its own job, `oxlint-packages`, which needs only `quick`:
-  no quick check and no heavy job waits behind the linter, and the last job reads its outcome like any other heavy job.
+  The Oxlint package check is its own job,
+  `oxlint-packages`,
+  which needs only `quick`.
+  No quick check and no heavy job waits behind the linter;
+  the last job reads its outcome like any other heavy job.
+  The Oxlint package check is its own job,
+  `oxlint-packages`,
+  which needs only `quick`.
+  No quick check and no heavy job waits behind the linter;
+  the last job reads its outcome like any other heavy job.
   The other jobs are `env-local-json-host`,
   `env-local-json-container`,
   and one per operating system the two host-evidence checks use.
@@ -1308,33 +1316,51 @@ written by the round of issue 6986 on 2026-12-15,
 amended by the round of 2026-12-16 that lints only what changed and what was red,
 no review by another vendor has read it.
 
-`oxlint-packages` is a check of its own job, `oxlint-packages`, which starts after `quick` and before nothing else:
-no other check and no heavy job waits on it.
-`ci-push-checks-oxlint-state.ts` decides which packages a push lints:
+`oxlint-packages` is a check of its own job,
+`oxlint-packages`,
+which needs only `quick`.
+
+No other check and no heavy job waits on it.
+
+`ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
 every package whose lint reads a changed package through the workspace dependency graph,
-every package when the root Oxlint configuration, the shared configuration package, a rule plugin, the lint wrapper,
+every package when the root Oxlint configuration,
+the shared configuration package,
+a rule plugin,
+the lint wrapper,
 the lock files or the TypeScript configuration changed,
 and every package the record says was red.
+
 A package that passed and has not changed since is not looked at again.
-A lost, unreadable or malformed record lints every package, so a package can never drop out unseen.
-The plan writes the selected package list in `check-oxlint-packages-packages`, or `*` when every package is selected,
+
+A lost,
+unreadable or malformed record lints every package,
+so a package can never drop out unseen.
+
+The plan writes the selected package list in `check-oxlint-packages-packages`,
+or `*` when every package is selected,
 and the lint step reads `SINCE` and `PACKAGES` from the plan.
-The check's marker is `ci-push-checks-oxlint-packages-v3`, and its record step name carries a state token after the
-marker: `state=0` when no package is red, and `state=<count>:<folder>,...` when some are.
-The record step runs even when a package is red, so the packages that passed are recorded at this head while the red
-ones stay selected for the next push.
-The check fails while any selected package is red, and its error lines name every red package, including those this push
-did not touch.
-The known-red list that used to leave packages out of the failure list was removed from this check;
+
+The check's marker is `ci-push-checks-oxlint-packages-v3`.
+Its record step name carries a state token after the marker:
+`state=0` when no package is red,
+and `state=<count>:<folder>,...` when some are.
+The record step runs even when a package is red,
+so the packages that passed are recorded at this head while the red ones stay selected for the next push.
+
+The check fails while any selected package is red;
+its error lines name every red package,
+including those this push did not touch.
+
+The known-red list that used to leave packages out of the failure list was removed from this check.
 `src/known-red-oxlint-packages.ts` remains for the daily update's linter-move report.
 
 `ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to
 `ci-push-checks-oxlint-packages.ts`,
-whose `reads` patterns are the four TypeScript extensions,
-so a push that changes no TypeScript path does not select it
-(`ci-push-checks-paths.ts` `folderOfPath` maps each changed file to its package folder).
-A range that changes TypeScript files in packages without `lint:oxlint` runs no task.
+whose `reads` pattern is `package/`,
+so a push that changes no package path does not select it.
+A changed path under a package maps through `folderOfPath` to its package folder.
 For every selected package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
 after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
@@ -1367,7 +1393,7 @@ and its full output is printed.
 The measurement of each package's lint and the cost of a TypeScript push are in the round's report and in
 `doc/planning/toolchain-always-latest.md`,
 section "Linting every package when the linter moves".
-`src/ci-push-checks-oxlint-state.unit.test.ts` controls the state token and the per-package selection;
+`src/ci-push-checks-oxlint-package-selection.unit.test.ts` controls the state token and the per-package selection;
 `src/ci-push-checks-oxlint-packages.unit.test.ts` controls the selection,
 the summary reading,
 the red verdict,

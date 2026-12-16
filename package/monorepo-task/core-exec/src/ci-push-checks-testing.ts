@@ -94,18 +94,22 @@ export {
 } from './ci-push-checks-records.ts';
 export {
   decideOxlintCheck,
-  decodeOxlintRecordState,
   dependentFoldersOf,
+  selectOxlintPackages,
+  type OxlintSelection,
+} from './ci-push-checks-oxlint-package-selection.ts';
+export {
+  decodeOxlintRecordState,
   encodeOxlintRecordState,
   isOxlintSharedReadPath,
   isPackageFolder,
   OXLINT_ALL_PACKAGES,
   OXLINT_PACKAGES_CHECK_ID,
+  OXLINT_PACKAGES_MARKER,
   OXLINT_RECORD_STATE_PREFIX,
   OXLINT_SHARED_READ_PATTERNS,
-  selectOxlintPackages,
-  type OxlintSelection,
-} from './ci-push-checks-oxlint-state.ts';
+  type OxlintRecordStateRead,
+} from './ci-push-checks-oxlint-record-state.ts';
 export {
   RECORDED_BASELINE_VARIABLE,
   recordedBaselineCandidateSource,

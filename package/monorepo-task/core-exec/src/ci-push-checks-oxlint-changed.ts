@@ -16,7 +16,7 @@
  */
 
 import { oxlintChangedPackages, } from './ci-push-checks-oxlint-packages.ts';
-import { encodeOxlintRecordState, } from './ci-push-checks-oxlint-state.ts';
+import { encodeOxlintRecordState, } from './ci-push-checks-oxlint-record-state.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
   appendToRunnerFile,

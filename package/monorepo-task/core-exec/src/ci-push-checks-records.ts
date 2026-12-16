@@ -19,6 +19,11 @@ import {
   momentOfAnswer,
   readApi,
 } from './ci-push-checks-api-answer.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import type {
   Ancestry,
@@ -393,7 +398,7 @@ export function recordEntriesInJobsOf({
 }: {
   readonly jobs: readonly (readonly JobStep[])[];
   readonly checks: readonly PushCheck[];
-},): ReadonlyMap<string, string | undefined> {
+},): ReadonlyMap<string, Absence<string>> {
   /**
    Every check by its own id, so a step's declared id is matched without searching the catalogue.
 
@@ -408,7 +413,7 @@ export function recordEntriesInJobsOf({
   /**
    The checks this run recorded, with the state token each successful step carries.
    */
-  const recorded = new Map<string, string | undefined>();
+  const recorded = new Map<string, Absence<string>>();
   for (const steps of jobs) {
     for (const step of steps) {
       if (!step.succeeded) continue;
@@ -421,7 +426,7 @@ export function recordEntriesInJobsOf({
         if (check.marker !== declared.marker) continue;
         recorded.set(
           check.id,
-          declared.state,
+          declared.state === undefined ? NOTHING_FOUND : present(declared.state,),
         );
       }
     }
@@ -560,7 +565,7 @@ export async function readRecordsOf({
         {
           kind: 'found',
           commit: run.headSha,
-          ...(state === undefined ? {} : { state, }),
+          ...(state.present ? { state: state.value, } : {}),
         },
       );
     }
@@ -689,7 +694,7 @@ async function recordsInRun({
     missing: number;
     deepening: string
   };
-},): Promise<ReadonlyMap<string, string | undefined>> {
+},): Promise<ReadonlyMap<string, Absence<string>>> {
   try {
     return recordEntriesInJobsOf({
       jobs: stepsOf(await readApi({
@@ -702,7 +707,7 @@ async function recordsInRun({
   }
   catch (error) {
     note.failure = `run ${String(run.id,)} could not be read: ${String(error,)}`;
-    return new Map<string, string | undefined>();
+    return new Map<string, Absence<string>>();
   }
 }
 

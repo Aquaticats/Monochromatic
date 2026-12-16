@@ -437,6 +437,62 @@ async function buildFoldersOf({
 }
 
 /**
+ The package folders one run lints: the plan's own list when it gives one, and otherwise the packages of the range's
+ changed TypeScript files.
+
+ @param packages - the plan's package list, `*` for every package, or nothing to read the range
+
+ @param since - the plan's range value, read only when no package list was given
+
+ @param cwd - the checkout
+
+ @param runGit - what runs `git` for the range's file listing
+
+ @returns the package folders, ordered and without repeats
+
+ @example
+ ```ts
+ await foldersOfRun({ packages: 'package/a/core', since: 'whole-tree', cwd, runGit });
+ ```
+ */
+async function foldersOfRun({
+  packages,
+  since,
+  cwd,
+  runGit,
+}: {
+  readonly packages: Absence<string>;
+  readonly since: string;
+  readonly cwd: string;
+  readonly runGit: OxlintProgramRunner;
+},): Promise<readonly string[]> {
+  if (packages.present && (packages.value.trim() !== '*')) {
+    /**
+     The plan's folders, split on whitespace and kept once each.
+     */
+    const listed = packages.value.split(' ',)
+      .filter(function hasText(folder: string,): boolean {
+        return folder !== '';
+      },);
+    return [...new Set(listed,),].toSorted(function byPath(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },);
+  }
+  /**
+   The changed TypeScript files of the range, or every tracked TypeScript file when the plan selected every package.
+   */
+  const files = await changedTypeScriptFiles({
+    since: packages.present ? WHOLE_TREE_START : since,
+    cwd,
+    run: runGit,
+  },);
+  return packagesOfTypeScriptFiles({ files, },);
+}
+
+/**
  Runs `lint:oxlint` once for each changed package that declares it and judges every run.
 
  @param since - the plan's own range value for this check
@@ -502,32 +558,18 @@ export async function oxlintChangedPackages({
   readonly printError?: OxlintCheckPrinter;
   readonly prepare?: OxlintPrepare;
   readonly packages?: string;
-  readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void> | void;
+  readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
 },): Promise<number> {
   /**
    The package folders this run lints: the plan's own list when it gives one, and otherwise the packages of the range's
    changed TypeScript files.
    */
-  let folders: readonly string[];
-  if ((packages !== undefined) && (packages.trim() !== '*')) {
-    folders = [...new Set(packages.split(/\s+/u,)
-      .filter(function hasText(folder: string,): boolean {
-        return folder !== '';
-      },),),].toSorted(function byPath(left: string, right: string,): number {
-        return left.localeCompare(right,);
-      },);
-  }
-  else {
-    /**
-     The changed TypeScript files of the range, or every tracked TypeScript file when the plan selected every package.
-     */
-    const files = await changedTypeScriptFiles({
-      since: (packages !== undefined) ? WHOLE_TREE_START : since,
-      cwd,
-      run: runGit,
-    },);
-    folders = packagesOfTypeScriptFiles({ files, },);
-  }
+  const folders = await foldersOfRun({
+    packages: packages === undefined ? NOTHING_FOUND : present(packages,),
+    since,
+    cwd,
+    runGit,
+  },);
   /**
    Which of those folders declare the Oxlint task.
    */

@@ -20,7 +20,10 @@ import {
   encodeOxlintRecordState,
   type DependencyGraph,
   OXLINT_ALL_PACKAGES,
+  NOTHING_FOUND,
+  outputLinesOf,
   OXLINT_PACKAGES_CHECK_ID,
+  present,
   type PushCheck,
   planOf,
   recordEntriesInJobsOf,
@@ -103,11 +106,15 @@ await describe({
             expect(encodeOxlintRecordState([],),).toBe('state=0',);
             expect(encodeOxlintRecordState(['package/b/core', 'package/a/core', 'package/a/core',],),)
               .toBe('state=2:package/a/core,package/b/core',);
-            expect(decodeOxlintRecordState('state=0',),).toStrictEqual({
+            expect(
+              decodeOxlintRecordState(present('state=0',),),
+            ).toStrictEqual({
               present: true,
               value: [],
             },);
-            expect(decodeOxlintRecordState('state=2:package/b/core,package/a/core',),).toStrictEqual({
+            expect(
+              decodeOxlintRecordState(present('state=2:package/b/core,package/a/core',),),
+            ).toStrictEqual({
               present: true,
               value: ['package/a/core', 'package/b/core',],
             },);
@@ -117,15 +124,15 @@ await describe({
           name: 'refuses a missing, truncated, miscounted or malformed state token, so the check lints every package',
           fn: async () => {
             const invalid = [
-              undefined,
-              'red=0',
-              'state=',
-              'state=2:package/a/core',
-              'state=0:package/a/core',
-              'state=1:not-a-package',
-              'state=1:package/a/b/c',
-              'state=2:package/a/core,package/a/core',
-              'state=x:package/a/core',
+              NOTHING_FOUND,
+              present('red=0',),
+              present('state=',),
+              present('state=2:package/a/core',),
+              present('state=0:package/a/core',),
+              present('state=1:not-a-package',),
+              present('state=1:package/a/b/c',),
+              present('state=2:package/a/core,package/a/core',),
+              present('state=x:package/a/core',),
             ];
             for (const state of invalid) {
               const decoded = decodeOxlintRecordState(state,);
@@ -246,7 +253,7 @@ await describe({
               { kind: 'found', commit: RECORDED, state: 'state=2:package/a/core', },
               { kind: 'found', commit: RECORDED, },
             ];
-            for (const record of records) {
+            await Promise.all(records.map(async function decide(record,) {
               const decision = await decideOxlintCheck({
                 record,
                 kind: 'push-main',
@@ -260,13 +267,13 @@ await describe({
               expect(decision.start,).toBe('whole-tree',);
               expect(decision.packages,).toBe(OXLINT_ALL_PACKAGES,);
               expect(decision.fail,).toBe(false,);
-            }
+            },),);
           },
         },),
         it({
           name: 'selects every package on the daily run and a manual dispatch, and records nothing outside a push to main',
           fn: async () => {
-            for (const kind of ['schedule', 'dispatch',] as const) {
+            await Promise.all((['schedule', 'dispatch',] as const).map(async function decide(kind,) {
               const decision = await decideOxlintCheck({
                 record: { kind: 'absent', },
                 kind,
@@ -279,7 +286,7 @@ await describe({
               expect(decision.run,).toBe(true,);
               expect(decision.packages,).toBe(OXLINT_ALL_PACKAGES,);
               expect(decision.record,).toBe('never',);
-            }
+            },),);
           },
         },),
       ],
@@ -312,6 +319,12 @@ await describe({
               },
             },);
             expect(decisions[0]?.packages,).toBe('package/app/core package/consumer/core package/logger/core package/red/core',);
+            expect(outputLinesOf({
+              event: 'push',
+              headCommit: HEAD,
+              decisions,
+              recordsDetail: '1 run(s) read',
+            },),).toContain('check-oxlint-packages-packages=package/app/core package/consumer/core package/logger/core package/red/core',);
             expect(recordedOf('record oxlint-packages ci-push-checks-oxlint-packages-v3 state=1:package/red/core',),)
               .toStrictEqual([{
                 id: 'oxlint-packages',
@@ -328,7 +341,7 @@ await describe({
                 },],
               },),
               checks: [oxlintCheck(),],
-            },),).toStrictEqual(new Map([['oxlint-packages', 'state=1:package/red/core',],],),);
+            },),).toStrictEqual(new Map([['oxlint-packages', present('state=1:package/red/core',),],],),);
           },
         },),
       ],

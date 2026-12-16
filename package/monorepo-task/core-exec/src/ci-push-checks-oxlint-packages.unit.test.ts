@@ -547,7 +547,7 @@ await describe({
               printError: function keepError(line,) {
                 errors.push(line,);
               },
-              onRecord: function keepRed({ redPackages, },) {
+              onRecord: async function keepRed({ redPackages, },) {
                 red.push([...redPackages,],);
               },
             },),).toBe(1,);
@@ -584,7 +584,7 @@ await describe({
               printError: function ignoreError() {
                 // No error is expected.
               },
-              onRecord: function keepRed({ redPackages, },) {
+              onRecord: async function keepRed({ redPackages, },) {
                 red.push([...redPackages,],);
               },
             },),).toBe(0,);
@@ -745,7 +745,7 @@ await describe({
               printError: function keepError(line,) {
                 errors.push(line,);
               },
-              onRecord: function keepRed({ redPackages, },) {
+              onRecord: async function keepRed({ redPackages, },) {
                 red.push([...redPackages,],);
               },
             },),).toBe(1,);

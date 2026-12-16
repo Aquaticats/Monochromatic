@@ -16,10 +16,8 @@ import {
   type RunKind,
 } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import {
-  decideOxlintCheck,
-  OXLINT_PACKAGES_CHECK_ID,
-} from './ci-push-checks-oxlint-state.ts';
+import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
+import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import {
   type ChangedPaths,
   type CheckDecision,
@@ -186,6 +184,9 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
        The record the store holds for this check on a push to main, and no record for any other run.
        */
       const record = input.kind === 'push-main' ? input.recordOf(check.id,) : NO_RECORD;
+      /**
+       The Oxlint check's decision, whose package list is carried in its own output line.
+       */
       const decision = await decideOxlintCheck({
         record,
         kind: input.kind,
@@ -193,10 +194,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         changedPathsFrom: rangeAt,
         graph: input.graph,
       },);
-      decisions.push({
-        id: check.id,
-        ...decision,
-      },);
+      decisions.push(decision,);
       continue;
     }
     decisions.push(decideCheck({
