@@ -1399,6 +1399,12 @@ fn a_verdict_waits_until_a_running_git_maintenance_of_the_repository_has_ended()
         !planted.is_empty(),
         "the planted Git maintenance never appeared at work within {TEMPORARY_PACK_PATIENCE:?}"
     );
+    assert!(
+        planted.iter().any(|process| {
+            return process.command_line.contains("maintenance");
+        }),
+        "the planted process at work is the Git maintenance run: {planted:?}"
+    );
     let (events_sender, events_receiver) = std::sync::mpsc::channel::<&'static str>();
     let fixture_ref: &Fixture = &fixture;
     let repo_ref: &Path = repo.as_path();
