@@ -89,7 +89,7 @@ const MISSING_PATH_CODES: ReadonlySet<string> = new Set([
 /**
  One record of the queue this reader has yet to read: the state folder holding it, and its file.
  */
-type QueueEntry = {
+export type QueueEntry = {
   readonly state: QueueState;
   readonly file: string;
 };
