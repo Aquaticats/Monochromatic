@@ -26,6 +26,21 @@ async function delayed(label: string, ms: number): Promise<string> {
   return label;
 }
 
+/**
+ Rejects after a delay, modelling a probe that fails after a sibling has already
+ resolved.
+ 
+ @param message - rejection text
+ 
+ @param ms - delay before rejecting
+ 
+ @returns a promise that never resolves
+ */
+async function delayedRejection(message: string, ms: number): Promise<never> {
+  await wait(ms);
+  throw new Error(message,);
+}
+
 await describe({
   name: mergeAsArrived.name,
   children: [
@@ -56,6 +71,30 @@ await describe({
           seen.push(value);
         }
         expect(seen.toSorted()).toEqual(['a', 'b', 'c',]);
+      },
+    }),
+
+    it({
+      name: 'skips a rejecting task and still yields every resolved sibling',
+      fn: async ({ expect, }) => {
+        const seen: string[] = [];
+        let caught: unknown;
+        try {
+          for await (const value of mergeAsArrived({
+            tasks: [
+              delayed('slow', 40),
+              delayedRejection('probe boom', 10,),
+              delayed('fast', 5),
+            ],
+          })) {
+            seen.push(value);
+          }
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeUndefined();
+        expect(seen,).toEqual(['fast', 'slow',]);
       },
     }),
   ],

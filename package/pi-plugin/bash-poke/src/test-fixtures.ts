@@ -209,6 +209,8 @@ function createFakePi(
  
  @param hasUI - whether the context claims a UI surface
  
+ @param onSetWidget - callback run with each recorded widget change
+ 
  @returns fake context and its recordings
  
  @example
@@ -220,9 +222,13 @@ function createFakeContext(
   {
     mode = 'tui',
     hasUI = true,
+    onSetWidget,
   }: {
     readonly mode?: string;
     readonly hasUI?: boolean;
+    readonly onSetWidget?: (
+      call: WidgetCall
+    ) => void;
   } = {},
 ): FakeContext {
   /**
@@ -268,14 +274,17 @@ function createFakeContext(
         _key: string,
         content?: readonly string[],
       ): void {
-        widgets.push(
-          content === undefined
-            ? { kind: 'clear', }
-            : {
-              kind: 'draw',
-              lines: content,
-            },
-        );
+        /**
+         Recorded widget change handed to the optional observer.
+         */
+        const call: WidgetCall = content === undefined
+          ? { kind: 'clear', }
+          : {
+            kind: 'draw',
+            lines: content,
+          };
+        widgets.push(call, );
+        onSetWidget?.(call, );
       },
       onTerminalInput(handler: (data: string) => unknown, ): () => void {
         terminalListeners.push(handler, );

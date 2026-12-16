@@ -159,6 +159,29 @@ process.once(
 );
 
 /**
+ Whether the consumer of stdout closed the pipe; once true the stream stops
+ writing and lets the process exit cleanly.
+ */
+const output = { closed: false, };
+/**
+ Result stream every snapshot line is written to; an error event on it is
+ handled so a closed pipe ends the run cleanly.
+ */
+const { stdout, } = process;
+stdout.on(
+  'error',
+  function onStdoutError(error: NodeJS.ErrnoException,): void {
+    if (error.code === 'EPIPE') {
+      rl.debug('stdout consumer closed early; stopping stream',);
+      output.closed = true;
+      abortController.abort();
+      return;
+    }
+    throw error;
+  },
+);
+
+/**
  Runtime options derived from the parsed arguments.
  */
 const options: EstimateOptions = {
@@ -175,7 +198,9 @@ for await (const snapshot of estimate({
   source,
   options,
 },)) {
-  process.stdout
+  if (output.closed)
+    break;
+  stdout
     .write(`${serializeSnapshot({
       snapshot,
       colorOn,
