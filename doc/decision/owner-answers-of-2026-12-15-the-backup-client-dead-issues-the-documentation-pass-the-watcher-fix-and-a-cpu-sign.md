@@ -622,6 +622,32 @@ The reason is in the watcher's log:
 it ended two runs of `ccgr` on 2026-12-08 at 09:03 while the machine stood still,
 and Claude Code runs a command whose hook gave no verdict.
 
+#### What is built, and what Claude Code does without a verdict (recorded 2026-12-16T10:29:41-05:00)
+
+Built and running since 2026-12-16:
+a hook that decides writes down how long it may take,
+the watcher leaves it alone until then,
+and the hook's own limit starts before it touches the disk.
+
+Measured on the same day with the installed Claude Code 2.1.348 and the built guardrail,
+against a stand-in for the provider,
+with one harmless command for each case:
+
+- The registration as it is:
+  the command ran when the guardrail was ended with `SIGTERM`,
+  when it was killed with `SIGKILL`,
+  and when its program file was missing.
+  Claude Code showed a warning that the hook gave no usable answer.
+- With `"onFailure": "block"` at the hook's entry:
+  the command was refused in all three cases,
+  with a message that names the hook and that setting.
+
+So the registration decides what happens without a verdict,
+and the watcher does not.
+The registration is unchanged:
+whether a command without a verdict is refused is the owner's to decide,
+and no answer is recorded here yet.
+
 ### A check after each push compares each plugin bundle with its source
 
 Asked what checks that a plugin's committed build matches its source (issue 6265),
