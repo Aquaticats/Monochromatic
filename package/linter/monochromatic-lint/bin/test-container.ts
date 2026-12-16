@@ -50,6 +50,8 @@ const copiedNames: readonly string[] = [
   'fixtures',
   // Read at compile time by the control that the permitted-word list in `README.md` is the crate's.
   'README.md',
+  // Read at compile time by the control that the task file passes bare nextest filters.
+  'task.ts',
 ];
 
 /**
