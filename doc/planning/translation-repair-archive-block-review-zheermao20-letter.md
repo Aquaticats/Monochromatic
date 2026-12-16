@@ -1,14 +1,14 @@
 # Translation repair: the archive block review and the zheermao20 letter
 
-Note 2026-12-15T19:25:30-05:00:
+Note 2026-12-15T19:28:31-05:00:
 the three gaps this record found were closed later on 2026-10-21,
 so the fixes are no longer queued.
-The review round is classified as a writer round and runs on the writers' window
-(`doc/decision/translation-repair-straggler-grace.md`,
-Addendum 2026-10-21;
-`package/translation-repair/archive/src/archive-block-review-stage.ts` passes `grace.writerMs`,
-ledger B713,
-landed in `84710a6fc1`).
+The review round is classified as a writer round and runs on the writers' window:
+`package/translation-repair/archive/src/archive-block-review-stage.ts` passes `grace.writerMs`
+(ledger B713,
+landed in `96d9d0be32`),
+and `doc/decision/translation-repair-straggler-grace.md` records the classification
+in its Addendum 2026-10-21 (`84710a6fc1`).
 A composite candidate of disjoint revisions landed in `46f2959d96`
 (ledger B712;
 `compositeOfDisjointRevisions` in `archive-block-review-stage.ts`).
