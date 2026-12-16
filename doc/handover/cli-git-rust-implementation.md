@@ -11371,13 +11371,17 @@ Until then finished worktrees wait while Steam runs.
 ### Two merges at once
 
 Issue 6993.
-The brief covers every ending of two merges at once,
-with a conflict in one or in both.
-It also covers what an open merge in the main checkout stops today:
-every `git worktree add` is refused while one is open,
-and `git merge --abort` is refused when another writer edited any file since.
+Branch `fix/git-policy-cli-two-merges-at-once-end-well-also-with-a-conflict` holds the fixes
+(commits `51a61db27da` and `04927ebc746`) for every ending of two merges at once,
+with a conflict in one or in both,
+and for what an open merge in the main checkout stopped:
+a `git worktree add` now declines the ZFS clone route to the ladder and goes through,
+and `git merge --abort` keeps an unstaged edit on a path the merge never changed while still refusing
+staged content and edits on the merge's own paths.
+It is not merged into `main`; the branch carries the report.
 The owner's answers of 2026-12-04T05:07:13-05:00 on a merge beside an open merge stand
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+Whether a conflict in a clean shared checkout may stay open is left as Git does it and undecided.
 
 ### Branches that stay unmerged
 
