@@ -2290,8 +2290,10 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
 fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
     let name: String = "b".repeat(39) + "c";
     let (root, worktree, git_dir, mut manifest) =
-        worktree_with_planted_trash("trash-zfs-clone-inherited-left", name.as_str(), 1);
+        worktree_with_planted_trash("trash-zfs-clone-inherited-left", name.as_str(), 2);
     let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
+    std::fs::remove_dir_all(trash.join(entry_name(0)).as_path())
+        .expect("the service already emptied the first inherited entry");
     let missing_copy: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = {
         let held: std::fs::File =
             crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path())
@@ -2305,7 +2307,7 @@ fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
         identity_of(&trash_handle).expect("the trash identity")
     };
     manifest.kept = true;
-    manifest.inherited = 1;
+    manifest.inherited = 2;
     manifest.copied_git = Some(missing_copy);
     crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
         worktree.as_path(),
@@ -2327,6 +2329,9 @@ fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
         String::from_utf8_lossy(say.as_slice()).contains("copied Git administration"),
         "the line names the trash and what the service takes"
     );
-    assert!(trash.join(entry_name(0)).is_dir());
+    assert!(
+        trash.join(entry_name(1)).is_dir(),
+        "a later inherited entry still standing makes the trash the service's work again"
+    );
     remove(root.as_path());
 }

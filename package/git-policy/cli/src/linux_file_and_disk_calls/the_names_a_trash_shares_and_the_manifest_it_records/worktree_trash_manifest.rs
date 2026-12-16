@@ -219,10 +219,11 @@ impl TrashManifest {
         let mut entries: Vec<ObjectId> = Vec::new();
         let mut copied_git: Option<ObjectId> = None;
         let mut inherited: usize = 0;
+        let mut inherited_seen: bool = false;
         for part in parts {
             // The inherited count is one decimal number, and a manifest carries it once.
             if let Some(count_text) = part.strip_prefix(INHERITED_PREFIX) {
-                if inherited > 0 {
+                if inherited_seen {
                     return Err(format!(
                         "the record of the trash {name} holds more than one inherited count"
                     ));
@@ -233,6 +234,7 @@ impl TrashManifest {
                     ));
                 };
                 inherited = count;
+                inherited_seen = true;
                 continue;
             }
             // A copied-administration token is the one identity kept apart from the entries; only one is recorded and a

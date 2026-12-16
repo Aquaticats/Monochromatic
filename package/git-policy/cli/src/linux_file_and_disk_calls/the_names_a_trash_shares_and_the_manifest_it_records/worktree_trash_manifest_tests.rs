@@ -133,6 +133,7 @@ fn a_kept_manifest_round_trips_and_an_old_one_decodes_unkept() {
         "two copied administrations are a damaged manifest"
     );
     for bad in [
+        format!("k{};i0;i0", identity(11).encode()),
         format!("k{};i1;i2", identity(11).encode()),
         format!("k{};ix", identity(11).encode()),
         format!("k{};i2;{}", identity(11).encode(), identity(12).encode()),
