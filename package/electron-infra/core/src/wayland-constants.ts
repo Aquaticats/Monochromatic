@@ -72,8 +72,8 @@ export function defaultNestedWaylandBinary(
   return join(
     repoRoot,
     'package',
-    'cli',
     'nested-wayland-session',
+    'cli',
     'target',
     'release',
     'monochromatic-nested-wayland-session',
