@@ -7,7 +7,6 @@
   "private": true,
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
-    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/upstream-fork-p-memoize": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

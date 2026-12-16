@@ -21,8 +21,7 @@
     "@monochromatic-dev/or-throw-core": "workspace:*",
     "nano-spawn": "catalog:",
     "@optique/core": "catalog:",
-    "@optique/run": "catalog:",
-    "type-fest": "catalog:"
+    "@optique/run": "catalog:"
   },
   "version": "0.0.1",
   "repository": {

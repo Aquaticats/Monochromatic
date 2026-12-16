@@ -13,7 +13,6 @@
     "@monochromatic-dev/mcp-stdio": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
-    "typebox": "catalog:",
     "valibot": "catalog:"
   },
   "devDependencies": {
@@ -21,7 +20,6 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:",
-    "nano-spawn": "catalog:",
     "typescript": "catalog:"
   },
   "files": [
