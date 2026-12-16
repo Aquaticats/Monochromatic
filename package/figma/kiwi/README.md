@@ -36,13 +36,20 @@ All three formats share the same ZIP-based container:
 ## Usage
 
 ```typescript
-import { parseFigmaFile, } from '@monochromatic-dev/figma-kiwi';
+import {
+  FIGMA_DOCUMENT_ABSENT,
+  parseFigmaFile,
+} from '@monochromatic-dev/figma-kiwi';
 
 const file = await parseFigmaFile('/path/to/design.fig',);
 
 console.log(file.fileType,); // "fig" | "deck" | "jam"
 console.log(file.meta.fileName,);
-console.log(file.document?.nodeChanges?.length,);
+if (file.document !== FIGMA_DOCUMENT_ABSENT) {
+  const { nodeChanges, } = file.document;
+  if (Array.isArray(nodeChanges,))
+    console.log(nodeChanges.length,);
+}
 console.log(file.images.size,);
 console.log(file.canvasVersion,); // e.g. 101 or 106
 ```
