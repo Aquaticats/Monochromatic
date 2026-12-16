@@ -159,7 +159,7 @@ printf '%s\n' '[toolchain]' 'channel = "nightly-2026-12-16"' 'components = ["llv
 printf '%s\n' "[target.'cfg(all())']" 'rustflags = ["-C", "linker=dylint-link"]' > "$d/lib/.cargo/config.toml"
 printf '%s\n' '[package]' 'name = "tiny-lint-target"' 'version = "0.1.0"' 'edition = "2024"' '' '[workspace]' > "$d/pkg/Cargo.toml"
 printf '%s\n' 'pub fn one() -> u32 { return 1; }' > "$d/pkg/src/lib.rs"
-(cd "$d/pkg" && /home/user/.rustup/toolchains/nightly-2026-12-16-x86_64-unknown-linux-gnu/bin/cargo generate-lockfile --offline)
+(cd "$d/pkg" && cargo generate-lockfile --offline)
 # Failing arm: cargo-shadow first on PATH.
 PATH="$PWD/.cache/cargo-shadow-bin:$PWD/.cache/toolchain-bin:$PATH" \
 RUSTUP_TOOLCHAIN=nightly-2026-12-16 RUSTUP_AUTO_INSTALL=0 \
