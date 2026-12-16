@@ -383,6 +383,10 @@ fn refresh_from_pty_events(
     //           container name so the borrow keeps the plain `engine` name.
     // Why:      Feeding PTY bytes mutates Ghostty state and render state.
     let mut engine = engine_cell.borrow_mut();
+    // What:     `let was_at_bottom = engine.is_at_bottom()?` records whether the
+    //           viewport followed the bottom before this tick's PTY output.
+    // Why:      Only a bottom-following viewport should be moved to the new bottom.
+    let was_at_bottom = engine.is_at_bottom()?;
     // What:     `let mut saw_output = false` tracks whether any bytes arrived.
     // Why:      EOF or error events update status but do not require a snapshot.
     let mut saw_output = false;
@@ -418,14 +422,26 @@ fn refresh_from_pty_events(
         }
         return Ok(());
     }
-    // What:     `let bottom_scroll_px = ...` computes the pixel offset for the active
-    //           bottom viewport with Slint's current measured cell height.
-    // Why:      New terminal output should keep the prompt visible.
-    let bottom_scroll_px = engine.scrollback_rows()? as f32 * app.get_effective_cell_height();
-    // What:     `engine.set_pixel_scroll(bottom_scroll_px)?` syncs Ghostty's whole-row
-    //           viewport to the bottom row.
+    // What:     `let pixel_scroll = if was_at_bottom { ... } else { ... }` computes
+    //           the offset to render: the new bottom for a bottom-following view or
+    //           Slint's current offset for a user reading history.
+    // Why:      New terminal output should follow the prompt only when the user was
+    //           already at the prompt.
+    let pixel_scroll = if was_at_bottom {
+        // What:     `engine.scrollback_rows()? as f32 * app.get_effective_cell_height()`
+        //           computes the pixel offset for the active bottom viewport.
+        // Why:      New terminal output should keep the prompt visible.
+        engine.scrollback_rows()? as f32 * app.get_effective_cell_height()
+    } else {
+        // What:     `0.0 - app.get_scroll_y()` converts Slint's Flickable content-y
+        //           into the positive pixel offset used by the engine.
+        // Why:      Keeping the current offset leaves the read rows in place.
+        0.0 - app.get_scroll_y()
+    };
+    // What:     `engine.set_pixel_scroll(pixel_scroll)?` syncs Ghostty's whole-row
+    //           viewport to the chosen offset.
     // Why:      Slint and Ghostty must agree before rendering the snapshot.
-    let mapping = engine.set_pixel_scroll(bottom_scroll_px)?;
+    let mapping = engine.set_pixel_scroll(pixel_scroll)?;
     // What:     `engine.snapshot(mapping)?` extracts visible cells after all PTY output.
     // Why:      One snapshot per timer tick keeps output bursts efficient.
     let snapshot = engine.snapshot(mapping)?;
@@ -435,9 +451,13 @@ fn refresh_from_pty_events(
     // What:     `apply_snapshot(app, snapshot)` updates all render properties.
     // Why:      Slint redraws from the owned cell model.
     apply_snapshot(app, snapshot);
-    // What:     `app.set_scroll_y(0.0 - bottom_scroll_px)` moves Slint's Flickable to bottom.
-    // Why:      The prompt should stay visible as the shell produces output.
-    app.set_scroll_y(0.0 - bottom_scroll_px);
+    // What:     `if was_at_bottom { app.set_scroll_y(0.0 - pixel_scroll); }` moves
+    //           Slint's Flickable to bottom only for a bottom-following view.
+    // Why:      The prompt should stay visible as the shell produces output, while
+    //           a reader's history offset stays where it is.
+    if was_at_bottom {
+        app.set_scroll_y(0.0 - pixel_scroll);
+    }
     // What:     `if let Some(message) = reader_message { ... }` applies lifecycle status
     //           after rendering, if one arrived in the same tick.
     // Why:      Shell-exit text should not be overwritten by `apply_snapshot`.

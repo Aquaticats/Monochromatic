@@ -409,17 +409,24 @@ impl TerminalEngine {
     ///  `&[u8]` is like a read-only Uint8Array view.
     /// Why:
     ///       PTY I/O or demo data can push raw VT bytes through Ghostty,
-    ///  and the engine must refresh its remembered bottom-row offset afterward.
+    ///  and the engine must refresh its remembered viewport row afterward
+    ///  without pulling a user who is reading scrollback back to the bottom.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
+    /// const wasActive = this.terminal.viewportActive();
     /// this.terminal.vtWrite(bytes);
-    /// this.viewportTopRow = this.terminal.scrollbackRows();
+    /// if (wasActive) this.terminal.scrollViewport("bottom");
+    /// this.viewportTopRow = this.terminal.scrollbar().offset;
     /// ```
     pub fn feed(
         &mut self,
         bytes: &[u8],
     ) -> Result<(), TerminalError> {
+        // What:     `let was_at_bottom = self.is_at_bottom()?;` records whether the
+        //           viewport followed the active area before this output arrived.
+        // Why:      Only a viewport already at the bottom should follow new output.
+        let was_at_bottom = self.is_at_bottom()?;
         // What:     `self.terminal.vt_write(bytes)` parses untrusted VT bytes.
         // Why:      This updates screen, cursor, style, and scrollback state.
         //
@@ -428,26 +435,28 @@ impl TerminalEngine {
         // this.terminal.vtWrite(bytes);
         // ```
         self.terminal.vt_write(bytes);
-        // What:     `self.terminal.scroll_viewport(ScrollViewport::Bottom)` asks
-        //           Ghostty to show the active area after new content.
-        // Why:      Demo startup should land at the terminal bottom like a real app.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.terminal.scrollViewport("bottom");
-        // ```
-        self.terminal.scroll_viewport(ScrollViewport::Bottom);
-        // What:     `self.viewport_top_row = self.terminal.scrollback_rows()?` reads
-        //           Ghostty's current bottom offset and stores it. `?` propagates
-        //           libghostty-vt errors through `TerminalError`.
-        // Why:      Later absolute pixel-scroll requests need a correct relative
-        //           starting point for `ScrollViewport::Delta`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.viewportTopRow = this.terminal.scrollbackRows();
-        // ```
-        self.viewport_top_row = self.terminal.scrollback_rows()?;
+        // What:     `if was_at_bottom { ... }` scrolls only a bottom-following viewport.
+        // Why:      A user reading old scrollback must keep the rows they are reading.
+        if was_at_bottom {
+            // What:     `self.terminal.scroll_viewport(ScrollViewport::Bottom)` asks
+            //           Ghostty to show the active area after new content.
+            // Why:      A user at the prompt expects new output to stay visible.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // this.terminal.scrollViewport("bottom");
+            // ```
+            self.terminal.scroll_viewport(ScrollViewport::Bottom);
+        }
+        // What:     `let scrollbar = self.terminal.scrollbar()?;` reads Ghostty's
+        //           current viewport row offset. `?` propagates libghostty-vt errors.
+        // Why:      Later absolute pixel-scroll requests need the real offset even
+        //           after new output or scrollback pruning moves it.
+        let scrollbar = self.terminal.scrollbar()?;
+        // What:     `self.viewport_top_row = scrollbar.offset as usize;` stores the
+        //           viewport's top row from the scrollbar reading.
+        // Why:      The next delta scroll must start from Ghostty's actual row.
+        self.viewport_top_row = scrollbar.offset as usize;
         // What:     `Ok(())` constructs a successful `Result` carrying unit.
         // Why:      Feeding and viewport bookkeeping completed.
         //
@@ -456,6 +465,19 @@ impl TerminalEngine {
         // return;
         // ```
         return Ok(());
+    }
+
+    /// What:
+    ///      `pub fn is_at_bottom(&self) -> Result<bool, TerminalError>` reports
+    ///           whether Ghostty's viewport follows the active area.
+    /// Why:
+    ///       Output handling must keep a bottom-following viewport at the bottom
+    ///  and leave a history viewport where the user put it.
+    pub fn is_at_bottom(&self) -> Result<bool, TerminalError> {
+        // What:     `return Ok(self.terminal.viewport_active()?);` returns Ghostty's
+        //           active-viewport flag and converts its error through `?`.
+        // Why:      The binding exposes exactly this boolean state.
+        return Ok(self.terminal.viewport_active()?);
     }
 
     /// What:
@@ -719,13 +741,14 @@ impl TerminalEngine {
         if target == self.viewport_top_row {
             return Ok(());
         }
-        // What:     `if target == 0 { ... } else if target == max_top_row { ... }`
-        //           uses Ghostty's exact top/bottom commands when possible.
-        // Why:      Top and bottom remain correct even if our remembered row drifted.
-        if target == 0 {
-            self.terminal.scroll_viewport(ScrollViewport::Top);
-        } else if target == max_top_row {
+        // What:     `if target == max_top_row { ... } else if target == 0 { ... }`
+        //           uses Ghostty's exact bottom/top commands when possible.
+        // Why:      Bottom is checked first so a terminal with no scrollback stays
+        //           active rather than pinning the top of an alias for the bottom.
+        if target == max_top_row {
             self.terminal.scroll_viewport(ScrollViewport::Bottom);
+        } else if target == 0 {
+            self.terminal.scroll_viewport(ScrollViewport::Top);
         } else {
             // What:     `target as isize - self.viewport_top_row as isize` computes a
             //           signed row delta. Positive means down toward active area.
