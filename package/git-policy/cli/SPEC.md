@@ -4026,7 +4026,8 @@ a `HEAD` that names neither a branch nor a commit,
 and a registration whose `gitdir` cannot be read or is not text are each the reason nothing is removed,
 because each may name Git work this reading cannot see.
 The reason names the object and the command that keeps it:
-`git branch` for a commit a record holds,
+`git branch -- <name> <commit>` for a commit a record holds,
+which `branch-worktree-only` allows when no branch, tag or remote-tracking branch reaches the commit,
 and for one a stopped `git notes merge` holds,
 `git notes merge --commit`,
 which writes the notes reference the merge carries,
@@ -19593,6 +19594,25 @@ later policies run after findings,
 but any final error still blocks real Git.
 Engine failures always stop immediately.
 The wrapper recognizes its flag only before Git's `--` separator and removes it before forwarding.
+
+### Branch worktree only
+
+`branch-worktree-only` refuses branch creation in the current checkout,
+through `git branch`,
+`git checkout` and `git switch`,
+and sends new branch work to `git worktree add -b`.
+A plain `git branch <name> <start-point>` that names a commit no branch,
+tag or remote-tracking branch reaches starts no work in a checkout:
+it only gives a surviving name to a commit a worktree removal would otherwise strand,
+and the policy asks one `git rev-list --max-count=1 --not --branches --tags --remotes --not --end-of-options <start-point>` query
+before allowing it.
+A start point some branch,
+tag or remote-tracking branch already reaches stays refused,
+as do a branch created from the current commit,
+a copy,
+`git checkout` and `git switch`.
+An unresolvable start point and a query Git refuses answer false,
+so the branch creation stays refused.
 
 ### Bulk staging
 
