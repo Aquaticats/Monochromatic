@@ -992,7 +992,10 @@ fn mise_path_list_escapes_control_characters_and_quotes_in_toml_strings() {
         .parse()
         .expect("the generated file is valid TOML");
     let env = document.get("env").expect("the env table");
-    let path_list = env.get("_.path").expect("the path list");
+    let path_list = env
+        .get("_")
+        .and_then(|dotted| return dotted.get("path"))
+        .expect("the dotted _.path key");
     let array = path_list.as_array().expect("an array of paths");
     let listed: Vec<&str> = array.iter().filter_map(|value| return value.as_str()).collect();
     assert_eq!(listed, [bin_dir]);
