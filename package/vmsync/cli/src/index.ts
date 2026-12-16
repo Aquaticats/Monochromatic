@@ -78,3 +78,10 @@ export { firstWhitespaceIndex, } from './qemu-img.ts';
  @internal
  */
 export { ddTransferArgs, } from './nbd.ts';
+
+/**
+ Path of the mvm CLI entry the VM lifecycle suite runs.
+ 
+ @internal
+ */
+export { mvmCliEntryPath, } from './mvm-cli-entry-path.ts';
