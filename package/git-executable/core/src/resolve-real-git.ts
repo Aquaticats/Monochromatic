@@ -9,7 +9,10 @@ import {
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RealGitNotFoundError, } from './error.ts';
-import { commonGitPathsForPlatform, } from './platform-paths.ts';
+import {
+  commonGitPathsForPlatform,
+  environmentValue,
+} from './platform-paths.ts';
 import { resolveCachedRealGit, } from './resolution-cache.ts';
 import {
   GitCandidateFileTypeError,
@@ -433,19 +436,33 @@ export async function resolveRealGit(options: ResolveRealGitOptions = {},): Prom
    */
   const environment = options.environment ?? process.env;
   /**
+   PATH value read from the supplied environment for the runtime platform.
+   */
+  const environmentPath = environmentValue({
+    platform,
+    environment,
+    name: 'PATH',
+  },);
+  /**
    Effective PATH-like directory sequence.
    */
-  const pathEnv = options
-    .pathEnv
-    ?? environment
-      .PATH
-    ?? '';
+  const pathEnv = options.pathEnv
+    ?? ((typeof environmentPath) === 'symbol' ? '' : environmentPath);
+  /**
+   PATHEXT value read from the supplied environment for the runtime platform.
+   */
+  const environmentPathExtensions = environmentValue({
+    platform,
+    environment,
+    name: 'PATHEXT',
+  },);
   /**
    Effective Windows executable extension order.
    */
   const pathExtensions = options.pathExtensions
-    ?? environment.PATHEXT
-    ?? DEFAULT_WINDOWS_PATH_EXTENSIONS;
+    ?? ((typeof environmentPathExtensions) === 'symbol'
+      ? DEFAULT_WINDOWS_PATH_EXTENSIONS
+      : environmentPathExtensions);
   /**
    Working directory used to absolutize PATH entries.
    */

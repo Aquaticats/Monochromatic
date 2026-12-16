@@ -2,6 +2,69 @@ import { win32, } from 'node:path';
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
+//region Environment lookup
+
+/**
+ Sentinel marking an environment variable the object does not define.
+ */
+export const ENVIRONMENT_VALUE_MISSING: unique symbol = Symbol(
+  'git-executable-core/platform-environment-value-missing',
+);
+
+/**
+ Reads an environment variable for a platform.
+ 
+ Windows variable names are case-insensitive, while a copied environment
+ object can spell them in any case; other platforms read the exact key.
+ 
+ @param platform - Runtime platform controlling key case sensitivity.
+ 
+ @param environment - Environment object to read.
+ 
+ @param name - Variable name in canonical spelling.
+ 
+ @returns Matching value, or the missing-value sentinel when absent.
+ 
+ @example
+ ```ts
+ environmentValue({
+   platform: 'win32',
+   environment: { Path: '/fixture/bin' },
+   name: 'PATH',
+ });
+ // => '/fixture/bin'
+ ```
+ */
+export function environmentValue({
+  platform,
+  environment,
+  name,
+}: {
+  readonly platform: NodeJS.Platform;
+  readonly environment: ForeignBorrowed<NodeJS.ProcessEnv>;
+  readonly name: string;
+},): string | typeof ENVIRONMENT_VALUE_MISSING {
+  if (platform !== 'win32')
+    return environment[name] ?? ENVIRONMENT_VALUE_MISSING;
+  /**
+   Value stored under the exact canonical key.
+   */
+  const direct = environment[name];
+  if (direct !== undefined)
+    return direct;
+  /**
+   Lowercased variable name compared against each environment key.
+   */
+  const normalizedName = name.toLowerCase();
+  for (const [candidateName, value,] of Object.entries(environment,)) {
+    if ((candidateName.toLowerCase() === normalizedName) && (value !== undefined))
+      return value;
+  }
+  return ENVIRONMENT_VALUE_MISSING;
+}
+
+//endregion Environment lookup
+
 //region Common platform paths
 
 /**
@@ -53,20 +116,40 @@ export function commonGitPathsForPlatform({
      Program Files roots that can contain machine-wide Git installations.
      */
     const programFilesRoots = new Set([
-      environment.ProgramFiles,
-      environment.ProgramW6432,
-      environment['ProgramFiles(x86)'],
+      environmentValue({
+        platform,
+        environment,
+        name: 'ProgramFiles',
+      },),
+      environmentValue({
+        platform,
+        environment,
+        name: 'ProgramW6432',
+      },),
+      environmentValue({
+        platform,
+        environment,
+        name: 'ProgramFiles(x86)',
+      },),
       DEFAULT_WINDOWS_PROGRAM_FILES,
     ].filter(function definedRoot(root,): root is string {
-      return root !== undefined;
+      return (typeof root) === 'string';
     },),);
     /**
      Local application root that can contain per-user Git installation.
      */
-    const localGitRoots = environment.LOCALAPPDATA === undefined
+    const localAppData = environmentValue({
+      platform,
+      environment,
+      name: 'LOCALAPPDATA',
+    },);
+    /**
+     Common Git paths under the local application root when one is defined.
+     */
+    const localGitRoots = (typeof localAppData) === 'symbol'
       ? []
       : [win32.join(
-        environment.LOCALAPPDATA,
+        localAppData,
         'Programs',
       ),];
 
