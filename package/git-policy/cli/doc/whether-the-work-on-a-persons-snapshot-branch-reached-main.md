@@ -5,8 +5,9 @@ Unapproved and non-final; written by a Pi run on 2026-12-15, and nobody has chec
 This page compares the unmerged branch
 `fix/git-policy-cli-snapshot-of-a-person-is-never-proved-to-be-the-wrappers-own`
 at its tip `8b7c98aa6e` with `main`,
-read at `a7a52b6841` (the `package/git-policy/cli` sources, `SPEC.md` and `README.md`
-are the same at that tip as at the worktree's `663c891489`).
+read at `7a76ea9fc4` with `git show` (the worktree's `663c891489` has the same cited
+code; main after it gained only the unrelated `branch-worktree-only` changes,
+which shift the main `SPEC.md` and `README.md` line numbers used on this page).
 It answers four questions for the package owner:
 which rules the branch adds to `SPEC.md` are on `main` today,
 which states it makes safe that `main` does not,
@@ -62,7 +63,7 @@ Status on `main`: **the safety goal is held in another form; the rule itself is 
 Main still records and compares transaction numbers.
 It uses the shared Btrfs filesystem UUID, the source UUID and
 `afterJournalChange=<the last transaction excluded by the journal write>`
-(main `SPEC.md:5272-5293`, `8505-8507`;
+(main `SPEC.md:5273-5294`, `8506-8508`;
 main `.../copying_ignored_files_into_a_stage/worktree_copy_stage_snapshot_origin.rs:51-58`,
 `74-87`, `109-121`, `174-203`;
 main `.../worktree_copy_stage_made_object.rs:80-89`, `199-275`).
@@ -70,7 +71,7 @@ Main reads `otime` into `SubvolumeInfoArgs` but drops it when it builds `Subvolu
 (main `src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/fs_btrfs_ioctl_argument_structures.rs:159-160`;
 main `.../btrfs_folder_copy_calls.rs:494-501`).
 Main does keep a legacy `after=` record's folder because that field alone proves nothing
-(main `SPEC.md:5292-5293`).
+(main `SPEC.md:5293-5294`).
 Main's own controls include
 `a_snapshot_made_before_the_record_is_not_proved`
 (main `.../worktree_copy_stage_snapshot_origin_tests.rs:96-140`),
@@ -91,7 +92,7 @@ A non-plain record or a write that fails falls back to a rename
 (branch `SPEC.md:4708-4710`; branch `.../worktree_copy_unreadable_record_aside.rs:165-183`).
 The rule that the rewritten claim names no owner, and that a claim whose folder nothing names
 or whose rewrite fails is moved aside, is held on `main`
-(main `SPEC.md:8781-8785`; main `.../worktree_copy_stage_claim.rs:521-522`;
+(main `SPEC.md:8782-8786`; main `.../worktree_copy_stage_claim.rs:521-522`;
 main `.../copying_ignored_files_around_one_git_command/worktree_copy_unreadable_records.rs:273-280`).
 
 Status on `main`: **not held** for the no-absent-claim repair.
@@ -101,7 +102,7 @@ which renames the claim out of its name, and only then calls `rewrite_claim`
 main `.../worktree_copy_unreadable_record_aside.rs:83-139` has no keep-by-copy function).
 Main has no `keep_aside` and no copy-then-rename path for a claim.
 Main's `SPEC.md` says the record is renamed into `unreadable/`
-(main `SPEC.md:8770-8778`).
+(main `SPEC.md:8771-8779`).
 
 ### The claim identity rule
 
@@ -266,7 +267,7 @@ a plain file system takes Git's checkout and the ignored-state copy.
 
 On a btrfs checkout that takes the snapshot rung,
 main records `afterJournalChange` from the journal subvolume's last change transaction
-(main `SPEC.md:5272-5293`;
+(main `SPEC.md:5273-5294`;
 main `.../worktree_copy_stage_snapshot_origin.rs:74-87`, `174-201`).
 The binding record is published without a flush
 (main `.../worktree_copy_stage_claim_held_by_a_command.rs:300-310`, `386-415`),
@@ -434,12 +435,12 @@ Main also reworked the transaction bound the branch's base used before this bran
 and `e7d95b05c2` (`docs(git-policy-cli): a nested subvolume source's origin is read, so the stage a kill left
 is proved and removed`).
 Main keeps the transaction proof and its own controls
-(main `SPEC.md:5272-5333`;
+(main `SPEC.md:5273-5334`;
 main `.../worktree_copy_stage_snapshot_origin.rs:51-121`, `174-203`);
 it did not take the branch's creation-instant proof.
 Main's maintenance of the files is also overtaken by the source move and split
 (`9cc7df8f05` and the rounds that followed it) and by formatting commits such as `57bf0918fc`.
-No other rule the branch adds to `SPEC.md` is on `main` as of `a7a52b6841`
+No other rule the branch adds to `SPEC.md` is on `main` as of `7a76ea9fc4`
 (`git grep` finds no `createdAfter`, `CLOCK_INVERSION_PHRASE`,
 `intended_entries` record, `KEPT_SUFFIX`, `keep_aside`, or `Role::ClaimFile` on `main`).
 
@@ -459,14 +460,14 @@ Is that limit stated on the package's page?
 On `main`: **no.**
 `package/git-policy/cli/README.md` does not state it.
 Main's nearest paragraphs are the snapshot section
-(main `README.md:1564-1589`),
+(main `README.md:1566-1591`),
 which says what a snapshot holds but not who can have one deleted,
 and the interrupted-snapshot paragraph
-(main `README.md:8886-8891`),
+(main `README.md:8906-8911`),
 which states a different limit: the folder is kept when the source and journal are on different filesystems,
 when the snapshot's filesystem ID disagrees, or when an older record lacks that ID.
 Main's `SPEC.md:5292-5293` keeps a legacy `after=` record;
-main `SPEC.md:5331-5334` says a snapshot another party makes between the read and the wrapper's creation
+main `SPEC.md:5332-5335` says a snapshot another party makes between the read and the wrapper's creation
 carries a later transaction too and must be renamed onto the stage name before reaping.
 Neither says the owner's sentence.
 
@@ -492,7 +493,7 @@ the multi-name `ClaimFile` rule (main `worktree_copy_private_path.rs:91`),
 the `.made` sweep guard (main `worktree_copy_stage_claim_swept_files.rs:96-112`),
 the `.done` and `.made` proofs of an add (main `worktree_copy_stage_claim_reaping_of_a_claim.rs:142-144`),
 the `intended` record and deep proof for a copy stage (main `worktree_copy_stage_claim_reaping_of_a_claim.rs:186-219`;
-main `SPEC.md:8654-8667`),
+main `SPEC.md:8655-8668`),
 the mode-independent, own-account, failed-look handling of a stage folder
 (main `worktree_copy_stage_claim_reaping_of_a_claim.rs:203-215`),
 the bounded plain-file reader at `.made`, `intended` and `.kept`
@@ -516,6 +517,6 @@ must be renamed onto the reserved stage name to be affected
 ## What this page rests on
 
 Every statement about behaviour here is from reading the named files at branch `8b7c98aa6e`
-and `main` at `a7a52b6841`, or from the commit messages and decision text cited inline.
+and `main` at `7a76ea9fc4`, or from the commit messages and decision text cited inline.
 No program was built, no test ran, and no behaviour was measured in this run.
 The page is unapproved and non-final; the commits it names are history and were not changed.
