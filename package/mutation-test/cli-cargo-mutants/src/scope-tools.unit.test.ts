@@ -146,6 +146,9 @@ async function withFakeCargo(
 
 await describe({
   name: '',
+  // The coverage cases put a stand-in `cargo` first on PATH and restore it when they end; no sibling case may spawn
+  // against that PATH in the meantime, and all cases of this file are fast.
+  concurrency: 1,
   children: [
     describe({
       name: takeShard.name,
