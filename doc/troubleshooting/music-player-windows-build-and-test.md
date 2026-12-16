@@ -205,7 +205,7 @@ MSYS2 on Windows has the bare name.
 
 After `main` added `peakcache::tests::fingerprint_feeds_path_size_and_mtime_to_the_shared_function`,
 run 38685877917 failed that test on all three Windows jobs (`src\\peakcache_tests.rs:124`,
-`assertion \`left == right\` failed`).
+``assertion `left == right` failed``).
 
 ### Root cause
 

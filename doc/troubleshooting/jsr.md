@@ -1,13 +1,12 @@
 # JSR npm bridge: Bun's conditional GET cache triggers 502 Bad Gateway from npm.jsr.io
 
-> **Historical context (2026-05-14).
-> ** This document is retained for
+> **Historical context (2026-05-14).**
+> This document is retained for
 > source-trace reference.
 >  The workspace no longer consumes JSR-hosted packages
 > (see `PHILOSOPHY.tool-choices.md`) and uses pnpm as the package manager,
 >  not
-> `bun install` (migration landed in `e424ffde build(*): migrate package
-> manager from vlt to pnpm`).
+> `bun install` (migration landed in `e424ffde build(*): migrate package > manager from vlt to pnpm`).
 >  The conditional-GET 502 cannot trigger on the
 > current install path.
 >  Both the registry-side and installer-side defects are
@@ -15,8 +14,7 @@
 > `.out-of-scope/bun-install.md`;
 >  no GitHub tracking issue is open against
 > either.
->  The "Verified workaround" section below references a `mise run
-> fix:jsr` task that was deleted as part of the pnpm migration;
+>  The "Verified workaround" section below references a `mise run > fix:jsr` task that was deleted as part of the pnpm migration;
 >  treat it as
 > historical reproduction guidance,
 >  not as a live workspace task.
@@ -128,22 +126,22 @@ open against this exact behaviour,
 so a fresh report would duplicate without adding evidence.
 Walking the five constraints anyway:
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
      The edge worker is the one violating RFC 9110.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      either accept conditional GET and return 304/200,
      or drop incoming `If-None-Match` headers before they reach the cache.
-3.  **Are they supporting this use case?
-    ** The npm-compat bridge is the advertised on-ramp for npm tooling;
+3.  **Are they supporting this use case?**
+    The npm-compat bridge is the advertised on-ramp for npm tooling;
      Bun is npm-compat tooling.
-4.  **Will they likely fix it?
-    ** The existing issue has been quiet since filing;
+4.  **Will they likely fix it?**
+    The existing issue has been quiet since filing;
      no movement in the JSR repo's release notes touches the conditional-GET path.
      Not optimistic.
-5.  **Have we prototyped a minimal fix?
-    ** Not applicable;
+5.  **Have we prototyped a minimal fix?**
+    Not applicable;
      the JSR worker is closed-source from this repo's vantage point,
      and a workspace patch is impossible.
 

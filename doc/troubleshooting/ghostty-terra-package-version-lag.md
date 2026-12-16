@@ -401,8 +401,7 @@ The wait is therefore almost entirely the toolchain wait.
   `brew info --formula ghostty` reports no such formula).
 
 A separate transient incident occurred during the nightly `uupd.service` run at 2026-10-29 04:09:
-`error: Updating rpm-md repo 'terra': cannot update repo 'terra':
-repomd.xml GPG signature verification error: Bad PGP signature`,
+`error: Updating rpm-md repo 'terra': cannot update repo 'terra': repomd.xml GPG signature verification error: Bad PGP signature`,
 ending that run with `Updates finished with errors!`.
 The manual runs at 04:33 and 20:01 refreshed the same repository metadata successfully,
 so that failure neither caused nor masks the version lag.

@@ -264,8 +264,7 @@ No snapshot was created or destroyed by any of the three runs,
 and nothing on the pool was changed.
 Each `du` ran once per tree,
 in its own capped scope
-(`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no
-  --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 du ...`).
+(`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 du ...`).
 The files those commands wrote are in the folder `worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/`
 beside this page,
 and each figure below names the file it comes from.

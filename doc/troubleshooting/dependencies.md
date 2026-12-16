@@ -167,8 +167,7 @@ which bypasses modifier logic.
 Two independent issues combine to produce the failure:
 
 **1.
-Upstream publisher ships build metadata in dependency specs.
-**
+Upstream publisher ships build metadata in dependency specs.**
 
 `@optique/run@1.0.0-dev.1692` declares `"@optique/core": "1.0.0-dev.1692+5c265bd4"`.
 Both tarballs also contain `"version": "1.0.0-dev.1692+5c265bd4"` in their `package.json`.
@@ -183,8 +182,7 @@ The `@optique` project is an outlier because its toolchain writes `+<git-sha>` i
 and cross-package dependency pinning before publish.
 
 **2.
-vlt passes build metadata verbatim into registry manifest URLs.
-**
+vlt passes build metadata verbatim into registry manifest URLs.**
 
 The npm registry returns 404 for version URLs containing `+`:
 
@@ -203,15 +201,13 @@ before constructing the per-version manifest URL.
 All paths in this section are relative to the **vltpkg/vltpkg** monorepo.
 
 **Entry point:
-dependency spec parsing:
-**
+dependency spec parsing:**
 
 `src/spec/src/browser.ts:644` sets `registrySpec = bareSpec` verbatim,
 preserving the `+5c265bd4` suffix from the dependency declaration.
 
 **Trigger:
-single-version fast path:
-**
+single-version fast path:**
 
 `src/package-info/src/index.ts:714-716` (rc.
 29;
@@ -229,8 +225,7 @@ not a range operator),
 so vlt takes the fast path instead of fetching the full packument.
 
 **Failure:
-URL construction:
-**
+URL construction:**
 
 `src/package-info/src/index.ts:476-478` (rc.
 29;
@@ -249,8 +244,7 @@ In URL semantics,
 and the npm registry does not recognize the resulting path.
 
 **Second trigger:
-extraction bypass of modifiers:
-**
+extraction bypass of modifiers:**
 
 `src/graph/src/reify/extract-node.ts:57` hydrates the spec from the node's DepID:
 
@@ -387,33 +381,33 @@ which state build metadata **MUST** be ignored when determining version preceden
 
 Walked against the 5-constraint upstream-filing check.
 
-1.  **Upstream's fault?
-    ** Yes.
+1.  **Upstream's fault?**
+    Yes.
      SemVer 2.0.0 items 10-11 state build metadata MUST be ignored when determining version precedence;
      vlt's single-version fast path violates this by treating `+<build>` as part of the addressable version.
      The npm registry follows the spec by stripping `+` from version keys at publish time
     (npm/npm#6379,
      2014);
      vlt's URL construction does not.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      one-line fix in `src/package-info/src/index.ts:476-478` (rc.
     29) to strip `+.*$` before URL construction,
      or a broader fix in `src/spec/src/browser.ts:644` so all downstream consumers see clean versions.
      Both are tractable given the cited code.
-3.  **Supporting this use case?
-    ** vlt is positioned as a general-purpose npm-compatible package manager;
+3.  **Supporting this use case?**
+    vlt is positioned as a general-purpose npm-compatible package manager;
      SemVer-compliant version handling is in scope.
-4.  **Will they fix it?
-    ** Plausible.
+4.  **Will they fix it?**
+    Plausible.
      vlt is actively developed;
      the change is small.
      The issue tracker has no existing report for this pattern (issues #260,
      #1263,
      #1534 are all different "failed to fetch manifest" causes).
      Acceptance is likely but not guaranteed.
-5.  **Minimal-fix prototype?
-    ** Yes.
+5.  **Minimal-fix prototype?**
+    Yes.
      Cloned `vltpkg/vltpkg` at commit `8ece488d` (tag `v1.0.0-rc.29-1`) into a fresh `mktemp -d` workspace,
      ran `vlt install` (via the bootstrap published rc.
     29) to resolve the workspace,
@@ -469,8 +463,8 @@ Walked against the 5-constraint upstream-filing check.
      the new `+`-strip slots in immediately after the existing `=/^/~/v` strip.
 
 **Decision:
-file upstream.
-** All five constraints hold with verified evidence.
+file upstream.**
+All five constraints hold with verified evidence.
 The draft bug report is the in-line draft below;
 the verified diff and verification commands above can be carried into the upstream issue as-is.
 Re-validate line numbers against the then-current vlt HEAD
@@ -1685,8 +1679,7 @@ so the server surface used here (`sessionBus`,
 
 #### Verification
 
-`grep -c dbus-next pnpm-lock.yaml` is zero and `pnpm why request node-gyp usocket
-tar -r` finds none under `@homebridge/dbus-native`.
+`grep -c dbus-next pnpm-lock.yaml` is zero and `pnpm why request node-gyp usocket tar -r` finds none under `@homebridge/dbus-native`.
 `mise run //package/kwin/key-helper:lint:types`,
 `:lint:oxlint`,
 `:build:js:node`,
@@ -1803,36 +1796,36 @@ and the global blocklist mechanism).
 The conclusion is the same across all of them;
 doing the audit once at the category level is correct since the constraints do not differ per-entry.
 
-1.  **Upstream's fault?
-    ** No. Each upstream package functions as documented;
+1.  **Upstream's fault?**
+    No. Each upstream package functions as documented;
      the substitution / removal / ban is a workspace policy decision about runtime profile (Node 22+ / Bun),
      maintenance posture (3+ years abandoned),
      API surface (single-method utilities replaced by platform primitives),
      or licensing / provenance posture.
      The packages are not defective;
      they are unsuitable for this workspace's policy.
-2.  **Can upstream fix it?
-    ** Not applicable.
+2.  **Can upstream fix it?**
+    Not applicable.
      Upstream would have to un-abandon,
      re-license,
      or merge with a platform primitive.
      The policy decision is upstream-independent.
-3.  **Supporting this use case?
-    ** Not applicable.
+3.  **Supporting this use case?**
+    Not applicable.
      The use case
     ("don't pull this package into this workspace") is workspace-local.
-4.  **Will they fix it?
-    ** Not applicable.
+4.  **Will they fix it?**
+    Not applicable.
      Several packages are abandoned (no commits in 3+ years);
      some are deprecated by their maintainer's own README ("Use your platform's native DOMException instead").
      The policy already takes upstream signals into account
     when making the decision.
-5.  **Minimal-fix prototype?
-    ** Not applicable.
+5.  **Minimal-fix prototype?**
+    Not applicable.
 
 **Decision:
-no upstream report for any policy entry.
-** Each entry's documentation in this file is the workspace-internal audit trail justifying the decision.
+no upstream report for any policy entry.**
+Each entry's documentation in this file is the workspace-internal audit trail justifying the decision.
 The "Conditions for revisiting" subsections spell out the trigger that would re-open the entry,
 so a future reviewer can validate the decision without re-deriving the analysis.
 

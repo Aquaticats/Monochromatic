@@ -94,8 +94,7 @@ commit da03b11dfb):
 - `fault_enospc::a_full_disk_at_any_write_of_the_wrapper_leaves_a_recoverable_repository`:
   3 of 24 calls,
   for example
-  `enospc-write-19: the next command must succeed, exit Some(2): ... landing-1.json cannot be read (Transaction record
-  landing record is not a schema-version-2 landing record)`.
+  `enospc-write-19: the next command must succeed, exit Some(2): ... landing-1.json cannot be read (Transaction record landing record is not a schema-version-2 landing record)`.
 - `fault_kill::a_kill_at_any_write_leaves_a_recoverable_repository`:
   5 of 24 calls (preparing,
   index lock,

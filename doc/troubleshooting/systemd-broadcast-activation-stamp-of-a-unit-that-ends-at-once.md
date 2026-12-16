@@ -366,8 +366,7 @@ run as `node <that file> arms <folder> 120 40 40` under
 `CPUQuota=60%`,
 `TasksMax=256`,
 `IOWeight=1` and `RuntimeMaxSec=900`.
-It starts every unit with `systemd-run --user --scope --quiet --collect --property=Delegate=yes --unit=<its own name>
---slice=agent-work.slice --property=TasksMax=16 --property=MemoryMax=64M`,
+It starts every unit with `systemd-run --user --scope --quiet --collect --property=Delegate=yes --unit=<its own name> --slice=agent-work.slice --property=TasksMax=16 --property=MemoryMax=64M`,
 records its own `CLOCK_MONOTONIC` reading before and after each start,
 keeps every `PropertiesChanged` message a `busctl --user monitor` saw with the reading of when it was read,
 and attributes each record to a unit by that unit's own object path.
@@ -567,8 +566,7 @@ read with the harness's `records` mode
 
 The sweep does not read the broadcast.
 It asks the manager one question per run,
-`systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState
---property=ActiveEnterTimestampMonotonic`,
+`systemctl --user --no-ask-password show cargo-shadow-*.scope --property=Id --property=ActiveState --property=ActiveEnterTimestampMonotonic`,
 and `systemctl show` sends `GetAll` to the unit's path,
 so what it reads is the field and not a signal
 (`units_the_manager_loads` in `src/control_group_sweep.rs`).

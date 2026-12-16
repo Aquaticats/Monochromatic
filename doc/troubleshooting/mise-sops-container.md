@@ -63,8 +63,7 @@ env = "MISE_SOPS_STRICT"
 
 This repo does not override `sops.strict`,
 so containers inherit the fail-hard default.
-The env directive reaches the decrypt through `src/config/env_directive/file.rs:63` (`sops::decrypt::<_,
-JsonFileFormat>` when the parsed file carries sops metadata).
+The env directive reaches the decrypt through `src/config/env_directive/file.rs:63` (`sops::decrypt::<_, JsonFileFormat>` when the parsed file carries sops metadata).
 
 Earlier wrong hypothesis,
 recorded so it is not re-derived:

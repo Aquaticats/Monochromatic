@@ -233,8 +233,7 @@ env -u DISPLAY -u WAYLAND_DISPLAY zenity --no-markup --file-selection --director
 
 - With `--timeout=2` it exited 5 with nothing on either stream.
 - In the compositor it wrote
-  `(zenity:3093362): Gtk-WARNING **: 01:19:13.484: Failed to measure available space: The specified location is not
-  supported`
+  `(zenity:3093362): Gtk-WARNING **: 01:19:13.484: Failed to measure available space: The specified location is not supported`
   and never exited;
   the compositor's screenshot of that moment is a black frame,
   so no dialog was mapped.

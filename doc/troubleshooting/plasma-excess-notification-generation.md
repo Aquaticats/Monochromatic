@@ -251,7 +251,6 @@ follow the poster's account across projects.
 Every source link above was fetched and matched against the quoted lines.
 `agent-browser` could not confirm them because it cannot reach the network from this host:
 both `https://invent.kde.org/...` and `https://github.com/...` failed
-with `client error (Connect): tcp connect error: Software caused connection abort
-(os error 103)`.
+with `client error (Connect): tcp connect error: Software caused connection abort (os error 103)`.
 The same URLs were fetched with the repository's `web_fetch` tool instead,
 and the cited line ranges were confirmed against the file contents at those commits.

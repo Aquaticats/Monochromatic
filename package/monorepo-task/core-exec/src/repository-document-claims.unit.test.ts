@@ -41,6 +41,181 @@ async function repositoryText(repoRelativePath: string,): Promise<string> {
 }
 
 /**
+ Reads one Markdown document as lines with fenced blocks blanked while line
+ numbers stay in place.
+
+ @param text - whole Markdown document
+
+ @returns lines outside fences, with fenced lines replaced by empty strings
+
+ @example
+ ```ts
+ visibleMarkdownLines('# title\n```\ncode\n```');
+ ```
+ */
+function visibleMarkdownLines(text: string,): string[] {
+  const state = { inFence: false, };
+  return text.split('\n',).map(function visibleLine(line,) {
+    const trimmed = line.trimStart();
+    const delimiter = trimmed.startsWith('```',) || trimmed.startsWith('~~~',);
+    if (delimiter) {
+      state.inFence = !state.inFence;
+      return '';
+    }
+    return state.inFence ? '' : line;
+  },);
+}
+
+/**
+ Measures the backtick run that starts at one position.
+
+ @param text - text holding the run
+
+ @param start - index of its first backtick
+
+ @returns count of backticks in the run
+
+ @example
+ ```ts
+ backtickRunLength('```x', 0);
+ ```
+ */
+function backtickRunLength(text: string, start: number,): number {
+  for (let end = start; end < text.length; end += 1) {
+    if (text[end] !== '`')
+      return end - start;
+  }
+  return text.length - start;
+}
+
+/**
+ Finds the closing backtick run of one open code span.
+
+ @param text - text holding the span
+
+ @param start - index to search from
+
+ @param runLength - backtick count the closing run needs
+
+ @returns index of the closing run, or -1 when none matches
+
+ @example
+ ```ts
+ findClosingBacktick('a `b`', 3, 1);
+ ```
+ */
+function findClosingBacktick(text: string, start: number, runLength: number,): number {
+  for (let cursor = start; cursor < text.length;) {
+    if (text[cursor] !== '`') {
+      cursor += 1;
+      continue;
+    }
+    const otherLength = backtickRunLength(text, cursor,);
+    if (otherLength === runLength)
+      return cursor;
+    cursor += otherLength;
+  }
+  return -1;
+}
+
+/**
+ Finds code spans that cross a line boundary in one Markdown text.
+
+ @param text - Markdown text with fences already blanked
+
+ @returns zero-based line indexes where a cross-line code span starts
+
+ @example
+ ```ts
+ crossLineCodeSpanLines('a `b\nc` d');
+ ```
+ */
+function crossLineCodeSpanLines(text: string,): number[] {
+  const found: number[] = [];
+  for (let index = 0; index < text.length;) {
+    if ((text[index] === '\\') && (text[index + 1] === '`')) {
+      index += 2;
+      continue;
+    }
+    if (text[index] !== '`') {
+      index += 1;
+      continue;
+    }
+    const runLength = backtickRunLength(text, index,);
+    const closing = findClosingBacktick(text, index + runLength, runLength,);
+    if (closing === (-1)) {
+      index += runLength;
+      continue;
+    }
+    const span = text.slice(index, closing,);
+    if (span.includes('\n',))
+      found.push(text.slice(0, index,).split('\n',).length - 1,);
+    index = closing + runLength;
+  }
+  return found;
+}
+
+/**
+ Replaces every code-span character with a placeholder while keeping lines.
+
+ @param text - Markdown text whose code spans are masked
+
+ @returns characters with code spans masked as `x`
+
+ @example
+ ```ts
+ maskCodeSpans('a `b` c');
+ ```
+ */
+function maskCodeSpans(text: string,): string[] {
+  const chars = text.split('',);
+  for (let index = 0; index < chars.length;) {
+    if (chars[index] !== '`') {
+      index += 1;
+      continue;
+    }
+    const runLength = backtickRunLength(text, index,);
+    const closing = findClosingBacktick(text, index + runLength, runLength,);
+    if (closing === (-1)) {
+      index += runLength;
+      continue;
+    }
+    for (let position = index; position < closing; position += 1) {
+      if (chars[position] !== '\n')
+        chars[position] = 'x';
+    }
+    index = closing + runLength;
+  }
+  return chars;
+}
+
+/**
+ Finds bold delimiters stranded at the start of a line in one Markdown text.
+
+ @param text - Markdown text with fences blanked and code spans single-line
+
+ @returns zero-based line indexes where a delimiter starts a line followed by whitespace
+
+ @example
+ ```ts
+ boldClosersAtLineStart('**open\n** close');
+ ```
+ */
+function boldClosersAtLineStart(text: string,): number[] {
+  const lines = maskCodeSpans(text,).join('',).split('\n',);
+  const found: number[] = [];
+  for (const [lineIndex, line,] of lines.entries()) {
+    const trimmed = line.trimStart();
+    if (!trimmed.startsWith('**',))
+      continue;
+    const next = trimmed.charAt(2,);
+    if ((trimmed.length === 2) || (next === ' ') || (next === '\t'))
+      found.push(lineIndex,);
+  }
+  return found;
+}
+
+/**
  Counts the leading Markdown heading markers of one line.
 
  @param line - line to inspect
@@ -231,6 +406,28 @@ await describe({
         expect(bashSection,).not.toContain('rg `--glob`',);
         const quickLinks = sectionUnder({ text: readme, heading: '## Quick Links', },);
         expect(quickLinks,).toContain('(rg.md',);
+      },
+    },),
+    it({
+      name: 'troubleshooting prose keeps bold closers and code spans on their text line',
+      fn: async () => {
+        const files = await markdownFilesUnder('doc/troubleshooting',);
+        const violations = (await Promise.all(files.map(async function checkSpans(file,) {
+          const text = await readFile(file, 'utf8',);
+          const visible = visibleMarkdownLines(text,).join('\n',);
+          const bold = boldClosersAtLineStart(visible,);
+          const code = crossLineCodeSpanLines(visible,);
+          return (bold.length > 0) || (code.length > 0) ? relativePath(file,) : '';
+        },),)).filter(function nonEmpty(path,) { return path !== ''; },);
+        expect(violations,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'the tui rename checklist closes each bold question on its own line',
+      fn: async () => {
+        const text = await repositoryText('doc/troubleshooting/pi-extensions-pi-tui-rename.md',);
+        expect(text,).toContain('**Will they likely fix it?**',);
+        expect(text,).toContain('**Have we prototyped a minimal fix compatible with their architecture?**',);
       },
     },),
   ],

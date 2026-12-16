@@ -188,8 +188,7 @@ None exempts podman or containers/storage.
 The tracker was searched with `gh search issues "image is in use by a container"`,
 which returned six results across repositories.
 The closest is podman-container-tools/buildah#4917,
-`"image is in use by a container" error if building two images that use the same base at the same time with
---layers=false`,
+`"image is in use by a container" error if building two images that use the same base at the same time with --layers=false`,
 open.
 That shares the error string but has a different cause:
 concurrent builds racing on a shared base,

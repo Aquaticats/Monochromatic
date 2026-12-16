@@ -55,8 +55,7 @@ so none of the following was tested:
 - the two linkers differ in how they pick the CRT import library when static and dynamic ones are both named;
 - `+crt-static` is applied to rustc's own link arguments but not to something the build adds for a dependency.
 
-A test that would separate them is to print the exact link line (`cargo rustc --release --target
-x86_64-pc-windows-msvc -- --print link-args`,
+A test that would separate them is to print the exact link line (`cargo rustc --release --target x86_64-pc-windows-msvc -- --print link-args`,
 or the linker's `/VERBOSE` output) for both linkers and to list the
 `/DEFAULTLIB:` directives of the dependency objects.
 

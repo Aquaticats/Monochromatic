@@ -249,18 +249,14 @@ same scripts:
   wrapped `checkout` `rc=0` in 0.0 s,
   the branch moved to `other`,
   and the wrapper printed
-  `monochromatic-git-policy-cli: the forbidden-strings rules file <path> is not text this command can read (it is
-  not a plain file (a named pipe, a device or a directory)), so the rules text is not marked here; the next commit
-  reads it and reports what it finds.`
+  `monochromatic-git-policy-cli: the forbidden-strings rules file <path> is not text this command can read (it is not a plain file (a named pipe, a device or a directory)), so the rules text is not marked here; the next commit reads it and reports what it finds.`
 - `repro-02`,
   variant `configured`:
   `add` `rc=2` in 0.2 s,
   `commit` `rc=2` in 0.0 s,
   `check --all` `rc=2` in 0.0 s,
   each with
-  `{"type":"engine-failure","code":"policy-incomplete","message":"monochromatic-git-policy-cli could not load the
-  forbidden-strings rules, so no file was scanned: read rules <path>: it is not a plain file (a named pipe, a
-  device or a directory)."}`.
+  `{"type":"engine-failure","code":"policy-incomplete","message":"monochromatic-git-policy-cli could not load the forbidden-strings rules, so no file was scanned: read rules <path>: it is not a plain file (a named pipe, a device or a directory)."}`.
   Variant `default`:
   `add` 0.2 s,
   `commit` 0.1 s,

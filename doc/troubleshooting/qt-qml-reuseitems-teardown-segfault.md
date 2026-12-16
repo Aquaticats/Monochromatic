@@ -77,8 +77,7 @@ QQuickItemView::~QQuickItemView                       (QtQuick)
 ```
 
 The QML log also prints the teardown-race warnings just before the crash:
-`Object or context destroyed during incubation` and `There are still "43" items in the process of
-  being created at engine destruction.`
+`Object or context destroyed during incubation` and `There are still "43" items in the process of being created at engine destruction.`
 
 ## Root cause
 

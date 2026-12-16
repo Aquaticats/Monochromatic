@@ -1146,8 +1146,7 @@ in two commits before this record's own:
   `ci_scan_scope.rs`).
 - `f2b1b09f4a7022b37d4cb7295145b82029354333`
   (2026-11-27T18:50:10-05:00):
-  `fix(forbidden-strings): scan each entry the file scan leaves out by name
-  and target text`,
+  `fix(forbidden-strings): scan each entry the file scan leaves out by name and target text`,
   the left-out list in the file scan,
   the third step,
   the left-out line's new sentence,

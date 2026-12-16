@@ -181,8 +181,7 @@ which a formatting choice would not do.
 - Toolchain:
    `nightly-2026-09-12` (`rustc 1.100.0-nightly`).
 - Isolation:
-   every build and run happened in `podman run --rm --init --memory=2g --cpus=2 --pids-limit=512
-   --network=none` with no credentials,
+   every build and run happened in `podman run --rm --init --memory=2g --cpus=2 --pids-limit=512 --network=none` with no credentials,
   no home directory,
   and no repository mount.
 

@@ -79,20 +79,20 @@ evaluate `fuse-overlayfs` instead (requires `/dev/fuse` and adds another moving 
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** No. The Linux kernel refuses overlay-on-bind-mount by design;
+1.  **Is it really upstream's fault?**
+    No. The Linux kernel refuses overlay-on-bind-mount by design;
      podman behaves correctly.
-2.  **Can upstream fix it?
-    ** Either podman could surface a clearer error message ("storage driver overlay unavailable:
+2.  **Can upstream fix it?**
+    Either podman could surface a clearer error message ("storage driver overlay unavailable:
      try vfs or fuse-overlayfs"),
      but the underlying mount failure is not theirs to fix.
-3.  **Are they supporting this use case?
-    ** Podman supports VFS for exactly this case.
-4.  **Will they likely fix it?
-    ** Diagnostic wording could improve;
+3.  **Are they supporting this use case?**
+    Podman supports VFS for exactly this case.
+4.  **Will they likely fix it?**
+    Diagnostic wording could improve;
     functional behaviour cannot.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.
@@ -176,19 +176,19 @@ the application sits inside two layers of containerisation with stricter inner l
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** No. Docker's non-privileged sandbox is doing what it says on the tin.
-2.  **Can upstream fix it?
-    ** Docker could relax the remount restriction
+1.  **Is it really upstream's fault?**
+    No. Docker's non-privileged sandbox is doing what it says on the tin.
+2.  **Can upstream fix it?**
+    Docker could relax the remount restriction
     for containers with `SYS_ADMIN`;
      doing so would weaken the sandbox.
-3.  **Are they supporting this use case?
-    ** "Run podman inside Docker" is an unusual deployment;
+3.  **Are they supporting this use case?**
+    "Run podman inside Docker" is an unusual deployment;
      not a documented Docker use case.
-4.  **Will they likely fix it?
-    ** No.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+4.  **Will they likely fix it?**
+    No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.
@@ -255,17 +255,17 @@ For multi-tenant scenarios it would not be.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** No. Docker's per-container cgroup namespace is a deliberate isolation feature.
-2.  **Can upstream fix it?
-    ** They could;
+1.  **Is it really upstream's fault?**
+    No. Docker's per-container cgroup namespace is a deliberate isolation feature.
+2.  **Can upstream fix it?**
+    They could;
      it would weaken isolation by default.
-3.  **Are they supporting this use case?
-    ** `cgroupns_mode` exists precisely for this case.
-4.  **Will they likely fix it?
-    ** N/A.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+3.  **Are they supporting this use case?**
+    `cgroupns_mode` exists precisely for this case.
+4.  **Will they likely fix it?**
+    N/A.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 no upstream report.
@@ -337,18 +337,18 @@ Negligible.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** No. Minimal base images intentionally omit CAs to keep size down;
+1.  **Is it really upstream's fault?**
+    No. Minimal base images intentionally omit CAs to keep size down;
      users are expected to install them.
-2.  **Can upstream fix it?
-    ** Bundling CAs by default would bloat every minimal image.
-3.  **Are they supporting this use case?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Bundling CAs by default would bloat every minimal image.
+3.  **Are they supporting this use case?**
+    Yes;
      `apt-get install ca-certificates` is the documented path.
-4.  **Will they likely fix it?
-    ** N/A.
-5.  **Have we prototyped a minimal fix?
-    ** N/A.
+4.  **Will they likely fix it?**
+    N/A.
+5.  **Have we prototyped a minimal fix?**
+    N/A.
 
 Decision:
 no upstream report.
@@ -429,21 +429,21 @@ which selects the closest matching canonical CPU model and still exposes AVX whe
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      Bun could detect the missing AVX and produce a clean error instead of OOM-spiral;
     the JIT path is the offender,
      not Bun's design choice to use a JIT.
-2.  **Can upstream fix it?
-    ** A `cpuid` check at startup with a friendly error message is a small change.
-3.  **Are they supporting this use case?
-    ** Bun ships for x86_64 generally;
+2.  **Can upstream fix it?**
+    A `cpuid` check at startup with a friendly error message is a small change.
+3.  **Are they supporting this use case?**
+    Bun ships for x86_64 generally;
      the QEMU-without-AVX case is unusual but real.
-4.  **Will they likely fix it?
-    ** Unknown;
+4.  **Will they likely fix it?**
+    Unknown;
      not a blocker for the modal Bun user.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report unless this recurs in a context where host-passthrough is unavailable.
@@ -505,21 +505,21 @@ the inline `Bun.serve` shape is required.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Yes,
+1.  **Is it really upstream's fault?**
+    Yes,
      partly.
      The static-server shortcut should accept `--hostname` or default to `0.0.0.0` when
     port-forwarded contexts (Docker) are common.
-2.  **Can upstream fix it?
-    ** Likely.
+2.  **Can upstream fix it?**
+    Likely.
      Either accept the flag in static-server mode or default the bind to dual-stack.
-3.  **Are they supporting this use case?
-    ** Static serving for quick testing is documented;
+3.  **Are they supporting this use case?**
+    Static serving for quick testing is documented;
      the IPv6-only bind is not.
-4.  **Will they likely fix it?
-    ** Unknown.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+4.  **Will they likely fix it?**
+    Unknown.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.
@@ -532,14 +532,14 @@ for this deployment.
 
 These three lessons emerged from the bug-hunting on the day of the deployment:
 
-- **Measure before accusing.
-  ** We initially guessed VFS was slow;
+- **Measure before accusing.**
+  We initially guessed VFS was slow;
   timing showed the pull took 7 seconds.
    The real issue (AVX) was completely unrelated.
 - **Read the actual error,
-   not the symptom.
-  ** Exit code 137 (OOM) looked like a memory issue.
+   not the symptom.**
+  Exit code 137 (OOM) looked like a memory issue.
    The Alpine crash report revealed a CPU instruction set problem causing the memory blowup.
-- **Test the simplest case first.
-  ** `bun --version` vs `bun -e "..."` isolated the issue to JIT compilation,
+- **Test the simplest case first.**
+  `bun --version` vs `bun -e "..."` isolated the issue to JIT compilation,
    narrowing the search space.

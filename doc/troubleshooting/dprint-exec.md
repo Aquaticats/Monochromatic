@@ -124,20 +124,20 @@ The annotation is emitted at `crates/dprint/src/format.rs:335-336`.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline;
+1.  **Is it really upstream's fault?**
+    Borderline;
      the extension fallback's "first wins" rule is documented but unintuitive when chaining is the goal.
-2.  **Can upstream fix it?
-    ** They could warn when extension fallback masks chaining;
+2.  **Can upstream fix it?**
+    They could warn when extension fallback masks chaining;
      non-trivial change.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      chaining is the documented feature.
-4.  **Will they likely fix it?
-    ** No movement noticed;
+4.  **Will they likely fix it?**
+    No movement noticed;
      the workaround is documented.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.
@@ -276,21 +276,21 @@ formatted content written to stdout.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline;
+1.  **Is it really upstream's fault?**
+    Borderline;
      the stdin/file-mode dichotomy is documented but does not cover "modify on disk".
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      add an "in-place" mode that re-reads the file after the command exits.
      Non-trivial API change.
-3.  **Are they supporting this use case?
-    ** Not currently;
+3.  **Are they supporting this use case?**
+    Not currently;
     only stdin-based formatters.
-4.  **Will they likely fix it?
-    ** Unknown;
+4.  **Will they likely fix it?**
+    Unknown;
      depends on demand.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report;
@@ -383,19 +383,19 @@ no behaviour change required.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?
-    ** Borderline;
+1.  **Is it really upstream's fault?**
+    Borderline;
      the `null` per-command output is correct given the implementation,
      but presents as confusing.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      preserve the hash in the serialised output or omit the field rather than emit `null`.
-3.  **Are they supporting this use case?
-    ** The `cacheKey` at the top is the supported answer.
-4.  **Will they likely fix it?
-    ** Unknown.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+3.  **Are they supporting this use case?**
+    The `cacheKey` at the top is the supported answer.
+4.  **Will they likely fix it?**
+    Unknown.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.

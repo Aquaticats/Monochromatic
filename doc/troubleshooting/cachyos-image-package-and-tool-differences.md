@@ -163,8 +163,7 @@ The Arch Linux Archive lists `strace-6.13-1-x86_64.pkg.tar.zst` for a pacman-nat
 ### A test read Git's documentation from the Debian image's source tree
 
 `invocation::hooks_off::tests::every_documented_hook_event_is_listed` panicked with
-`no copy of the githooks documentation is installed (looked for githooks.adoc under /usr/share/doc/git and a rendered page
-through man githooks)`.
+`no copy of the githooks documentation is installed (looked for githooks.adoc under /usr/share/doc/git and a rendered page through man githooks)`.
 The Debian gate image kept the Git source tree at `/work/git-source`,
 which the test reads first.
 Now:

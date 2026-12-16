@@ -3,8 +3,7 @@
 On macOS,
 `brew install rustup` then `rustup default <toolchain>` leaves `cargo`
 and `rustc` off the default PATH.
-Running the toolchain through `rustup run
-<toolchain> cargo build` then fails because cargo cannot find `rustc`.
+Running the toolchain through `rustup run <toolchain> cargo build` then fails because cargo cannot find `rustc`.
 The fix is to add the keg's bin directory to PATH,
 exactly as the formula's own caveat says.
 

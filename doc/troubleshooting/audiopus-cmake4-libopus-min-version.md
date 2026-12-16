@@ -171,8 +171,8 @@ It relies on a CMake migration shim that a future CMake may also remove.
 
 ## What does not work
 
-- **Bumping `opus`/`audiopus_sys` to a newer published version.
-  ** There is none
+- **Bumping `opus`/`audiopus_sys` to a newer published version.**
+  There is none
   that helps:
    the latest `opus` is 0.3.1,
    it depends on `audiopus_sys ^0.2.0`,
@@ -180,8 +180,8 @@ It relies on a CMake migration shim that a future CMake may also remove.
   x exists),
    which bundles the 3.1-era libopus.
    A pure version bump cannot reach a `>= 3.5` libopus.
-- **Relying on a system libopus on Windows to skip the CMake build.
-  ** Windows has no pkg-config libopus by default,
+- **Relying on a system libopus on Windows to skip the CMake build.**
+  Windows has no pkg-config libopus by default,
    so `audiopus_sys` falls back to the bundled CMake build,
    which is exactly the failing path.
    (Providing one via vcpkg would avoid CMake but adds a separate dependency-management story.
@@ -201,8 +201,8 @@ or opus-rs;
 checked and found none.
 The 6-constraint check:
 
-1.  **Upstream's fault?
-    ** Not really,
+1.  **Upstream's fault?**
+    Not really,
      and spread across projects.
      CMake 4 dropping `< 3.5` compatibility is an intended,
      announced removal.
@@ -211,26 +211,26 @@ The 6-constraint check:
      and that crate appears unmaintained (no release since 0.2.2).
      The user-facing failure is the interaction,
      not a single defect.
-2.  **Can upstream fix it?
-    ** `audiopus_sys` could bump its libopus submodule;
+2.  **Can upstream fix it?**
+    `audiopus_sys` could bump its libopus submodule;
      opus-rs already did the equivalent by switching to `opusic-sys` (PR #27).
      So it is fixable,
      and is effectively already fixed upstream in opus-rs HEAD.
-3.  **Supporting this use case?
-    ** opusic-sys explicitly bundles and builds modern libopus;
+3.  **Supporting this use case?**
+    opusic-sys explicitly bundles and builds modern libopus;
      opus-rs HEAD adopts it.
      The combination is supported there.
-4.  **Welcome a contribution?
-    ** Not assessed (not reached):
+4.  **Welcome a contribution?**
+    Not assessed (not reached):
      the fix already exists in opus-rs HEAD,
      so there is no patch to contribute.
-5.  **Will they fix it?
-    ** opus-rs already has (the opusic-sys backend is on HEAD,
+5.  **Will they fix it?**
+    opus-rs already has (the opusic-sys backend is on HEAD,
     awaiting a release).
      audiopus_sys looks dormant;
      filing there is low-value.
-6.  **Prototyped a minimal fix?
-    ** The consumer-side fix (pin to opus-rs HEAD,
+6.  **Prototyped a minimal fix?**
+    The consumer-side fix (pin to opus-rs HEAD,
      or set the policy env var) fully resolves it;
      both are verified above.
      No upstream patch is needed.

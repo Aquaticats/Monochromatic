@@ -337,8 +337,7 @@ than disabling the rule package-wide.
      Yes.
      The prototype below is a two-file,
     sub-20-line change:
-     add an `"exports"` map and add a matching `export
-    default` to the ESM source so the previously-documented default-import usage keeps working too.
+     add an `"exports"` map and add a matching `export default` to the ESM source so the previously-documented default-import usage keeps working too.
 3.  **Are they supporting this use case?**
      Yes.
      The README documents all three import styles as supported npm usage

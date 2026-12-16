@@ -122,8 +122,7 @@ Two shapes of failure appear:
 the test's own create fails
 (`worktree file: Os { code: 84, ... }`),
 or the fixture's Git command fails
-(`git ["branch", "lost-\xFF"] failed: fatal: cannot lock ref ... Unable to create ... Invalid or
-incomplete multibyte or wide character`).
+(`git ["branch", "lost-\xFF"] failed: fatal: cannot lock ref ... Unable to create ... Invalid or incomplete multibyte or wide character`).
 
 The 108 tests this cause covers include every one whose name says so,
 for example `candidate::candidate_store::tree_tests::a_pushed_tree_lists_a_name_that_is_not_utf8_exactly`,
@@ -443,15 +442,11 @@ which returns the bytes of that commit;
 the numbers above are that read.
 A rendered-page check was attempted and the browser could not start in this session (see "What does not work").
 
-The ten tests (`cause-D-fsmonitor.txt`) are `invocation::hooks_off::tests::{a_forwarded_start_runs_the_core_fsmonitor_program,
-the_wrappers_own_start_never_runs_the_core_fsmonitor_program}`,
-`repo_read::repo_read_config_typed::tests::{the_query_readers_equal_git_under_a_user_level_fsmonitor_true,
-the_query_readers_equal_git_when_the_monitor_cannot_start}`,
+The ten tests (`cause-D-fsmonitor.txt`) are `invocation::hooks_off::tests::{a_forwarded_start_runs_the_core_fsmonitor_program, the_wrappers_own_start_never_runs_the_core_fsmonitor_program}`,
+`repo_read::repo_read_config_typed::tests::{the_query_readers_equal_git_under_a_user_level_fsmonitor_true, the_query_readers_equal_git_when_the_monitor_cannot_start}`,
 `repo_read::repo_read_index::tests::an_index_with_the_monitor_and_untracked_cache_extensions_is_read`,
-`binary_hooks_off_escape::{a_forwarded_command_runs_the_core_fsmonitor_program,
-a_wrapped_commit_never_runs_the_core_fsmonitor_program}`,
-`native_git_bound::{a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it,
-a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant}` and
+`binary_hooks_off_escape::{a_forwarded_command_runs_the_core_fsmonitor_program, a_wrapped_commit_never_runs_the_core_fsmonitor_program}`,
+`native_git_bound::{a_native_git_command_that_never_answers_ends_at_its_bound_and_names_it, a_native_git_read_ended_at_its_bound_does_not_wait_for_a_hook_s_descendant}` and
 `service_landing_state::a_native_git_read_that_never_answers_ends_at_the_harness_bound_and_names_it`.
 The four `hooks_off`/`hooks_off_escape` controls exist to prove that the wrapper *does* run the
 person's monitor and the wrapper's own Git does not,
@@ -1054,8 +1049,7 @@ The gate's `podman run` adds `--tmpfs /gate-fixtures:rw,size=1500m,mode=1777 --e
   so the mount-dependent controls exercise the "birth time present,
   mount on the local list,
   Git may run a monitor" arms and no longer exercise the absent-birth-time and FUSE arms;
-  `lock::lock_birth_times::tests::
-  the_hidden_and_coarse_arms_report_what_other_file_systems_do` remains the synthetic control for those arms.
+  `lock::lock_birth_times::tests:: the_hidden_and_coarse_arms_report_what_other_file_systems_do` remains the synthetic control for those arms.
   In the measured arm two location controls examined nothing about the moved root,
   because each returned early when the variable was set (`src/native/binary/binary_fixture_tests.rs` and
   `src/native/testing/test_support_tests.rs`);
@@ -1615,8 +1609,7 @@ each in the gate's own containers
   the harness that started it was stopped and its captured output went with the client
   (`scratch/clippy-run-2-final-tree.log`).
   Commit `8d1122a6ae` names the second binding apart,
-  and the same step over the fixed tree then finished with `Finished dev profile [unoptimized] [debuginfo]
-  target(s) in 2m 13s` and no warning or error line (`scratch/clippy-run-2-fixed.log`);
+  and the same step over the fixed tree then finished with `Finished dev profile [unoptimized] [debuginfo] target(s) in 2m 13s` and no warning or error line (`scratch/clippy-run-2-fixed.log`);
   the two logs' differing outcomes are what shows that step reads this tree rather than a stale image.
 - No third gate run was started,
   as the task set for this fix allows two.
@@ -3127,8 +3120,7 @@ on this tree before the fix,
 with the plant issue 6343's integration pass used
 (a start that finds the count file already there hangs instead of writing its own number):
 `FAIL ... a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`,
-`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds,
-the longest the wrapper lets one step run, and was ended")`.
+`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds, the longest the wrapper lets one step run, and was ended")`.
 Red again with the same control's real route forced,
 a one second delay before the count write on the first start,
 which loses that write exactly as a ceiling does:
@@ -3194,8 +3186,7 @@ Red,
 with a one second delay on the second start before real Git runs,
 before the fix:
 `FAIL ... a_shadow_whose_init_was_cut_is_made_again_in_a_fresh_directory`,
-`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds,
-the longest the wrapper lets one step run, and was ended")`.
+`the second start made the shadow: GitFailure("... a bulk step ran for 0 seconds, the longest the wrapper lets one step run, and was ended")`.
 The delay is now part of the control's stand-in,
 `THE_START_MADE_AGAIN_TAKES` (`shadow_create_tests.rs:490`),
 so the suite itself holds the fix of window two:
@@ -3257,8 +3248,7 @@ on `main`,
 a `run_git` that returned a cut at once left both controls green.
 
 Red with a plant that makes the second attempt return a cut without starting a program or waiting for one:
-`an attempt ended before its ceiling,
-which a cut of this control's plant cannot do: 532.018781ms`
+`an attempt ended before its ceiling, which a cut of this control's plant cannot do: 532.018781ms`
 (`shadow_create_tests.rs:616`).
 Green with the plant removed:
 `2 tests run: 2 passed`.

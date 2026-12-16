@@ -350,8 +350,7 @@ where a batch entry that succeeded still carries it.
 A start is never refused for any of them.
 
 - A commit no reader could read:
-  `could not read the commit <checkout> stands at (<what git said>), so no built file was checked or rebuilt,
-  and this start loads the files that are there`.
+  `could not read the commit <checkout> stands at (<what git said>), so no built file was checked or rebuilt, and this start loads the files that are there`.
   Before this change that state printed nothing and a test asserted the silence.
 - A working tree holding changes no commit covers:
   nothing is built,

@@ -56,8 +56,7 @@ const requested = defaulted.reasoningEffort;
 const effective = requested ?? reasoning.defaultEffort;
 ```
 
-`reasoning.defaultEffort` comes from `describableReasoningLevel(model,
-profile.reasoning)` in `dsh-llm-pi-ai/lib/index.js:1767`,
+`reasoning.defaultEffort` comes from `describableReasoningLevel(model, profile.reasoning)` in `dsh-llm-pi-ai/lib/index.js:1767`,
 and the provider profile declares no `reasoning` field,
 so `defaultEffort` is `undefined`.
 The request-level effort therefore stays unset.
@@ -225,8 +224,7 @@ or `off`) or the model's `reasoningEfforts` dict.
 #### Catalog: failing patterns
 
 - `Default` (no `reasoningEffort`):
-  request body keys `model, messages, stream, stream_options, store, max_completion_tokens, tools,
-  reasoning_effort` with `"reasoning_effort":"none"`;
+  request body keys `model, messages, stream, stream_options, store, max_completion_tokens, tools, reasoning_effort` with `"reasoning_effort":"none"`;
   response has no `delta.reasoning` and `"reasoning_tokens": 0`;
   `--json` output has `{"type":"text","text":"391"}` and no `thinking` event.
 - `reasoningEffort: off`:
@@ -238,16 +236,14 @@ or `off`) or the model's `reasoningEfforts` dict.
 - `reasoningEffort: high`:
   `"reasoning_effort":"high"`;
   response streams `"delta": {"reasoning": "The user asks"...}` with `"reasoning_tokens": 23`;
-  `--json` output carries `{"type":"thinking","text":"The user asks: 17 * 23 =
-  391. Reply with only the number."}`.
+  `--json` output carries `{"type":"thinking","text":"The user asks: 17 * 23 = 391. Reply with only the number."}`.
 - The same `Default` arm with the mapping below (no `off` entry):
   the request body has **no** `reasoning_effort` key,
   the response streams `delta.reasoning` with `"reasoning_tokens": 22`,
   and the `thinking` event appears.
 
 Session headers confirm the arm input:
-the `high` arm's `request/header` config is `{"provider":"neuralwatt-probe","model":"mimo-v2.6-pro",
-"reasoningEffort":"high","maxTokens":393216}` and the `Default` arm's omits `reasoningEffort`.
+the `high` arm's `request/header` config is `{"provider":"neuralwatt-probe","model":"mimo-v2.6-pro", "reasoningEffort":"high","maxTokens":393216}` and the `Default` arm's omits `reasoningEffort`.
 
 ### Harness B: upstream dispatch probe
 

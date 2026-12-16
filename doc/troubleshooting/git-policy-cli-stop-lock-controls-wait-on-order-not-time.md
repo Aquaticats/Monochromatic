@@ -142,8 +142,7 @@ failed in 24.9 s with
 (the 20 s is this control's `SWEEP_WAIT` allowance for a sweep on a thread,
   not the watchdog);
 - an `escalation_waits` that gives a blocked member no wait past the grace,
-failed in 5.3 s with `SlowToFinishCleanup: the stop ended without a look seeing Git between its two unlinks,
-so the ordering this control is about never happened`.
+failed in 5.3 s with `SlowToFinishCleanup: the stop ended without a look seeing Git between its two unlinks, so the ordering this control is about never happened`.
 The second plant also shows why the cut witnesses are needed:
 the killed cleanup left the lock,
 the claim then removed it,

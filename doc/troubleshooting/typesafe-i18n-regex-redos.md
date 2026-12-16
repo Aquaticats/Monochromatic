@@ -291,23 +291,23 @@ or `i18next` for migration ease.
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?
-    ** Yes;
+1.  **Is it really upstream's fault?**
+    Yes;
      the regex is pathological for an input class the library is meant to accept.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      the catastrophic- backtracking shape is eliminated by reshaping the regex
     itself so that the inner alternation no longer has a shared left-factor with a nested quantifier.
      One-line change to `package/parser/src/basic.mts:117`.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      the library accepts arbitrary translation strings.
-4.  **Will they likely fix it?
-    ** Codingcommons revival is focused on plumbing;
+4.  **Will they likely fix it?**
+    Codingcommons revival is focused on plumbing;
      no bug-fix commits since the revival.
     Possible but not assured.
-5.  **Have we prototyped a minimal fix?
-    ** Yes.
+5.  **Have we prototyped a minimal fix?**
+    Yes.
      One-line regex change at `package/parser/src/basic.mts:117`.
     Preserves matching contract:
      45/45 parser tests,
@@ -371,8 +371,7 @@ Depth alone is not the trigger. A compact `{ "a": [{ "b": [{ "c": "x" }] }] }` (
 const REGEX = /(\{(?:[^{}]+|\{(?:[^{}]+)*\})*\})/g;
 const input =
   "Split the paper into 3 to 8 chapters that follow the paper's logical structure. "
-  + 'Return JSON with shape `{ "title": string, "chapters": [{ "title": string, "summary": string, '
-  + '"dialogue": [{ "text": string, "pose": "neutral" | "thinking" | "happy" }] }] }`. '
+  + 'Return JSON with shape `{ "title": string, "chapters": [{ "title": string, "summary": string, ' + '"dialogue": [{ "text": string, "pose": "neutral" | "thinking" | "happy" }] }] }`. '
   + 'Each chapter should have 3 to 6 dialogue beats; each beat is one to three sentences.';
 console.time('split',);
 input.split(REGEX,); // hangs in V8, returns sub-millisecond in JSC

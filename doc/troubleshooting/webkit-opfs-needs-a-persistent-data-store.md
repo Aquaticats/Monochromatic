@@ -323,8 +323,7 @@ The duplicate search found the behavior already documented and already reported:
   [] cannot be restored in WebKit,
   and capturing OPFS there fails outright",
   closed,
-  quotes the same `Unable to restore OPFS: The operation failed for an unknown transient
-  reason (e.g. out of memory).` and links the docs note.
+  quotes the same `Unable to restore OPFS: The operation failed for an unknown transient reason (e.g. out of memory).` and links the docs note.
 - `microsoft/playwright` #29901,
   "[Bug]:
   Origin Private File System is not isolated between tests",

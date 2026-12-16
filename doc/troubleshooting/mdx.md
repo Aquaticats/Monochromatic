@@ -196,24 +196,24 @@ below) hides the dispatch entirely.
 
 ## Why we would file this upstream (documentation only)
 
-1.  **Is it really upstream's fault?
-    ** No (behaviour);
+1.  **Is it really upstream's fault?**
+    No (behaviour);
      yes
     (documentation gap).
      The behaviour is intentional and correct;
      the user-facing docs do not call out the distinction.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      the fix is a documentation change to the "Components" section of mdxjs.
     com.
-3.  **Are they supporting this use case?
-    ** Yes;
+3.  **Are they supporting this use case?**
+    Yes;
      custom components are explicitly supported via capitalised identifiers.
-4.  **Will they likely fix it?
-    ** Plausible;
+4.  **Will they likely fix it?**
+    Plausible;
      documentation PRs are routinely accepted.
-5.  **Have we prototyped a minimal fix?
-    ** Yes;
+5.  **Have we prototyped a minimal fix?**
+    Yes;
      the draft below proposes the exact text.
 
 Decision:

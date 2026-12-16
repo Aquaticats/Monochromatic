@@ -91,8 +91,7 @@ mise run lint:monochromatic-lint -- package/pnpm-shadow/cli/src/shadow_identity/
 
 - Without `RUSTUP_TOOLCHAIN` in the environment the run fails as quoted above.
   The linter's own warm step said so in its own words:
-  `lint:monochromatic-lint: the Dylint driver warm step exited 1; the lint run continues,
-  and the closure rule reports the gap it meets beside its findings`.
+  `lint:monochromatic-lint: the Dylint driver warm step exited 1; the lint run continues, and the closure rule reports the gap it meets beside its findings`.
 - The same failure holds when the run is given `RUSTUP_TOOLCHAIN=nightly-2026-11-30` directly,
   which is the value `toolchain.lock.json:512` declares,
   so it is not a missing variable that a person could set.

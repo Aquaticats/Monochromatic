@@ -187,8 +187,7 @@ The on-device test is the coverage mechanism for the Android fingerprint,
 not a host `cargo test`:
 the native crate is Android-only and will not build off-Android,
 because its `ndk` dependency pulls `ndk-sys`,
-which emits `compile_error!("ndk-sys only supports compiling
-for Android")` for any non-Android target (a host `cargo test --no-run` dies there).
+which emits `compile_error!("ndk-sys only supports compiling for Android")` for any non-Android target (a host `cargo test --no-run` dies there).
 This is why the crate carries no `#[cfg(test)]` for any of its logic (decode,
 true-peak,
 opus,

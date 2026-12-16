@@ -50,8 +50,7 @@ LISTEN 0 4096 *:4321 *:* users:(("caddy",pid=111372,fd=4))
 Three sockets on one port,
 held by three processes from three worktrees:
 this round's `caddy run --config Caddyfile` in the site package,
-and two `caddy run --config
-<test-scratch>/served.json` started by another worktree's `test:caddy-block` runs
+and two `caddy run --config <test-scratch>/served.json` started by another worktree's `test:caddy-block` runs
 (`/home/user/.cache/monochromatic-dev/test-scratch/caddy-site-block-*`).
 
 `package/ssg/aquati.cat/Caddyfile` opens with `:4321`,

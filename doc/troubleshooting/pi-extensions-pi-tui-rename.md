@@ -440,8 +440,8 @@ Tradeoffs:
 
 ## What does not work
 
-- **Installing the deprecated `@mariozechner/pi-tui@0.73.1` alongside the new package.
-  ** `npm view` confirms 0.73.1 still resolves and downloads.
+- **Installing the deprecated `@mariozechner/pi-tui@0.73.1` alongside the new package.**
+  `npm view` confirms 0.73.1 still resolves and downloads.
    The peerDep `@mariozechner/pi-tui: *` in `@ifi/pi-shared-qna` would accept it.
    But Monochromatic's `pnpm-workspace.yaml` deliberately filters `@earendil-works/pi-tui>chalk`,
    `@earendil-works/pi-tui>koffi`,
@@ -450,20 +450,20 @@ Tradeoffs:
    which suggests an intentional minimisation of the TUI's transitive surface.
    Adding the deprecated package back fights that policy and pollutes the
   agent tree with a known-deprecated copy that will need to be uninstalled later.
-- **Setting `BUN_INSTALL` to point at a directory containing `@mariozechner/pi-tui`.
-  ** The fallback-path builder respects the override,
+- **Setting `BUN_INSTALL` to point at a directory containing `@mariozechner/pi-tui`.**
+  The fallback-path builder respects the override,
    but the user does not have a `@mariozechner/pi-tui` global install to point it at,
    and creating one regresses to the "install deprecated package" rejected option above.
 - **Pinning `@earendil-works/pi-tui` to 0.74.1 in the workspace
-  (matching the agent tree).
-  ** The pi binary is `0.75.4` and pulls the matching TUI peer-dep at 0.75.4 via the workspace pin;
+  (matching the agent tree).**
+  The pi binary is `0.75.4` and pulls the matching TUI peer-dep at 0.75.4 via the workspace pin;
    the agent tree's 0.74.1 is independent.
    The workspace pin does not influence loader resolution inside `~/.pi/agent/npm/...`.
 
 ## Why we file this upstream: 5-constraint audit
 
-1.  **Is it really upstream's fault?
-    ** Yes.
+1.  **Is it really upstream's fault?**
+    Yes.
      `@ifi/pi-shared-qna`,
     `@ifi/pi-plan`,
      and `@ifi/pi-extension-subagents` all hardcode a package name that has been deprecated on npm with an explicit
@@ -476,16 +476,16 @@ Tradeoffs:
     confirming the rename is the new canonical name.
      No consumer-side choice can satisfy a hardcoded require for a
     deprecated package without supplying that deprecated package.
-2.  **Can upstream fix it?
-    ** Yes for the loader (one file in `package/shared-qna/`);
+2.  **Can upstream fix it?**
+    Yes for the loader (one file in `package/shared-qna/`);
      sorta-yes for the full migration
     (~16 package manifests + ~15 direct imports;
     mechanical rename,
      no semantic changes since the new package's API surface is a superset).
      The shared-qna loader change alone restores plan-mode functionality,
      which is the most visible crash.
-3.  **Are they supporting this use case?
-    ** Yes.
+3.  **Are they supporting this use case?**
+    Yes.
      `@ifi/pi-plan`,
     `@ifi/pi-shared-qna`,
      and `@ifi/pi-extension-subagents` are published-and-advertised packages on npm with `bin` scripts
@@ -495,8 +495,8 @@ Tradeoffs:
     (`"pi": { "extensions": ["./index.ts"] }`) in their manifests.
     The `homepage` field in each manifest links to `https://github.com/ifiokjr/oh-pi/tree/main/packages/...`,
      and the `bugs.url` field points at upstream issues.
-4.  **Will they likely fix it?
-    ** Plausible.
+4.  **Will they likely fix it?**
+    Plausible.
      The upstream repo is actively committing (head at `1979b3a9`,
      2026-05-17,
     three days ago).
@@ -510,8 +510,8 @@ Tradeoffs:
      so reporting it is the first step;
     given the repo's commit cadence,
      a follow-up release is plausible within days of the report landing.
-5.  **Have we prototyped a minimal fix compatible with their architecture?
-    ** Yes;
+5.  **Have we prototyped a minimal fix compatible with their architecture?**
+    Yes;
     see the loader patch at [`pi-extensions-pi-tui-rename.patch`](pi-extensions-pi-tui-rename.patch).
     The patch:
     - Touches one file (`package/shared-qna/pi-tui-loader.ts`).

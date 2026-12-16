@@ -827,7 +827,7 @@ and the documentation gap is a wording issue that upstream has addressed in cont
      not a live resize.
     The 2014 commit `be2d1d56c82d`
     ("zram:
-     drop `init_done' struct zram member") shows the guard is long-standing,
+     drop \`init_done' struct zram member") shows the guard is long-standing,
     though the helper keyed on different state then than it does now,
     so the current `disksize`-based form has its own later history that this investigation did not trace.
 6.  Prototype:

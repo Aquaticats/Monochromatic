@@ -264,22 +264,22 @@ verified by the lockfile diff showing only the `pnpmfileChecksum` line changed.
 The constraint is upstream's intentional choice.
 Walking the 5 constraints:
 
-1.  **Is it really upstream's fault?
-    ** Borderline.
+1.  **Is it really upstream's fault?**
+    Borderline.
      The constraint exists by design (no bundled TS compiler) but the existence-check shape makes even `.cts` unusable
     without flags.
-2.  **Can upstream fix it?
-    ** Yes;
+2.  **Can upstream fix it?**
+    Yes;
      either accept a bundled stripper or add explicit `.cts` auto-discovery when Node supports it.
      Both are non-trivial commitments.
-3.  **Are they supporting this use case?
-    ** No;
+3.  **Are they supporting this use case?**
+    No;
      the maintainer reply on #2728 is explicit.
-4.  **Will they likely fix it?
-    ** No,
+4.  **Will they likely fix it?**
+    No,
      given five years of inactivity on #2728.
-5.  **Have we prototyped a minimal fix?
-    ** No.
+5.  **Have we prototyped a minimal fix?**
+    No.
 
 Decision:
 no upstream report.

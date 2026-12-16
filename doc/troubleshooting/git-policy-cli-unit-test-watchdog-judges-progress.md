@@ -376,8 +376,7 @@ and 0.092 s and 0.095 s inside the whole library suite.
 - The new control `a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache`
   reads the process's answer in the middle of a settlement and reads the recorded syncs after it.
   Before the change it failed with
-  `assertion `left == right` failed: the settlement's durability writes stay in the page cache for a control that
-  checks nothing about a crash: left: [true], right: [false]`,
+  `assertion `left == right` failed: the settlement's durability writes stay in the page cache for a control that checks nothing about a crash: left: [true], right: [false]`,
   and after it passes.
 - `strace -f -c -w -e trace=fsync` then reported no `fsync` line for either control,
   where it had reported 35 and 51.

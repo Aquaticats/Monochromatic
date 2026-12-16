@@ -621,8 +621,7 @@ each step gated on the one before and restarting the old timer and watcher on an
 5.  The first run of the new unit:
     both passes `Bisync successful` and `No changes found`.
 
-That run logged `WARNING: hash unexpectedly blank despite Fs support (,
-dcfacff6e6d0b7e0f7273b57d448b7b7) (you may need to --resync!)` twice per pass,
+That run logged `WARNING: hash unexpectedly blank despite Fs support (, dcfacff6e6d0b7e0f7273b57d448b7b7) (you may need to --resync!)` twice per pass,
 for the one object whose ETag is a multipart one,
 so bisync had no MD5 for it on the bucket side.
 Its bytes matched the local file (`rclone md5sum --download` against `md5sum`),

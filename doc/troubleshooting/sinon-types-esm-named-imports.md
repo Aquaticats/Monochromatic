@@ -106,8 +106,7 @@ as the only available shape.
 
 ### Why this is new
 
-`@types/sinon@22.0.0` published no `exports` map (`npm view @types/sinon@22.0.0
-exports types` reports only `"index.d.ts"`),
+`@types/sinon@22.0.0` published no `exports` map (`npm view @types/sinon@22.0.0 exports types` reports only `"index.d.ts"`),
 so imports resolved `index.d.ts`
 and the `export = ` namespace supported named imports.
 PR [DefinitelyTyped#75759][],

@@ -322,8 +322,7 @@ so no value of it could be masked before it reached the model, and no run was st
 The three:
 
 - `reads the store, Pi own files, the shell start-up file and the environment, naming each source`
-  and `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a
-  slash`,
+  and `arms an OAuth credential Pi own schema names, a shell value with a comment after it, and a key that begins with a slash`,
   both children of `src/secret-values-of-this-machine.unit.test.ts`,
   at the tip of the temporary-folder branch (`keep/full-suite-at-the-branch-head-b0324ec24b.log`)
   and once at `40e906d6de`,

@@ -50,8 +50,7 @@ so the restart does not add the id.
 `resolveConfiguredDefaultReviewer` catches the resolution error and returns no entry
 (`package/agent-harness-shared/advisor/src/advisor-selection.ts:115-120`).
 `applyConfiguredInitialReviewer` then rewrites the selection reason to
-`defaultReviewerModel "..." did not resolve among output-eligible scoped models,
- so the default ranking applies`
+`defaultReviewerModel "..." did not resolve among output-eligible scoped models, so the default ranking applies`
 (`package/agent-harness-shared/advisor/src/advisor-selection.ts:210-213`;
 the wording at incident time;
 the sentence now reads `among scoped models`).

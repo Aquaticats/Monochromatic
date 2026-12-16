@@ -303,8 +303,8 @@ Nothing to file,
 and nothing was filed or commented.
 The 6-constraint check stops at the first constraint:
 
-1.  **Is it really upstream's fault?
-    ** No.
+1.  **Is it really upstream's fault?**
+    No.
      Darwin has no `posix_fadvise`;
      rustix gates the wrapper out on exactly the targets that lack the syscall and ships
     the Apple `fcntl` equivalents under `#[cfg(apple)]` in the same module.
