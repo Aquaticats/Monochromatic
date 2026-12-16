@@ -83,7 +83,9 @@ pub(super) fn report_zfs_attempt(
 }
 
 /// What:
-///  Add lines a served add printed, release its claim after the worktree is whole, and answer them.
+///  Add lines a served add printed,
+///  release its claim after the worktree is whole,
+///  and answer them.
 /// Why:
 ///  Both a finished fallback and a resumed settle answer a person the same way after the claim is released.
 ///
