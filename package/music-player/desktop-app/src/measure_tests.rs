@@ -525,7 +525,8 @@ fn poison<T>(mutex: &Mutex<T>) {
 /// What:
 /// `shared_for_poison_test` builds the sweep state with no tracks and the given sink.
 /// Why:
-/// the lock recovery tests call the claim, failure and unreadable helpers directly.
+/// the lock recovery tests call the claim,
+/// failure and unreadable helpers directly.
 fn shared_for_poison_test(sink: SweepSink) -> SweepShared {
     return SweepShared {
         tracks: Arc::from(Vec::<PathBuf>::new()),

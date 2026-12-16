@@ -203,7 +203,9 @@ pub(crate) trait Disk {
 /// What:
 /// `fn collect_entries(listing, folder, disk) -> Vec<(PathBuf, EntryKind)>`
 /// visits the entries of one folder listing and keeps its tracks and folders.
-/// An entry the iterator reports as an error, or whose type cannot be read, is logged at warn and skipped.
+/// An entry the iterator reports as an error,
+/// or whose type cannot be read,
+/// is logged at warn and skipped.
 /// Why:
 /// the planner compares a folder's readable entries with the queue,
 /// and a dropped entry with no log line would make a refresh look correct while it silently lost a row.

@@ -5,7 +5,8 @@
 //! and logs that the poison was found.
 //! Why:
 //! a panic in one holder must not make the guarded state vanish for every later caller;
-//! the state behind these locks is plain lists, sets and counters that stay readable after a panic.
+//! the state behind these locks is plain lists,
+//! sets and counters that stay readable after a panic.
 
 /// Imports the mutex and guard types used by the recovery helper.
 use std::sync::{

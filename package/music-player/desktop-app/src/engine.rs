@@ -36,9 +36,11 @@ use std::sync::atomic::{
 
 /// What:
 ///      `use std::sync::{Arc, Mutex};`.
-///  `Arc` shares one value between the UI thread, the worker and off-UI senders;
+///  `Arc` shares one value between the UI thread,
+///  the worker and off-UI senders;
 ///  `Mutex` lets only one thread call the UI callback at a time.
-///  Siblings: `Rc` is single-threaded and `RefCell` has no thread safety.
+///  Siblings:
+///  `Rc` is single-threaded and `RefCell` has no thread safety.
 /// Why:
 ///       the update callback must survive the worker thread so a failed command can still tell the window playback stopped.
 ///
@@ -212,7 +214,9 @@ struct UpdateRelay {
     /// What:
     ///      `callback: Mutex<Box<dyn Fn(Update) + Send>>`.
     ///  The UI callback behind a lock so the worker and an off-UI sender do not call it at once.
-    ///  Siblings: `Rc<dyn Fn>` is single-threaded, and an unguarded `Box` cannot be shared across threads.
+    ///  Siblings:
+    ///  `Rc<dyn Fn>` is single-threaded,
+    ///  and an unguarded `Box` cannot be shared across threads.
     /// Why:
     ///       one owner keeps the callback alive after the worker thread has gone.
     ///
@@ -224,7 +228,8 @@ struct UpdateRelay {
     /// What:
     ///      `reported_stopped: AtomicBool`.
     ///  True once a failed command has logged the dead worker and sent the paused update.
-    ///  Siblings: a plain `bool` cannot be changed by two threads at once.
+    ///  Siblings:
+    ///  a plain `bool` cannot be changed by two threads at once.
     /// Why:
     ///       a dead worker makes every later send fail;
     ///  without the flag each such send would repeat the warning and the update.
@@ -242,7 +247,8 @@ impl UpdateRelay {
     ///      `fn new(callback: Box<dyn Fn(Update) + Send>) -> UpdateRelay`.
     ///  Wrap the callback in a shared relay that has not reported a dead worker yet.
     /// Why:
-    ///       the engine, the worker and its senders all point at one relay.
+    ///       the engine,
+    ///  the worker and its senders all point at one relay.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -422,7 +428,9 @@ const IDLE_PARK_FALLBACK_MS: u64 = 100;
 /// What:
 ///      `pub struct Engine { ... }`.
 ///  The handle the UI keeps.
-///  It is `Send` (a channel sender, a thread handle, a join handle and the shared update relay),
+///  It is `Send` (a channel sender,
+///  a thread handle,
+///  a join handle and the shared update relay),
 ///  unlike the controller's internal state.
 /// Why:
 ///       Lets the UI send commands and stop the worker on drop.
@@ -476,7 +484,9 @@ pub struct Engine {
     /// What:
     ///      `updates: Arc<UpdateRelay>`.
     ///  The one relay that carries updates to the UI and remembers whether the worker's death was reported.
-    ///  Siblings: `Box` has one owner and cannot be cloned into the worker; `Rc` is single-threaded.
+    ///  Siblings:
+    ///  `Box` has one owner and cannot be cloned into the worker;
+    ///  `Rc` is single-threaded.
     /// Why:
     ///       a command sent after the worker panicked still needs a way to tell the window playback stopped.
     ///
@@ -491,13 +501,15 @@ pub struct Engine {
 ///      `fn send_and_wake(tx: &Sender<Command>, worker: &Thread, command: Command, updates: &UpdateRelay)`.
 ///           Queue `command` on the channel,
 ///  then unpark the worker.
-///  Borrows the channel, the worker handle and the relay;
+///  Borrows the channel,
+///  the worker handle and the relay;
 ///  takes the command by value.
 ///  Module-private.
 /// Why:
 ///       `Engine::send` and `CommandSender::send` share this exact send-then-wake contract;
 ///  defining it once keeps the "never queue a command without waking the worker" rule in one place.
-///  A failed send is reported through `updates`, which logs it and tells the window playback stopped.
+///  A failed send is reported through `updates`,
+///  which logs it and tells the window playback stopped.
 ///  A free function (rather than `Engine::send`
 ///           delegating through `sender()`) avoids the per-send `tx`/`worker` clones that `sender()` would add.
 ///
@@ -578,8 +590,11 @@ pub struct CommandSender {
     worker: Thread,
     /// What:
     ///      `updates: Arc<UpdateRelay>`.
-    ///  The same relay `Engine` and the worker use, so a failed off-UI send also warns once and pauses the window.
-    ///  Siblings: `Box` would need one owner; `Rc` cannot cross to the picker thread.
+    ///  The same relay `Engine` and the worker use,
+    ///  so a failed off-UI send also warns once and pauses the window.
+    ///  Siblings:
+    ///  `Box` would need one owner;
+    ///  `Rc` cannot cross to the picker thread.
     /// Why:
     ///       every sender faces the same dead worker and must report it through the same relay.
     ///
@@ -1015,8 +1030,8 @@ fn run(
     // ```
     let mut pending_audio_setup: Option<AudioSetup> = Some(setup_audio);
 
-    // What:     `let controller_updates = Arc::clone(&updates); let on_update: Box<dyn Fn(Update) + Send> = Box::new(move |update| controller_updates.send(update));`.
-    //           The controller's callback forwards through the shared relay too.
+    // What:     `let controller_updates = Arc::clone(&updates);`.
+    //           Share the relay with the controller's callback built at `Controller::new`.
     // Why:      Every update takes the same guarded path, whether the controller or a failed sender sends it.
     //
     // In TS you'd write (pseudocode):
@@ -1024,11 +1039,8 @@ fn run(
     // const onUpdate = (update) => updates.send(update);
     // ```
     let controller_updates: Arc<UpdateRelay> = Arc::clone(&updates);
-    let on_update: Box<dyn Fn(Update) + Send> = Box::new(move |update| {
-        controller_updates.send(update);
-    });
-    // What:     `let mut controller = Controller::new(on_update, None, cache);`. Build the
-    //           mutable controller state without an output yet, around the injected cache
+    // What:     `let mut controller = Controller::new(Box::new(move |update| controller_updates.send(update)), None, cache);`.
+    //           Build the mutable controller state without an output yet, around the injected cache
     //           handle. `mut` because the loop mutates it.
     // Why:      Holds the queue, source, producer, and flags across the loop, and lets queued
     //           open commands emit their first queue before audio starts.
@@ -1037,7 +1049,13 @@ fn run(
     // ```ts
     // const controller = new Controller(onUpdate, null, cache);
     // ```
-    let mut controller = Controller::new(on_update, None, cache);
+    let mut controller = Controller::new(
+        Box::new(move |update| {
+            controller_updates.send(update);
+        }),
+        None,
+        cache,
+    );
 
     // What:     `let self_sender = CommandSender { tx: self_tx, worker: thread::current(), updates };`.
     //           Bundle the self-sender with THIS worker thread's handle and the shared relay.

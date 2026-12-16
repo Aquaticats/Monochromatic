@@ -1,7 +1,8 @@
 //! Tests for `disk_view.rs`:
 //! the real folder listing and the warnings it logs for entries it cannot read.
 
-/// Imports the parent module's items, including the `Disk` trait and the entry collector.
+/// Imports the parent module's items,
+/// including the `Disk` trait and the entry collector.
 use super::*;
 
 /// Imports the temporary folder the real-disk tests build and clean up.
