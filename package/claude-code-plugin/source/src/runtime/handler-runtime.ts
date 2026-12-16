@@ -217,12 +217,22 @@ async function runHookPlugin<TInput, TOutput,>(
   {
     name = 'hook',
     deadlineMs = DEFAULT_HOOK_DEADLINE_MS,
+    deadlineAnswer,
     parser,
     handler,
     writer,
   }: {
     readonly name?: string;
     readonly deadlineMs?: number;
+    /**
+     Answer serialized through {@link writer} when the deadline is met,
+     instead of the default one-line `systemMessage`; an entry whose silence
+     would let an action run unjudged returns its refusal here.
+     */
+    readonly deadlineAnswer?: (deadline: {
+      readonly hookName: string;
+      readonly deadlineMs: number;
+    },) => TOutput;
     readonly parser: Parser<TInput>;
     readonly handler: HookHandler<TInput, TOutput>;
     readonly writer: Writer<TOutput>;
@@ -284,27 +294,35 @@ async function runHookPlugin<TInput, TOutput,>(
   ],);
   if (outcome !== 'timed-out') return;
   /**
-   One JSON line the host accepts as a universal hook output, naming the
-   bound and letting the session continue.
+   Answer the host receives when the entry has no answer of its own: one JSON
+   line naming the bound and letting the session continue. An entry that can
+   decide supplies its refusal through {@link deadlineAnswer} instead.
    */
-  const fallback = JSON.stringify({
-    systemMessage: new HookDeadlineExceededError({
+  const answer = deadlineAnswer === undefined
+    ? JSON.stringify({
+      systemMessage: new HookDeadlineExceededError({
+        hookName: name,
+        deadlineMs,
+      },).message,
+    },)
+    : writer(deadlineAnswer({
       hookName: name,
       deadlineMs,
-    },).message,
-  },);
-  /**
-   Write completion, awaited before the process ends so the line reaches the host.
-   */
-  const written = Promise.withResolvers<void>();
-  process.stdout
-    .write(
-    fallback,
-    function flushed() {
-      written.resolve();
-    },
-    );
-  await written.promise;
+    },),);
+  if (answer !== NO_STDOUT) {
+    /**
+     Write completion, awaited before the process ends so the line reaches the host.
+     */
+    const written = Promise.withResolvers<void>();
+    process.stdout
+      .write(
+      answer,
+      function flushed() {
+        written.resolve();
+      },
+      );
+    await written.promise;
+  }
   // oxlint-disable-next-line unicorn/no-process-exit -- a hook that met its bound must end even if a hung handle keeps the event loop alive
   process.exit(0,);
 }

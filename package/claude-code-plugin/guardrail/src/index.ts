@@ -21,6 +21,9 @@
  @module
  */
 
+import type {
+  GuardrailOutput,
+} from '@monochromatic-dev/claude-code-plugin-source/handler/guardrail';
 import {
   guardrailHandler,
   guardrailParser,
@@ -30,6 +33,15 @@ import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/run
 
 await runHookPlugin({
   name: 'guardrail',
+  deadlineAnswer: function deadlineAnswer({ deadlineMs, },): GuardrailOutput {
+    return {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
+        permissionDecisionReason: `guardrail met its ${String(deadlineMs,)} ms bound before it finished judging this call, so the call was refused and did not run. Run the call again.`,
+      },
+    };
+  },
   parser: guardrailParser,
   handler: guardrailHandler,
   writer: guardrailWriter,

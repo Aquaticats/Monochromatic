@@ -6,6 +6,7 @@
  @module
  */
 
+import type { ReadonlyDeep, } from 'type-fest';
 import { createServer, } from 'node:http';
 
 /**
@@ -105,6 +106,76 @@ type StandInEvent = {
 };
 
 /**
+ One tool call the stand-in answers on the host's first request.
+ */
+export type StandInToolCall = {
+  readonly toolName: string;
+  readonly toolUseId: string;
+  readonly input: Record<string, unknown>;
+};
+
+/**
+ Choices for one stand-in's streaming responses.
+ */
+export type StandInOptions = {
+  /**
+   First request answered with this tool call instead of text;
+   later requests answer {@link STAND_IN_TEXT}.
+   */
+  readonly firstRequestToolCall?: StandInToolCall;
+};
+
+/**
+ First streaming event of one stand-in response.
+
+ @param model - model name echoed into the message start
+
+ @returns the message_start event
+ */
+function messageStartEvent(model: string,): StandInEvent {
+  return {
+    name: 'message_start',
+    data: {
+      ...EVENT_MESSAGE_START_DATA,
+      message: {
+        ...EVENT_MESSAGE_START_DATA.message,
+        model,
+      },
+    },
+  };
+}
+
+/**
+ Final streaming events of one stand-in response.
+
+ @param stopReason - why the assistant turn ended
+
+ @returns content block stop, message delta, and message stop events
+ */
+function messageEndEvents(stopReason: string,): readonly StandInEvent[] {
+  return [
+    {
+      name: 'content_block_stop',
+      data: EVENT_CONTENT_BLOCK_STOP_DATA,
+    },
+    {
+      name: 'message_delta',
+      data: {
+        ...EVENT_MESSAGE_DELTA_DATA,
+        delta: {
+          ...EVENT_MESSAGE_DELTA_DATA.delta,
+          stop_reason: stopReason,
+        },
+      },
+    },
+    {
+      name: 'message_stop',
+      data: EVENT_MESSAGE_STOP_DATA,
+    },
+  ];
+}
+
+/**
  Lines of one stand-in response, after the request model is known.
 
  @param model - model name echoed into the message start
@@ -113,16 +184,7 @@ type StandInEvent = {
  */
 function standInEvents(model: string,): readonly StandInEvent[] {
   return [
-    {
-      name: 'message_start',
-      data: {
-        ...EVENT_MESSAGE_START_DATA,
-        message: {
-          ...EVENT_MESSAGE_START_DATA.message,
-          model,
-        },
-      },
-    },
+    messageStartEvent(model,),
     {
       name: 'content_block_start',
       data: EVENT_CONTENT_BLOCK_START_DATA,
@@ -131,18 +193,55 @@ function standInEvents(model: string,): readonly StandInEvent[] {
       name: 'content_block_delta',
       data: EVENT_CONTENT_BLOCK_DELTA_DATA,
     },
+    ...messageEndEvents('end_turn',),
+  ];
+}
+
+/**
+ Lines of one scripted tool-use response, after the request model is known.
+
+ @param model - model name echoed into the message start
+
+ @param toolCall - tool call the first request answers
+
+ @returns ordered streaming events for one tool-use response
+ */
+function toolUseEvents(
+  {
+    model,
+    toolCall,
+  }: {
+    readonly model: string;
+    readonly toolCall: ReadonlyDeep<StandInToolCall>;
+  },
+): readonly StandInEvent[] {
+  return [
+    messageStartEvent(model,),
     {
-      name: 'content_block_stop',
-      data: EVENT_CONTENT_BLOCK_STOP_DATA,
+      name: 'content_block_start',
+      data: {
+        type: 'content_block_start',
+        index: 0,
+        content_block: {
+          type: 'tool_use',
+          id: toolCall.toolUseId,
+          name: toolCall.toolName,
+          input: {},
+        },
+      },
     },
     {
-      name: 'message_delta',
-      data: EVENT_MESSAGE_DELTA_DATA,
+      name: 'content_block_delta',
+      data: {
+        type: 'content_block_delta',
+        index: 0,
+        delta: {
+          type: 'input_json_delta',
+          partial_json: JSON.stringify(toolCall.input,),
+        },
+      },
     },
-    {
-      name: 'message_stop',
-      data: EVENT_MESSAGE_STOP_DATA,
-    },
+    ...messageEndEvents('tool_use',),
   ];
 }
 
@@ -205,6 +304,8 @@ function requestedModel(parsed: Readonly<Record<string, unknown>>,): string {
 /**
  Starts the local stand-in on an ephemeral loopback port.
 
+ @param options - first-request script choice
+
  @returns base URL, request count reader, and async disposer
 
  @example
@@ -212,11 +313,15 @@ function requestedModel(parsed: Readonly<Record<string, unknown>>,): string {
  await using standIn = await startStandIn();
  ```
  */
-export async function startStandIn(): Promise<StandIn> {
+export async function startStandIn(options: ReadonlyDeep<StandInOptions> = {},): Promise<StandIn> {
   /**
    Requests answered so far, mutable across the server callbacks.
    */
   const counter = { requests: 0, };
+  /**
+   Tool call answered on the first request, when the caller gave one.
+   */
+  const {firstRequestToolCall} = options;
   /**
    Local HTTP server answering the host's Anthropic Messages request.
    */
@@ -237,6 +342,16 @@ export async function startStandIn(): Promise<StandIn> {
     request.on(
       'end',
       function onEnd(): void {
+        if ((request.method !== 'POST') || (request.url === undefined)
+          || (!request.url
+            .startsWith('/v1/messages',))) {
+          response.writeHead(
+            HTTP_OK,
+            { 'content-type': 'application/json', },
+          );
+          response.end('{}',);
+          return;
+        }
         counter.requests += 1;
       /**
        Parsed request, or the sentinel for a body that is not a JSON object.
@@ -246,6 +361,15 @@ export async function startStandIn(): Promise<StandIn> {
        Model echoed into the streaming response.
        */
         const model = (parsed === NOT_A_RECORD) ? FALLBACK_MODEL : requestedModel(parsed,);
+        /**
+         Streaming events this request's answer carries.
+         */
+        const events = (counter.requests === 1) && (firstRequestToolCall !== undefined)
+          ? toolUseEvents({
+            model,
+            toolCall: firstRequestToolCall,
+          },)
+          : standInEvents(model,);
         response.writeHead(
           HTTP_OK,
           {
@@ -254,7 +378,7 @@ export async function startStandIn(): Promise<StandIn> {
             connection: 'keep-alive',
           },
         );
-        for (const event of standInEvents(model,)) {
+        for (const event of events) {
           response.write(`event: ${event.name}\ndata: ${JSON.stringify(event.data,)}\n\n`,);
         }
         response.end();
