@@ -180,6 +180,13 @@ A new check turns red if any other workflow ever asks for write access to pull r
 Publishing stays with `npm-publish.yml`,
 started by hand.
 
+The organization had to allow it first:
+its own setting of the same name stood above the repository's and refused the change.
+The owner turned it on that day,
+and it switched the setting on in both repositories of the organization.
+It is on in this repository,
+and the coordinating session turned it off again in `aquati.cat-builds` (recorded 2026-12-16T16:30:07-05:00).
+
 What the setting allows here:
 a workflow also needs `pull-requests: write`,
 and `npm-release.yml` alone asks for it;
