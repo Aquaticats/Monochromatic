@@ -47,9 +47,22 @@ export component AppWindow inherits Window {
     callback viewport-resized(float, float, float, float);
     callback terminal-key(string, bool, bool, bool);
 
+    // One notification body keeps width, height and cell-metric changes from drifting apart.
+    function notify-viewport-resized() {
+        root.viewport-resized(
+            max(terminal-area.width - root.terminal-horizontal-padding * 2, 1px) / 1px,
+            terminal-area.height / 1px,
+            root.effective-cell-width,
+            root.effective-cell-height,
+        );
+    }
+
+    changed cell-width => { root.notify-viewport-resized(); }
+    changed cell-height => { root.notify-viewport-resized(); }
+
     private property <length> cell-width: max(terminal-metric-probe.preferred-width / 32, 1px);
-    private property <length> cell-height: 18px;
-    private property <length> terminal-font-size: 14px;
+    in-out property <length> cell-height: 18px;
+    in property <length> terminal-font-size: 14px;
     private property <string> terminal-font-family: "JetBrains Mono";
     private property <length> terminal-horizontal-padding: 2px;
     private property <length> terminal-glyph-bleed: root.cell-width;
@@ -87,23 +100,8 @@ export component AppWindow inherits Window {
             vertical-stretch: 1;
             background: #101010;
 
-            changed width => {
-                root.viewport-resized(
-                    max(self.width - root.terminal-horizontal-padding * 2, 1px) / 1px,
-                    self.height / 1px,
-                    root.effective-cell-width,
-                    root.effective-cell-height,
-                );
-            }
-
-            changed height => {
-                root.viewport-resized(
-                    max(self.width - root.terminal-horizontal-padding * 2, 1px) / 1px,
-                    self.height / 1px,
-                    root.effective-cell-width,
-                    root.effective-cell-height,
-                );
-            }
+            changed width => { root.notify-viewport-resized(); }
+            changed height => { root.notify-viewport-resized(); }
 
             terminal-focus := FocusScope {
                 width: parent.width;

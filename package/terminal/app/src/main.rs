@@ -428,10 +428,11 @@ fn refresh_from_pty_events(
     // Why:      New terminal output should follow the prompt only when the user was
     //           already at the prompt.
     let pixel_scroll = if was_at_bottom {
-        // What:     `engine.scrollback_rows()? as f32 * app.get_effective_cell_height()`
-        //           computes the pixel offset for the active bottom viewport.
-        // Why:      New terminal output should keep the prompt visible.
-        engine.scrollback_rows()? as f32 * app.get_effective_cell_height()
+        // What:     `engine.bottom_pixel_scroll()?` computes the pixel offset for the
+        //           active bottom viewport with the engine's stored cell height.
+        // Why:      New terminal output should keep the prompt visible, and the
+        //           engine divides pixel scrolls by that same stored height.
+        engine.bottom_pixel_scroll()?
     } else {
         // What:     `0.0 - app.get_scroll_y()` converts Slint's Flickable content-y
         //           into the positive pixel offset used by the engine.
@@ -611,3 +612,12 @@ fn main() -> Result<()> {
     output_timer.stop();
     return Ok(());
 }
+
+/// What:
+///      `#[cfg(test)] #[path = "main_tests.rs"] mod tests;` declares the test-only
+///           sibling module for this binary.
+/// Why:
+///       The Slint wiring test lives beside `main.rs` and compiles only under tests.
+#[cfg(test)]
+#[path = "main_tests.rs"]
+mod tests;

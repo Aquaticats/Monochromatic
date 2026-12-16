@@ -549,6 +549,23 @@ impl TerminalEngine {
     }
 
     /// What:
+    ///      `pub fn bottom_pixel_scroll(&self) -> Result<f32, TerminalError>` returns
+    ///           the pixel offset of the bottom viewport using the engine's own cell height.
+    /// Why:
+    ///       The same metric that divides in `set_pixel_scroll` must multiply here,
+    ///  so the returned offset lands exactly on a row boundary.
+    pub fn bottom_pixel_scroll(&self) -> Result<f32, TerminalError> {
+        // What:     `let scrollback_rows = self.terminal.scrollback_rows()?;` reads
+        //           the number of rows above the active area.
+        // Why:      The bottom offset is one cell height per scrollback row.
+        let scrollback_rows = self.terminal.scrollback_rows()?;
+        // What:     `return Ok(scrollback_rows as f32 * self.geometry.cell_height_px);`
+        //           multiplies by the stored engine cell height.
+        // Why:      `set_pixel_scroll` divides by that same stored height.
+        return Ok(scrollback_rows as f32 * self.geometry.cell_height_px);
+    }
+
+    /// What:
     ///      `pub fn set_pixel_scroll(...) -> Result<ScrollMapping, ...>` maps
     ///           Slint pixels to Ghostty rows and moves the Ghostty viewport.
     /// Why:
