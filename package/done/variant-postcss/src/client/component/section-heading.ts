@@ -119,7 +119,10 @@ class SectionHeading extends HTMLElement {
     const heading = this.#shadow
       .querySelector<HTMLElement>('.heading',);
     if (heading !== null)
-      heading.setAttribute('aria-expanded', String(this.#open,),);
+      heading.setAttribute(
+        'aria-expanded',
+        String(this.#open,),
+      );
     /**
      Toggle indicator span; absent before first render, so the check below guards.
      */

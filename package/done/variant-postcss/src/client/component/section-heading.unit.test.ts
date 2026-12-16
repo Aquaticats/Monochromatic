@@ -50,9 +50,9 @@ type FakeDomElementInstance = {
   events: RecordedEvent[];
   attachShadow: () => {
     readonly replaceChildren: (...children: unknown[]) => void;
-    readonly querySelector: (selector: string,) => FakeElement | undefined;
+    readonly querySelector: (selector: string,) => FakeElement;
   };
-  getAttribute: (name: string,) => string | undefined;
+  getAttribute: (name: string,) => string;
   setAttribute: (name: string, value: string,) => void;
   hasAttribute: (name: string,) => boolean;
   removeAttribute: (name: string,) => void;
@@ -84,17 +84,17 @@ function isFakeElement(value: unknown,): value is FakeElement {
 function findByClass(
   children: readonly unknown[],
   className: string,
-): FakeElement | undefined {
-  for (const child of children) {
-    if (!isFakeElement(child,))
+): FakeElement {
+  const stack: unknown[] = [...children,];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!isFakeElement(current,))
       continue;
-    if (child.className.split(' ',).includes(className,))
-      return child;
-    const nested = findByClass(child.children, className,);
-    if (nested !== undefined)
-      return nested;
+    if (current.className.split(' ',).includes(className,))
+      return current;
+    stack.push(...current.children,);
   }
-  return undefined;
+  throw new Error(`Expected a .${className} element in the shadow root`,);
 }
 
 /**
@@ -113,14 +113,15 @@ function FakeDomElement(this: FakeDomElementInstance,): void {
         shadowChildren
           .splice(0, shadowChildren.length, ...children,);
       },
-      querySelector: function querySelector(selector: string,): FakeElement | undefined {
+      querySelector: function querySelector(selector: string,): FakeElement {
         const className = selector.startsWith('.',) ? selector.slice(1,) : selector;
         return findByClass(shadowChildren, className,);
       },
     };
   };
-  this.getAttribute = function getAttribute(name: string,): string | undefined {
-    return attributes.get(name,);
+  this.getAttribute = function getAttribute(name: string,): string {
+    return attributes.get(name,)
+      ?? '';
   };
   this.setAttribute = function setAttribute(name: string, value: string,): void {
     attributes.set(name, value,);
@@ -148,8 +149,7 @@ function createFakeElement(tagName: string,): FakeElement {
   const attributes = new Map<string, string>();
   const children: FakeElement[] = [];
   const listeners = new Map<string, (() => void)[]>();
-  const element = Object.create(FakeDomElement.prototype,);
-  Object.assign(element, {
+  return {
     tagName,
     className: '',
     textContent: '',
@@ -167,8 +167,7 @@ function createFakeElement(tagName: string,): FakeElement {
       listeners.set(name, existing,);
     },
     append: Array.prototype.push.bind(children,),
-  },);
-  return element as FakeElement;
+  };
 }
 
 /**
@@ -222,10 +221,7 @@ function shadowChildByClass(
   element: FakeDomElementInstance,
   className: string,
 ): FakeElement {
-  const match = findByClass(element.shadowChildren, className,);
-  if (match === undefined)
-    throw new Error(`Expected a .${className} element in the shadow root`,);
-  return match;
+  return findByClass(element.shadowChildren, className,);
 }
 
 /**
@@ -242,9 +238,14 @@ function clickElement(element: FakeElement,): void {
 
 using page = installFakePage();
 await import('../../../dist/final/node/sectionHeading.mjs');
-const SectionHeading = page.definitions.get('section-heading',);
-if (SectionHeading === undefined)
-  throw new Error('section-heading did not register its element',);
+function registeredSectionHeading(): new () => FakeDomElementInstance {
+  const constructor = page.definitions.get('section-heading',);
+  if (constructor === undefined)
+    throw new Error('section-heading did not register its element',);
+  return constructor;
+}
+
+const SectionHeading = registeredSectionHeading();
 
 /**
  Heading instance type with the component lifecycle hook the stand-in base class omits.

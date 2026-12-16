@@ -170,7 +170,10 @@ class SectionHeading extends HTMLElement {
     const heading = this.#shadow
       .querySelector<HTMLElement>('.heading',);
     if (heading !== null)
-      heading.setAttribute('aria-expanded', String(this.#open,),);
+      heading.setAttribute(
+        'aria-expanded',
+        String(this.#open,),
+      );
     /**
      Shadow-DOM lookup; element may be missing if `#render` has not run yet.
      */
