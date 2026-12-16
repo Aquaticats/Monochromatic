@@ -101,3 +101,11 @@ export {
  @internal
  */
 export { PORT, } from './port.ts';
+
+/**
+ Client script bundle read at module load, exported so tests can run the asset
+ read from a working directory other than the package root.
+
+ @internal
+ */
+export { js, } from './asset.ts';
