@@ -10,7 +10,10 @@ import type {
   TaskPriority,
 } from '../../lib/types.ts';
 import { formatRunningTrackedTime, } from '../lib/format-tracked-time.ts';
-import { METADATA_UNSET, } from './task-detail-types.ts';
+import {
+  type BlockerSummary,
+  METADATA_UNSET,
+} from './task-detail-types.ts';
 
 /**
  Single pill descriptor with a field identifier and display text.
@@ -43,7 +46,7 @@ export type PillDatum = {
  
  @example
  ```ts
- const pills = buildPillData({ task, tags, locations, priority, complexity });
+ const pills = buildPillData({ task, tags, locations, priority, complexity, blockerSummaries });
  ```
  */
 export function buildPillData(
@@ -53,12 +56,14 @@ export function buildPillData(
     locations,
     priority,
     complexity,
+    blockerSummaries,
   }: {
     readonly task: Task;
     readonly tags: readonly string[];
     readonly locations: readonly string[];
     readonly priority: TaskPriority | typeof METADATA_UNSET;
     readonly complexity: TaskComplexity | typeof METADATA_UNSET;
+    readonly blockerSummaries: readonly BlockerSummary[];
   },
 ): PillDatum[] {
   return [
@@ -96,17 +101,25 @@ export function buildPillData(
       text: task.reminders
         .length
         > 0
-        ? `reminders: ${task.reminders[0]}`
+        ? `reminders: ${task.reminders
+          .join(', ',)}`
         : 'reminders: None',
     },
     {
       field: 'blockedBy',
       text: task.blockedBy
         .length
-        > 0
-        ? `blockedBy: ${String(task.blockedBy
-          .length,)}`
-        : 'blockedBy: none',
+        === 0
+        ? 'blockedBy: none'
+        : blockerSummaries.length
+          > 0
+          ? `blockedBy: ${blockerSummaries
+            .map(function describeBlocker(summary,): string {
+              return `${summary.title} (${summary.status})`;
+            },)
+            .join(', ',)}`
+          : `blockedBy: ${String(task.blockedBy
+            .length,)}`,
     },
   ];
 }

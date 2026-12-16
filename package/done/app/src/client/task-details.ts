@@ -5,7 +5,10 @@
  The server renders its own HTML shell (not via renderPage) without `<top-nav>`,
  because the `<task-detail>` component provides its own back-button header.
  */
-import type { Task, } from '../lib/types.ts';
+import type {
+  Task,
+  TaskStatus,
+} from '../lib/types.ts';
 import { appPath, } from './lib/app-path.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
@@ -32,7 +35,7 @@ type BlockerCandidate = {
 type BlockerSummary = {
   id: string;
   title: string;
-  status: string;
+  status: TaskStatus;
 };
 
 /**

@@ -208,10 +208,13 @@ class TaskDetail extends HTMLElement {
     /**
      Task data extracted from `#data`; updates are skipped until {@link TaskDetail.configure} has run.
      */
-    const task = this.#data
-      ?.task;
-    if (task === undefined)
+    const data = this.#data;
+    if (data === undefined)
       return;
+    /**
+     Task data extracted from `#data`; updates are skipped until {@link TaskDetail.configure} has run.
+     */
+    const { task, } = data;
 
     /**
      Descriptor list driving the pill render below.
@@ -222,6 +225,7 @@ class TaskDetail extends HTMLElement {
       locations: this.#locations,
       priority: this.#priority,
       complexity: this.#complexity,
+      blockerSummaries: data.blockerSummaries,
     },);
     pillsContainer.replaceChildren(
       ...buildPillElements({

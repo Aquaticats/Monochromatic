@@ -27,9 +27,27 @@ type FakeElement = {
   readonly children: FakeElement[];
   readonly setAttribute: (name: string, value: string) => void;
   readonly getAttribute: (name: string) => string;
-  readonly addEventListener: (...args: unknown[]) => void;
-  readonly append: (...added: unknown[]) => void;
-  readonly replaceChildren: (...added: unknown[]) => void;
+  readonly addEventListener: () => void;
+  readonly append: (
+    first?: unknown,
+    second?: unknown,
+    third?: unknown,
+    fourth?: unknown,
+    fifth?: unknown,
+    sixth?: unknown,
+    seventh?: unknown,
+    eighth?: unknown,
+  ) => void;
+  readonly replaceChildren: (
+    first?: unknown,
+    second?: unknown,
+    third?: unknown,
+    fourth?: unknown,
+    fifth?: unknown,
+    sixth?: unknown,
+    seventh?: unknown,
+    eighth?: unknown,
+  ) => void;
 };
 
 /**
@@ -66,18 +84,33 @@ function fakeElement(tagName: string,): FakeElement {
     addEventListener(): void {
       // No test dispatches an event here.
     },
-    append: (...added: unknown[]): void => {
-      for (const child of added) {
-        if ((typeof child) === 'object' && child !== null && 'children' in child)
+    append: function append(
+      first?: unknown,
+      second?: unknown,
+      third?: unknown,
+      fourth?: unknown,
+      fifth?: unknown,
+      sixth?: unknown,
+      seventh?: unknown,
+      eighth?: unknown,
+    ): void {
+      for (const child of [first, second, third, fourth, fifth, sixth, seventh, eighth,]) {
+        if (((typeof child) === 'object') && (child !== null) && ('children' in child))
           children.push(child as FakeElement,);
       }
     },
-    replaceChildren: (...added: unknown[]): void => {
-      children.splice(0, children.length,);
-      for (const child of added) {
-        if ((typeof child) === 'object' && child !== null && 'children' in child)
-          children.push(child as FakeElement,);
-      }
+    replaceChildren: function replaceChildren(
+      first?: unknown,
+      second?: unknown,
+      third?: unknown,
+      fourth?: unknown,
+      fifth?: unknown,
+      sixth?: unknown,
+      seventh?: unknown,
+      eighth?: unknown,
+    ): void {
+      children.splice(0,);
+      element.append(first, second, third, fourth, fifth, sixth, seventh, eighth,);
     },
   };
   return element;
@@ -94,7 +127,9 @@ function fakeElement(tagName: string,): FakeElement {
  ```
  */
 function installFakeDocument(): void {
-  Reflect.set(globalThis, 'HTMLElement', class FakeHTMLElement {},);
+  Reflect.set(globalThis, 'HTMLElement', function FakeHTMLElement(): void {
+    // Base stand-in for modules that extend HTMLElement.
+  },);
   Reflect.set(globalThis, 'customElements', {
     define: function define(): void {
       // The module chain registers task-card; no list renders here.

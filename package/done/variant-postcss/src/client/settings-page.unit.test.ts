@@ -14,65 +14,150 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 /**
- Element stand-in carrying the members the settings page and layout touch.
+ Element stand-in type carrying the members the settings page and layout touch.
  */
-class FakeElement {
+type FakeElement = {
   readonly tagName: string;
-  className = '';
-  textContent = '';
-  innerHTML = '';
-  readonly style: Record<string, string> = {};
-  readonly dataset: Record<string, string> = {};
-  readonly attributes = new Map<string, string>();
-  readonly children: FakeElement[] = [];
-  constructor(tagName: string,) {
-    this.tagName = tagName.toUpperCase();
-  }
-  setAttribute(name: string, value: string,): void {
-    this.attributes.set(name, value,);
-  }
-  getAttribute(name: string,): string {
-    return this.attributes.get(name,)
-      ?? '';
-  }
-  hasAttribute(name: string,): boolean {
-    return this.attributes.has(name,);
-  }
-  addEventListener(): void {
-    // No event is dispatched here.
-  }
-  append(...added: unknown[]): void {
-    for (const child of added) {
-      if (child instanceof FakeElement)
-        this.children.push(child,);
-    }
-  }
-  replaceChildren(...added: unknown[]): void {
-    this.children.splice(0, this.children.length,);
-    this.append(...added,);
-  }
+  className: string;
+  textContent: string;
+  innerHTML: string;
+  readonly style: Record<string, string>;
+  readonly dataset: Record<string, string>;
+  readonly attributes: Map<string, string>;
+  readonly children: FakeElement[];
+  setAttribute: (name: string, value: string,) => void;
+  getAttribute: (name: string,) => string;
+  hasAttribute: (name: string,) => boolean;
+  addEventListener: () => void;
+  append: (
+    first?: unknown,
+    second?: unknown,
+    third?: unknown,
+    fourth?: unknown,
+    fifth?: unknown,
+    sixth?: unknown,
+    seventh?: unknown,
+    eighth?: unknown,
+  ) => void;
+  replaceChildren: (
+    first?: unknown,
+    second?: unknown,
+    third?: unknown,
+    fourth?: unknown,
+    fifth?: unknown,
+    sixth?: unknown,
+    seventh?: unknown,
+    eighth?: unknown,
+  ) => void;
+};
+
+/**
+ Builds one element stand-in.
+
+ @param tagName - tag name the DOM factory asked for
+
+ @returns element stand-in with empty text and children
+
+ @example
+ ```ts
+ const element = createFakeElement('main');
+ ```
+ */
+function createFakeElement(tagName: string,): FakeElement {
+  const attributes = new Map<string, string>();
+  const children: FakeElement[] = [];
+  const element: FakeElement = {
+    tagName: tagName.toUpperCase(),
+    className: '',
+    textContent: '',
+    innerHTML: '',
+    style: {},
+    dataset: {},
+    attributes,
+    children,
+    setAttribute(name: string, value: string,): void {
+      attributes.set(name, value,);
+    },
+    getAttribute(name: string,): string {
+      return attributes.get(name,)
+        ?? '';
+    },
+    hasAttribute(name: string,): boolean {
+      return attributes.has(name,);
+    },
+    addEventListener(): void {
+      // No event is dispatched here.
+    },
+    append: function append(
+      first?: unknown,
+      second?: unknown,
+      third?: unknown,
+      fourth?: unknown,
+      fifth?: unknown,
+      sixth?: unknown,
+      seventh?: unknown,
+      eighth?: unknown,
+    ): void {
+      for (const child of [first, second, third, fourth, fifth, sixth, seventh, eighth,]) {
+        if (((typeof child) === 'object') && (child !== null) && ('children' in child))
+          children.push(child as FakeElement,);
+      }
+    },
+    replaceChildren: function replaceChildren(
+      first?: unknown,
+      second?: unknown,
+      third?: unknown,
+      fourth?: unknown,
+      fifth?: unknown,
+      sixth?: unknown,
+      seventh?: unknown,
+      eighth?: unknown,
+    ): void {
+      children.splice(0,);
+      element.append(first, second, third, fourth, fifth, sixth, seventh, eighth,);
+    },
+  };
+  return element;
 }
 
 /**
- Page-data script stand-in so `readPageData` finds the embedded JSON.
+ Function constructor stand-in for the global `HTMLElement` so the page's app check passes.
+
+ @param tagName - tag name of the created element
+
+ @example
+ ```ts
+ const app = new FakeHTMLElement('main');
+ ```
  */
-class FakeScriptElement {
-  readonly textContent: string;
-  constructor(text: string,) {
-    this.textContent = text;
-  }
+function FakeHTMLElement(this: FakeElement, tagName: string,): void {
+  Object.assign(this, createFakeElement(tagName,),);
+}
+
+/**
+ Function constructor stand-in for the global `HTMLScriptElement` so page data reads.
+
+ @param text - JSON text the script element holds
+
+ @example
+ ```ts
+ const pageData = new FakeScriptElement('{}');
+ ```
+ */
+function FakeScriptElement(this: { textContent: string; }, text: string,): void {
+  this.textContent = text;
 }
 
 /**
  The #app element the settings script appends its copy to.
  */
-const app = new FakeElement('main',);
-const head = new FakeElement('head',);
-const pageData = new FakeScriptElement(
+const app = Reflect.construct(FakeHTMLElement, ['main',],) as FakeElement;
+const head = createFakeElement('head',);
+const pageData = Reflect.construct(FakeScriptElement, [
   JSON.stringify({ message: 'Settings are not available yet.', },),
-);
+],) as { readonly textContent: string; };
 
-Reflect.set(globalThis, 'HTMLElement', FakeElement,);
+Reflect.set(globalThis, 'HTMLElement', FakeHTMLElement,);
 Reflect.set(globalThis, 'HTMLScriptElement', FakeScriptElement,);
 Reflect.set(globalThis, 'customElements', {
   define: function define(): void {
@@ -81,7 +166,7 @@ Reflect.set(globalThis, 'customElements', {
 },);
 Reflect.set(globalThis, 'document', {
   createElement: function createElement(tagName: string,): FakeElement {
-    return new FakeElement(tagName,);
+    return createFakeElement(tagName,);
   },
   querySelector: function querySelector(selector: string,): unknown {
     if (selector === '#app')
