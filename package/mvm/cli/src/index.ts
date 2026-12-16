@@ -554,6 +554,13 @@ export * from './exec.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
 /**
+ Download progress display, exposed for built-artifact verification of the
+ poller's end when a stream fails.
+
+ @internal
+ */
+export { writeWithProgress, } from './download-progress.ts';
+/**
  The folder a scan's Git reads run in, found from the folder the scan was started in
  without asking Git, exposed for built-artifact verification.
 
