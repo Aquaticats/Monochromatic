@@ -16,6 +16,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { DEFAULT_TTL_SECONDS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
 
 /**
@@ -39,6 +40,8 @@ export type WorldMachine = {
     readonly ssh?: boolean;
     readonly desktop?: boolean;
     readonly idle_timeout?: number;
+    readonly idle_action?: string;
+    readonly auto_resume?: boolean;
     readonly disk_size?: string;
   };
 };
@@ -71,6 +74,14 @@ export type BeamWorld = {
  
  @param tier - CPU tier word
  
+ @param autoResume - whether SDK access wakes the machine, defaulting to true
+ 
+ @param idleAction - idle action Beam records for the machine, defaulting to pause
+ 
+ @param idleTimeoutSeconds - idle seconds Beam records for the machine, defaulting to the backend's own limit
+ 
+ @param status - state Beam reports, defaulting to running
+ 
  @returns the record
 
  @example
@@ -79,8 +90,12 @@ export type BeamWorld = {
  ```
  */
 export function standInMachine({
+  autoResume = true,
+  idleAction = 'pause',
+  idleTimeoutSeconds = DEFAULT_TTL_SECONDS,
   memoryGiB,
   name,
+  status = 'running',
   tier,
   vcpus,
 }: {
@@ -88,19 +103,25 @@ export function standInMachine({
   readonly vcpus: number;
   readonly memoryGiB: number;
   readonly tier: string;
+  readonly status?: string;
+  readonly idleTimeoutSeconds?: number;
+  readonly idleAction?: string;
+  readonly autoResume?: boolean;
 },): WorldMachine {
   return {
     name,
     spec: {
+      auto_resume: autoResume,
       cpu: vcpus * 1_000,
       cpu_tier: tier,
       desktop: false,
       disk_size: '53687091200',
-      idle_timeout: 43_200,
+      idle_action: idleAction,
+      idle_timeout: idleTimeoutSeconds,
       memory: memoryGiB * 1_024,
       ssh: false,
     },
-    status: 'running',
+    status,
   };
 }
 

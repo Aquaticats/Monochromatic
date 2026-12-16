@@ -210,6 +210,7 @@ await describe({
       fn: async () => {
         using _unset = withEnv({ name: TTL_ENV, },);
         expect(beamTtlSeconds(),).toBe(DEFAULT_TTL_SECONDS,);
+        expect(DEFAULT_TTL_SECONDS,).toBe(4,);
         expect(DEFAULT_TTL_SECONDS,).toBeGreaterThan(0,);
         using _sixty = withEnv({
           name: TTL_ENV,
