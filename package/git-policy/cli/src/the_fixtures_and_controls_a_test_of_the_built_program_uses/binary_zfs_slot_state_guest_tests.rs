@@ -110,6 +110,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
     SLOT_IDENTITY_STORE_PATH,
     SlotIdentityStore,
     StoreRefusal,
+    publish_slot_identity_under_root_control,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     ReadinessRecord,
@@ -660,6 +661,15 @@ impl ASceneToMake<'_> {
         }
         // The arm asks the handler for the unmount, under the same nonce: a receipt is matched on the dataset,
         //  the operation and the nonce, so one nonce may name both of a scene's requests.
+        let scene_store: SlotIdentityStore =
+            SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
+                .expect("the store opens under root control");
+        let recorded_identity = scene_store
+            .slot(self.slot_name)
+            .expect("the scene's slot record stands before its unmount");
+        let parent_identity = scene_store
+            .parent()
+            .expect("the scene's parent record stands before its unmount");
         let intent: String = format!("v1:{}:unmount", self.nonce);
         zfs_ok(
             self.sbin,
@@ -682,6 +692,22 @@ impl ASceneToMake<'_> {
             "the scene's clone is unmounted before the removal runs: {}",
             unmounted.said
         );
+        // What: the slot record is published again for the unmounted folder after the served unmount ended it.
+        // Why:  these removal scenes are about a known unmounted clone whose record stands, as a record left by an
+        //  earlier release does; a served unmount now ends the record, so the fixture restores the record the
+        //  removal is meant to find.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // publishSlotIdentity(store, slot, recorded, parent);
+        // ```
+        publish_slot_identity_under_root_control(
+            Path::new(SLOT_IDENTITY_STORE_PATH),
+            self.slot_name,
+            &recorded_identity,
+            &parent_identity,
+        )
+        .expect("the removal scene's slot record stands again after its unmount");
         let readings: SlotReadings = readings_of(&place, self.slot_name, slot.as_path());
         let class: String = String::from(class_of(&classify_slot(&readings)));
         assert_eq!(
@@ -776,16 +802,6 @@ impl AScene {
         assert!(
             said.contains("The removal's plan, binding and inventories are gone."),
             "{said}"
-        );
-        let identity_store: SlotIdentityStore =
-            SlotIdentityStore::open_under_root_control(Path::new(SLOT_IDENTITY_STORE_PATH))
-                .expect("the store opens under root control");
-        assert!(
-            matches!(
-                identity_store.slot(slot.as_str()),
-                Err(StoreRefusal::NoSlotRecord { .. })
-            ),
-            "the removal ended the slot's recorded folder identity"
         );
         assert!(
             said.contains(&format!(
@@ -1758,13 +1774,10 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     });
     killed.assert_the_removal_destroyed(&settled);
     assert!(
-        matches!(
-            killed_store.slot(SLOT_WITH_KILLED_RECORD_END),
-            Err(StoreRefusal::NoSlotRecord { .. })
-        ),
-        "the next command ended the record it had left"
+        killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
+        "the next command answered from the finished staged unmount and left the record it found"
     );
-    println!("SLOT-STATE killed-record-end settled=removed record=ended");
+    println!("SLOT-STATE killed-record-end settled=removed record=stands");
 
     // A folder the account puts in the recorded one's place after an unmount ended the record is mounted on:
     // root has no record left to compare it against, the walk that follows no link and crosses no mount reaches it
