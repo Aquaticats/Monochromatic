@@ -24,7 +24,7 @@ import type { Task, } from '../../dist/final/node/index.mjs';
  Event passed to a listener recorded by the stand-in.
  */
 type FakeEvent = {
-  key?: string;
+  key: string;
   target?: unknown;
   stopPropagation: () => void;
   preventDefault: () => void;
@@ -50,7 +50,7 @@ type FakeElement = {
   readonly listeners: Map<string, FakeListener[]>;
   popoverOpen: boolean;
   setAttribute: (name: string, value: string) => void;
-  getAttribute: (name: string) => string | null;
+  getAttribute: (name: string) => string;
   hasAttribute: (name: string) => boolean;
   removeAttribute: (name: string) => void;
   addEventListener: (type: string, listener: FakeListener) => void;
@@ -63,7 +63,7 @@ type FakeElement = {
 };
 
 /**
- Event recorded by {@link FakeDomElement.dispatchEvent}.
+ Event recorded by the custom element stand-in's `dispatchEvent`.
  */
 type RecordedEvent = {
   readonly type: string;
@@ -99,15 +99,19 @@ function fakeElement(tagName: string): FakeElement {
     popoverOpen: false,
     setAttribute(name: string, value: string): void {
       attributes.set(name, value);
+      if (name === 'data-preset')
+        element.dataset.preset = value;
     },
-    getAttribute(name: string): string | null {
-      return attributes.get(name) ?? null;
+    getAttribute(name: string): string {
+      return attributes.get(name) ?? '';
     },
     hasAttribute(name: string): boolean {
       return attributes.has(name);
     },
     removeAttribute(name: string): void {
       attributes.delete(name);
+      if (name === 'data-preset')
+        delete element.dataset.preset;
     },
     addEventListener(type: string, listener: FakeListener): void {
       const existing = listeners.get(type) ?? [];
@@ -118,7 +122,7 @@ function fakeElement(tagName: string): FakeElement {
       const existing = listeners.get(type) ?? [];
       listeners.set(type, existing.filter((entry) => entry !== listener));
     },
-    append(...added: FakeElement[]): void {
+    append: (...added: FakeElement[]): void => {
       children.push(...added);
     },
     togglePopover(): void {
@@ -149,7 +153,7 @@ function fakeElement(tagName: string): FakeElement {
  const event = fakeEvent(' ');
  ```
  */
-function fakeEvent(key?: string): FakeEvent & { cancelled: boolean; stopped: boolean } {
+function fakeEvent(key = ''): FakeEvent & { cancelled: boolean; stopped: boolean } {
   const event = {
     key,
     cancelled: false,
@@ -188,241 +192,125 @@ function invokeListeners(
 }
 
 /**
- Base-class stand-in for custom elements, installing the attributes, shadow
- root, listeners, and event log the components use.
+ Base-class stand-in type for custom elements, installing the attributes,
+ shadow root, listeners, and event log the components use.
  */
-class FakeDomElement {
-  /**
-   Attributes read through `getAttribute` and recorded by `setAttribute`.
-   */
-  readonly attributes = new Map<string, string>();
-
-  /**
-   Children written into the shadow root by `replaceChildren`.
-   */
-  readonly shadowChildren: FakeElement[] = [];
-
-  /**
-   Host listeners by event type.
-   */
-  readonly listeners = new Map<string, FakeListener[]>();
-
-  /**
-   Events dispatched from the host.
-   */
-  readonly events: RecordedEvent[] = [];
-
-  /**
-   Shadow-root listeners by event type.
-   */
-  readonly shadowListeners = new Map<string, FakeListener[]>();
-
-  /**
-   Whether `remove` detached this element.
-   */
-  removed = false;
-
-  /**
-   Installs a shadow root whose children land in {@link shadowChildren}.
-
-   @returns the shadow-root stand-in
-
-   @example
-   ```ts
-   const shadow = element.attachShadow();
-   ```
-   */
-  attachShadow(): {
+type FakeDomElementInstance = {
+  attributes: Map<string, string>;
+  shadowChildren: FakeElement[];
+  listeners: Map<string, FakeListener[]>;
+  events: RecordedEvent[];
+  shadowListeners: Map<string, FakeListener[]>;
+  removed: boolean;
+  attachShadow: () => {
     readonly replaceChildren: (...children: FakeElement[]) => void;
     readonly addEventListener: (type: string, listener: FakeListener) => void;
-    readonly querySelector: (selector: string) => FakeElement | null;
-  } {
-    return {
-      replaceChildren: (...children: FakeElement[]): void => {
-        this.shadowChildren.splice(0, this.shadowChildren.length, ...children);
-      },
-      addEventListener: (type: string, listener: FakeListener): void => {
-        const existing = this.shadowListeners.get(type) ?? [];
-        existing.push(listener);
-        this.shadowListeners.set(type, existing);
-      },
-      querySelector: (selector: string): FakeElement | null => {
-        const className = selector.startsWith('.') ? selector.slice(1) : selector;
-        return this.shadowChildren.find((child) => child.className === className) ?? null;
-      },
-    };
-  }
+  };
+  getAttribute: (name: string) => string;
+  setAttribute: (name: string, value: string) => void;
+  removeAttribute: (name: string) => void;
+  hasAttribute: (name: string) => boolean;
+  addEventListener: (type: string, listener: FakeListener) => void;
+  removeEventListener: (type: string, listener: FakeListener) => void;
+  dispatchEvent: (event: { type: string; detail?: unknown }) => boolean;
+  click: () => void;
+  remove: () => void;
+};
 
-  /**
-   Reads one attribute.
+/**
+ Calls `attributeChangedCallback` when the constructor observes the attribute.
 
-   @param name - attribute name
+ @param instance - custom element stand-in whose attribute changed
 
-   @returns attribute value, or null when absent
+ @param name - changed attribute name
 
-   @example
-   ```ts
-   const on = toggle.getAttribute('on');
-   ```
-   */
-  getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
-  }
+ @param oldValue - previous value, or the empty string when absent
 
-  /**
-   Records an attribute and notifies the component when it is observed.
+ @param newValue - new value, or the empty string when removed
+ */
+function notifyAttributeChanged(
+  instance: FakeDomElementInstance,
+  name: string,
+  oldValue: string,
+  newValue: string,
+): void {
+  const observed: unknown = Reflect.get(instance.constructor, 'observedAttributes');
+  if (!Array.isArray(observed))
+    return;
+  if (!observed.includes(name))
+    return;
+  const callback: unknown = Reflect.get(instance, 'attributeChangedCallback');
+  if ((typeof callback) === 'function')
+    Reflect.apply(callback, instance, [name, oldValue, newValue]);
+}
 
-   @param name - attribute name
+/**
+ Constructor stand-in for the DOM base class the custom elements extend.
 
-   @param value - attribute value
-
-   @example
-   ```ts
-   toggle.setAttribute('on', '');
-   ```
-   */
-  setAttribute(name: string, value: string): void {
-    const oldValue = this.attributes.get(name) ?? null;
-    this.attributes.set(name, value);
-    this.#notifyAttributeChanged(name, oldValue, value);
-  }
-
-  /**
-   Records an absent attribute.
-
-   @param name - attribute name
-
-   @example
-   ```ts
-   toggle.removeAttribute('on');
-   ```
-   */
-  removeAttribute(name: string): void {
-    const oldValue = this.attributes.get(name) ?? null;
-    this.attributes.delete(name);
-    this.#notifyAttributeChanged(name, oldValue, null);
-  }
-
-  /**
-   Reports attribute presence.
-
-   @param name - attribute name
-
-   @returns true when the attribute is set
-
-   @example
-   ```ts
-   const on = toggle.hasAttribute('on');
-   ```
-   */
-  hasAttribute(name: string): boolean {
-    return this.attributes.has(name);
-  }
-
-  /**
-   Calls `attributeChangedCallback` when the constructor observes the attribute.
-
-   @param name - changed attribute name
-
-   @param oldValue - previous value, or null
-
-   @param newValue - new value, or null
-   */
-  #notifyAttributeChanged(
-    name: string,
-    oldValue: string | null,
-    newValue: string | null,
-  ): void {
-    const observed: unknown = Reflect.get(this.constructor, 'observedAttributes');
-    if (!Array.isArray(observed) || !observed.includes(name))
-      return;
-    const callback: unknown = Reflect.get(this, 'attributeChangedCallback');
-    if (typeof callback === 'function')
-      Reflect.apply(callback, this, [name, oldValue, newValue]);
-  }
-
-  /**
-   Records a listener on the host.
-
-   @param type - event type
-
-   @param listener - listener to record
-
-   @example
-   ```ts
-   toggle.addEventListener('click', handler);
-   ```
-   */
-  addEventListener(type: string, listener: FakeListener): void {
-    const existing = this.listeners.get(type) ?? [];
+ Installs its state and helpers on the subclass instance so the subclass's own
+ prototype methods, such as `connectedCallback`, stay reachable.
+ */
+function FakeDomElement(this: FakeDomElementInstance): void {
+  const attributes = new Map<string, string>();
+  const shadowChildren: FakeElement[] = [];
+  const listeners = new Map<string, FakeListener[]>();
+  const events: RecordedEvent[] = [];
+  const shadowListeners = new Map<string, FakeListener[]>();
+  const instance = this;
+  this.attributes = attributes;
+  this.shadowChildren = shadowChildren;
+  this.listeners = listeners;
+  this.events = events;
+  this.shadowListeners = shadowListeners;
+  this.removed = false;
+  this.attachShadow = () => ({
+    replaceChildren: (...children: FakeElement[]): void => {
+      shadowChildren.splice(0, shadowChildren.length, ...children);
+    },
+    addEventListener: (type: string, listener: FakeListener): void => {
+      const existing = shadowListeners.get(type) ?? [];
+      existing.push(listener);
+      shadowListeners.set(type, existing);
+    },
+  });
+  this.getAttribute = (name: string): string => attributes.get(name) ?? '';
+  this.setAttribute = (name: string, value: string): void => {
+    const oldValue = attributes.get(name) ?? '';
+    attributes.set(name, value);
+    notifyAttributeChanged(instance, name, oldValue, value);
+  };
+  this.removeAttribute = (name: string): void => {
+    const oldValue = attributes.get(name) ?? '';
+    attributes.delete(name);
+    notifyAttributeChanged(instance, name, oldValue, '');
+  };
+  this.hasAttribute = (name: string): boolean => attributes.has(name);
+  this.addEventListener = (type: string, listener: FakeListener): void => {
+    const existing = listeners.get(type) ?? [];
     existing.push(listener);
-    this.listeners.set(type, existing);
-  }
-
-  /**
-   Removes a recorded host listener.
-
-   @param type - event type
-
-   @param listener - listener to remove
-
-   @example
-   ```ts
-   toggle.removeEventListener('click', handler);
-   ```
-   */
-  removeEventListener(type: string, listener: FakeListener): void {
-    const existing = this.listeners.get(type) ?? [];
-    this.listeners.set(type, existing.filter((entry) => entry !== listener));
-  }
-
-  /**
-   Records a dispatched event.
-
-   @param event - event to record
-
-   @returns true, as a non-cancelled dispatch does
-
-   @example
-   ```ts
-   toggle.dispatchEvent(new CustomEvent('change'));
-   ```
-   */
-  dispatchEvent(event: { type: string; detail?: unknown }): boolean {
-    this.events.push(event);
+    listeners.set(type, existing);
+  };
+  this.removeEventListener = (type: string, listener: FakeListener): void => {
+    const existing = listeners.get(type) ?? [];
+    listeners.set(type, existing.filter((entry) => entry !== listener));
+  };
+  this.dispatchEvent = (event: { type: string; detail?: unknown }): boolean => {
+    events.push(event);
     return true;
-  }
-
-  /**
-   Dispatches a click to the host's click listeners.
-
-   @example
-   ```ts
-   toggle.click();
-   ```
-   */
-  click(): void {
-    for (const listener of this.listeners.get('click') ?? [])
+  };
+  this.click = (): void => {
+    for (const listener of listeners.get('click') ?? [])
       listener(fakeEvent());
-  }
-
-  /**
-   Detaches the element stand-in.
-
-   @example
-   ```ts
-   toast.remove();
-   ```
-   */
-  remove(): void {
-    this.removed = true;
-  }
+  };
+  this.remove = (): void => {
+    instance.removed = true;
+  };
 }
 
 /**
  Builder for a custom element constructor registered by a built chunk.
  */
-type ElementConstructor = new () => FakeDomElement;
+type ElementConstructor = new () => FakeDomElementInstance;
 
 /**
  Installs the browser globals the component modules need before they load.
@@ -502,7 +390,7 @@ function registeredConstructor(
  const styles = styleTextOf(toggle);
  ```
  */
-function styleTextOf(element: FakeDomElement): string {
+function styleTextOf(element: FakeDomElementInstance): string {
   return element.shadowChildren
     .filter((child) => child.tagName === 'STYLE')
     .map((child) => child.textContent)
@@ -524,10 +412,13 @@ function styleTextOf(element: FakeDomElement): string {
  ```
  */
 function shadowChildByTag(
-  element: FakeDomElement,
+  element: FakeDomElementInstance,
   tagName: string,
-): FakeElement | undefined {
-  return element.shadowChildren.find((child) => child.tagName === tagName);
+): FakeElement {
+  const found = element.shadowChildren.find((child) => child.tagName === tagName);
+  if (found === undefined)
+    throw new Error(`Expected a ${tagName} shadow child`);
+  return found;
 }
 
 /**
@@ -543,34 +434,77 @@ function shadowChildByTag(
  ```
  */
 function compactCss(css: string): string {
-  return css.replaceAll(/\s+/gu, '');
+  return css
+    .replaceAll(' ', '')
+    .replaceAll('\n', '')
+    .replaceAll('\t', '')
+    .replaceAll('\r', '');
 }
 
 /**
- Reads the declaration block of a flat rule whose selector is exactly `selector`.
+ Index `matchingBraceEnd` returns when no matching closing brace exists.
+ */
+const BRACE_NOT_FOUND = -1;
 
- @param css - stylesheet text
+/**
+ Finds the closing brace of the block opened at `open`, ignoring nested blocks.
 
- @param selector - exact selector text, for example `.option:focus-visible`
+ @param compact - whitespace-free stylesheet text
 
- @returns compact declarations between the braces, or the empty string when no rule matches
+ @param open - index of the opening brace
+
+ @returns index of the matching closing brace, or {@link BRACE_NOT_FOUND}
 
  @example
  ```ts
- const declarations = declarationsFor(TASK_DETAIL_STYLES, '.title-input:focus-visible');
+ const end = matchingBraceEnd('.a{color:red}', 2);
  ```
  */
-function declarationsFor(css: string, selector: string): string {
+function matchingBraceEnd(compact: string, open: number): number {
+  const result = Array.from(compact.slice(open)).reduce(
+    (state, character, offset) => {
+      if (state.end !== BRACE_NOT_FOUND)
+        return state;
+      if (character === '{')
+        return { depth: state.depth + 1, end: BRACE_NOT_FOUND };
+      if (character === '}') {
+        const depth = state.depth - 1;
+        return depth === 0
+          ? { depth, end: open + offset }
+          : { depth, end: BRACE_NOT_FOUND };
+      }
+      return state;
+    },
+    { depth: 0, end: BRACE_NOT_FOUND },
+  );
+  return result.end;
+}
+
+/**
+ Reads the body of the first rule whose selector is `selector`, nested blocks included.
+
+ @param css - stylesheet text
+
+ @param selector - selector text, for example `.title-input` or `&:focus-visible`
+
+ @returns compact body between the rule's braces, or the empty string when no rule matches
+
+ @example
+ ```ts
+ const body = ruleBody(TASK_DETAIL_STYLES, '.title-input');
+ ```
+ */
+function ruleBody(css: string, selector: string): string {
   const compact = compactCss(css);
   const needle = `${selector}{`;
   const start = compact.indexOf(needle);
-  if (start === -1)
+  if (start === BRACE_NOT_FOUND)
     return '';
-  const open = start + needle.length;
-  const end = compact.indexOf('}', open);
-  if (end === -1)
+  const open = (start + needle.length) - 1;
+  const end = matchingBraceEnd(compact, open);
+  if (end === BRACE_NOT_FOUND)
     return '';
-  return compact.slice(open, end);
+  return compact.slice(open + 1, end);
 }
 
 //endregion DOM stand-in
@@ -638,13 +572,13 @@ await describe({
             (element as unknown as { connectedCallback: () => void }).connectedCallback();
 
             const input = shadowChildByTag(element, 'INPUT');
-            expect(input?.attributes.get('aria-label')).toBe('Search titles and tags');
-            expect(input?.attributes.get('placeholder')).toBe('Search titles, tags, ...');
+            expect(input.attributes.get('aria-label')).toBe('Search titles and tags');
+            expect(input.attributes.get('placeholder')).toBe('Search titles, tags, ...');
 
             const styles = styleTextOf(element);
-            const declarations = declarationsFor(styles, 'input:focus-visible');
-            expect(declarations).not.toBe('');
-            expect(declarations).toContain('outline-style:solid');
+            const focusBody = ruleBody(styles, 'input:focus-visible');
+            expect(focusBody).not.toBe('');
+            expect(focusBody).toContain('outline-style:solid');
           },
         }),
         it({
@@ -652,14 +586,16 @@ await describe({
           fn: async () => {
             const rendered: FakeElement[] = [];
             const shadow = {
-              replaceChildren(...children: FakeElement[]): void {
+              replaceChildren: (...children: FakeElement[]): void => {
                 rendered.splice(0, rendered.length, ...children);
               },
-              addEventListener(): void {
+              addEventListener: (): void => {
                 // Action clicks are not under test here.
               },
             };
-            const host = new FakeDomElement();
+            const host = {
+              dispatchEvent: (): boolean => true,
+            };
             const { titleInput, descInput } = renderTaskDetail({
               shadow: shadow as unknown as ShadowRoot,
               task: SAMPLE_TASK,
@@ -672,9 +608,9 @@ await describe({
             expect(description.attributes.get('aria-label')).toBe('Task description');
             expect(description.attributes.get('placeholder')).toBe('Description');
 
-            const declarations = declarationsFor(TASK_DETAIL_STYLES, '.title-input:focus-visible');
-            expect(declarations).not.toBe('');
-            expect(declarations).toContain('outline-style:solid');
+            const focusBody = ruleBody(TASK_DETAIL_STYLES, '.title-input:focus-visible');
+            expect(focusBody).not.toBe('');
+            expect(focusBody).toContain('outline-style:solid');
           },
         }),
       ],
@@ -719,8 +655,7 @@ await describe({
             expect(element.attributes.get('tabindex')).toBe('0');
             expect(element.attributes.get('aria-checked')).toBe('true');
             const baseStyles = styleTextOf(element);
-            expect(baseStyles).toContain(':host(:focus-visible)');
-            expect(declarationsFor(baseStyles, ':host(:focus-visible)')).toContain('outline-style:solid');
+            expect(ruleBody(baseStyles, ':host(:focus-visible)')).toContain('outline-style:solid');
 
             const keydownListeners = element.listeners.get('keydown') ?? [];
             expect(keydownListeners.length).toBeGreaterThan(0);
@@ -738,7 +673,7 @@ await describe({
             expect(enterEvent.cancelled).toBe(true);
             expect(element.attributes.get('aria-checked')).toBe('true');
 
-            const thumb = shadowChildByTag(element, 'DIV')?.children.find((child) => child.className.startsWith('thumb'));
+            const thumb = shadowChildByTag(element, 'DIV').children.find((child) => child.className.startsWith('thumb'));
             expect(thumb?.textContent).toBe('\u2713');
 
             element.click();
@@ -765,7 +700,7 @@ await describe({
             (element as unknown as { connectedCallback: () => void }).connectedCallback();
 
             const menu = shadowChildByTag(element, 'UL');
-            const listItems = menu?.children ?? [];
+            const listItems = menu.children;
             expect(listItems).toHaveLength(3);
             const options = listItems.map((item) => item.children[0]);
             expect(options.map((option) => option?.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON']);
@@ -774,28 +709,30 @@ await describe({
               'Quick wins only',
               'Deep work focus',
             ]);
-            expect(options[0]?.attributes.get('aria-current')).toBeNull();
+            expect(options[0]?.attributes.has('aria-current')).toBe(false);
             expect(options[1]?.attributes.get('aria-current')).toBe('true');
-            expect(options[2]?.attributes.get('aria-current')).toBeNull();
+            expect(options[2]?.attributes.has('aria-current')).toBe(false);
 
             const styles = styleTextOf(element);
-            expect(declarationsFor(styles, '.option:focus-visible')).toContain('outline-style:solid');
-            expect(declarationsFor(styles, '.option[aria-current="true"]')).toContain('font-weight:700');
-            expect(declarationsFor(styles, '.option[aria-current="true"]::before')).toContain('content:');
+            expect(ruleBody(styles, '.option:focus-visible')).toContain('outline-style:solid');
+            expect(ruleBody(styles, '.option[aria-current="true"]')).toContain('font-weight:700');
+            expect(ruleBody(styles, '.option[aria-current="true"]::before')).toContain('content:');
 
-            const deepWork = options[2];
+            const deepWork = options.at(2);
             if (deepWork === undefined)
               throw new Error('focus dropdown option missing');
             invokeListeners(deepWork, 'click', fakeEvent());
-            expect(menu?.popoverOpen).toBe(false);
+            expect(menu.popoverOpen).toBe(false);
             expect(element.events.at(-1)?.type).toBe('change');
             expect(element.events.at(-1)?.detail).toEqual({ value: 'Deep work focus' });
-            expect(options[1]?.attributes.get('aria-current')).toBeNull();
+            expect(options[1]?.attributes.has('aria-current')).toBe(false);
             expect(options[2]?.attributes.get('aria-current')).toBe('true');
 
             const trigger = shadowChildByTag(element, 'BUTTON');
-            const label = trigger?.children.find((child) => child.className === 'text');
-            expect(label?.textContent).toBe('Deep work focus');
+            const label = trigger.children.find((child) => child.className === 'text');
+            if (label === undefined)
+              throw new Error('trigger label span missing');
+            expect(label.textContent).toBe('Deep work focus');
           },
         }),
       ],
@@ -817,7 +754,7 @@ await describe({
             expect(element.attributes.get('role')).toBe('status');
             expect(element.attributes.get('aria-live')).toBe('polite');
             const content = shadowChildByTag(element, 'DIV');
-            expect(content?.textContent).toBe('Could not save task');
+            expect(content.textContent).toBe('Could not save task');
             (element as unknown as { disconnectedCallback: () => void }).disconnectedCallback();
           },
         }),

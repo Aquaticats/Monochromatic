@@ -124,7 +124,10 @@ class SettingGroup extends HTMLElement {
       },)
       : h({
         tag: 'toggle-switch',
-        attrs: on ? { on: '', } : {},
+        attrs: {
+          ...(on ? { on: '', } : {}),
+          'aria-label': label,
+        },
       },);
 
     /**

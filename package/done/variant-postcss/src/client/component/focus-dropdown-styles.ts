@@ -57,12 +57,39 @@ export const FOCUS_DROPDOWN_STYLES: string = css(`
     &:not(:popover-open) { display: none; }
   }
   .option {
+    display: block;
+    inline-size: 100%;
+    background-color: transparent;
+    border-style: none;
+    font-family: inherit;
+    font-size: inherit;
+    font-style: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+    text-align: start;
     padding-block: 0.5rem;
     padding-inline: 0.5rem;
     cursor: pointer;
-
-    &:hover {
-      background-color: var(--hover-bg);
-    }
+  }
+  .option::before {
+    content: "\\2003";
+    display: inline-block;
+    inline-size: 1rem;
+  }
+  .option[aria-current="true"] {
+    font-weight: 700;
+  }
+  .option[aria-current="true"]::before {
+    content: "\\2713";
+  }
+  .option:hover {
+    background-color: var(--hover-bg);
+  }
+  .option:focus-visible {
+    outline-width: 0.125rem;
+    outline-style: solid;
+    outline-color: var(--fg);
+    outline-offset: 0.125rem;
   }
 `,);

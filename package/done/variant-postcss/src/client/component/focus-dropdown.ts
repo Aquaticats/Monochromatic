@@ -48,13 +48,64 @@ class FocusDropdown extends HTMLElement {
   }
 
   /**
+   Selects a preset, marks it current, updates the display, and dispatches a change event.
+   
+   @param preset - Preset label
+   
+   @param textSpan - Text element to update
+   
+   @param menu - Popover menu to hide
+   
+   @param optionButtons - Rendered option buttons whose current state is updated
+   */
+  #selectPreset(
+    preset: string,
+    textSpan: HTMLElement,
+    menu: HTMLElement,
+    optionButtons: readonly HTMLElement[],
+  ): void {
+    this.#value = preset;
+    textSpan.textContent = preset;
+    for (const option of optionButtons) {
+      /**
+       Preset value carried by the option's data attribute; absent on options outside the presets list.
+       */
+      const optionPreset = option
+        .dataset
+        .preset;
+      if (optionPreset === preset) {
+        option.setAttribute(
+          'aria-current',
+          'true',
+        );
+      }
+      else {
+        option.removeAttribute(
+          'aria-current',
+        );
+      }
+    }
+    menu.hidePopover();
+    this.dispatchEvent(
+      new CustomEvent(
+        'change',
+        {
+          bubbles: true,
+          detail: { value: preset, },
+        },
+      ),
+    );
+  }
+
+  /**
    Renders the trigger button and popover menu with preset options.
    */
   #render(): void {
     /**
-     Captured so option-click closures reach this component without `this`-bound functions.
+     Pre-bound selector so each option click fires with the correct `this`.
      */
-    const self = this;
+    const selectFn = this.#selectPreset
+      .bind(this,);
     /**
      Trigger label span captured so option clicks can update it in place.
      */
@@ -64,6 +115,14 @@ class FocusDropdown extends HTMLElement {
       text: this.#value,
     },);
     /**
+     Selected value snapshotted so each rendered option knows its current state.
+     */
+    const selectedValue = this.#value;
+    /**
+     Rendered option buttons whose `aria-current` follows the selected preset.
+     */
+    const optionButtons: HTMLElement[] = [];
+    /**
      Popover menu captured so option clicks can call `hidePopover()` after selection.
      */
     const menu = h({
@@ -72,26 +131,38 @@ class FocusDropdown extends HTMLElement {
       attrs: { popover: 'auto', },
       children: DEFAULT_PRESETS.map(
         function buildOption(preset: string,): HTMLElement {
-          return h({
-            tag: 'li',
+          /**
+           Attributes for one option button, with `aria-current` when it is the selected preset.
+           */
+          const attrs: Record<string, string> = {
+            type: 'button',
+            'data-preset': preset,
+          };
+          if (preset === selectedValue)
+            attrs['aria-current'] = 'true';
+          /**
+           Native button option so Enter, Space, and Tab act without extra handlers.
+           */
+          const option = h({
+            tag: 'button',
             class: 'option',
+            attrs,
             text: preset,
             on: {
-              click: function selectPreset(): void {
-                self.#value = preset;
-                textSpan.textContent = preset;
-                menu.hidePopover();
-                self.dispatchEvent(
-                  new CustomEvent(
-                    'change',
-                    {
-                      bubbles: true,
-                      detail: { value: preset, },
-                    },
-                  ),
+              click: function handleOptionClick(): void {
+                selectFn(
+                  preset,
+                  textSpan,
+                  menu,
+                  optionButtons,
                 );
               },
             },
+          },);
+          optionButtons.push(option,);
+          return h({
+            tag: 'li',
+            children: [option,],
           },);
         },
       ),
