@@ -305,7 +305,7 @@ so a `RUN` step finds them without any `ENV` line.
 
 ## An image takes its compiler from pacman's `rustup` and its shims answer that toolchain (2026-12-02T16:50:00-05:00)
 
-What was wanted is an image that compiles with the dated nightly `toolchain.lock.json` records,
+What was wanted is an image that compiles with the dated nightly `chromapm.lock.json` records,
 on a distribution whose compiler is never a dated name.
 Measured on this host's CachyOS sync database:
 

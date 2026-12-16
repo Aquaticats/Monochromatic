@@ -5,6 +5,11 @@ measured after the daily update of 2026-11-11,
 fixed on `main` by `574063773d`,
 and no longer a break.
 
+Note 2026-12-15T18:59:01-05:00:
+the lock file this record names as `toolchain.lock.json` is now `chromapm.lock.json`
+(renamed 2026-12-14 in `f6f0e0ef8b`);
+the sentence recording what the update commits changed keeps the name it had.
+
 ## Symptom
 
 `mise run //package/git-policy/cli:lint:clippy` fails with:
@@ -30,7 +35,7 @@ which is what `Option::map` does.
 ## When it appeared
 
 The daily update of 2026-11-11 moved the Rust toolchain from nightly-2026-11-10 to nightly-2026-11-11
-(`toolchain.lock.json`,
+(`chromapm.lock.json`,
 row `rust`),
 and issue 6284 reported this check newly red.
 

@@ -1,5 +1,12 @@
 # `mpm-shadow` 0.2.0 exits 2 on `tools.mpm-shadow.options.tagPrefix is not a known field` in an existing checkout
 
+Note 2026-12-15T18:59:01-05:00:
+this record keeps the toolchain names of its time.
+`toolchain.plan.jsonc` and `toolchain.lock.json` are now `chromapm.plan.jsonc`
+and `chromapm.lock.json`.
+The `toolchain:<word>` tasks of `mise.toml` are now `chromapm:<word>`
+(renamed 2026-12-14 in `f6f0e0ef8b`).
+
 ## Symptom
 
 Observed 2026-10-31 in a disposable repository root that reproduces an existing checkout:
@@ -75,14 +82,14 @@ They run `package/monorepo-task/core-exec/src/mpm-shadow.ts`,
 which follows the owner's rule "At least the lock's version":
 it runs the newest installed copy of this repository's `mpm-shadow`
 (`.cache/toolchain-bin/mpm-shadow` or a finished version folder of the toolchain root)
-whose version is at or above the version `toolchain.lock.json` records,
-with a note naming `mise run toolchain:update mpm-shadow` when that copy is newer than the lock,
+whose version is at or above the version `chromapm.lock.json` records,
+with a note naming `mise run chromapm:update mpm-shadow` when that copy is newer than the lock,
 and a copy older than the lock never runs.
 Only when no copy is at or above the lock's version does it download the lock's archive for the platform,
 check its SHA-256 against the lock,
 and install it where `mpm-shadow install` puts an archive-route tool,
 `<toolchain root>/mpm-shadow/<version>/` with the completion marker and the `current` link.
-`mise run toolchain:install` is therefore the whole recovery on an existing checkout that has Node 24 or newer.
+`mise run chromapm:install` is therefore the whole recovery on an existing checkout that has Node 24 or newer.
 Without the task,
 fetch the archive the lock names (see the README section "Clone and bootstrap")
 and run that binary by its path for the first `install`;
@@ -93,7 +100,7 @@ that `install` rewrites `.cache/toolchain-bin/mpm-shadow` to the installed copy.
 - Running `mpm-shadow` by name,
   or through `.cache/toolchain-bin`:
   both reach the stale 0.2.0.
-- Editing `toolchain.plan.jsonc` to drop `tagPrefix`:
+- Editing `chromapm.plan.jsonc` to drop `tagPrefix`:
   the plan entry would then float to the newest release of any crate in the repository.
 - `mpm-shadow update` with 0.2.0:
   it reads the plan first and exits 2 the same way.
@@ -119,7 +126,7 @@ mpm-shadow: <repository>/toolchain.plan.jsonc: tools.cargo:ssimulacra2_rs.option
 ```
 
 Exit 2,
-from `mise run toolchain:outdated` and from every other `toolchain:*` task,
+from `mise run chromapm:outdated` and from every other `chromapm:*` task,
 because each of them runs an `mpm-shadow` through `package/monorepo-task/core-exec/src/mpm-shadow.ts`,
 and the rule "at least the lock's version" is satisfied by the installed `alpha.32`:
 a copy newer than the lock is the one that runs,
@@ -128,15 +135,15 @@ and it is the copy that cannot read the field.
 So a commit that adds a plan field which its own `mpm-shadow` decoder accepts is not enough.
 The release carrying that decoder has to be published,
 and the lock's `mpm-shadow` row has to name it,
-before a checkout can run `mise run toolchain:install` or any other `toolchain:*` task.
+before a checkout can run `mise run chromapm:install` or any other `chromapm:*` task.
 Until then,
-`mise run toolchain:install` fails in exactly the way this document's Symptom section describes.
+`mise run chromapm:install` fails in exactly the way this document's Symptom section describes.
 
 The order that works:
 
 1. Land the decoder change and publish `monochromatic-mpm-shadow` (`mise run //package/mpm-shadow/cli:release`).
 2. Let the daily lock move pick the new version into `tools.mpm-shadow`,
-   or move it with `mise run toolchain:update -- mpm-shadow`.
+   or move it with `mise run chromapm:update -- mpm-shadow`.
 3. Only then land a plan row that sets the new field.
 
 A single commit that holds both,

@@ -80,11 +80,11 @@ os.chdir("/disposable")
 tool = dict(request="cargo:fd-find@latest", route="cargo-binstall",
             manager="cargo", packageId="fd-find", bins=["fd-find"])
 plan = dict(schemaVersion=1, tools={"cargo:fd-find": tool})
-Path("toolchain.plan.jsonc").write_text(json.dumps(plan))
+Path("chromapm.plan.jsonc").write_text(json.dumps(plan))
 def refuse_threads():
     resource.setrlimit(resource.RLIMIT_NPROC, (1, 1))
 p = subprocess.run(["/test-mpm", "update"], preexec_fn=refuse_threads)
-print("returncode", p.returncode, "lockfile", Path("toolchain.lock.json").exists())
+print("returncode", p.returncode, "lockfile", Path("chromapm.lock.json").exists())
 ```
 
 - The GNU binary from `monochromatic-mpm-shadow-v0.2.7-alpha.47` printed the panic.
@@ -109,8 +109,8 @@ run the update where a thread can start and use the resulting lock with the down
 
 ```sh
 # Repository root with the toolchain plan
-mise run toolchain:update -- mpm-shadow
-mise run toolchain:install -- --frozen-lockfile
+mise run chromapm:update -- mpm-shadow
+mise run chromapm:install -- --frozen-lockfile
 ```
 
 Commit `6cb4be49b2` ships the resolver wired in
