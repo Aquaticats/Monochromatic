@@ -8,6 +8,7 @@
 import {
   readFile,
   readlink,
+  realpath,
 } from 'node:fs/promises';
 import {
   dirname,
@@ -15,6 +16,7 @@ import {
   resolve,
 } from 'node:path';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -252,7 +254,10 @@ export async function planAccountLink({
     dirname(linkPath,),
     linkTarget,
   );
-  if (resolvedTarget !== expectedTarget) {
+  if ((resolvedTarget !== expectedTarget) && (!await reachesSameFile({
+    linkPath,
+    expectedTarget,
+  },))) {
     throw new InstallLauncherError(
       `'${linkPath}' points to '${linkTarget}', not to this copy at '${expectedTarget}'; refusing to replace it, nothing changed`,
     );
@@ -261,4 +266,41 @@ export async function planAccountLink({
     linkPath,
     action: 'keep',
   };
+}
+
+/**
+ Reports whether two paths resolve through symbolic links to the same file.
+
+ @param linkPath - existing link whose chain is followed
+
+ @param expectedTarget - expected file of this copy
+
+ @returns whether both resolve to one file, false when either is missing or unresolvable
+
+ @example
+ ```ts
+ await reachesSameFile({ linkPath: '/home/example/.local/bin/xdg-terminal-exec', expectedTarget: '/home/example/.local/bin/.terminal-launches/index.mjs' });
+ ```
+ */
+async function reachesSameFile({
+  linkPath,
+  expectedTarget,
+}: {
+  readonly linkPath: string;
+  readonly expectedTarget: string;
+},): Promise<boolean> {
+  try {
+    /**
+     Real paths of the link and of this copy's entry point.
+     */
+    const resolvedPaths = await Promise.all([
+      realpath(linkPath,),
+      realpath(expectedTarget,),
+    ],);
+    return resolvedPaths[0] === resolvedPaths[1];
+  }
+  catch (error) {
+    l.debug(`resolving '${linkPath}' against '${expectedTarget}' failed: ${caughtValueText(error,)}`,);
+    return false;
+  }
 }

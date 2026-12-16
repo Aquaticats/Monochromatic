@@ -1034,6 +1034,69 @@ await describe({
       },
     },),
     it({
+      name: 'keeps a link chained through the other account name',
+      fn: async () => {
+        await using home = await disposableHome();
+        await using work = await disposableHome();
+        /**
+         Older fake built folder.
+         */
+        const oldBuild = await makeBuild({
+          parent: work.path,
+          name: 'old',
+          files: OLD_BUILD_FILES,
+        },);
+        /**
+         Newer fake built folder.
+         */
+        const newBuild = await makeBuild({
+          parent: work.path,
+          name: 'new',
+          files: NEW_BUILD_FILES,
+        },);
+        await installLauncher({
+          home: home.path,
+          builtDirectory: oldBuild,
+        },);
+        /**
+         Account bin folder.
+         */
+        const bin = join(
+          home.path,
+          '.local',
+          'bin',
+        );
+        /**
+         GIO name linked through the direct command name.
+         */
+        const chainedLink = join(
+          bin,
+          'xdg-terminal-exec',
+        );
+        await rm(chainedLink,);
+        await symlink(
+          'terminal-exec',
+          chainedLink,
+        );
+        /**
+         Link stat before the update.
+         */
+        const before = await lstat(chainedLink,);
+        /**
+         Update result.
+         */
+        const result = await installLauncher({
+          home: home.path,
+          builtDirectory: newBuild,
+        },);
+        expect(result.changes.some(function mentionsChained(change,) {
+          return change.includes(chainedLink,);
+        },),).toBe(false,);
+        expect((await lstat(chainedLink,)).ino,).toBe(before.ino,);
+        expect(await readlink(chainedLink,),).toBe('terminal-exec',);
+      },
+    },),
+    it({
       name: 'refuses a bundle path that is not a directory',
       fn: async () => {
         await using home = await disposableHome();
