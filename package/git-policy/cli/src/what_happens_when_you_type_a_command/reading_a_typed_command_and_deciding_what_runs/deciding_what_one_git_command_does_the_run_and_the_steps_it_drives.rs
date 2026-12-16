@@ -31,7 +31,10 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::process_resolution_inputs;
 /// The locks a killed command of this repository left,
 /// which are met before this command reaches Git.
-use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::meet_the_locks_of_the_working_directory;
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::{
+    meet_the_locks_of_the_working_directory,
+    meet_the_optional_locks_of_the_working_directory,
+};
 /// The coordinated run and its one command,
 /// which are steps of their own.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::index_writer_forward_step::{
@@ -45,7 +48,12 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_PROBE_VARIABLE;
 /// The refusal of a command this wrapper is itself running as Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git::refusal_when_started_as_git;
-use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::the_answer_takes_no_lock;
+/// Which locks one invocation may take of its repository,
+/// read from its words and environment before Git starts.
+use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
+    LocksAnAnswerMayTake,
+    locks_an_answer_may_take,
+};
 /// The push of an explicit push that lost a race,
 /// which is a step of its own.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_stacking_of_a_failed_push::{
@@ -208,15 +216,30 @@ pub(crate) fn run_an_invocation(
         //       "A start refused because the wrapper answered slowly", and the launcher's preflight asks exactly that
         //       question before it starts a session), one of Git's global queries, and a read-only subcommand that
         //       writes no index, reference, `HEAD`, `packed-refs`, shallow file or reftable list
-        //       (`wrapper_invocation::the_answer_takes_no_lock`, and
+        //       (`wrapper_invocation::locks_an_answer_may_take`, and
         //       `doc/which-forwarded-commands-take-no-lock.md`).
+        //
+        // A command whose only lock is Git's optional index lock meets only that lock: it writes its own record and
+        // judges its worktree's index lock when it stands, without walking every Git directory. The full pass stays
+        // for every command that must take a lock, so an abandoned lock is found by the command it would stop.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!theAnswerTakesNoLock(arguments, environment)) meetTheLocksOfTheWorkingDirectory(environment, start);
+        // const locks = locksAnAnswerMayTake(arguments, environment);
+        // if (locks === 'optionalIndexOnly') meetTheOptionalLocksOfTheWorkingDirectory(environment, start);
+        // else if (locks === 'required') meetTheLocksOfTheWorkingDirectory(environment, start);
         // ```
-        if !the_answer_takes_no_lock(arguments, environment) {
-            meet_the_locks_of_the_working_directory(environment, start);
+        match locks_an_answer_may_take(arguments, environment) {
+            // No lock of the repository is touched, so neither pass changes what the answer says.
+            LocksAnAnswerMayTake::None => {}
+            // Ordinary status meets only its own optional index lock.
+            LocksAnAnswerMayTake::OptionalIndexOnly => {
+                meet_the_optional_locks_of_the_working_directory(environment, start);
+            }
+            // Every other answer may take or meet a lock, so the full pass stays.
+            LocksAnAnswerMayTake::Required => {
+                meet_the_locks_of_the_working_directory(environment, start);
+            }
         }
     }
     let action: Action = match process_resolution_inputs(environment, start) {
