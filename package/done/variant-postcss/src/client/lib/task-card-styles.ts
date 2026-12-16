@@ -39,11 +39,19 @@ export const TASK_CARD_STYLES: string = css(`
     border-color: var(--fg);
   }
   .title {
+    @apply --appearance-none;
     font-size: 1.25rem;
     font-weight: 400;
     line-height: normal;
     flex: 1;
     min-inline-size: 0;
+    text-align: start;
+  }
+  .title:focus-visible {
+    outline-width: 0.125rem;
+    outline-style: solid;
+    outline-color: var(--fg);
+    outline-offset: 0.125rem;
   }
   .chips {
     @apply --scroll-row;

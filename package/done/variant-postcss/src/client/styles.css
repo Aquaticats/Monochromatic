@@ -232,6 +232,14 @@ side-drawer {
   list-style-type: none;
 }
 
+.task-list > li {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: var(--gap);
+}
+
 .divider {
   block-size: calc(1 / 16 * 1rem);
 

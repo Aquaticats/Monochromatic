@@ -11,6 +11,7 @@ import type { SearchTask, } from '../lib/types.ts';
 import { api, } from './lib/api.ts';
 import { injectCSS, } from './lib/inject-css.ts';
 import { readPageData, } from './lib/page-data.ts';
+import { createTaskListItem, } from './lib/task-list.ts';
 import { createTaskCard, } from './lib/task-card.ts';
 import { searchStyles, } from './search-styles.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
@@ -149,14 +150,14 @@ else {
 
   for (const result of pageData.results) {
     resultList.append(
-      createTaskCard({
+      createTaskListItem(createTaskCard({
         task: result,
         options: {
           showBlockedBadge: result.isBlocked,
           onOpen: openTask,
           onToggleComplete: completeTask,
         },
-      },),
+      },),),
     );
   }
 
