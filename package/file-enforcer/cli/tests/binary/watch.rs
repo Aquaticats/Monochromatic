@@ -164,6 +164,10 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
     wait_for_code(&receiver, "watch-started", 15);
     wait_for_code(&receiver, "file-written", 15);
     assert_eq!(harness.read("CLAUDE.md"), "head\nbody\n");
+    // The initial write happens before the watcher is armed; one source-driven cycle settles it and must notify nobody.
+    harness.write("AGENTS.md", "prepared\n");
+    wait_for_code(&receiver, "file-written", 15);
+    assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
     harness.write("CLAUDE.md", "edited by hand\n");
     let warning = wait_for_code(&receiver, "generated-file-edited", 15);
     assert!(
@@ -174,8 +178,9 @@ fn watch_notifies_the_desktop_when_it_reverts_a_hand_edited_managed_file() {
         "{warning}"
     );
     wait_for_code(&receiver, "file-written", 15);
-    assert_eq!(harness.read("CLAUDE.md"), "head\nbody\n");
-    // An ordinary source change regenerates the managed file and must not add a second notification.
+    assert_eq!(harness.read("CLAUDE.md"), "head\nprepared\n");
+    // An ordinary source change regenerates the managed file and must not add a second notification;
+    // the cycle also joins the notification the hand edit started.
     harness.write("AGENTS.md", "changed\n");
     wait_for_code(&receiver, "file-written", 15);
     assert_eq!(harness.read("CLAUDE.md"), "head\nchanged\n");
