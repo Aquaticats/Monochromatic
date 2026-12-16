@@ -22,6 +22,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  _collectDayFiles as collectDayFiles,
   _cutoffDay as cutoffDay,
   _sweepLogDirectory as sweepLogDirectory,
   type LogRetentionPolicy,
@@ -219,6 +220,87 @@ function reportCollector(): {
 await describe({
   name: '',
   children: [
+    describe({
+      name: collectDayFiles.name,
+      children: [
+        it({
+          name: 'treats a concurrently removed day directory as empty while collecting its siblings',
+          fn: async () => {
+            await using root = await fixture();
+            await writeEntry({
+              directory: root.path,
+              name: '2026-10-22/2026-10-22T01-00-00.a.log.jsonl',
+            },);
+            /**
+             Kept day directory removed after the root listing, as a concurrent sweep would.
+             */
+            const removedDay = '2026-10-23';
+            await writeEntry({
+              directory: root.path,
+              name: `${removedDay}/2026-10-23T01-00-00.b.log.jsonl`,
+            },);
+            await rm(
+              join(
+                root.path,
+                removedDay,
+              ),
+              { recursive: true, force: true, },
+            );
+            /**
+             Candidates collected despite the vanished sibling directory.
+             */
+            const collected = await collectDayFiles({
+              directory: root.path,
+              days: [
+                {
+                  day: removedDay,
+                  name: removedDay,
+                  path: join(root.path, removedDay,),
+                },
+                {
+                  day: '2026-10-22',
+                  name: '2026-10-22',
+                  path: join(root.path, '2026-10-22',),
+                },
+              ],
+            },);
+            expect(collected.map(entry => entry.path,),)
+              .toEqual([join(
+                root.path,
+                '2026-10-22',
+                '2026-10-22T01-00-00.a.log.jsonl',
+              ),],);
+          },
+        },),
+        it({
+          name: 'rethrows a read fault that is not a missing directory',
+          fn: async () => {
+            await using root = await fixture();
+            await writeFile(
+              join(root.path, '2026-10-22',),
+              'not a directory',
+            );
+            let caught: unknown;
+            try {
+              await collectDayFiles({
+                directory: root.path,
+                days: [{
+                  day: '2026-10-22',
+                  name: '2026-10-22',
+                  path: join(root.path, '2026-10-22',),
+                },],
+              },);
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect((caught as NodeJS.ErrnoException | undefined)?.code,)
+              .toBe('ENOTDIR',);
+          },
+        },),
+      ],
+    },),
+
     describe({
       name: cutoffDay.name,
       children: [
