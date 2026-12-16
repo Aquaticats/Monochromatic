@@ -1,34 +1,32 @@
 //! Reads the desktop color scheme before the picker window is shown.
 
-// What: Brings the GLib conversion trait into scope.
-// Why: The portal call needs a tuple converted into a GVariant argument.
+/// Imports the GLib trait that converts tuples into GVariant arguments.
 use gio::glib::prelude::ToVariant;
-// What: Names the shared Slint color-scheme enum.
-// Why: The context and this module must speak about the same three states.
+/// Imports Slint's shared color-scheme enum.
 use slint::language::ColorScheme;
 
-// What: Names the portal service that owns desktop appearance settings.
-// Why: The color-scheme key lives under this well-known bus name.
+/// Names the portal service that owns desktop appearance settings.
 const PORTAL_SERVICE: &str = "org.freedesktop.portal.Desktop";
-// What: Names the portal object path.
-// Why: Method calls must address the settings object by its fixed path.
+/// Names the portal object path.
 const PORTAL_OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
-// What: Names the portal settings interface.
-// Why: The appearance read method belongs to this interface.
+/// Names the portal settings interface.
 const SETTINGS_INTERFACE: &str = "org.freedesktop.portal.Settings";
-// What: Names the namespace holding the appearance keys.
-// Why: The color-scheme key is namespaced with the desktop appearance group.
+/// Names the namespace holding the appearance keys.
 const APPEARANCE_NAMESPACE: &str = "org.freedesktop.appearance";
-// What: Names the key reporting the preferred color scheme.
-// Why: The portal stores dark/light preference under this key.
+/// Names the key reporting the preferred color scheme.
 const COLOR_SCHEME_KEY: &str = "color-scheme";
-// What: Tells Gio not to time out the portal query.
-// Why: A slow portal must delay the window instead of letting a wrong ground show.
+/// Tells Gio not to time out the portal query.
 const PORTAL_NO_TIMEOUT_MSEC: i32 = i32::MAX;
 
-/// What: Asks the portal for the preferred color scheme without a deadline.
-/// Why: The window must know its ground before it is mapped on slow disks.
-/// In TS: `initialColorScheme(): ColorScheme`
+/// What:
+/// Asks the portal for the preferred color scheme without a deadline.
+/// Why:
+/// The window must know its ground before it is mapped on slow disks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function initialColorScheme(): ColorScheme;
+/// ```
 pub(crate) fn initial_color_scheme() -> ColorScheme {
     // What: Reads the portal value, or `None` when the portal is unavailable.
     // Why: A failed query falls back to Slint's own unknown-scheme handling.
@@ -48,9 +46,15 @@ pub(crate) fn initial_color_scheme() -> ColorScheme {
     }
 }
 
-/// What: Reads the color-scheme key through the portal's settings interface.
-/// Why: Wraps the D-Bus details so the caller only sees an optional value.
-/// In TS: `portalColorScheme(): number | undefined`
+/// What:
+/// Reads the color-scheme key through the portal's settings interface.
+/// Why:
+/// Wraps the D-Bus details so the caller only sees an optional value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function portalColorScheme(): number | undefined;
+/// ```
 fn portal_color_scheme() -> Option<u32> {
     // What: Opens the session bus connection.
     // Why: Without a session bus there is no portal to ask.
@@ -91,9 +95,15 @@ fn portal_color_scheme() -> Option<u32> {
     return inner.get::<u32>();
 }
 
-/// What: Calls one synchronous portal read method without a timeout.
-/// Why: Keeps both method names on the same call shape and timeout.
-/// In TS: `callRead(connection, method, parameters, replyType): Variant`
+/// What:
+/// Calls one synchronous portal read method without a timeout.
+/// Why:
+/// Keeps both method names on the same call shape and timeout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function callRead(connection, method, parameters, replyType): Variant;
+/// ```
 fn call_read(
     // What: The open session bus connection.
     // Why: The call goes through this connection.
@@ -108,8 +118,8 @@ fn call_read(
     // Why: Asking Gio to check the type rejects malformed replies early.
     reply_type: &gio::glib::VariantTy,
 ) -> Result<gio::glib::Variant, gio::glib::Error> {
-    // What: Runs the blocking call with the wait cap.
-    // Why: The reply must arrive within the cap or be abandoned.
+    // What: Runs the blocking call without a timeout.
+    // Why: A late portal must not release the window with an unknown scheme.
     return connection.call_sync(
         // What: Addresses the portal service.
         // Why: The portal owns the settings object.
@@ -136,14 +146,20 @@ fn call_read(
         // Why: A late portal must not release the window with an unknown scheme.
         PORTAL_NO_TIMEOUT_MSEC,
         // What: Passes no cancellable.
-        // Why: The bounded timeout already ends the wait.
+        // Why: No caller cancels this startup query.
         None::<&gio::Cancellable>,
     );
 }
 
-/// What: Checks whether an error means the portal lacks the chosen method.
-/// Why: Only an unknown-method error justifies retrying the older name.
-/// In TS: `isUnknownMethod(error): boolean`
+/// What:
+/// Checks whether an error means the portal lacks the chosen method.
+/// Why:
+/// Only an unknown-method error justifies retrying the older name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isUnknownMethod(error): boolean;
+/// ```
 fn is_unknown_method(
     // What: The failed portal call's error.
     // Why: Its D-Bus error name decides whether to fall back.

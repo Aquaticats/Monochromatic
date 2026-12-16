@@ -4,8 +4,7 @@
 //! `profiles` for browser metadata,
 //! and `browsers` for dispatch.
 
-// What: Reads the desktop color scheme before the picker window opens.
-// Why: A slow portal must not leave the first frame in the wrong palette.
+/// Reads the desktop color scheme before the picker window opens.
 mod appearance;
 /// Discovers browser applications and launches the selected row.
 mod browsers;
@@ -60,7 +59,7 @@ fn run() -> anyhow::Result<()> {
         return Ok(());
     }
 
-    // What: Sets the window's ground from a bounded portal read before creating the picker.
+    // What: Sets the window's ground from a portal read before creating the picker.
     // Why: The first mapped frame must already carry the desktop's color scheme.
     let scheme = appearance::initial_color_scheme();
     // What: Reuses or creates the global Slint context and stores the scheme on it.
