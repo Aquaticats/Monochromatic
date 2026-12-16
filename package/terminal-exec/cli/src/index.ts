@@ -15,6 +15,7 @@
  
  @module
  */
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { buildCommand, } from './build-command.ts';
@@ -105,7 +106,21 @@ async function main(): Promise<void> {
       .length
       === 0)) {
     logger.debug('terminal has no TerminalArgDir, changing directory before launch',);
-    process.chdir(options.dir,);
+    try {
+      process.chdir(options.dir,);
+    }
+    catch (error) {
+      if (!(Error.isError(error,)))
+        throw error;
+
+      l.debug(`chdir to '${options.dir}' failed: ${caughtValueText(error,)}`,);
+      console.error(
+        `terminal-exec: cannot change to --dir '${options.dir}': ${caughtValueText(error,)}. `
+          + 'Pass an existing directory you can open, or omit --dir to keep the current directory.',
+      );
+      process.exitCode = 2;
+      return;
+    }
   }
 
   execvp({ command, },);
