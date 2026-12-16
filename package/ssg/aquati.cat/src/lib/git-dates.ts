@@ -319,6 +319,35 @@ export async function detectShallow(): Promise<boolean> {
  const slug = await getGithubSlug(); // 'Aquaticat/Monochromatic'
  ```
  */
+/**
+ Parses `owner/repo` from a GitHub remote URL.
+ 
+ Accepts both SSH (`git@github.com:owner/repo.git`) and HTTPS
+ (`https://github.com/owner/repo.git`) remotes. Strips the optional
+ trailing `.git` suffix, while keeping dots that belong to an owner or
+ repository name such as `owner/next.js`.
+ 
+ @param url - remote URL as `git remote get-url origin` reports it
+ 
+ @returns `owner/repo` identifier, or {@link ABSENT} when the remote is not GitHub
+ 
+ @example
+ ```ts
+ githubSlugFromRemoteUrl('git@github.com:owner/next.js.git'); // 'owner/next.js'
+ ```
+ */
+export function githubSlugFromRemoteUrl(url: string,): string | typeof ABSENT {
+  /* oxlint-disable no-restricted-syntax/no-regex -- anchored at `$` to parse the trailing `owner/repo[.git]` slug from either SSH or HTTPS GitHub URLs. Input is a bounded remote URL; `[^/]+` matches each path segment with no overlap and the non-greedy repository segment lets the optional trailing `.git` be stripped last. */
+  /**
+   Regex capture extracting `owner/repo` from either supported URL form.
+   */
+  const match = /github\.com[:/](?<slug>[^/]+\/[^/]+?)(?:\.git)?$/u.exec(url,);
+  /* oxlint-enable no-restricted-syntax/no-regex */
+  return match?.groups
+    ?.slug
+    ?? ABSENT;
+}
+
 async function getGithubSlug(): Promise<string | typeof ABSENT> {
   try {
     /**
@@ -330,18 +359,10 @@ async function getGithubSlug(): Promise<string | typeof ABSENT> {
       'origin',
     ], },);
     /**
-     Trimmed remote URL fed to the slug regex.
+     Trimmed remote URL fed to the slug parser.
      */
     const url = stdout.trim();
-    /* oxlint-disable no-restricted-syntax/no-regex -- anchored at `$` to parse the trailing `owner/repo[.git]` slug from either SSH or HTTPS GitHub URLs. Input is `git remote get-url` output (bounded URL length); `[^/]+` and `[^/.]+` are negated classes so each matches its own slice with no overlap, no backtracking risk. */
-    /**
-     Regex capture extracting `owner/repo` from either supported URL form.
-     */
-    const match = /github\.com[:/](?<slug>[^/]+\/[^/.]+)(?:\.git)?$/u.exec(url,);
-    /* oxlint-enable no-restricted-syntax/no-regex */
-    return match?.groups
-      ?.slug
-      ?? ABSENT;
+    return githubSlugFromRemoteUrl(url,);
   }
   catch (error) {
     tagged({

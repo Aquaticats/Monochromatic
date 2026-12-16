@@ -277,6 +277,7 @@ export {
   dropSkippedCommits,
   getPostDates,
   ghApiFirstCommitDate,
+  githubSlugFromRemoteUrl,
   splitCommitAuthorDate,
 } from './lib/git-dates.ts';
 
