@@ -17,7 +17,10 @@ import {
   createServer,
   type Socket,
 } from 'node:net';
-import { once, } from 'node:events';
+import {
+  EventEmitter,
+  once,
+} from 'node:events';
 import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 
@@ -66,9 +69,14 @@ const standInIgnoringTerminateSource = [
 const standInShutdownDeadlineMs = 200;
 
 /**
- Outer test bound long enough for waitForSuccessfulExit's two deadlines to pass.
+ Outer test bound long enough for waitForSuccessfulExit's escalation deadlines to pass.
  */
-const standInWaitBoundMs = standInShutdownDeadlineMs * 4;
+const standInWaitBoundMs = standInShutdownDeadlineMs * 8;
+
+/**
+ Deadline for a stand-in child that records signals and never emits an exit event.
+ */
+const unkillableStandInDeadlineMs = 20;
 
 /**
  Delay before the fake compositor answers one control command, in milliseconds.
@@ -455,9 +463,7 @@ await describe({
         ],);
 
         expect(outcome,).toBeInstanceOf(Error,);
-        expect((outcome as Error).message,).toContain(
-          `did not exit within ${standInShutdownDeadlineMs * 2}ms`,
-        );
+        expect((outcome as Error).message,).toContain('signal SIGKILL',);
         /**
          Exit payload of the killed stand-in, awaited if the signal just landed.
          */
@@ -469,6 +475,57 @@ await describe({
             'exit',
           );
         expect(exit[1],).toBe('SIGKILL',);
+      },
+    },),
+    it({
+      name: 'fails even when a child records signals and never emits exit',
+      timeout: 1_000,
+      fn: async () => {
+        /**
+         Signals the stand-in child received in order.
+         */
+        const signals: string[] = [];
+        /**
+         Event emitter standing in for a child that never exits, not a real program.
+         */
+        const fakeChild = new EventEmitter();
+        Object.defineProperties(fakeChild, {
+          exitCode: {
+            value: null,
+            writable: false,
+          },
+          signalCode: {
+            value: null,
+            writable: false,
+          },
+          kill: {
+            value: function recordSignal(signal: string,): boolean {
+              signals.push(signal,);
+              return true;
+            },
+          },
+        },);
+
+        /**
+         Error raised once the final deadline elapses with no exit event.
+         */
+        let caught: unknown;
+        try {
+          await waitForSuccessfulExit({
+            child: fakeChild as unknown as ChildProcess,
+            deadlineMs: unkillableStandInDeadlineMs,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('did not exit after SIGKILL',);
+        expect(signals,).toEqual([
+          'SIGTERM',
+          'SIGKILL',
+        ],);
       },
     },),
   ],
