@@ -94,6 +94,8 @@ data class FirstRunInputs(
     val canPromptForPermission: Boolean,
     /** True from the moment the app opens the permission prompt until the user answers it. */
     val promptShowing: Boolean = false,
+    /** True when the last device-library read failed, so an empty result does not mean the device holds no audio. */
+    val libraryUnavailable: Boolean = false,
 )
 
 // What:     `data class FirstRunDecision(...)` is the first-run screen to draw and the Allow access action.
@@ -171,6 +173,9 @@ private fun firstRunStateFor(inputs: FirstRunInputs): FirstRunState? {
     }
     if (!inputs.permissionGranted) {
         return FirstRunState.DECLINED
+    }
+    if (inputs.libraryUnavailable) {
+        return FirstRunState.LIBRARY_UNAVAILABLE
     }
     return if (completeAndEmpty) FirstRunState.SYSTEM_NO_AUDIO else null
 }

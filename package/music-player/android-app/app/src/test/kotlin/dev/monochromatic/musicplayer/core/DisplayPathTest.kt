@@ -393,4 +393,14 @@ class DisplayPathTest {
         // ```
         assertEquals("track [01].opus", sanitizeComponent("track [01].opus"))
     }
+
+    /** An empty provider name still contributes one non-empty segment instead of a stray separator. */
+    @Test
+    fun anEmptyNameStillContributesOneSegment() {
+        assertEquals("(unnamed)", joinDisplayPath("", ""))
+        val insideFolder: String = joinDisplayPath("Music", "")
+        assertEquals("Music/(unnamed)", insideFolder)
+        assertEquals(1, insideFolder.count { character -> character == '/' })
+        assertEquals("Music/(unnamed)/child.flac", joinDisplayPath(insideFolder, "child.flac"))
+    }
 }

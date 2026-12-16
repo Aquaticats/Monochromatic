@@ -80,6 +80,16 @@ enum class FirstRunState {
     /** The device music library was read completely and holds no audio. */
     SYSTEM_NO_AUDIO,
 
+    // What:     `LIBRARY_UNAVAILABLE` is the fourth entry of the enum.
+    // Why:      A failed device-library query says nothing about whether the device has music.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // LIBRARY_UNAVAILABLE = "LIBRARY_UNAVAILABLE",
+    // ```
+    /** The device music library could not be read, so its contents are unknown rather than empty. */
+    LIBRARY_UNAVAILABLE,
+
     // What:     `FOLDER_NO_AUDIO` is the third entry of the enum.
     // Why:      The chosen folder was read completely and holds no supported audio.
     //
@@ -214,6 +224,14 @@ fun firstRunCopy(state: FirstRunState, folderName: String?): FirstRunCopy = when
         title = "No audio found in the device music library",
         body = "The device music library was checked completely. " +
             "You can open a folder that is not listed there.",
+        primaryAction = OPEN_FOLDER_LABEL,
+        secondaryActions = listOf(SETTINGS_LABEL),
+        explainsAnalysis = false,
+    )
+    FirstRunState.LIBRARY_UNAVAILABLE -> FirstRunCopy(
+        title = "The device music library couldn't be read",
+        body = "The device did not return its music library. The app tries again when it comes back to the front, " +
+            "or you can open a folder instead.",
         primaryAction = OPEN_FOLDER_LABEL,
         secondaryActions = listOf(SETTINGS_LABEL),
         explainsAnalysis = false,
