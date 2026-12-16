@@ -283,6 +283,59 @@
       ],
       "blocks": [],
     },
+    // Every crate that ships GitHub release archives tells cargo-binstall where they are: the default paths probe
+    // <version> and v<version> directories, not this repository's per-crate <name>-v<version> tag. The eight tools
+    // already carry the table; the rule owns its keys and appends it to a crate whose table is absent, as the
+    // scanner's was before issue 1031 (doc/troubleshooting/mise-cargo-binstall-falls-back-to-compiling.md).
+    {
+      "kind": "toml-keys",
+      "id": "cargo-binstall",
+      "manifests": ["package/*/*/Cargo.toml"],
+      "onlyDirs": [
+        "package/forbidden-strings/cli",
+        "package/cargo-shadow/cli",
+        "package/chromapm/cli",
+        "package/file-enforcer/cli",
+        "package/git-policy/cli",
+        "package/linter/monochromatic-lint",
+        "package/nested-wayland-session/cli",
+        "package/pnpm-shadow/cli",
+        "package/search-shadow/cli",
+      ],
+      "edits": [
+        {
+          "guard": ["package", "metadata", "binstall"],
+          "path": ["package", "metadata", "binstall", "pkg-url"],
+          "value": "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }",
+        },
+        {
+          "guard": ["package", "metadata", "binstall"],
+          "path": ["package", "metadata", "binstall", "bin-dir"],
+          "value": "{ name }-{ version }-{ target }/{ bin }{ binary-ext }",
+        },
+        {
+          "guard": ["package", "metadata", "binstall"],
+          "path": ["package", "metadata", "binstall", "pkg-fmt"],
+          "value": "tgz",
+        },
+        {
+          "guard": ["package", "metadata", "binstall", "overrides", "x86_64-pc-windows-msvc"],
+          "path": ["package", "metadata", "binstall", "overrides", "x86_64-pc-windows-msvc", "pkg-fmt"],
+          "value": "zip",
+        },
+        {
+          "guard": ["package", "metadata", "binstall", "overrides", "aarch64-pc-windows-msvc"],
+          "path": ["package", "metadata", "binstall", "overrides", "aarch64-pc-windows-msvc", "pkg-fmt"],
+          "value": "zip",
+        },
+      ],
+      "blocks": [
+        {
+          "absentPath": ["package", "metadata", "binstall"],
+          "text": { "file": ".config/file-enforcer/cargo-binstall.toml" },
+        },
+      ],
+    },
     // The dependency-catalog Rust library renders rust-catalog.toml into every [workspace.dependencies].
     // It composes with the toml-keys rules and must stay after them.
     {
