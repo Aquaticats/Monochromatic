@@ -82,6 +82,37 @@ await describe({
     },),
 
     it({
+      name: 'round-trips the empty key through every backend',
+      fn: async () => {
+        /** Two backends so removal is checked everywhere, not only in the first. */
+        const backends = [
+          new Map<string, string>(),
+          new Map<string, string>(),
+        ] as const;
+        const store = createSyncStore({
+          storeId: 'empty-key',
+          backends,
+        },);
+        /** Value written under the empty key. */
+        const value = { value: 1, };
+
+        store.set('', value,);
+
+        expect(store.get<typeof value>('',),).toEqual(value,);
+        expect(backends.map(function hasEmptyKey(backend,) {
+          return backend.has('',);
+        },),).toEqual([true, true,],);
+
+        store.delete('',);
+
+        expect(backends.map(function hasEmptyKey(backend,) {
+          return backend.has('',);
+        },),).toEqual([false, false,],);
+        expect(store.get('',),).toBe(ABSENT,);
+      },
+    },),
+
+    it({
       name: 'size reflects number of entries',
       fn: async () => {
         const store = createSyncStore({ storeId: 'size-test', },);

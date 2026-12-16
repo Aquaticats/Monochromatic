@@ -140,6 +140,48 @@ await describe({
     },),
 
     it({
+      name: 'addresses the empty key identically in both variants',
+      fn: async () => {
+        /** Backends of the async store. */
+        const asyncBackends = [
+          new Map<string, string>(),
+          new Map<string, string>(),
+        ] as const;
+        /** Backends of the sync store, in the same starting shape as the async ones. */
+        const syncBackends = [
+          new Map<string, string>(),
+          new Map<string, string>(),
+        ] as const;
+        /** Async store under test. */
+        const asyncStore = await createStore({
+          storeId: 'parity-empty-async',
+          backends: asyncBackends,
+        },);
+        /** Sync store under test. */
+        const syncStore = createSyncStore({
+          storeId: 'parity-empty-sync',
+          backends: syncBackends,
+        },);
+        /** Value both stores persist under the empty key. */
+        const value = { value: 7, };
+
+        await asyncStore.set('', value,);
+        syncStore.set('', value,);
+
+        expect(await asyncStore.get<typeof value>('',),).toEqual(value,);
+        expect(syncStore.get<typeof value>('',),).toEqual(value,);
+        expect(snapshotBackends(syncBackends,),).toBe(snapshotBackends(asyncBackends,),);
+
+        await asyncStore.delete('',);
+        syncStore.delete('',);
+
+        expect(await asyncStore.get('',),).toBe(ABSENT,);
+        expect(syncStore.get('',),).toBe(ABSENT,);
+        expect(snapshotBackends(syncBackends,),).toBe(snapshotBackends(asyncBackends,),);
+      },
+    },),
+
+    it({
       name: 'round-trips a shared reference with its identity intact in both variants',
       fn: async () => {
         /** One subobject referenced from two properties, which serializers must keep shared. */

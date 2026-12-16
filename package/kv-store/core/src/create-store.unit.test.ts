@@ -83,20 +83,33 @@ await describe({
     },),
 
     it({
-      name: 'derives a content hash key when the key is empty',
+      name: 'round-trips the empty key through every backend',
       fn: async () => {
-        const backend = new Map<string, string>();
+        /** Two backends so removal is checked everywhere, not only in the first. */
+        const backends = [
+          new Map<string, string>(),
+          new Map<string, string>(),
+        ] as const;
         const store = await createStore({
           storeId: 'empty-key',
-          backends: [backend,],
+          backends,
         },);
+        /** Value written under the empty key. */
+        const value = { value: 1, };
 
-        await store.set('', 'value-without-key',);
+        await store.set('', value,);
 
-        expect(backend.size,).toBe(1,);
-        /** Sole key written by the empty-key set; expected to be a 64-char hex SHA-256 digest. */
-        const [writtenKey,] = [...backend.keys(),];
-        expect(writtenKey?.length,).toBe(64,);
+        expect(await store.get<typeof value>('',),).toEqual(value,);
+        expect(backends.map(function hasEmptyKey(backend,) {
+          return backend.has('',);
+        },),).toEqual([true, true,],);
+
+        await store.delete('',);
+
+        expect(backends.map(function hasEmptyKey(backend,) {
+          return backend.has('',);
+        },),).toEqual([false, false,],);
+        expect(await store.get('',),).toBe(ABSENT,);
       },
     },),
 
