@@ -55,6 +55,9 @@ import {
   syscallProfileForTheGateContainers,
 } from './native-gate-syscall-profile.ts';
 import {
+  diskWeightArguments,
+} from './container-limits.ts';
+import {
   buildTheTestImage,
   containerBoundsOf,
   ensureTheBase,
@@ -124,6 +127,44 @@ export async function scratchFolderOf({ base = GATE_SCRATCH_ROOT, }: {
     base,
     'run-',
   ),);
+}
+
+/**
+ Whether this machine's kernel can set the disk-weight bound the gate's containers carry.
+
+ Kernel 6.18.64 on Beam has no `CONFIG_BLK_CGROUP_IOCOST`, so `crun` refuses `--blkio-weight=10` with
+ `open \`io.weight\` for writing: No such file or directory`. A probe container from the test image decides by the
+ same runtime and flags the gate containers use, so a kernel with the file keeps the bound and a kernel without it
+ starts its containers without that one bound. The measurement is in
+ `doc/troubleshooting/crun-open-io-weight-fails-on-a-kernel-without-cgroup-io-weight.md`.
+
+ @param image - image ID the probe container runs from
+
+ @returns whether a container with the disk-weight arguments starts
+
+ @example
+ ```ts
+ const available = await diskWeightIsAvailable({ image: built.image });
+ ```
+ */
+async function diskWeightIsAvailable({ image }: { readonly image: string; },): Promise<boolean> {
+  /**
+   The probe's own result, whose nonzero status names the absent cgroup file.
+   */
+  const outcome = await runCommand({
+    command: 'podman',
+    args: [
+      'run',
+      '--rm',
+      '--network=none',
+      ...diskWeightArguments(),
+      image,
+      'true',
+    ],
+    allowFailure: true,
+    capture: true,
+  },);
+  return outcome.status === 0;
 }
 
 /**
@@ -316,9 +357,21 @@ async function main(): Promise<number> {
   if (built.kind === 'failed')
     return 1;
   /**
+   Whether this machine's kernel exposes the disk-weight file the containers' shared bound needs.
+   */
+  const diskWeightAvailable = await diskWeightIsAvailable({ image: built.image, },);
+  if (!diskWeightAvailable) {
+    console.log(
+      'this machine\'s kernel has no cgroup io.weight support (CONFIG_BLK_CGROUP_IOCOST), so the gate containers run without the disk weight bound',
+    );
+  }
+  /**
    Each container's own `podman run` bounds, which are the gate's measured ones.
    */
-  const bounds = containerBoundsOf({ syscallProfile, },);
+  const bounds = containerBoundsOf({
+    includeDiskWeight: diskWeightAvailable,
+    syscallProfile,
+  },);
   /**
    This run's own id, which every container's name carries, so a person reading the machine's `podman ps` sees the gate's
    names and stops only this run's containers.

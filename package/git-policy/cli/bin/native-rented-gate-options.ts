@@ -11,8 +11,10 @@
  The word's own bound is read by `gatePrefixVerdict`: a longer word bounds no machine, because the destroy of a machine
  ends every machine whose name begins the round's two letters and the hyphen.
 
- The size is a word the provider's catalogue names (`mise exec -- mvm --backend ovh sizes` prints them), and `mvm` reads
- it out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none takes the provider's own order.
+ The size is a word OVHcloud's catalogue names (`mise exec -- mvm --backend ovh sizes` prints them), and `mvm` reads it
+ out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none asks for the size its work needs: the
+ catalogue flavor `c3-16-flex` on OVHcloud, and `--vcpus 8 --memory 16` on Beam and libvirt. `--flavor` is refused on a
+ backend with no catalogue of named sizes before anything reaches a provider (`native-rented-gate-machine-size.ts`).
 
  Every answer here is its own shape rather than a nullish value: a flag the line did not give and a name this round may
  not make each say so, because this repository models absence without nullish unions.
@@ -35,8 +37,8 @@ export const RENTED_GATE_STEPS: readonly string[] = [
 ];
 
 /**
- The step a call takes when it names none, which is the whole gate: `--flavor c3-16-flex sample-r1` is one command for one
- run, and the two shorter steps are named where a round asks for them.
+ The step a call takes when it names none, which is the whole gate: a call with the round's prefix and machine is one
+ command for one run, and the two shorter steps are named where a round asks for them.
  */
 export const DEFAULT_RENTED_GATE_STEP = 'gate';
 

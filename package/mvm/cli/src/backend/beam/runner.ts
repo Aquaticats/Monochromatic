@@ -10,6 +10,8 @@
  @module
  */
 
+import type { Readable, } from 'node:stream';
+
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -450,6 +452,9 @@ function failureAnswer({
  @param input - bytes written to the command's standard input, or omitted for an
  input that is already at its end
 
+ @param stdinStream - readable stream piped into the command's standard input,
+ for bytes too large to hold as a buffer or a string, or omitted
+
  @param signal - abort signal that stops the command
 
  @returns the status and both streams
@@ -467,12 +472,14 @@ export async function runBeam({
   forwardStdin = false,
   input,
   signal,
+  stdinStream,
 }: {
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly forwardStdin?: boolean;
   readonly input?: Buffer;
   readonly signal?: AbortSignal;
+  readonly stdinStream?: Readable;
 },): Promise<BeamAnswer> {
   /**
    Command mvm runs for Beam, read at call time.
@@ -482,6 +489,16 @@ export async function runBeam({
    When this call started, used to tell a deadline stop from a signal stop.
    */
   const startedAt = Date.now();
+  /**
+   The standard input option the command is started with, one source of input only.
+   */
+  const stdinOption = forwardStdin
+    ? { stdin: 'inherit' as const, }
+    : stdinStream !== undefined
+      ? { stdin: stdinStream, }
+      : input !== undefined
+        ? { input: input.toString('utf8',), }
+        : { stdin: 'ignore' as const, };
   try {
     /**
      What the successful command printed.
@@ -493,9 +510,7 @@ export async function runBeam({
         leading,
       },),],
       {
-        ...(forwardStdin ? { stdin: 'inherit', } : {}),
-        ...((!forwardStdin) && (input === undefined) ? { stdin: 'ignore', } : {}),
-        ...((!forwardStdin) && (input !== undefined) ? { input: input.toString('utf8',), } : {}),
+        ...stdinOption,
         ...(deadlineMs === undefined ? {} : {
           killSignal: 'SIGKILL' as const,
           timeout: deadlineMs,

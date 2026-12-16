@@ -151,6 +151,10 @@ export type Scenario = {
    The machine name this run asks the provider for, or `guest-a` for a run that asks for a well-formed one.
    */
   readonly machineName?: string;
+  /**
+   The size words `mvm create` is given after its image word, or none when the backend's own size rule picks one.
+   */
+  readonly sizeWords?: readonly string[];
 };
 
 /**
@@ -332,6 +336,7 @@ function whatTheStepSaid({
       name: scenario.machineName ?? 'guest-a',
       backend: GUEST_BACKENDS[scenario.backend],
       imageWord: 'Ubuntu 24.04',
+      ...((scenario.sizeWords === undefined) ? {} : { sizeWords: scenario.sizeWords, }),
       bounds: scenario.bounds,
       environment,
     },);
