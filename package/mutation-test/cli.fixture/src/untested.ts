@@ -1,6 +1,6 @@
 /**
  File with no tests at all: every mutant here must short-circuit to
- survived without any container run.
+ untested without any container run.
  
  @example
  ```ts

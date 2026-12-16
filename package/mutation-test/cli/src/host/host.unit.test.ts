@@ -11,6 +11,7 @@ import {
   composeShards,
   effectiveTimeoutMs,
   formatTerminalSummary,
+  isActionableMutation,
   parseCliOptions,
   sanitizeShardTag,
   stemsRelated,
@@ -431,10 +432,55 @@ await describe({
              */
             const summary = formatTerminalSummary(report,);
             expect(summary,).toContain('Survived: src/tested.ts:1:0 arithmetic',);
+            expect(summary,).toContain('Untested: src/no-tests.ts:1:0 arithmetic',);
             expect(summary,).toContain('No test selected: src/no-tests.ts (2 mutants)',);
             expect(summary,).toContain('Survived: 1',);
             expect(summary,).toContain('Untested: 2',);
             expect(summary,).not.toContain('Survived: src/no-tests.ts',);
+            expect(report.mutants
+              .map(isActionableMutation,),).toEqual([
+                true,
+                true,
+                true,
+              ],);
+          },
+        },),
+        it({
+          name: 'treats only survivors, untested mutants, and timeouts as actionable',
+          fn: async () => {
+            /**
+             One record in each final status.
+             */
+            const statuses = [
+              'killed',
+              'survived',
+              'untested',
+              'timeout',
+              'compileError',
+              'runtimeError',
+            ] as const;
+            expect(statuses
+              .filter(function actionableOnly(status,): boolean {
+                return isActionableMutation({
+                  id: status,
+                  file: 'src/a.ts',
+                  line: 1,
+                  column: 0,
+                  operator: 'arithmetic',
+                  original: '+',
+                  replacement: '-',
+                  description: 'swapped + with -',
+                  status,
+                  position: 1,
+                  rerunCount: 0,
+                  confirmed: true,
+                  detail: '',
+                },);
+              },),).toEqual([
+                'survived',
+                'untested',
+                'timeout',
+              ],);
           },
         },),
       ],
