@@ -153,6 +153,16 @@ const REWRITTEN_COMMANDS: readonly RewriteFixture[] = [
     command: 'echo "$(systemd-run --user hi)"',
     expected: `echo "$(systemd-run ${SLICE_WORD} --user hi)"`,
   },
+  {
+    label: 'a call with an attached property that does not name a slice',
+    command: 'systemd-run --user --property=Description=work -- true',
+    expected: `systemd-run ${SLICE_WORD} --user --property=Description=work -- true`,
+  },
+  {
+    label: 'a call with a separate property that does not name a slice',
+    command: 'systemd-run --user -p Description=work -- true',
+    expected: `systemd-run ${SLICE_WORD} --user -p Description=work -- true`,
+  },
 ];
 
 const UNCHANGED_COMMANDS: readonly UnchangedFixture[] = [
@@ -170,6 +180,30 @@ const UNCHANGED_COMMANDS: readonly UnchangedFixture[] = [
     command: 'systemd-run --user --slice="$SLICE" -- true',
   },
   { label: 'a call that inherits the slice', command: 'systemd-run --user --slice-inherit -- true', },
+  {
+    label: 'a call with an attached property that names a slice',
+    command: 'systemd-run --user --property=Slice=agent-work.slice -- true',
+  },
+  {
+    label: 'a call with a separate property that names a slice',
+    command: 'systemd-run --user --property Slice=agent-work.slice -- true',
+  },
+  {
+    label: 'a call with a short property that names a slice',
+    command: 'systemd-run --user -pSlice=agent-work.slice -- true',
+  },
+  {
+    label: 'a call whose property slices with a variable value',
+    command: 'systemd-run --user --property="Slice=$SLICE" -- true',
+  },
+  {
+    label: 'a non-user call whose property name is a variable',
+    command: 'systemd-run --system --property "$PROP" -- true',
+  },
+  {
+    label: 'a call that only prints help',
+    command: 'systemd-run --user --help',
+  },
   { label: 'a call that is not --user', command: 'systemd-run --scope -- true', },
   { label: 'a call whose last scope option is --system', command: 'systemd-run --user --system -- true', },
   { label: 'a mention of systemd-run in double quotes', command: 'echo "systemd-run --user --scope -- true"', },
@@ -186,6 +220,18 @@ const REFUSED_COMMANDS: readonly RefusedFixture[] = [
   { label: 'an option outside the systemd-run table', command: 'systemd-run --user --not-an-option x', },
   { label: 'a call inside a bash -c string', command: "bash -c 'systemd-run --user echo hi'", },
   { label: 'a call inside an eval string', command: 'eval "systemd-run --user echo hi"', },
+  {
+    label: 'a user call whose long property name is a variable',
+    command: 'systemd-run --user --property "$PROP" -- true',
+  },
+  {
+    label: 'a user call whose short property name is a variable',
+    command: 'systemd-run --user -p "$PROP" -- true',
+  },
+  {
+    label: 'a user call whose property name is a command substitution',
+    command: 'systemd-run --user --property="$(emit-property)" -- true',
+  },
 ];
 
 //endregion Cases

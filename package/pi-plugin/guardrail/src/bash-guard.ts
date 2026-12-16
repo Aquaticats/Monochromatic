@@ -1,12 +1,13 @@
 /**
  Bash command guardrails adopted from Claude Code guardrail.
  
- Four guards run on every Bash tool call:
+ Five guards run on every Bash tool call:
  `bun test` is refused because it reads no package task,
  a command that starts an interactive editor is refused because under this tool its call would never end,
  a mutating Git subcommand spelled as a path to the real Git binary is refused
  because that path skips the repository's Git wrapper,
- and a deletion whose path the shell computes is refused.
+ a deletion whose path the shell computes is refused,
+ and a slice-less `systemd-run --user` call gets `--slice=agent.slice` or is refused when that word cannot be placed without doubt.
  Read-only Git probes through the same path stay allowed.
  
  @module
@@ -87,7 +88,7 @@ function isCommandRecord(value: Readonly<Record<string, unknown>>,): value is { 
  
  The real-Git check resolves the host's real Git executable, so the answer is asynchronous.
  Ordering is the guards' precedence: `bun test` first, then the editor that would wait,
- then the absolute real-Git path, then a computed deletion path.
+ then the absolute real-Git path, then a computed deletion path, then the `systemd-run` slice rule.
  
  @param input - pi Bash tool input
  

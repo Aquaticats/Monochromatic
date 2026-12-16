@@ -13,9 +13,16 @@
 import { shellWordCarriesExpansion, } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer/ts';
 import {
   LONG_OPTIONS,
-  SHORT_OPTIONS,
   type SystemdRunOption,
 } from './options-the-systemd-run-table.data.ts';
+import {
+  readShortOptionWord,
+  type PropertyReading,
+} from './systemd-run-short-option-reading.ts';
+import {
+  propertySliceEffect,
+  type PropertySliceEffect,
+} from './systemd-run-property-reading.ts';
 
 //region Sentinels
 
@@ -23,6 +30,11 @@ import {
  Sentinel returned when the option table holds no option of the written name.
  */
 const NO_OPTION: unique symbol = Symbol('systemd-run table holds no option with this written name',);
+
+/**
+ Sentinel returned when no option value had a shell-computed property name.
+ */
+const NO_UNKNOWN_PROPERTY_DETAIL: unique symbol = Symbol('shell-computed property name absent after option scan',);
 
 //endregion Sentinels
 
@@ -55,6 +67,22 @@ export type WordAt = {
 };
 
 /**
+ What reading one property option came to, including a word without source spelling.
+ */
+type PropertyReadingOutcome =
+  | PropertySliceEffect
+    | {
+    /**
+     A word of the call has no source spelling in the parsed command.
+     */
+      readonly kind: 'unreadable';
+    /**
+     What stopped the reading.
+     */
+      readonly detail: string;
+    };
+
+/**
  What reading one `systemd-run` call's own words came to.
  */
 export type CallReadOutcome =
@@ -81,40 +109,73 @@ export type CallReadOutcome =
       readonly detail: string;
     };
 
-/**
- What walking one short option word came to.
- */
-type ShortWordOutcome =
-  | {
-    /**
-     The walk of the short word finished.
-     */
-    readonly kind: 'ok';
-    /**
-     Index of the next word after this short word and any value it takes.
-     */
-    readonly nextIndex: number;
-    /**
-     Whether this word names where the unit sits.
-     */
-    readonly namesSlice: boolean;
-    /**
-     Whether this word asks the tool to print help and exit.
-     */
-    readonly printsAndExits?: boolean;
-  }
-    | {
-    /**
-     The short word expands at run time or carries an unknown letter.
-     */
-      readonly kind: 'unreadable';
-    /**
-     What made the short word unreadable.
-     */
-      readonly detail: string;
-    };
-
 //endregion Types
+
+//region Property reading
+
+/**
+ Reads one property option's value and classifies what it says about where the unit sits.
+
+ @param property - property value's place, attached or in the next word
+
+ @param optionSource - source spelling of the option word, for a refusal that names it
+
+ @param words - words of the call
+
+ @param index - index of the option word
+
+ @param wordAt - reader for one word value, source spelling and optional end offset
+
+ @returns whether the property names `Slice`, another fixed property, an unknown name, or
+ cannot be read because a word has no source spelling
+
+ @example
+ ```typescript
+ propertyReadingOutcome({ property: { kind: 'attached', value: 'Slice=agent.slice' }, ... });
+ ```
+ */
+function propertyReadingOutcome({
+  property,
+  optionSource,
+  words,
+  index,
+  wordAt,
+}: {
+  readonly property: PropertyReading;
+  readonly optionSource: string;
+  readonly words: readonly string[];
+  readonly index: number;
+  readonly wordAt: (index: number,) => WordAt | typeof NO_WORD_SOURCE;
+},): PropertyReadingOutcome {
+  if (property.kind === 'attached') {
+    return propertySliceEffect({
+      value: property.value,
+      sourceText: optionSource,
+    },);
+  }
+  /**
+   Word after the property option.
+   */
+  const nextWord = words[index + 1];
+  if (nextWord === undefined)
+    return { kind: 'other', };
+  /**
+   Parsed record of the word after the property option.
+   */
+  const nextAt = wordAt(index + 1,);
+  if (nextAt === NO_WORD_SOURCE) {
+    return {
+      kind: 'unreadable',
+      detail: 'a word of the call has no source spelling in the parsed command',
+    };
+  }
+  return propertySliceEffect({
+    value: nextAt.value,
+    sourceText: nextAt.sourceText,
+  },);
+}
+
+//endregion Property reading
 
 //region Option lookup
 
@@ -157,102 +218,6 @@ function optionOfLongName({ name, }: { readonly name: string; },): SystemdRunOpt
 
 //endregion Option lookup
 
-//region Short option reading
-
-/**
- Reads one short option word, including any letters clustered in it and any attached or
- following required value.
-
- @param word - short option word starting with `-`
-
- @param sourceText - word's source spelling
-
- @param index - index of that word
-
- @returns the next index and whether the word names a slice, or why it cannot be read
-
- @example
- ```typescript
- readShortOptionWord({ word: '-qu', sourceText: '-qu', index: 1 });
- ```
- */
-function readShortOptionWord({
-  word,
-  sourceText,
-  index,
-}: {
-  readonly word: string;
-  readonly sourceText: string;
-  readonly index: number;
-},): ShortWordOutcome {
-  if (shellWordCarriesExpansion(sourceText,)) {
-    return {
-      kind: 'unreadable',
-      detail: `the option \`${sourceText}\` expands at run time`,
-    };
-  }
-  return (function walkLetters(): ShortWordOutcome {
-    /**
-     Offset of the letter being read inside the short option word.
-     */
-    let letterOffset = 1;
-    while (letterOffset < word.length) {
-      /**
-       Letter at the inspected offset.
-       */
-      const letter = word.charAt(letterOffset,);
-      /**
-       Option row this letter names.
-       */
-      const option = SHORT_OPTIONS.get(letter,);
-      if (option === undefined) {
-        return {
-          kind: 'unreadable',
-          detail: `the short option \`-${letter}\` is not in the systemd-run option table this guard reads`,
-        };
-      }
-      /**
-       Whether this letter names where the unit sits.
-       */
-      const namesSlice = (option.long === 'slice') || (option.long === 'slice-inherit');
-      if (option.long === 'help') {
-        return {
-          kind: 'ok',
-          nextIndex: index + 1,
-          namesSlice: false,
-          printsAndExits: true,
-        };
-      }
-      if (option.required) {
-        /**
-         Whether the rest of this word carries the attached value.
-         */
-        const carriesAttachedValue = (letterOffset + 1) < word.length;
-        return {
-          kind: 'ok',
-          nextIndex: carriesAttachedValue ? index + 1 : index + 2,
-          namesSlice,
-        };
-      }
-      if (namesSlice) {
-        return {
-          kind: 'ok',
-          nextIndex: index + 1,
-          namesSlice: true,
-        };
-      }
-      letterOffset += 1;
-    }
-    return {
-      kind: 'ok',
-      nextIndex: index + 1,
-      namesSlice: false,
-    };
-  })();
-}
-
-//endregion Short option reading
-
 //region Call reading
 
 /**
@@ -293,6 +258,11 @@ export function readSystemdRunCall({
      Whether an option asks the tool to print help or its version and exit.
      */
     let printsAndExits = false;
+    /**
+     Detail of a property value whose key the shell may compute, held until the call's
+     manager is known.
+     */
+    let unknownPropertyDetail: string | typeof NO_UNKNOWN_PROPERTY_DETAIL = NO_UNKNOWN_PROPERTY_DETAIL;
     /**
      Index of the next word to read.
      */
@@ -354,14 +324,54 @@ export function readSystemdRunCall({
         }
         if ((option.long === 'help') || (option.long === 'version'))
           printsAndExits = true;
-        if (option.long === 'user')
+        if (option.long === 'user') {
           scope = 'user';
+          if (namesSlice)
+            return { kind: 'leave', };
+        }
         if (option.long === 'system')
           scope = 'system';
         if ((option.long === 'slice') || (option.long === 'slice-inherit')) {
           namesSlice = true;
           if (scope === 'user')
             return { kind: 'leave', };
+        }
+        /**
+         Property value reading when this long option is `--property`.
+         */
+        const property = option.long === 'property'
+          ? (equals === (-1)
+            ? { kind: 'from-next-word' as const, }
+            : {
+              kind: 'attached' as const,
+              value: word.slice(equals + 1,),
+            })
+          : undefined;
+        if (property !== undefined) {
+          /**
+           What this property value says about where the unit sits.
+           */
+          const propertyOutcome = propertyReadingOutcome({
+            property,
+            optionSource: at.sourceText,
+            words,
+            index,
+            wordAt,
+          },);
+          if (propertyOutcome.kind === 'unreadable') {
+            return {
+              kind: 'unreadable',
+              detail: propertyOutcome.detail,
+            };
+          }
+          if (propertyOutcome.kind === 'slice') {
+            namesSlice = true;
+            if (scope === 'user')
+              return { kind: 'leave', };
+          }
+          else if ((propertyOutcome.kind === 'unknown') && (unknownPropertyDetail === NO_UNKNOWN_PROPERTY_DETAIL)) {
+            unknownPropertyDetail = propertyOutcome.detail;
+          }
         }
         index += (option.required && (equals === (-1))) ? 2 : 1;
         continue;
@@ -383,11 +393,44 @@ export function readSystemdRunCall({
         if (scope === 'user')
           return { kind: 'leave', };
       }
+      if (shortWord.property !== undefined) {
+        /**
+         What this property value says about where the unit sits.
+         */
+        const propertyOutcome = propertyReadingOutcome({
+          property: shortWord.property,
+          optionSource: at.sourceText,
+          words,
+          index,
+          wordAt,
+        },);
+        if (propertyOutcome.kind === 'unreadable') {
+          return {
+            kind: 'unreadable',
+            detail: propertyOutcome.detail,
+          };
+        }
+        if (propertyOutcome.kind === 'slice') {
+          namesSlice = true;
+          if (scope === 'user')
+            return { kind: 'leave', };
+        }
+        else if ((propertyOutcome.kind === 'unknown') && (unknownPropertyDetail === NO_UNKNOWN_PROPERTY_DETAIL)) {
+          unknownPropertyDetail = propertyOutcome.detail;
+        }
+      }
       index = shortWord.nextIndex;
     }
-    if ((scope !== 'user') || printsAndExits)
+    if ((scope !== 'user') || printsAndExits
+      || namesSlice)
       return { kind: 'leave', };
-    return namesSlice ? { kind: 'leave', } : { kind: 'needs-slice', };
+    if (unknownPropertyDetail !== NO_UNKNOWN_PROPERTY_DETAIL) {
+      return {
+        kind: 'unreadable',
+        detail: unknownPropertyDetail,
+      };
+    }
+    return { kind: 'needs-slice', };
   })();
 }
 
