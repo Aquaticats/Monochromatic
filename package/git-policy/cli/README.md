@@ -16,15 +16,6 @@ The library inside the crate is named `git_policy_cli`.
 
 How the owner wants this package designed and judged is in [DESIGN.md](DESIGN.md).
 
-Note added 2026-12-16T16:27:09-05:00:
-a removal now unmounts the clone at its slot through the descriptor on `.claude/worktrees`,
-without moving it to a staging folder,
-and the checkout's mount is left shared so that the unmount reaches the copies other mount
-namespaces hold.
-Sections that describe the private checkout, the staging bind or the move to staging describe the
-earlier design and the proposal at
-`doc/planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md`.
-
 ## Names before the rename of 2026-11-04T22:23:58-05:00
 
 The owner renamed the program,
@@ -863,9 +854,11 @@ run the real Git unchanged.
   a refused mount or a source the route declines keeps its answer.
   The person sees each attempt,
   its reason and which route finishes the worktree.
-  Each settle makes the staging folder and takes its claim before its unmount request,
+  Each settle prepares the wrapper's staging folder and takes its claim before its unmount
+  request,
   through the same protocol a removal uses,
-  and cleans the staging evidence after it;
+  and cleans that folder and claim after it;
+  the handler unmounts the clone at its slot;
   its marker records a digest of the mounted clone's tree,
   so a later resume keeps the tree,
   the clone and its snapshot when a person wrote into the half-filled worktree,
@@ -907,7 +900,8 @@ run the real Git unchanged.
   a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
   A removal killed between the unmount and the end of the record leaves the record standing,
   and that one name gets an ordinary checkout until a later removal that root serves ends it;
-  a removal run again after such a kill answers from the finished staged unmount and ends no record.
+  a removal run again after such a kill answers from the unmount the handler finished at the slot
+  and ends the record.
   A record whose folder is gone without such an unmount,
   including one an earlier release left,
   still keeps the slot off the clone route:
@@ -3131,9 +3125,14 @@ what went with the head,
 what the origin cleanup did and what a person still has to do,
 in the same invocation.
 Before asking the handler to unmount a clone,
-Git prepares a private `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder.
-It records the folder identity, request and removal attempt in the common Git directory.
-A removal can finish an interrupted request in that same folder.
+Git prepares an empty `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder and its
+claim.
+The handler unmounts the clone at its slot and no longer binds or moves a mount onto that folder.
+The folder and claim stay because the wrapper's cleanup, its notices and `doctor` already own
+that surface for a removal attempt and for any staged mount an earlier release left under
+`~/.cache`.
+It records the request and removal attempt in the common Git directory.
+A removal can finish an interrupted staged unmount an earlier release left in that same folder.
 Git leaves an older folder without a claim alone.
 The attempt marks its claim ended when it returns without removing the clone,
 so the next `git worktree remove` takes over a claim a service attempt left,
@@ -3173,9 +3172,8 @@ at mode `0644`,
 and no release ships the setup that writes it
 (plan step 19,
 which `zfs-root --help` says the same of).
-Until a release does,
-a removal on a pool stops at that folder step with a sentence saying so,
-and a person who needs one writes that file by hand as root before the removal:
+A removal at the slot no longer reads that pin; the staged-folder recovery and `doctor` still do,
+and a person who needs one writes that file by hand as root before such a check:
 `version` `v1`,
 `kind` `user-cache-pin`,
 `source` the dataset's own name,
@@ -4265,7 +4263,7 @@ The mode's own answer and its refusal are the pass's:
 its lines go to standard output and it ends zero,
 and a pass that refuses is printed on standard error with the refusal status.
 
-#### The private-propagation step, reached by both sweeps
+#### The shared-propagation step, reached by both sweeps
 
 Plan step 19's step is built in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
 and the two modes that decide about attaches run it at their head:
@@ -4280,9 +4278,10 @@ The propagation service's reload reaches it too,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-A mount that replaces the checkout's mount comes up shared again,
-and a clone mounted under a shared checkout is copied into every other mount namespace,
-which is what the step exists for:
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's
+mount is shared,
+as the real-pool trial showed,
+and an old boot left the checkout private, so the step makes a private checkout shared:
 
 - it reads the checkout's own propagation as the kernel's three flags,
   by the descriptor's unique mount number and `statmount(2)`,
@@ -4290,14 +4289,13 @@ which is what the step exists for:
   `shared`,
   `slave`,
   `unbindable` or `shared+slave`;
-  a mount that is shared and slave at once counts as shared;
-- it sets that mount private through the descriptor it verified,
+  a mount that is shared and slave at once counts as shared and is reported `already-shared`;
+- it sets a private mount shared through the descriptor it verified,
   with no path fallback and nothing beneath it,
-  and proves the set by reading the same instance again;
+  and proves the set on the same instance by reading its peer group again;
 - it reports and leaves the states you decided to leave,
-  a private mount as `already-private` and a slave or unbindable one as `left`;
-- it counts the shared mounts beneath the checkout and prints four of them,
-  so you learn what still delivers to other namespaces;
+  a shared mount as `already-shared` and a slave or unbindable one as `left`;
+- it counts the shared mounts beneath the checkout and prints four of them;
 - and it files its answer in `/run/git-worktree-clone-mount-propagation/result`,
   which `doctor` will print beside the live tag once its line is wired.
 
