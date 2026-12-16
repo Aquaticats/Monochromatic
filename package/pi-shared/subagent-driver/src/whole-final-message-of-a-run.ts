@@ -1,17 +1,19 @@
 /**
- One finished run's whole final message, read out of the Pi session file the summary names.
+ One finished run's whole report, read out of the Pi session file the summary names.
 
- The summary's own `lastAssistantText` is cut to `FEED_PREVIEW_CHARACTERS.assistantText`, 900 characters, which is enough for a
- head and not for a report; a session that reads a round's whole report reads the session file, which is what the coordinating
- session's scratch helper did (`gh issue view 6370`, "the whole final report from a session file"). The reading itself is the one
- a review's last message is saved from, so a session file is parsed in one place and not two.
+ The summary's own `lastAssistantText` keeps the last assistant message the driver heard, whole, and `longestAssistantText` keeps
+ the longest message the run said since its last prompt when a later short message replaced it. The report this prints is the
+ longest assistant message the session holds since the last prompt the driver delivered, so a run that answered a later notice
+ with a one-paragraph confirmation still prints the report it wrote before that notice, and so a resumed session does not print an
+ earlier run's longer report. The reading itself is the one a review's last message is saved from, so a session file is parsed in
+ one place and not two.
 
  @module
  */
 
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
-import { lastAssistantTextIn, } from './last-message-of-a-review.ts';
+import { longestAssistantTextIn, } from './last-message-of-a-review.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import {
   type SummaryOfARun,
@@ -45,7 +47,7 @@ export type WholeFinalMessage =
     readonly summary: SummaryOfARun;
 
     /**
-     The last assistant message, whole.
+     The run's report, whole: the longest assistant message since the last prompt the driver delivered.
      */
     readonly text: string;
   }
@@ -204,9 +206,9 @@ export async function wholeFinalMessageOf({ runFolder, }: {
     };
   }
   /**
-   The last assistant message the session holds, whole.
+   The run's report, whole: the longest assistant message the session holds since the last prompt the driver delivered.
    */
-  const text = lastAssistantTextIn({ shown: written, },);
+  const text = longestAssistantTextIn({ shown: written, },);
   if (text === '') {
     return {
       kind: 'no-message',

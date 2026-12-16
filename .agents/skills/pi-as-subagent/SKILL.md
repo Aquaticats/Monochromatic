@@ -526,7 +526,9 @@ which `mise run chromapm:install` makes.
       repeated whole if it sends anything after it:
       `summary.json`'s `lastAssistantText` keeps only the last message,
       and on 2026-11-21 a run that answered a "your gate ended" notice after its report
-      left only that one-paragraph answer there (issue 6337).
+      left only that one-paragraph answer there (issue 6337);
+      the driver keeps a longer message in `longestAssistantText` when a later one replaced it,
+      so the report survives its answer to a notice.
 
 4.  Start it as its own capped unit,
     in the background.
@@ -624,7 +626,10 @@ which `mise run chromapm:install` makes.
     `driver-failed`,
     `model-error` and `pi-not-stopped` fail the unit,
     and a Pi that left with a failing status after the run ended as `idle` fails it as `pi-exited`.
-    `lastAssistantText` holds the whole final report,
+    `lastAssistantText` holds the last assistant message whole,
+    and `longestAssistantText` holds the longest message since its last prompt
+    when a later short message replaced it,
+    so the report survives an answer to a notice (issue 6337),
     `sessionStats` holds the cost and names the session file,
     `modelError` holds what the model said when it settled on an error nothing recovered from,
     `modelErrorAttempts` says how many attempts that took,

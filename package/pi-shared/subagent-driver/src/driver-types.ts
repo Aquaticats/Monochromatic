@@ -269,6 +269,14 @@ export type RunSummary = {
   readonly lastAssistantText: string;
 
   /**
+   The longest assistant text the run said since the last prompt the driver delivered, present only when a later message replaced
+   it as `lastAssistantText`: a run that answered a later notice with a short confirmation keeps its whole report here, so a reader
+   of the summary finds the report a shorter last message would hide. It goes through the same masking as every string of the
+   summary.
+   */
+  readonly longestAssistantText?: string;
+
+  /**
    The error of the last assistant message, when Pi settled on it and nothing after it recovered, which is why the run ended as
    `model-error`.
    */

@@ -21,11 +21,12 @@ import {
 } from './stand-in-pi-log-fixture.ts';
 import {
   answer,
-  assistantReply,
   COMPACTION_REFUSAL_TEXT,
   emit,
   finishRun,
+  finishRunWithAReportThenANoticeAnswer,
   LONG_REPLY,
+  REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
 } from './stand-in-pi-records-fixture.ts';
 /**
  How many looks at the inbox a delayed answer spans, so a driver that sends the next message without waiting for this answer has
@@ -42,22 +43,6 @@ const SLOW_ANSWER_MILLISECONDS: number = POLL_MILLISECONDS * LOOKS_A_DELAYED_ANS
  Turns the many-turns scenario starts, above any cap the tests set.
  */
 const MANY_TURNS = 5;
-
-/**
- The scenario of a run that wrote its report and then answered a notice a Pi extension sent, as the run of 2026-11-21 did: a
- custom message of role `custom` triggers the later turn, which is no prompt the driver delivered.
- */
-export const REPORT_THEN_A_NOTICE_ANSWER_SCENARIO = 'report-then-a-short-answer-to-a-notice';
-
-/**
- The report the run of that scenario wrote before the notice came.
- */
-export const REPORT_BEFORE_A_NOTICE = 'the work is done, and the branch is pushed';
-
-/**
- The one-paragraph answer the run of that scenario gave the notice after that report.
- */
-export const SHORT_ANSWER_TO_A_NOTICE = 'as read above and in the earlier report';
 
 /**
  The name the stand-in's long answer gives the process it is about, which a reader of the feed matches against.
@@ -121,25 +106,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
   ],
   [
     REPORT_THEN_A_NOTICE_ANSWER_SCENARIO,
-    function writeAReportThenAnswerANotice(id,): void {
-      answer({ id, },);
-      emit({ type: 'agent_start', },);
-      emit({ type: 'turn_start', },);
-      emit(assistantReply(REPORT_BEFORE_A_NOTICE,),);
-      // A notice a Pi extension sends is a message of role `custom`, as `sendCustomMessage` appends one, so no prompt the driver
-      // delivered stands between the report and the answer.
-      emit({
-        type: 'message_end',
-        message: {
-          role: 'custom',
-          customType: 'ad-process:notification',
-          content: [{ type: 'text', text: 'the gate process ended', },],
-        },
-      },);
-      emit(assistantReply(SHORT_ANSWER_TO_A_NOTICE,),);
-      emit({ type: 'agent_end', },);
-      emit({ type: 'agent_settled', },);
-    },
+    finishRunWithAReportThenANoticeAnswer,
   ],
   [
     'empty-answer',

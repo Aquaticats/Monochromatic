@@ -157,7 +157,7 @@ await describe({
       name: lastAssistantTextIn.name,
       children: [
         it({
-          name: 'reads the whole text of the last assistant message, not the cut the summary keeps',
+          name: 'reads the whole text of the last assistant message',
           fn: async () => {
             /**
              A session with a message the person wrote, one assistant message, and a later one.

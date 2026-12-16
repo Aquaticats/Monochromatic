@@ -3,8 +3,8 @@
  that file exists. This reads the last message whole out of the Pi session file the newest finished run names, and writes it as
  the review.
 
- The summary's own `lastAssistantText` cannot be the source: it is cut to `FEED_PREVIEW_CHARACTERS.assistantText`, which is 900
- characters, and a review of six findings is longer than that.
+ The same session file reading answers the longest assistant message a run said since the last prompt the driver delivered, which is
+ what `print-the-whole-final-message-of-a-run` prints as the run's report, so a session file is parsed in one place and not two.
 
  @module
  */
@@ -68,25 +68,35 @@ export type SavedReview = {
 };
 
 /**
- Reads the text of the last assistant message in a session's records.
+ What a session's assistant messages said: the text of the last one, and the longest text among those since the last prompt the
+ driver delivered.
 
  The session file is Pi's own, and it is read while a resumed Pi may still be appending to it, so the record it ends with may be
  one the writer has not finished: that cut text is no record and is left alone rather than parsed.
 
  @param shown - the session file, one JSON record per line
 
- @returns the message's text parts joined, or empty text when the session holds no assistant message
+ @returns the last assistant message's text, and the longest assistant text since the last prompt
 
  @example
  ```ts
- const text = lastAssistantTextIn({ shown: '{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"a"}]}}', },);
+ const texts = assistantTextsIn({ shown: '{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"a"}]}}', },);
  ```
  */
-export function lastAssistantTextIn({ shown, }: { readonly shown: string },): string {
+function assistantTextsIn({ shown, }: { readonly shown: string },): {
+  readonly last: string;
+  readonly longest: string
+} {
   /**
-   The last assistant message found so far.
+   The text of the last assistant message found so far, and of the longest one since the last prompt the driver delivered.
    */
-  const parts: string[][] = [];
+  const found: {
+    last: string;
+    longest: string
+  } = {
+    last: '',
+    longest: '',
+  };
   for (const line of wholeLinesOf({ shown, },)) {
     if (line === '') {
       continue;
@@ -102,19 +112,84 @@ export function lastAssistantTextIn({ shown, }: { readonly shown: string },): st
      The message the record carries.
      */
     const message = fieldsOf(record.message,);
+    if (message.role === 'user') {
+      // A prompt the driver delivered starts the stretch again, so the longest text is the report of the run that prompt began and
+      // an earlier run's longer report in a resumed session is not one this run's report is read beside. A notice Pi's extensions
+      // send is recorded as `custom_message` or carries another role, so it starts no stretch.
+      found.longest = '';
+      continue;
+    }
     if (message.role !== 'assistant') {
       continue;
     }
-    parts.push((Array.isArray(message.content) ? message.content : [])
+    /**
+     The text parts of this message.
+     */
+    const parts = (Array.isArray(message.content) ? message.content : [])
       .flatMap(function textOf(part,) {
         return (isRecord(part,) && (part.type === 'text')
           && ((typeof part.text) === 'string'))
           ? [part.text,]
           : [];
-      },));
+      },);
+    /**
+     This message's text, whole.
+     */
+    const text = parts.join('\n',)
+      .trim();
+    found.last = text;
+    /**
+     The longest text kept before this one.
+     */
+    const kept = found.longest;
+    if (kept.length < text.length) {
+      found.longest = text;
+    }
   }
-  return (parts.at(-1) ?? []).join('\n',)
-    .trim();
+  return found;
+}
+
+/**
+ Reads the text of the last assistant message in a session's records.
+
+ @param shown - the session file, one JSON record per line
+
+ @returns the message's text parts joined, or empty text when the session holds no assistant message
+
+ @example
+ ```ts
+ const text = lastAssistantTextIn({ shown: '{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"a"}]}}', },);
+ ```
+ */
+export function lastAssistantTextIn({ shown, }: { readonly shown: string },): string {
+  /**
+   What the session's assistant messages said.
+   */
+  const { last, } = assistantTextsIn({ shown, },);
+  return last;
+}
+
+/**
+ Reads the text of the longest assistant message a session holds since the last prompt the driver delivered.
+
+ A run that answered a later notice with a short confirmation still holds its report earlier in the session, and this is what a
+ reader of a run's final report prints.
+
+ @param shown - the session file, one JSON record per line
+
+ @returns the longest assistant message's text since the last prompt, or empty text when the session holds none
+
+ @example
+ ```ts
+ const text = longestAssistantTextIn({ shown: '{"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"the report"}]}}', },);
+ ```
+ */
+export function longestAssistantTextIn({ shown, }: { readonly shown: string },): string {
+  /**
+   What the session's assistant messages said.
+   */
+  const { longest, } = assistantTextsIn({ shown, },);
+  return longest;
 }
 
 /**
