@@ -61,7 +61,7 @@ const EMPTY_GH_PAGES = '[[]]';
 
 /**
  Program standing in for `gh`, recording every info line the date lookup logs.
- *
+ 
  @param lines - array receiving each info message
 
  @returns logger accepted by `getPostDates`
