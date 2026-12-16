@@ -1,8 +1,13 @@
+import { execFile, } from 'node:child_process';
 import {
   mkdtempDisposable,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+import { promisify, } from 'node:util';
+import { deflateRawSync, } from 'node:zlib';
 
 import {
   describe,
@@ -20,6 +25,7 @@ import {
   figmaExportFixturePath,
 } from '@monochromatic-dev/figma-kiwi/ts/fixture.figma-export.ts';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
+import { ZipWriter, } from '@monochromatic-dev/zip-writer-core/ts';
 import {
   convertFigmaToPenpot,
   figmaColorToHex,
@@ -31,6 +37,41 @@ import {
  UUID Penpot reserves for each page's implicit root frame.
  */
 const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
+
+/**
+ Byte length of the 16-byte canvas.fig header.
+ */
+const CANVAS_HEADER_SIZE = 16;
+
+/**
+ Format version of the minimal canvas.fig fixture; any version is accepted.
+ */
+const CANVAS_FORMAT_VERSION = 101;
+
+/**
+ Minimal empty Kiwi schema bytes: a definition count of zero.
+ */
+const EMPTY_SCHEMA_BYTES = new Uint8Array([0,],);
+
+/**
+ `execFile` with a promise result, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+/**
+ Runs a program without a shell and waits for it to end.
+ */
+const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
+
+/**
+ Path of the CLI script the convert tests spawn.
+ */
+const CONVERT_SCRIPT = fileURLToPath(new URL('convert.ts', import.meta.url,),);
+
+/**
+ Package folder used as the CLI working directory.
+ */
+const PACKAGE_FOLDER = fileURLToPath(new URL('..', import.meta.url,),);
 
 /**
  Figma file value the shipped converter accepts.
@@ -85,6 +126,49 @@ function makeFigmaFile(
     images: new Map(),
   };
 }
+
+/**
+ Build a minimal Figma export archive the convert CLI can parse.
+ 
+ The archive carries an empty Kiwi schema, no document frame, and a file name,
+ which is enough for the converter's fallback page and the CLI's write step.
+ 
+ @returns complete `.fig` archive bytes
+ */
+function buildMinimalFigmaExport(): Uint8Array {
+  /**
+   Header naming the fig file type and version 101.
+   */
+  const header = new Uint8Array(CANVAS_HEADER_SIZE,);
+  header.set(new TextEncoder().encode('fig-kiwi',), 0,);
+  new DataView(header.buffer,).setUint32(8, CANVAS_FORMAT_VERSION, true,);
+  /**
+   ZIP writer accumulating the two entries parseFigmaFile requires.
+   */
+  const zip = new ZipWriter({ modifiedAt: new Date(0,), },);
+  zip.add(
+    'canvas.fig',
+    new Uint8Array([
+      ...header,
+      ...deflateRawSync(EMPTY_SCHEMA_BYTES,),
+    ],),
+  );
+  zip.add(
+    'meta.json',
+    JSON.stringify({ file_name: 'Minimal Export', },),
+  );
+  return zip.build();
+}
+
+/**
+ Input file name and the output name the convert CLI must derive from it.
+ */
+const CONVERT_DEFAULT_OUTPUT_CASES = [
+  { inputFileName: 'design.fig', expectedOutputFileName: 'design.penpot', },
+  { inputFileName: 'design.FIG', expectedOutputFileName: 'design.penpot', },
+  { inputFileName: 'design.fig.bak', expectedOutputFileName: 'design.fig.bak.penpot', },
+  { inputFileName: 'design', expectedOutputFileName: 'design.penpot', },
+] as const;
 
 /** Build a minimal FigmaFile for testing without real file I/O. */
 function buildTestFigmaFile(fileType: FigmaFile['fileType'] = 'fig',): FigmaFile {
@@ -902,6 +986,49 @@ await describe({
           },
         },),
       ],
+    },),
+    // endregion
+
+    // region convert CLI
+    describe({
+      name: 'convert CLI',
+      children: CONVERT_DEFAULT_OUTPUT_CASES.map(function mapCase(
+        { inputFileName, expectedOutputFileName, },
+      ) {
+        return it({
+          name: `keeps ${inputFileName} and writes ${expectedOutputFileName}`,
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'figma-to-penpot-convert-cli-',
+            ),);
+            /**
+             Original export bytes the CLI must leave untouched.
+             */
+            const archive = buildMinimalFigmaExport();
+            /**
+             Input export path, carrying the extension case under test.
+             */
+            const inputPath = join(directory.path, inputFileName,);
+            await writeFile(inputPath, archive,);
+            await execFileAsync(
+              process.execPath,
+              [CONVERT_SCRIPT, inputPath,],
+              {
+                cwd: PACKAGE_FOLDER,
+                encoding: 'utf8',
+                timeout: 60_000,
+              },
+            );
+            expect([...await readFile(inputPath,),],).toEqual([...archive,],);
+            /**
+             Converted archive the CLI wrote beside the input.
+             */
+            const written = await readFile(join(directory.path, expectedOutputFileName,),);
+            expect([...written.subarray(0, 2,),],).toEqual([0x50, 0x4B,],);
+          },
+        },);
+      },),
     },),
     // endregion
 

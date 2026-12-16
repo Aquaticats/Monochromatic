@@ -58,6 +58,12 @@ const zipBuffer = await figmaToPenpot({
 node package/figma/to-penpot/src/convert.ts input.fig [output.penpot]
 ```
 
+Without an output argument the archive is written beside the input with a `.penpot` extension:
+a trailing `fig`,
+`deck` or `jam` extension (any case) is replaced,
+and any other name gains `.penpot`,
+so the input export is never overwritten.
+
 ## Type mapping
 
 <table>
