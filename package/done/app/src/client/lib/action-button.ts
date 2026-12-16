@@ -9,19 +9,25 @@
  */
 
 /**
+ Sentinel returned when a click target sits outside every action button.
+ */
+export const NO_ACTION_BUTTON: unique symbol = Symbol('click target outside any data-action button',);
+
+/**
  Finds the nearest ancestor button carrying `data-action` for a click target.
  
- @param target - Click event target, or null when the event carries none
+ @param target - Click event target, never null because the caller returns on null first
  
- @returns Owning action button, or null when the click was outside one
+ @returns Owning action button, or {@link NO_ACTION_BUTTON} when the click was outside one
  
  @example
  ```ts
  const button = actionButtonOf(event.target);
  ```
  */
-export function actionButtonOf(target: EventTarget | null,): HTMLElement | null {
+export function actionButtonOf(target: EventTarget,): HTMLElement | typeof NO_ACTION_BUTTON {
   if (!(target instanceof Element))
-    return null;
-  return target.closest<HTMLElement>('[data-action]',);
+    return NO_ACTION_BUTTON;
+  return target.closest<HTMLElement>('[data-action]',)
+    ?? NO_ACTION_BUTTON;
 }

@@ -12,21 +12,17 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-const { actionButtonOf, } = await import('../../../dist/final/node/index.mjs');
+const {
+  NO_ACTION_BUTTON,
+  actionButtonOf,
+} = await import('../../../dist/final/node/index.mjs');
 
 /**
- Element stand-in carrying the `closest` method the lookup calls.
- */
-type FakeElement = EventTarget & {
-  readonly closest: (selector: string,) => unknown;
-};
-
-/**
- Installs a global Element stand-in around one `closest` resolver.
+ Installs Element and HTMLElement stand-ins around one `closest` resolver.
  
  @param resolver - What `closest` answers for the stand-in
  
- @returns Disposable resource installing and restoring the stand-in
+ @returns Disposable resource installing and restoring the stand-ins
  
  @example
  ```ts
@@ -39,7 +35,7 @@ function withElementStandIn(
   /**
    Minimal Element base so `instanceof Element` holds for fake targets.
    */
-  class ElementStandIn {
+  class FakeElement extends EventTarget {
     /**
      Answers the selector lookup for this target.
      
@@ -59,11 +55,11 @@ function withElementStandIn(
   /**
    HTML element base distinct from Element so an SVG glyph is not mistaken for one.
    */
-  class HTMLElementStandIn extends ElementStandIn {}
+  class FakeHtmlElement extends FakeElement {}
   const originalElement = Reflect.get(globalThis, 'Element',);
   const originalHtmlElement = Reflect.get(globalThis, 'HTMLElement',);
-  Reflect.set(globalThis, 'Element', ElementStandIn,);
-  Reflect.set(globalThis, 'HTMLElement', HTMLElementStandIn,);
+  Reflect.set(globalThis, 'Element', FakeElement,);
+  Reflect.set(globalThis, 'HTMLElement', FakeHtmlElement,);
   return {
     [Symbol.dispose](): void {
       Reflect.set(globalThis, 'Element', originalElement,);
@@ -97,15 +93,14 @@ await describe({
       },
     },),
     it({
-      name: 'returns null when the click target is not an element',
+      name: 'reports no action button when the click target is not an element',
       fn: async () => {
         using _element = withElementStandIn(function resolve() {
           return null;
         },);
-        expect(actionButtonOf(null,),).toBeNull();
         expect(
           actionButtonOf(new EventTarget(),),
-        ).toBeNull();
+        ).toBe(NO_ACTION_BUTTON,);
       },
     },),
   ],

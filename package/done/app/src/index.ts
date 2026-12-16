@@ -139,4 +139,7 @@ export { appPath, } from './client/lib/app-path.ts';
  
  @internal
  */
-export { actionButtonOf, } from './client/lib/action-button.ts';
+export {
+  NO_ACTION_BUTTON,
+  actionButtonOf,
+} from './client/lib/action-button.ts';
