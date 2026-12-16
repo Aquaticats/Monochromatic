@@ -1950,6 +1950,7 @@ fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
         return_identity(&trash_handle, entry_name(2).as_str())
     };
     manifest.kept = true;
+    manifest.inherited = 2;
     manifest.copied_git = Some(identity);
     crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
         worktree.as_path(),
@@ -1957,6 +1958,10 @@ fn a_kept_trash_without_its_copied_administration_is_not_named_or_recorded() {
     )
     .expect("the trash says what it is");
     std::fs::remove_dir_all(copied.as_path()).expect("the service took the copy away");
+    std::fs::remove_dir_all(trash.join(entry_name(0)).as_path())
+        .expect("the service emptied the inherited entry zero");
+    std::fs::remove_dir_all(trash.join(entry_name(1)).as_path())
+        .expect("the service emptied the inherited entry one");
     let woken = Woken::default();
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(git_dir.as_path(), worktree.as_path(), &mut say, &woken);
@@ -2273,5 +2278,56 @@ fn a_clone_with_its_kept_trash_still_standing_is_removed_at_the_first_try_while_
         !worktree.join(TRASH_PARENT).exists(),
         "the removal took the standing trash with it"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A kept trash whose copied administration is gone but whose inherited entries still stand is recorded,
+///  so the service empties the old trash this add inherited.
+/// Why:
+///   The counted inherited entries are not what the add set aside and must not stay in a clone's trash;
+///  only when both the copy and those entries are gone is the kept trash ordinary state of the worktree.
+#[test]
+fn a_kept_trash_with_an_inherited_entry_still_standing_is_recorded() {
+    let name: String = "b".repeat(39) + "c";
+    let (root, worktree, git_dir, mut manifest) =
+        worktree_with_planted_trash("trash-zfs-clone-inherited-left", name.as_str(), 1);
+    let trash: PathBuf = worktree.join(TRASH_PARENT).join(&name);
+    let missing_copy: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId = {
+        let held: std::fs::File =
+            crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(worktree.as_path())
+                .expect("the worktree");
+        let names = crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::plain_components(Path::new(TRASH_PARENT))
+            .expect("a plain parent");
+        let parent: std::fs::File =
+            open_directory_beneath(&held, names.as_slice()).expect("the trash parent");
+        let trash_handle: std::fs::File =
+            open_directory_at(&parent, std::ffi::OsStr::new(name.as_str())).expect("the trash");
+        identity_of(&trash_handle).expect("the trash identity")
+    };
+    manifest.kept = true;
+    manifest.inherited = 1;
+    manifest.copied_git = Some(missing_copy);
+    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(
+        worktree.as_path(),
+        &manifest,
+    )
+    .expect("the trash says what it is");
+    let woken = Woken::default();
+    let mut say: Vec<u8> = Vec::new();
+    name_unaccounted_trash(git_dir.as_path(), worktree.as_path(), &mut say, &woken);
+    let item = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
+    assert!(
+        state_directory(work_directory(git_dir.as_path()).as_path(), "pending")
+            .join(item.id())
+            .is_file(),
+        "the standing inherited entry makes the kept trash the service's work again"
+    );
+    assert_eq!(woken.named(), vec![git_dir.clone()]);
+    assert!(
+        String::from_utf8_lossy(say.as_slice()).contains("copied Git administration"),
+        "the line names the trash and what the service takes"
+    );
+    assert!(trash.join(entry_name(0)).is_dir());
     remove(root.as_path());
 }
