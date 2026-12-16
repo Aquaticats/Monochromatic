@@ -247,6 +247,8 @@ await describe({
         expect(run.exitCode,).toBe(FINDINGS_EXIT,);
         expect(run.stderr,).toContain(LOST_SOURCE_FILE,);
         expect(run.stderr,).toContain('panic: runtime error: invalid memory address or nil pointer dereference',);
+        expect(run.stderr,).toContain('UnjudgedAnalysisError:');
+        expect(run.stderr,).not.toContain('AnalysisCrashError:');
         expect(run.stderr.match(/^[A-Za-z]+Error: /gm,)?.length,).toBe(1,);
       },
     },),
