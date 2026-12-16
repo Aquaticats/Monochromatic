@@ -177,12 +177,17 @@ function stateMatches(
     expected,
     observed,
   }: {
-    readonly expected: ExpectedObservedState;
-    readonly observed: JsonObject;
+    readonly expected: Readonly<ExpectedObservedState>;
+    readonly observed: Readonly<JsonObject>;
   },
 ): boolean {
   return Object.entries(expected,)
-    .every(function expectedEntryMatches([key, value,],): boolean {
+    .every(function expectedEntryMatches(
+      [key, value,]: readonly [
+        string,
+        JsonScalar,
+      ],
+    ): boolean {
       return observed[key] === value;
     },);
 }

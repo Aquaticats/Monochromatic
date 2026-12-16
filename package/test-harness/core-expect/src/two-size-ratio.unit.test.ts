@@ -20,7 +20,9 @@ await describe({
         const measurement = measureTwoSizeRatio({
           grow: (inputSize,) => 'a'.repeat(inputSize,),
           run: (text,) => {
-            for (const char of text) void char;
+            let seen = 0;
+            for (const char of text) seen += char.length;
+            return seen;
           },
           size,
         },);

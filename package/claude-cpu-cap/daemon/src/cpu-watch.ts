@@ -3,7 +3,6 @@
 //    (Claude Code recreates that cgroup in every boot and has no CPU limit setting of its own).
 // 2. Logs one line per alert or recovery when the system degrades; routine samples go to the sample log only.
 // Test the alert path with e.g. `CPU_WATCH_LIMIT_CPU_SOME=0 node cpu-watch.ts`.
-import { once, } from 'node:events';
 import { cpus, } from 'node:os';
 import { setInterval, } from 'node:timers/promises';
 import {
@@ -133,10 +132,13 @@ export async function stopOnSigterm({
   l: Logger;
   controller: AbortController;
 }>,): Promise<void> {
-  await once(
-    process,
-    'SIGTERM',
-  );
+  /* oxlint-disable-next-line promise/avoid-new -- `process` reports SIGTERM through an event, so a promise that settles once is the only bridge (rule PP1). */
+  await new Promise<void>(function waitForSigterm(resolve,) {
+    process.once(
+      'SIGTERM',
+      resolve,
+    );
+  },);
   l.info('WATCHER-STOPPED claude-cpu-watch received SIGTERM; no alerts until it restarts',);
   await l.flush();
   controller.abort();

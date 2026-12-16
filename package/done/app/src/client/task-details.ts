@@ -70,7 +70,7 @@ const app = appElement;
 /**
  Task detail web component configured with server-provided data.
  */
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- createElement returns HTMLElement but task-detail is registered as TaskDetail
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- createElement returns HTMLElement but task-detail is registered as TaskDetail
 const detail = document.createElement('task-detail',) as TaskDetail;
 detail.configure({
   task,

@@ -133,7 +133,7 @@ export function createTaskCard(
     readonly options: TaskCardOptions;
   },
 ): TaskCard {
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- custom element registered as "task-card" */
+  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- custom element registered as "task-card" */
   /**
    Configured custom element returned to the caller for DOM insertion.
    */

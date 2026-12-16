@@ -82,7 +82,7 @@ type NewTaskDialog = {
  ```
  */
 export function createNewTaskDialog(): NewTaskDialog {
-  /* oxlint-disable typescript/no-unsafe-type-assertion -- createElement returns HTMLElement but task-detail is registered as TaskDetail */
+  /* oxlint-disable typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- createElement returns HTMLElement but task-detail is registered as TaskDetail */
   /**
    Live instance of the custom element so its imperative API stays accessible.
    */
