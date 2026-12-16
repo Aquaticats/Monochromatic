@@ -10,6 +10,7 @@
 import {
   mkdir,
   realpath,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -285,6 +286,30 @@ await describe({
         expect(caught.message,).toContain(gone.store,);
       },
       name: 'names the drive when an explicit path goes through the repository link and the drive is not mounted',
+    },),
+    it({
+      fn: async () => {
+        /**
+         Self-referential symlink that exists but cannot be resolved.
+         */
+        const loopPath = join(temp.root, 'unresolvable-store.json',);
+        await symlink('unresolvable-store.json', loopPath,);
+        /**
+         Rejection for the unresolvable explicit path.
+         */
+        const caught = await captureReadError({
+          env: fixtureEnvironment({}),
+          home: fixture.root,
+          keys: ['EXA_API_KEY',],
+          path: loopPath,
+        },);
+        expect(caught,).toBeInstanceOf(EnvLocalJsonPathError,);
+        if (!(caught instanceof EnvLocalJsonPathError))
+          throw new Error('unresolvable-path rejection was not the path error',);
+        expect(caught.reason,).toBe('unresolvable',);
+        expect(caught.message,).toContain('cannot be resolved to a canonical path',);
+      },
+      name: 'reports an explicit path that cannot be resolved as unresolvable rather than missing',
     },),
     it({
       fn: async () => {

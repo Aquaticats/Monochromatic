@@ -76,6 +76,7 @@ resolved against `cwd`.
 Neither falls through to discovery,
 and a missing,
 unreadable,
+unresolvable,
 or non-file explicit path is a hard `EnvLocalJsonPathError`.
 
 Without `path`,
@@ -175,6 +176,7 @@ not from the public index:
 
 - `EnvLocalJsonPathError` - explicit path missing,
   unreadable,
+  unresolvable,
   or not a file;
   also an unusable discovery directory.
 - `EnvLocalJsonReadError` - a discovered store existed but could not be read.

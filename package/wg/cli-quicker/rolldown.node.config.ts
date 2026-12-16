@@ -16,6 +16,7 @@ const config: NodeFlavorConfigs = perEntryNodeConfig({
     './src/policy-routing-conflict.ts',
     './src/exempt-mark-reservation.ts',
     './src/opensnitch.ts',
+    './src/opensnitch-state.ts',
     './src/opensnitch-config-tree.ts',
     './src/opensnitch-live.ts',
     './src/opensnitch-daemon-config.ts',
@@ -44,6 +45,7 @@ const config: NodeFlavorConfigs = perEntryNodeConfig({
     './src/tunnel-cleanup.ts',
     './src/tunnel-bypass-path.ts',
     './src/tunnel-route.ts',
+    './src/tunnel-route-add.ts',
     './src/tunnel-bypass-watch-process-group.ts',
     './src/tunnel-bypass-watch-record.ts',
     './src/ip-delete.ts',
@@ -80,6 +82,7 @@ const config: NodeFlavorConfigs = perEntryNodeConfig({
     './src/bypass-watch-sentinel-marker.ts',
     './src/bypass-watch-sentinel-service.ts',
     './src/system-stop.ts',
+    './src/scratch-parent.ts',
   ],
 },);
 

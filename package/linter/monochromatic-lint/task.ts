@@ -71,10 +71,10 @@ export default {
   },
   'test:rust-style': {
     description: 'Run the Rust-style fixture tests in the bounded snapshot',
-    run: 'node bin/test-container.ts --rust-style',
+    run: 'node bin/test-container.ts rust_tests_in_sidecars',
   },
   'test:markdown': {
     description: 'Run the Markdown fixture tests in the bounded snapshot',
-    run: 'node bin/test-container.ts --markdown',
+    run: 'node bin/test-container.ts markdown',
   },
 } satisfies PackageTaskFile;

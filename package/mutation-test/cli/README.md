@@ -63,6 +63,8 @@ writes the NUL-separated list next to each shard manifest,
 and the container copies exactly those paths with `rsync --files-from`.
 A tracked file deleted in the working tree is skipped,
 and generated directories such as `node_modules` and `dist` stay excluded as a second guard.
+A listed path under one of those excluded directory names stops the run with an error naming the path,
+so a tracked source file is never silently dropped from the shard work tree.
 
 ## Type-check filter
 
