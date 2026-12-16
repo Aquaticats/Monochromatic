@@ -20,7 +20,11 @@
 /// ```
 use std::{
     ffi::OsStr,
-    process::Command,
+    os::unix::process::ExitStatusExt,
+    process::{
+        Command,
+        ExitStatus,
+    },
     time::{
         Duration,
         Instant,
@@ -96,6 +100,36 @@ const POLL_INTERVAL: Duration = Duration::from_millis(200);
 
 /// Grace period between compositor close request and forced child termination.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
+
+/// Offset the shell convention adds to a signal number in an exit code.
+///
+/// What:
+///      `const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;`.
+///  A process killed by signal `n` is reported as `128 + n`, the status shells
+///  return for the same event.
+/// Why:
+///       A signal-killed hosted client must not be reported as a successful run;
+///       128 + n is the established non-zero code that names the signal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SIGNAL_EXIT_CODE_OFFSET = 128;
+/// ```
+const SIGNAL_EXIT_CODE_OFFSET: i32 = 128;
+
+/// Exit code reported when a wait status carries neither an exit code nor a signal.
+///
+/// What:
+///      `const FALLBACK_EXIT_CODE: i32 = 1;`.
+///  The conventional failure status.
+/// Why:
+///       A status of an unknown shape still must not report success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FALLBACK_EXIT_CODE = 1;
+/// ```
+const FALLBACK_EXIT_CODE: i32 = 1;
 
 /// Applies child-only Wayland and optional private session-bus environment.
 fn configure_child_environment(
@@ -200,6 +234,54 @@ pub fn spawn_child(
     return Ok(());
 }
 
+/// What the event loop does when the nested window's close button is pressed.
+///
+/// What:
+///      `pub enum WindowCloseAction { RequestShutdown, StopLoop }`.
+///  `RequestShutdown` asks the hosted client to close and keeps the loop running
+///  until the child exits; `StopLoop` ends the loop at once.
+/// Why:
+///       A live hosted client must be stopped and waited for;
+///  only when no child remains may the loop end directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WindowCloseAction = 'request-shutdown' | 'stop-loop';
+/// ```
+pub enum WindowCloseAction {
+    /// Ask the hosted client to close and let the poll timer wait for it.
+    RequestShutdown,
+    /// End the event loop now because no hosted client remains.
+    StopLoop,
+}
+
+/// Decide what a nested-window close request does with the hosted client.
+///
+/// What:
+///      `pub fn window_close_action(hosted_child_running: bool) -> WindowCloseAction`.
+///  Returns `RequestShutdown` while a hosted child is present and `StopLoop` otherwise.
+/// Why:
+///       Stopping the loop drops the child handle without killing the process,
+///  so a running hosted app and its wrapper would outlive the compositor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowCloseAction(hostedChildRunning: boolean): WindowCloseAction {
+///   return hostedChildRunning ? 'request-shutdown' : 'stop-loop';
+/// }
+/// ```
+pub fn window_close_action(hosted_child_running: bool) -> WindowCloseAction {
+    // What:     `if hosted_child_running { return WindowCloseAction::RequestShutdown; }`.
+    //           The usual case: a child is still hosted.
+    // Why:      Its close request must be sent and its exit awaited.
+    if hosted_child_running {
+        return WindowCloseAction::RequestShutdown;
+    }
+    // What:     `return WindowCloseAction::StopLoop;`. No child handle remains.
+    // Why:      Nothing would ever stop the loop again, so end it directly.
+    return WindowCloseAction::StopLoop;
+}
+
 /// Requests graceful xdg-toplevel close and schedules force-stop fallback.
 pub fn request_hosted_client_shutdown(state: &mut Compositor) {
     let mut toplevels = Vec::new();
@@ -225,6 +307,43 @@ fn shutdown_expired(
     now: Instant,
 ) -> bool {
     return matches!(deadline, Some(value) if now >= value);
+}
+
+/// The exit code the compositor reports for a hosted client's wait status.
+///
+/// What:
+///      `fn reported_exit_code(status: ExitStatus) -> i32`.
+///  Returns the child's own code when it exited normally,
+///  `128 + signal` when a signal killed it,
+///  and `FALLBACK_EXIT_CODE` for a status with neither.
+/// Why:
+///       `ExitStatus::code` is `None` for a signal-killed process;
+///  mapping that to 0 reported success for a client the compositor had to kill.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportedExitCode(status: ExitStatus): number {
+///   if (status.code !== null) return status.code;
+///   if (status.signal !== null) return 128 + status.signal;
+///   return 1;
+/// }
+/// ```
+fn reported_exit_code(status: ExitStatus) -> i32 {
+    // What:     `if let Some(code) = status.code() { return code; }`. A normal exit carries
+    //           its own code and is reported unchanged.
+    // Why:      Preserve the hosted app's exit status as before.
+    if let Some(code) = status.code() {
+        return code;
+    }
+    // What:     `if let Some(signal) = status.signal() { return SIGNAL_EXIT_CODE_OFFSET + signal; }`.
+    //           A signal-killed process has no code, only the signal number.
+    // Why:      Report a non-zero code in the shell's 128 + signal convention.
+    if let Some(signal) = status.signal() {
+        return SIGNAL_EXIT_CODE_OFFSET + signal;
+    }
+    // What:     `return FALLBACK_EXIT_CODE;`. Neither field was available.
+    // Why:      Never report success for a status whose fate is unknown.
+    return FALLBACK_EXIT_CODE;
 }
 
 /// Register the periodic child-exit poll on the event loop.
@@ -310,15 +429,19 @@ fn poll_child(state: &mut Compositor) {
     // Why:      React to each possible state.
     match child.try_wait() {
         Ok(Some(status)) => {
-            // What:     `let code = status.code().unwrap_or(0);`. `code()` returns
-            //           `Option<i32>` (None when the process was killed by a signal);
-            //           `.unwrap_or(0)` substitutes 0 in that case.
-            // Why:      A single integer exit code to propagate.
-            let code = status.code().unwrap_or(0);
+            // What:     `let code = reported_exit_code(status);`. Map the wait status to
+            //           a non-zero code when a signal killed the child.
+            // Why:      A force-stopped client must not be reported as a successful run.
+            let code = reported_exit_code(status);
 
-            // What:     `info!(...)`. Log the exit code.
-            // Why:      Make shutdown visible.
-            info!("hosted client exited with code {code}");
+            // What:     `info!(...)`. Log the exit code, naming the signal when one killed
+            //           the child.
+            // Why:      Make shutdown visible and explain a 128 + signal status.
+            if let Some(signal) = status.signal() {
+                info!("hosted client was killed by signal {signal}; reporting exit code {code}");
+            } else {
+                info!("hosted client exited with code {code}");
+            }
 
             // What:     `state.child_exit_code = Some(code);`. Record it for `main`.
             // Why:      `run` returns this as the program's exit code.
@@ -352,10 +475,12 @@ fn poll_child(state: &mut Compositor) {
             state.child = None;
             state.shutdown_deadline = None;
 
-            // What:     `state.loop_signal.stop();`. End the loop; without a hostable
-            //           child there is nothing to do.
-            // Why:      Fail closed rather than spin.
-            state.loop_signal.stop();
+            // What:     `state.fail(...)`. Record the wait failure as the session's fatal
+            //           error and end the loop; `run` returns it and exits non-zero.
+            // Why:      Fail closed with a reported error instead of an unreported success.
+            state.fail(
+                anyhow::Error::new(err).context("waiting for the hosted client to exit failed"),
+            );
         }
     }
 }
