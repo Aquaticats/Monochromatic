@@ -18,8 +18,11 @@ after a session wrote that ZFS runs still count against "the cap" here:
 "The real limit is the agent cap?
 Didn't I say the 20 is not really a cap on this new disk?
 We talked about this at least 3 times."
-The search itself waits for the wrapper's ZFS route,
-by the owner's word of 2026-11-18.
+The search waited for the wrapper's ZFS route from 2026-11-18,
+and the owner lifted that on 2026-12-02 ("Hold is over (Recommended)",
+issue 6377).
+It runs since 2026-12-15T22:50:09-05:00,
+at the level the newest heading under "Readings on the new drive" names.
 Every number below this paragraph was measured on the old drives (the SATA 860 EVO and the old NVMe),
 whose stalls set it,
 and none of them holds on the new drive.
@@ -442,6 +445,27 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
     for example `systemd-run --user --unit=disk-ceiling-probe-...-level-<n>-<time>
     --collect --property=MemoryMax=512M --property=CPUQuota=100% --property=TasksMax=64 --property=IOWeight=1 node
     <loop> <n> 28800 5000 60 <search folder>/keep/probe-readings-timed-by-hyperfine.jsonl`.
+
+### Level 28, started 2026-12-15T22:50:09-05:00
+
+- The probe of this package (`hold-the-write-and-sync-probe`) runs for two hours,
+  with a first reading of 1.8 ms on both datasets.
+- A unit starts the next waiting brief while fewer than 28 agents run,
+  at least 8 GiB of memory is available,
+  and no merge or other start is going on.
+- 28 is no doubling of 20.
+  With 19 agents and the wrapper's whole test suite going,
+  46 to 50 of 61 GiB of memory were in use,
+  and it was memory that froze the desktop on 2026-11-22
+  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`).
+  So this level steps by what the memory lets in,
+  and 40 comes after it when it held for an hour.
+- Level 20 has no verdict of the probe.
+  About that many agents ran in the evening before this level,
+  without it.
+- The pools were not the bound:
+  49 runs ended in the 2.2 hours before 22:47:09,
+  and their summaries count one rate limit between them.
 
 ### Wrapper rounds resumed by search on 2026-11-30, from 13:33:18 to 16:35:57 -05:00
 
