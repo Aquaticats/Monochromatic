@@ -302,6 +302,46 @@ await describe({
           },
         },),
         it({
+          name: 'answers silence in a repository nested inside another checkout, and never climbs to the outer config',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             The outer checkout, which holds a config the walk must never reach.
+             */
+            const outer = join(workspace.path, 'outer',);
+            await makeCheckout({ root: outer, },);
+            /**
+             The nested repository, which has its own Git marker but no file-enforcer config.
+             */
+            const inner = join(outer, 'nested',);
+            await makeCheckout({
+              root: inner,
+              config: false,
+            },);
+            /**
+             A subfolder of the nested repository the session starts in.
+             */
+            const subfolder = join(inner, 'package', 'some-package',);
+            await mkdir(subfolder, { recursive: true, },);
+            /**
+             Every call the runner received, which must be none.
+             */
+            const calls: { command: string; words: readonly string[]; folder: string }[] = [];
+            /**
+             What the hook answers when the nested repository holds no config.
+             */
+            const warning = await refreshTheLocalGeneratedFiles({
+              start: subfolder,
+              run: recordingRunner({
+                calls,
+                answer: { ran: true, status: 0, stdout: '', stderr: '', },
+              },),
+            },);
+            expect(warning,).toBe('',);
+            expect(calls,).toEqual([],);
+          },
+        },),
+        it({
           name: 'runs write --outputs local once in the checkout root from a subfolder, and answers silence on success',
           fn: async () => {
             await using workspace = await makeWorkspace();
@@ -335,6 +375,28 @@ await describe({
               words: ['write', '--outputs', 'local',],
               folder: checkout,
             },],);
+          },
+        },),
+        it({
+          name: 'answers one line and never throws when the runner throws',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             The checkout the session opened in.
+             */
+            const checkout = join(workspace.path, 'checkout',);
+            await makeCheckout({ root: checkout, },);
+            /**
+             What the hook answers when the runner throws.
+             */
+            const warning = await refreshTheLocalGeneratedFiles({
+              start: checkout,
+              run: async function throwAtOnce() {
+                throw new Error('the stand-in runner threw',);
+              },
+            },);
+            expect(warning,).toContain('the stand-in runner threw',);
+            expect(warning,).not.toContain('\n',);
           },
         },),
         it({
@@ -566,7 +628,7 @@ await describe({
           },
         },),
         it({
-          name: 'answers undefined when no error event was printed',
+          name: 'answers no-error when no error event was printed',
           fn: async () => {
             expect(errorEventIn({ stdout: 'not json\n{"type":"result","code":"write-done","message":"ok"}\n', },),)
               .toEqual({ kind: 'no-error', },);
