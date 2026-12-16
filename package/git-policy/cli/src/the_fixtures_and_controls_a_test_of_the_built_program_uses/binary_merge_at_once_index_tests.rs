@@ -54,10 +54,12 @@ pub(super) const MARKER_PATIENCE: Duration = Duration::from_secs(120);
 /// How often a control looks for a marker.
 const INSPECT_POLL: Duration = Duration::from_millis(20);
 
-/// How many files each branch adds, as in the issue's reproduction.
+/// How many files each branch adds,
+/// as in the issue's reproduction.
 const FILES_PER_BRANCH: usize = 8;
 
-/// The branches each control merges, one after the other.
+/// The branches each control merges,
+/// one after the other.
 const BRANCHES: [&str; 2] = ["one", "two"];
 
 /// How many rounds the side-by-side control runs.
@@ -68,7 +70,8 @@ const SIDE_BY_SIDE_ROUNDS: usize = 20;
 /// The test-only switch that shortens the install wait for the save control.
 pub(super) const INSTALL_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_INSTALL_CEILING_MS";
 
-/// The ceiling the save control gives that wait, in whole milliseconds.
+/// The ceiling the save control gives that wait,
+/// in whole milliseconds.
 pub(super) const INSTALL_CEILING_MILLIS: &str = "1200";
 
 /// What:

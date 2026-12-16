@@ -262,7 +262,8 @@ fn owner_liveness(
 ///  The install's own entry point takes the mark where it decides to write,
 /// so a command that arrives while another merge installs never begins a second install;
 /// it reads what the mark says and saves its merge beside the checkout.
-///  The mark is published whole without a sync: a process killed before it is published leaves no mark,
+///  The mark is published whole without a sync:
+///  a process killed before it is published leaves no mark,
 ///  a power loss loses a mark whose merge is gone too,
 ///  and a mark that survives a kill names a dead owner the next command clears.
 ///
@@ -390,7 +391,8 @@ fn the_ceiling() -> Duration {
 }
 
 /// What:
-///  Wait, bounded,
+///  Wait,
+///  bounded,
 /// for the merge that is installing in this worktree,
 /// saying what is waited for and who holds it.
 /// Why:

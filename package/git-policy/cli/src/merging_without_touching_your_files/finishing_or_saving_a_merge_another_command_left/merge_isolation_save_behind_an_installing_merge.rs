@@ -75,7 +75,8 @@ use std::path::PathBuf;
 /// its commit on a side ref,
 /// a record that names it,
 /// and the next command in this worktree finishes it.
-///  The person's own bytes are still in the worktree, so the record names no capture and the capture's ref goes.
+///  The person's own bytes are still in the worktree,
+///  so the record names no capture and the capture's ref goes.
 ///  The ref the person typed is kept,
 ///  so the next command merges that branch again on the head the other merge made where it can.
 ///

@@ -79,7 +79,8 @@ use std::path::{
 /// the transaction it is written under,
 /// and why the merge must wait for a later command,
 /// or nothing when the index is free;
-///  or, when another live merge installs here,
+///  or,
+///  when another live merge installs here,
 /// the mark's holder and the intent with no record written.
 /// Why:
 ///   Every later step of the merge names the record and the transaction,
@@ -100,10 +101,12 @@ pub(crate) struct TheRecordAndTheLockLook {
     /// Why the merge is saved for a later command instead of applied now,
     /// or nothing when nothing holds the lock.
     pub not_now: Option<WhyTheMergeIsSaved>,
-    /// The mark of this worktree's install, held until the install ends;
+    /// The mark of this worktree's install,
+    /// held until the install ends;
     /// nothing when another live merge holds it.
     pub guard: Option<InstallGuard>,
-    /// The process installing in this worktree, when another live merge holds the mark;
+    /// The process installing in this worktree,
+    /// when another live merge holds the mark;
     /// nothing when this command wrote its record.
     pub installing_elsewhere: Option<i64>,
 }

@@ -215,7 +215,8 @@ fn hold_the_merge_at(
     };
 }
 
-/// The records, install mark and index lock a finished merge leaves none of.
+/// The records,
+/// install mark and index lock a finished merge leaves none of.
 fn assert_nothing_of_the_merge_is_left(repo: &Path) {
     assert_eq!(
         records_in(
@@ -238,8 +239,7 @@ fn assert_nothing_of_the_merge_is_left(repo: &Path) {
 }
 
 /// What:
-///  A commit of one named path that arrives while a merge carries the person's work at `merge-cleared`
-///  lands,
+///  A commit of one named path that arrives while a merge carries the person's work at `merge-cleared` lands,
 ///  the merge lands on the head it made,
 ///  and the index holds every path of the branch.
 /// Why:
@@ -328,8 +328,7 @@ fn a_commit_of_a_path_beside_a_merge_at_merge_cleared_leaves_a_whole_index() {
 }
 
 /// What:
-///  A commit of another session's staged path that arrives at `merge-intent` of a clean merge
-///  lands,
+///  A commit of another session's staged path that arrives at `merge-intent` of a clean merge lands,
 ///  the merge lands after it,
 ///  and the worktree ends clean with the index equal to the branch.
 /// Why:
