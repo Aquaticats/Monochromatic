@@ -35,6 +35,7 @@ runWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', ['--fix', 
 
 [tasks."test:unit"]
 extends = "test:unit"
+depends = ["build"]
 
 [tasks."verify:extension"]
 depends = ["build"]

@@ -33,6 +33,7 @@ extends = "buildAndLint:types"
 
 [tasks.test]
 description = "Run unit tests for every numeric-format category"
+depends = ["build"]
 run = "node src/self.unit.test.ts"
 
 [tasks.buildAndTest]

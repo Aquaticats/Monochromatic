@@ -1287,6 +1287,15 @@ The same ordering is what the type check needs and nothing states it.
 
 ### The ordering is declared where a package needs it
 
+On 2026-12-16 every package whose unit tests read its own built copy declares
+`depends = ["build"]` on the task that runs them, 87 packages in all (84 `test:unit` tasks and 3 `test` tasks).
+`package/monorepo-task/core-exec/src/package-unit-tests-build-first.unit.test.ts` holds the relation,
+reading every active package's `mise.toml` and unit test import graph.
+The shared `test:unit` template cannot carry the dependency for every package:
+42 packages have no `build` task, so a template `depends` fails them with `task not found: build`,
+and a package task cannot opt out with `depends = []` because mise still applies the template's;
+5 more packages build an app or fonts whose unit tests read their sources, so they get no build.
+
 A package whose `lint:types` reads its own built copy declares the build rather
 than leaving the ordering to the caller:
 `depends = ["build:js:node"]` on `lint:types`,
@@ -1507,9 +1516,8 @@ mise run //package/logger/core:test:unit
 Neither `test:unit` nor `lint:types` declared `build` as a dependency when that was observed,
 so the ordering stayed the caller's.
 A package that needs the ordering now declares it:
-`package/logger/core` does not,
-while `package/pi-shared/subagent-driver` (issue 6409) and `package/mvm/cli`
-(issue 6707) do,
+`package/logger/core` and `package/toml-edit/core` do since 2026-12-16 (issue 6637),
+as `package/pi-shared/subagent-driver` (issue 6409) and `package/mvm/cli` (issue 6707) already did,
 with a guard test that fails when the declaration goes
 (see "The ordering is declared where a package needs it").
 

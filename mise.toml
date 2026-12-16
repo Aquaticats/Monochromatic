@@ -738,7 +738,10 @@ run = "{{vars.refuse_forwarded_words_without_usage}}\n{{vars.fanout}}\n{{vars.fo
 #region tasks
 #
 # Task naming follows `${category}${optional(`--${modifier}`)}:${child}`
-# never use depends or post depends, use run only because it's the easiest to understand.
+# never use depends or post depends, use run only because it's the easiest to understand,
+# except `depends = ["build"]` on the task that runs unit tests reading the built copy: a
+# child task extending a template cannot prepend a build to the inherited run, and the guard
+# `package/monorepo-task/core-exec/src/package-unit-tests-build-first.unit.test.ts` holds it.
 
 #region Utility Tasks
 
