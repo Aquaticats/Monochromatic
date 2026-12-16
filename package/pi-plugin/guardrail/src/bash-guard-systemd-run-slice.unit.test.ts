@@ -163,6 +163,11 @@ const REWRITTEN_COMMANDS: readonly RewriteFixture[] = [
     command: 'systemd-run --user -p Description=work -- true',
     expected: `systemd-run ${SLICE_WORD} --user -p Description=work -- true`,
   },
+  {
+    label: 'several calls where only one names a slice',
+    command: 'systemd-run --user --slice=custom.slice a && systemd-run --user b',
+    expected: `systemd-run --user --slice=custom.slice a && systemd-run ${SLICE_WORD} --user b`,
+  },
 ];
 
 const UNCHANGED_COMMANDS: readonly UnchangedFixture[] = [
@@ -203,6 +208,14 @@ const UNCHANGED_COMMANDS: readonly UnchangedFixture[] = [
   {
     label: 'a call that only prints help',
     command: 'systemd-run --user --help',
+  },
+  {
+    label: 'a sliced call reached through env',
+    command: 'env FOO=1 systemd-run --user --slice=custom.slice -- true',
+  },
+  {
+    label: 'a sliced call reached through an absolute path',
+    command: '/usr/bin/systemd-run --user --slice=custom.slice -- true',
   },
   { label: 'a call that is not --user', command: 'systemd-run --scope -- true', },
   { label: 'a call whose last scope option is --system', command: 'systemd-run --user --system -- true', },
