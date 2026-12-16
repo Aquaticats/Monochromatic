@@ -600,6 +600,33 @@ fn toml_keys_sets_guarded_keys_appends_blocks_and_keeps_comments() {
 }
 
 #[test]
+fn mirror_reports_a_source_entry_whose_name_is_not_valid_utf8() {
+    use std::os::unix::ffi::OsStringExt;
+    let dir = scratch_dir();
+    write_files(dir.path(), &[("src/good.md", "good")]);
+    let bad_name = std::ffi::OsString::from_vec(vec![b'b', b'a', b'd', 0xff]);
+    fs::write(dir.path().join("src").join(&bad_name), "bad")
+        .expect("the undecodable fixture is writable");
+    let config = r#"{"rules": [{"kind": "mirror", "id": "m", "from": "src", "to": "dst"}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "name-not-utf8"), 1, "{events1:?}");
+    let message = &events1
+        .iter()
+        .find(|event| return event.code == "name-not-utf8")
+        .expect("the finding")
+        .message;
+    assert!(
+        message.contains("src") && message.contains("62 61 64 ff"),
+        "{message}"
+    );
+    assert!(
+        !dir.path().join("dst").exists(),
+        "a run that cannot read every source name writes nothing"
+    );
+}
+
+#[test]
 fn toml_keys_leaves_a_table_valued_key_alone() {
     let dir = scratch_dir();
     let manifest = concat!(
