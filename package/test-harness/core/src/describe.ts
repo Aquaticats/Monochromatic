@@ -204,6 +204,14 @@ async function runDescribe(
    */
   const isSequential = effectiveConcurrency <= 1;
 
+  if ((!isSequential) && (!isUnbounded) && (!Number.isInteger(effectiveConcurrency,))) {
+    throw new TypeError(
+      `Suite "${name || '(root)'}" received concurrency ${
+        String(effectiveConcurrency,)
+      }; expected 1 for sequential runs, a whole number above 1 for bounded runs, or Infinity for unbounded runs.`,
+    );
+  }
+
   if (name !== '') {
     /**
      Inline annotation describing this suite's dispatch mode for the `start` debug line.
@@ -286,6 +294,10 @@ async function runDescribe(
      */
     const runPrefix = runLabel === '' ? '' : `${runLabel.trim()} `;
     /**
+     Wall-clock start used for the suite-level duration report, sampled before any child is dispatched so the reported duration covers dispatch too.
+     */
+    const startTime = performance.now();
+    /**
      Selected child dispatcher; assigned once so the subsequent timeout wrapper and await both see the same promise.
      */
     const settleAll: Promise<PromiseSettledResult<DescribeResult | ItResult>[]> =
@@ -320,10 +332,6 @@ async function runDescribe(
       },)
       : settleAll;
 
-    /**
-     Wall-clock start used for the suite-level duration report.
-     */
-    const startTime = performance.now();
     /**
      Awaits the settle promise while surfacing timeout failures inline.
      Extracted so the binding stays `const`; the catch always re-throws,
@@ -412,7 +420,11 @@ async function runDescribe(
         );
       }
       else {
-        logPass(passedNames.join(', ',),);
+        logPass(
+          runPrefix === ''
+            ? passedNames.join(', ',)
+            : `${passedNames.join(', ',)} ${runPrefix.trim()}`,
+        );
       }
     }
 
