@@ -145,7 +145,7 @@ const UGREP_SPEC: GrepLikeSpec = GrepLikeSpec {
     off_short_anywhere: &['p'],
     off_long_anywhere: &["--no-dereference"],
     off_long: &[],
-    override_flag: Some("--no-dereference"),
+    override_flag: None,
     value_short: "ABCDdefm",
     value_long: &[
         "--after-context",

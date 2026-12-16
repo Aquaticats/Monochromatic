@@ -133,7 +133,7 @@ fn each_tool_rewrites_its_own_follow_flag() {
         ("find", &["-L", "root", "-name", "x"], "root/link.txt"),
         ("fd", &["--follow", "needle", "root"], "root/linkdir"),
         ("du", &["-L", "-s", "root"], "root/link.txt"),
-        ("tree", &["-l", "root"], "root/link.txt"),
+        ("tree", &["-l", "root"], "root/linkdir"),
         ("ugrep", &["-R", "needle", "root"], "root/link.txt"),
         ("ag", &["--follow", "needle", "root"], "root/link.txt"),
         ("ack", &["--follow", "needle", "root"], "root/link.txt"),

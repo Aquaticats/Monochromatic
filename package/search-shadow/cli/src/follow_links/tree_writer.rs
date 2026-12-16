@@ -79,6 +79,32 @@ const TREE_VALUE_LONG: &[&str] = &[
 ];
 
 /// What:
+/// `fn is_a_directory(working_directory: &Path, display: &OsString) -> bool` answers whether an added link path reaches
+/// a directory.
+/// Why:
+/// `tree` already lists a symlink to a file as the link it is,
+/// and an extra root that is a file makes tree report an error opening a directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isADirectory = (cwd: string, display: string): boolean => statSync(join(cwd, display)).isDirectory();
+/// ```
+fn is_a_directory(
+    working_directory: &Path,
+    display: &OsString,
+) -> bool {
+    let path: &Path = Path::new(display);
+    let actual = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        working_directory.join(path)
+    };
+    return std::fs::metadata(actual).is_ok_and(|metadata| {
+        return metadata.is_dir();
+    });
+}
+
+/// What:
 /// `pub(super) fn rewrite_tree(arguments, working_directory) -> Option<FollowingRewrite>` rewrites one tree run.
 /// Why:
 /// A run without `-l` returns `None` before any folder is read.
@@ -141,7 +167,7 @@ pub(super) fn rewrite_tree(
         vec![OsString::from(".")]
     };
     let walk = walk_extra_link_paths(working_directory, &roots);
-    let added: usize = walk.paths.len();
+    let mut added: usize = 0;
     let mut rewritten: Vec<OsString> = Vec::new();
     let mut rewrite_index: usize = 0;
     let mut after_double_dash: bool = false;
@@ -209,7 +235,17 @@ pub(super) fn rewrite_tree(
         rewritten.push(OsString::from("."));
     }
     for path in walk.paths {
-        rewritten.push(path);
+        if is_a_directory(working_directory, &path) {
+            // What:     Only a directory link path is added, because tree lists a file link as the link it is.
+            // Why:      An extra root that is a file makes tree report an error opening a directory.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // rewritten.push(path); added += 1;
+            // ```
+            rewritten.push(path);
+            added += 1;
+        }
     }
     return Some(FollowingRewrite {
         arguments: rewritten,
