@@ -161,3 +161,30 @@ await describe({
     },),
   ],
 },);
+
+await describe({
+  name: 'hHtml content modes',
+  children: [
+    it({
+      name: 'rejects text and html together',
+      fn: async () => {
+        expect(() => $({ tag: 'div', text: 'A', html: '<span>B</span>', },),)
+          .toThrow('choose text or html',);
+      },
+    },),
+    it({
+      name: 'rejects text and children together',
+      fn: async () => {
+        expect(() => $({ tag: 'div', text: 'A', children: ['B',], },),)
+          .toThrow('choose text or children',);
+      },
+    },),
+    it({
+      name: 'rejects html and children together',
+      fn: async () => {
+        expect(() => $({ tag: 'div', html: '<span>B</span>', children: ['C',], },),)
+          .toThrow('choose html or children',);
+      },
+    },),
+  ],
+},);

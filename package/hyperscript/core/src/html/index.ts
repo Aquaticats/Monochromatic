@@ -171,6 +171,40 @@ function isValidHtmlName(name: string,): boolean {
 }
 
 /**
+ Rejects options that provide more than one content mode.
+ 
+ `text`, `html`, and non-empty `children` are ways to describe an element's
+ body; supplying two is ambiguous and, in the DOM, one write overwrites the
+ other.
+ 
+ @param hasText - whether text content was supplied
+ 
+ @param hasHtml - whether raw inner HTML was supplied
+ 
+ @param hasChildren - whether non-empty children were supplied
+ 
+ @throws When more than one content mode is present
+ */
+function assertSingleContentMode(
+  {
+    hasText,
+    hasHtml,
+    hasChildren,
+  }: {
+    readonly hasText: boolean;
+    readonly hasHtml: boolean;
+    readonly hasChildren: boolean;
+  },
+): void {
+  if (hasText && hasHtml)
+    throw new Error('choose text or html, not both',);
+  if (hasText && hasChildren)
+    throw new Error('choose text or children, not both',);
+  if (hasHtml && hasChildren)
+    throw new Error('choose html or children, not both',);
+}
+
+/**
  Named parameters for string-based element creation
  */
 type HOptions = {
@@ -267,8 +301,8 @@ type StyleEntry = readonly [
  
  @returns well-formed HTML element string
  
- @throws When a tag or attribute name is invalid, or when a void element
-   carries text, html, or children
+ @throws When a tag or attribute name is invalid, when more than one content
+   mode is supplied, or when a void element carries content
  
  @example
  ```ts
@@ -289,6 +323,11 @@ type StyleEntry = readonly [
 ): string {
   if (!isValidHtmlName(tag,))
     throw new Error(`Invalid HTML tag name: ${tag}`,);
+  assertSingleContentMode({
+    hasText: text !== undefined,
+    hasHtml: html !== undefined,
+    hasChildren: (children !== undefined) && (children.length > 0),
+  },);
 
   /**
    Accumulates serialization fragments so they can be joined once at the end without intermediate string concatenations.
