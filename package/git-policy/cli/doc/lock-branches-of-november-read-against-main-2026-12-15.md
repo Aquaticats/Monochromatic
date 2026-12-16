@@ -10,6 +10,15 @@ and the owner declares completion.
 This report cites no owner acceptance,
 rejection or requested edits.
 
+Tried since with the installed 0.6.1-alpha.107,
+on 2026-12-15:
+with `GIT_DIR` naming an ordinary folder that holds `Cargo.lock`,
+`yarn.lock` and `index.lock`,
+`git status`,
+`git add` and `git fetch` left every file.
+The trial had no record of an ended holder,
+so it does not show the case with one.
+
 ## What this page answers
 
 Each unmerged branch of November 2026 that worked on a lock a killed Git left,

@@ -4,6 +4,18 @@ Owner acceptance: this report cites none.
 
 # Commit and push branches of November read against main, 2026-12-15
 
+Tried since with the installed 0.6.1-alpha.107,
+on 2026-12-15:
+
+- Two merges at once can leave an index that deletes the files one of them brought:
+  four of ten rounds (issue 6983,
+  being mended).
+- A fast-forward writes over an ignored file of the same name and keeps no copy,
+  as Git does by itself.
+- The other pieces were not tried:
+  they are rare or lose nothing,
+  and wait until somebody meets them.
+
 ## What this page read and how it judged
 
 It judges 53 unmerged branches of `package/git-policy/cli` named for commit, push, landing, merge

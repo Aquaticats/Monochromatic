@@ -4,6 +4,14 @@ A Pi run wrote this page, and nobody has checked it.
 It is unapproved and non-final.
 The owner declares completion.
 
+Tried since with the installed 0.6.1-alpha.107,
+on 2026-12-15:
+three states are so.
+`git rm -f --sparse` deletes an edit behind a skip-worktree mark (issue 6979,
+being mended).
+The executable bit behind an `assume-unchanged` mark (issue 6980) and a written path outside the worktree (issue 6981) are stated as known limits in the package's README.
+Cargo's build folder stays exempt by the project's decision of 2026-12-15.
+
 What:
 the ten unmerged branches of 2026-11-11 to 2026-11-16 about commands that discard files,
 and about what was saved before they run,

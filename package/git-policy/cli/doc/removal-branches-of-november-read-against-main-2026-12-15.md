@@ -2,6 +2,24 @@ Unapproved and non-final; written by a Pi run on 2026-12-15, and nobody has chec
 
 # Removal branches of November read against main, 2026-12-15
 
+Tried since with the installed 0.6.1-alpha.107,
+on 2026-12-15:
+
+- Piece 13 and 14 is not so:
+  on a btrfs disk a removal kept a person's nested subvolume and named it,
+  also one that bore the name the wrapper gives to what it deletes.
+- Piece 12 is not so in the state tried:
+  a typed push of a branch that is not checked out moved no branch and published no merge (issue 6426 holds the trial).
+- Piece 8 meets no release:
+  all 170 releases wrote a holder's identity in one spelling.
+- Piece 18 is so,
+  and stated as a known limit in the package's README (issue 6982).
+- Pieces 2,
+  5,
+  15 and 17 were not tried:
+  they are rare,
+  and wait until somebody meets them.
+
 This page reads the eighteen unmerged branches whose names begin `fix/git-policy-cli-`
 and whose tips were written in November 2026, against `main` at `f76d2fa0fb`
 (2026-12-15T20:26:00-05:00).
