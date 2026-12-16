@@ -1,5 +1,2 @@
-declare const _: new(
-  message?: string,
-  name?: string,
-) => Error;
+declare const _: typeof globalThis.DOMException;
 export = _;
