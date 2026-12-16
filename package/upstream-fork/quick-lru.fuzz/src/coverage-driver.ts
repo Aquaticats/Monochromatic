@@ -35,72 +35,21 @@ const evicted: string[] = [];
  Pairs every notified cache in this driver stores, kept in step with the
  storage calls in the scenarios below.
  */
-const STORED_PAIRS: readonly {
-  /**
-   Cache key.
-   */
-  readonly key: string;
-  /**
-   Cache value.
-   */
-  readonly value: string;
-}[] = [
-  {
-    key: 'a',
-    value: 'alpha',
-  },
-  {
-    key: 'b',
-    value: 'beta',
-  },
-  {
-    key: 'c',
-    value: 'gamma',
-  },
-  {
-    key: 'a',
-    value: 'alpha-2',
-  },
-  {
-    key: 'd',
-    value: 'delta',
-  },
-  {
-    key: 'e',
-    value: 'epsilon',
-  },
-  {
-    key: 'f',
-    value: 'zeta',
-  },
-  {
-    key: 'b',
-    value: 'beta-2',
-  },
-  {
-    key: 'c',
-    value: 'c-computed',
-  },
-  {
-    key: 'a',
-    value: 'a-unused',
-  },
-  {
-    key: 'a',
-    value: 'a',
-  },
-  {
-    key: 'b',
-    value: 'b',
-  },
-  {
-    key: 'c',
-    value: 'c',
-  },
-  {
-    key: 'd',
-    value: 'd',
-  },
+const STORED_PAIRS: readonly (readonly [string, string])[] = [
+  ['a', 'alpha',],
+  ['b', 'beta',],
+  ['c', 'gamma',],
+  ['a', 'alpha-2',],
+  ['d', 'delta',],
+  ['e', 'epsilon',],
+  ['f', 'zeta',],
+  ['b', 'beta-2',],
+  ['c', 'c-computed',],
+  ['a', 'a-unused',],
+  ['a', 'a',],
+  ['b', 'b',],
+  ['c', 'c',],
+  ['d', 'd',],
 ];
 
 /**
@@ -370,8 +319,8 @@ function assertEvictionsDescribeStoredPairs(): void {
    Pairs the workload stored, rendered the way the recorder renders them.
    */
   const stored = new Set<string>();
-  for (const pair of STORED_PAIRS)
-    stored.add(renderPair(pair,),);
+  for (const [key, value] of STORED_PAIRS)
+    stored.add(renderPair({ key, value, },),);
   for (const report of evicted) {
     if (!stored.has(report,))
       throw new EvictionReportError(`the cache reported evicting ${report}, which the workload never stored`,);
