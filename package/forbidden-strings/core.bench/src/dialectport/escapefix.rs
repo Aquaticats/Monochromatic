@@ -124,3 +124,7 @@ fn sanitize_class(class: &str) -> String {
     out.push(']');
     return out;
 }
+
+#[cfg(test)]
+#[path = "escapefix_tests.rs"]
+mod tests;

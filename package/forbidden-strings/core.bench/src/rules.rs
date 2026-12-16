@@ -87,3 +87,7 @@ fn extract_pattern(line: &str) -> Option<&str> {
     }
     return None;
 }
+
+#[cfg(test)]
+#[path = "rules_tests.rs"]
+mod tests;

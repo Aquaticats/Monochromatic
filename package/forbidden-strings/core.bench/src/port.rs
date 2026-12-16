@@ -414,3 +414,7 @@ fn split_top_level(
     parts.push(s[start..].to_string());
     return parts;
 }
+
+#[cfg(test)]
+#[path = "port_tests.rs"]
+mod tests;

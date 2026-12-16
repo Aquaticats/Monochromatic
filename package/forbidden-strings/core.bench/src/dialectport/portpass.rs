@@ -410,3 +410,7 @@ pub(crate) fn port_source(text: &str) -> (String, Vec<Ported>) {
     }
     return (out.join("\n"), rules);
 }
+
+#[cfg(test)]
+#[path = "portpass_tests.rs"]
+mod tests;

@@ -309,3 +309,7 @@ fn brace_end(
     }
     return pos + 1;
 }
+
+#[cfg(test)]
+#[path = "caseexpand_tests.rs"]
+mod tests;

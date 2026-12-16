@@ -339,3 +339,7 @@ pub fn bench_line_matches(
         line_batch / concat,
     );
 }
+
+#[cfg(test)]
+#[path = "kernels_tests.rs"]
+mod tests;
