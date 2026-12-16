@@ -489,7 +489,9 @@ one line a minute in `~/temp/agent/disk-ceiling-search-on-the-new-zfs-drive-2026
   A `git worktree add` took 3 min 40 s then,
   against 17 s with a warm cache.
   No write was slow:
-  21 ms was the longest of the first seven minutes the probe read.
+  26 ms was the longest of the first seven the probe took,
+  one a minute from 10:10:59,
+  with 23 to 28 agents at work.
 - What took the memory was no agent.
   Since issue 6991 an agent with its builds holds 300 to 850 MiB,
   26 of them about 10 GiB.
