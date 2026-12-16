@@ -107,8 +107,7 @@ const fixture = await snapshot({
 /**
  Removal of the build context when the run ends.
  */
-await using cleanup = removalOf(fixture.context);
-void cleanup;
+await using _cleanup = removalOf(fixture.context);
 /**
  What the verification container left behind.
  */

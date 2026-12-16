@@ -145,6 +145,13 @@ if (child.exitCode !== 0) throw new Error(`forbidden-strings exited ${String(chi
 description = "Type-check the Rust crate's TypeScript: the bins in bin and the pattern conversions in src"
 extends = "lint:types"
 
+[tasks."lint:types"]
+description = "Type-check the Rust crate's TypeScript: the bins in bin and the pattern conversions in src"
+extends = "lint:types"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:scripts:oxlint"]
 description = "Lint the scanner's TypeScript script paths with Oxlint (default: src and bin)"
 usage = 'arg "[paths]" var=#true help="Package-relative files or directories to lint (default: src and bin)"'
