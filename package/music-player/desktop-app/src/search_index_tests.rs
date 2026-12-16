@@ -562,7 +562,7 @@ fn heap_bytes_counts_the_folder_table_and_its_slot_map() {
 #[test]
 fn heap_bytes_counts_the_single_character_cache() {
     let names: Vec<String> = strings(&["Alpha/a.flac", "Beta/b.flac"]);
-    let mut index: SearchIndex = index_of(&names);
+    let index: SearchIndex = index_of(&names);
     let before: usize = index.heap_bytes();
     match index.search("a") {
         SearchState::Results {
