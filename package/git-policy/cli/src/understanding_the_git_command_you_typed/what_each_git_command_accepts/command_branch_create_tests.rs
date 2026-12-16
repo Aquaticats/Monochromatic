@@ -196,6 +196,65 @@ fn a_plain_branch_creation_carries_its_start_point_name() {
     }
 }
 
+/// What:
+///  Every force spelling Git accepts for `git branch` (short flag, long spellings and prefixes,
+///  clusters and negations, including a later `--no-force`) carries no start point,
+///  while the plain creation still carries one.
+/// Why:
+///  A forced branch creation may move an existing branch and lose its old tip's only name;
+///  only a plain creation at a stranded commit may get the removal allowance.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const line of ['-f saved abc123', '--force saved abc123', '--forc saved abc123', '--no-force saved abc123', '-fv saved abc123', '-f --no-force saved abc123']) {
+///   expect(parseBranchCreationRegion({ subcommand: 'branch', postSubcommandArgs: line.split(' ') }).startPoint).toBeUndefined();
+/// }
+/// ```
+#[test]
+fn every_accepted_force_spelling_carries_no_start_point() {
+    for line in [
+        "-f saved abc123",
+        "saved abc123 -f",
+        "--force saved abc123",
+        "--forc saved abc123",
+        "--no-force saved abc123",
+        "--no-forc saved abc123",
+        "--no-force -f saved abc123",
+        "-f --no-force saved abc123",
+        "--force --no-force saved abc123",
+        "-fv saved abc123",
+        "-vf saved abc123",
+        "-qf saved abc123",
+        "-fq saved abc123",
+        "-fi saved abc123",
+        "-if saved abc123",
+        "-ff saved abc123",
+    ] {
+        let forced: BranchCreationRegion = region(Branch, line);
+        assert!(forced.creates_branch, "{line}");
+        assert_eq!(forced.start_point, None, "{line}");
+    }
+    let plain: BranchCreationRegion = region(Branch, "saved abc123");
+    assert!(plain.creates_branch);
+    assert_eq!(plain.start_point, Some(1));
+    for line in [
+        "--f saved abc123",
+        "--fo saved abc123",
+        "--for saved abc123",
+    ] {
+        let parsed = parse_branch_creation_region(
+            Branch,
+            os_arguments(words(line).as_slice()).as_slice(),
+            &[],
+        );
+        assert_eq!(
+            parsed.expect_err("ambiguous prefix is refused").kind,
+            AmbiguousOption,
+            "{line}"
+        );
+    }
+}
+
 /// Every action option,
 ///  every filter and the kind options stop plain creation.
 #[test]

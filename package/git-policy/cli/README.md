@@ -147,7 +147,8 @@ run the real Git unchanged.
    which runs there (see "Discarding commands").
   `branch-worktree-only` sends branch creation through `git worktree add`,
    and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no
-   branch, tag or remote-tracking branch reaches.
+   branch, tag or remote-tracking branch reaches,
+  while any spelling of the force option (`-f`, `--force`, their prefixes and clusters, and `--no-force`) stays refused.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
    however that pathspec is spelled (`git add .`,
@@ -7430,7 +7431,14 @@ and a configuration that does not name a policy behaves exactly as it did before
    that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise
    strand.
   A start point that a branch,
-   tag or remote-tracking branch already reaches stays refused.
+   tag or remote-tracking branch already reaches stays refused,
+   and so does any spelling of the force option (`-f`,
+   `--force`,
+   their prefixes and clusters,
+   and `--no-force`,
+   including a later one).
+  A branch name that already exists is refused by the policy for a forced or other refused form,
+   and by Git's own refusal for a plain creation.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.
