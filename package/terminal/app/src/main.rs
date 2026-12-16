@@ -459,10 +459,11 @@ fn write_terminal_key(
     key_text: SharedString,
     control: bool,
     alt: bool,
+    shift: bool,
 ) -> Result<()> {
     // What:     `encode_terminal_key(...)` returns bytes or `None` for ignored keys.
     // Why:      Modifier-only and unknown non-printable events should not hit the shell.
-    if let Some(bytes) = encode_terminal_key(key_text.as_str(), control, alt) {
+    if let Some(bytes) = encode_terminal_key(key_text.as_str(), control, alt, shift) {
         // What:     `pty.borrow_mut().write_bytes(bytes.as_slice())?` mutably borrows the
         //           PTY writer and writes the encoded bytes.
         // Why:      The shell receives keyboard input through the PTY master.
@@ -565,8 +566,8 @@ fn main() -> Result<()> {
     });
 
     let key_pty = Rc::clone(&shared_pty);
-    app.on_terminal_key(move |key_text, control, alt| {
-        if let Err(error) = write_terminal_key(&key_pty, key_text, control, alt) {
+    app.on_terminal_key(move |key_text, control, alt, shift| {
+        if let Err(error) = write_terminal_key(&key_pty, key_text, control, alt, shift) {
             log_callback_error("terminal input write failed", error);
         }
     });
