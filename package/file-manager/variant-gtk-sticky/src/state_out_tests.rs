@@ -14,7 +14,8 @@ use std::time::{
 use super::publish_state;
 
 /// Creates a fresh directory under the build directory's test scratch folder.
-/// Why: fixtures stay out of the system temporary directory (`AGENTS.md` rule `XTD`).
+/// Why:
+///  fixtures stay out of the system temporary directory (`AGENTS.md` rule `XTD`).
 fn scratch_directory(tag: &str) -> PathBuf {
     let executable = std::env::current_exe().expect("current test executable");
     let target = executable
@@ -33,7 +34,8 @@ fn scratch_directory(tag: &str) -> PathBuf {
     return dir;
 }
 
-/// Returns every entry name directly under `dir`, sorted for stable comparison.
+/// Returns every entry name directly under `dir`,
+///  sorted for stable comparison.
 fn entry_names(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(dir)
         .expect("read fixture directory")
@@ -49,9 +51,9 @@ fn entry_names(dir: &Path) -> Vec<String> {
     return names;
 }
 
-/// Builds the sibling temporary path the writer uses, by concatenating the
-/// suffix onto the destination's bytes instead of treating the destination as a
-/// directory component.
+/// Builds the sibling temporary path the writer uses,
+///  by concatenating the suffix onto the destination's bytes,
+///  instead of treating the destination as a directory component.
 fn temp_path_for(destination: &Path) -> PathBuf {
     let mut temp = destination.as_os_str().to_os_string();
     temp.push(".tmp");

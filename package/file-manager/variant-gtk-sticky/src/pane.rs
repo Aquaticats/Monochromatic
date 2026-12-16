@@ -113,18 +113,26 @@ const ROW_SPACING: i32 = 6;
 const PREVIEW_ICON_SIZE: i32 = 96;
 
 /// What:
-///  build a directory-listing pane from `snapshot`,
-///  calling `on_activate(entry, force_dup)`
-///       when a row is single-clicked or Enter-activated,
+///  fill a directory pane `container` from `snapshot`,
+///  calling `on_activate(entry, force_dup)` when a row is single-clicked or Enter-activated,
 ///  and `on_close` on the header button.
 /// Why:
-///  identical interaction contract to the original so the boundary tests drive both apps with the same key sequences.
-pub(crate) fn build_listing_pane<A, C>(
+///  identical interaction contract to the original so the boundary tests drive both apps with the same key sequences;
+///  the container exists before the worker read returns so the pane keeps its identity and focus target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fillListingPane(container, snapshot, onActivate, onClose) {
+///   container.append(buildHeader(snapshot.path, onClose));
+///   container.append(buildList(snapshot.entries, onActivate));
+/// }
+/// ```
+pub(crate) fn fill_listing_pane<A, C>(
+    container: &GtkBox,
     snapshot: &DirectorySnapshot,
     on_activate: A,
     on_close: C,
-) -> GtkBox
-where
+) where
     A: Fn(&FileEntry, bool) + 'static,
     C: Fn() + 'static,
 {
@@ -155,14 +163,11 @@ where
         .hexpand(true)
         .build();
     scrolled.add_css_class("fm-list");
-    let container = GtkBox::new(Orientation::Vertical, 0);
-    container.add_css_class("fm-pane");
     container.append(&build_pane_header(
         &snapshot.path.display().to_string(),
         on_close,
     ));
     container.append(&scrolled);
-    return container;
 }
 
 /// What:

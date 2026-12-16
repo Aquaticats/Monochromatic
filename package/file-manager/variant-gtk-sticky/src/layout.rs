@@ -82,7 +82,6 @@ use crate::band::{
 ///  rails draw only in debug runs.
 use crate::constants::{
     DEBUG_TINT_ENV,
-    FOCUS_TARGET_CLASS,
     PANE_GAP,
     PANE_HEIGHT,
     PANE_WIDTH,
@@ -151,6 +150,9 @@ pub(crate) struct StickyLayout {
     /// Column whose pane last received focus,
     ///  used by Left/Right keyboard navigation.
     focused_column: Cell<usize>,
+    /// Pane the model currently marks active,
+    ///  so a reveal timer never steals focus back from a later key press.
+    active_pane: Cell<Option<PaneId>>,
     /// Observer invoked after every scroll-driven reposition,
     ///  used for state output.
     on_scroll: RefCell<Option<Box<dyn Fn()>>>,
@@ -190,6 +192,7 @@ impl StickyLayout {
             placements: RefCell::new(Vec::new()),
             rails: RefCell::new(Vec::new()),
             focused_column: Cell::new(0),
+            active_pane: Cell::new(None),
             on_scroll: RefCell::new(None),
         });
         let weak = Rc::downgrade(&layout);
@@ -243,6 +246,18 @@ impl StickyLayout {
     }
 
     /// What:
+    ///  record the model's active pane.
+    /// Why:
+    ///  scroll reveal timers check it so a pane that stopped being active
+    ///  never takes keyboard focus back from a later key press.
+    pub(crate) fn set_active_pane(
+        &self,
+        active: Option<PaneId>,
+    ) {
+        self.active_pane.set(active);
+    }
+
+    /// What:
     ///  return the column that most recently received pane focus.
     /// Why:
     ///  Left/Right navigation computes its target relative to this value.
@@ -274,7 +289,7 @@ impl StickyLayout {
         let Some(widget) = self.widgets.borrow().get(&id).cloned() else {
             return false;
         };
-        return focus_widget_target(&widget);
+        return crate::focus_target::focus_widget_target(&widget);
     }
 
     /// What:
@@ -456,53 +471,18 @@ impl StickyLayout {
                     f64::from(PANE_HEIGHT),
                 );
                 attempts.set(attempts.get() + 1);
-                if (horizontal && vertical) || attempts.get() >= MAX_REVEAL_ATTEMPTS {
-                    if layout.focus_widget(id) || attempts.get() >= MAX_REVEAL_ATTEMPTS {
-                        return glib::ControlFlow::Break;
-                    }
+                if layout.active_pane.get() != Some(id) {
+                    return glib::ControlFlow::Break;
+                }
+                if ((horizontal && vertical) || attempts.get() >= MAX_REVEAL_ATTEMPTS)
+                    && (layout.focus_widget(id) || attempts.get() >= MAX_REVEAL_ATTEMPTS)
+                {
+                    return glib::ControlFlow::Break;
                 }
                 return glib::ControlFlow::Continue;
             },
         );
     }
-}
-
-/// What:
-///  focus the widget marked as pane `widget`'s focus target,
-///  returning whether focus moved there.
-/// Why:
-///  a pane container is not focusable itself, so GTK refuses a direct
-///  `grab_focus` on it; a listing focuses its list and a preview its body.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function focusWidgetTarget(root: Widget): boolean {
-///   const stack = [root];
-///   while (stack.length > 0) {
-///     const candidate = stack.pop();
-///     if (candidate.hasClass('fm-focus-target') && candidate.grabFocus()) return true;
-///     stack.push(...candidate.children().reverse());
-///   }
-///   return false;
-/// }
-/// ```
-fn focus_widget_target(widget: &Widget) -> bool {
-    let mut stack: Vec<Widget> = vec![widget.clone()];
-    while let Some(candidate) = stack.pop() {
-        if candidate.has_css_class(FOCUS_TARGET_CLASS) && candidate.grab_focus() {
-            return true;
-        }
-        let mut children: Vec<Widget> = Vec::new();
-        let mut child = candidate.first_child();
-        while let Some(current) = child {
-            children.push(current.clone());
-            child = current.next_sibling();
-        }
-        for current in children.into_iter().rev() {
-            stack.push(current);
-        }
-    }
-    return false;
 }
 
 /// What:

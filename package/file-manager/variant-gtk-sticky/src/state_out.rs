@@ -128,10 +128,9 @@ pub(crate) fn write_observed_state(inputs: &ObservedInputs) {
 /// What:
 ///  write `body` through `temp` and rename it onto `path` in the same folder.
 /// Why:
-///  readers poll `path` continuously, so a partial write must never be visible
-///  under the destination name;
-///  keeping the publish step separate lets tests drive a failing rename without
-///  touching the process environment.
+///  readers poll `path` continuously,
+///  so a partial write must never be visible under the destination name;
+///  keeping the publish step separate lets tests drive a failing rename without touching the process environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -175,8 +174,8 @@ fn publish_state(
 /// What:
 ///  delete a temporary state file whose write or rename failed.
 /// Why:
-///  every scroll and model mutation attempts a write, so a repeated failure
-///  would otherwise leave one leaked `.tmp` sibling per attempt in the state folder.
+///  every scroll and model mutation attempts a write,
+///  so a repeated failure would otherwise leave one leaked `.tmp` sibling per attempt in the state folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

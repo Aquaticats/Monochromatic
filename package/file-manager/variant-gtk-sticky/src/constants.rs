@@ -43,9 +43,10 @@ pub(crate) const PANE_GAP: i32 = 12;
 /// What:
 ///  CSS class marking the widget a pane focuses when it receives keyboard focus.
 /// Why:
-///  pane containers are not focusable themselves, so the layout looks up this
-///  explicit target (the listing's `GtkListView` or a preview's body) instead of
-///  guessing through GTK's focus delegation.
+///  pane containers are not focusable themselves,
+///  so the layout looks up this explicit target,
+///  the listing's `GtkListView` or a preview's body,
+///  instead of guessing through GTK's focus delegation.
 pub(crate) const FOCUS_TARGET_CLASS: &str = "fm-focus-target";
 
 /// What:
