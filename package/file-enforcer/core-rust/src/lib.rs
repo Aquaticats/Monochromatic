@@ -716,6 +716,18 @@ pub mod server_connection;
 pub mod watch;
 
 /// What:
+///  `watch_notification` tells the desktop when `watch` reverts a hand-edited generated file.
+/// Why:
+///  The retired TypeScript watcher sent this notification and the Rust watcher lost it;
+/// the module keeps the one bounded `notify-send` attempt out of the watch loop's own logic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function notifyManagedFileEdited(path: string): void
+/// ```
+mod watch_notification;
+
+/// What:
 ///  `client` connects to a server (starting one when needed),
 /// performs the handshake and sends requests.
 /// Why:
