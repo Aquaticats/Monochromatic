@@ -248,7 +248,15 @@ await describe({
               standardError: '',
             });
             await launchNewInstance({ desktopFileName: '', resourceClass: SOME_APP, });
-            expect(await fake.readArguments()).toEqual([SOME_APP]);
+            /**
+             Arguments the stand-in recorded, read once its own write completed.
+             */
+            const recorded = await recordedUntil({
+              readArguments: fake.readArguments,
+              expected: SOME_APP,
+              deadlineMilliseconds: REPORT_DEADLINE_MILLISECONDS,
+            });
+            expect(recorded).toEqual([SOME_APP]);
           },
         }),
         it({
