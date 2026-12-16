@@ -1,3 +1,4 @@
+import { execFile, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -9,6 +10,8 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { fileURLToPath, } from 'node:url';
+import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -21,6 +24,20 @@ import {
   findUnusedExports,
   workspaceResolver,
 } from '../dist/final/node/index.mjs';
+
+/**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ The generic `promisify(execFile)` form trips `strict-void-return`;
+ see `doc/troubleshooting/oxlint-promisify-void-return.md`.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+
+const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ Built CLI entry, so the test runs the artifact a user runs.
+ */
+const CLI_PATH = fileURLToPath(new URL('../dist/final/node/cli.mjs', import.meta.url,),);
 
 /**
  Disposable fixture workspace rooted in a fresh temp directory.
@@ -234,6 +251,39 @@ await describe({
               },);
             expect(names,).not.toContain('used',);
             expect(names,).not.toContain('probed',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'cli entry',
+      children: [
+        it({
+          name: 'resolves the workspace root from a nested package directory',
+          fn: async () => {
+            await using fixture = await fixtureWorkspace();
+            const { stdout, } = await execFileAsync(
+              process.execPath,
+              [CLI_PATH, '--json',],
+              {
+                cwd: join(
+                  fixture.root,
+                  'pkg/one',
+                ),
+                encoding: 'utf8',
+              },
+            );
+            const findings = JSON.parse(stdout,) as readonly {
+              readonly file: string;
+              readonly name: string;
+            }[];
+            expect(findings.map(function toFileAndName(finding,) {
+              return `${finding.file} ${finding.name}`;
+            },),).toEqual([
+              'pkg/one/src/lib.ts dead',
+              'pkg/one/src/lib.ts DeadShape',
+              'pkg/two/src/index.ts twoMain',
+            ],);
           },
         },),
       ],
