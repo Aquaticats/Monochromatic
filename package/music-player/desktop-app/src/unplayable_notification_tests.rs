@@ -307,6 +307,11 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
         .lock()
         .expect("the address lock is not poisoned") = second_bus.address.clone();
     worker.handle(&files(&["second.wav"]));
+    assert!(
+        worker.connection.is_none(),
+        "the failed post on the dead bus dropped the cached connection"
+    );
+    worker.handle(&files(&["third.wav"]));
     let bodies: Vec<String> = second_calls
         .lock()
         .expect("not poisoned")
@@ -315,7 +320,7 @@ fn a_failed_post_drops_the_connection_and_the_next_report_connects_again() {
         .collect();
     assert_eq!(
         bodies,
-        vec!["second.wav can't be played.".to_string()],
+        vec!["third.wav can't be played.".to_string()],
         "the report after a dead connection reaches the restarted bus"
     );
     assert_eq!(
