@@ -1,5 +1,10 @@
 # agent-browser 0.41.2: an offline render check cannot block egress while serving the page from loopback
 
+This page is unapproved and non-final.
+A merge run on 2026-12-15 wrote its 0.45.1 section and checked the behaviour there;
+nobody has accepted this page,
+and the 0.41.2 symptoms were not re-measured at 0.45.1.
+
 ## Symptom
 
 A guard that serves a directory on `127.0.0.1` and wants the page rendered with no request leaving that server has
