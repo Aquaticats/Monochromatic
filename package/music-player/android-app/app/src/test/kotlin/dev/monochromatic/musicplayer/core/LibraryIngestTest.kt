@@ -91,7 +91,7 @@ class LibraryIngestTest {
             all.chunked(128).forEach { batch ->
                 rig.ingest.accept(batch)
                 accepted += 1
-                waitUntilBlocking("publication of batch $accepted", WAIT_SECONDS * 1_000L) {
+                waitUntilBlocking("publication of batch $accepted", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
                     rig.installed.size >= accepted
                 }
             }
@@ -133,7 +133,9 @@ class LibraryIngestTest {
         val rig = Rig(minIntervalNanos = BURST_INTERVAL_NANOS)
         try {
             List(40) { batch -> List(10) { track(batch * 10 + it) } }.forEach { rig.ingest.accept(it) }
-            waitUntilBlocking("the burst's first publication", WAIT_SECONDS * 1_000L) { rig.installed.isNotEmpty() }
+            waitUntilBlocking("the burst's first publication", TimeUnit.SECONDS.toMillis(WAIT_SECONDS)) {
+                rig.installed.isNotEmpty()
+            }
             val final = rig.ingest.finish()
             assertEquals("the burst must publish once, not per batch", 1, rig.installed.size)
             assertEquals(400, final.built.tracks.size)
