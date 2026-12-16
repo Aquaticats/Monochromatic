@@ -238,7 +238,7 @@ function createDeadlineTimer(
     deadlineMs,
   );
   return {
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       clearTimeout(timer,);
     },
   };

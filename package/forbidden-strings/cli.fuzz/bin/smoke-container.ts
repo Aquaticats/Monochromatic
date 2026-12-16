@@ -198,7 +198,7 @@ async function fuzzRun(fixture: Snapshot): Promise<void> {
   /**
    Removal of the container when its evidence was kept, or a note that it is retained for recovery.
    */
-  await using cleanup = {
+  await using _cleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       if ((state.container !== '') && state.evidencePreserved)
         await run({
@@ -214,7 +214,6 @@ async function fuzzRun(fixture: Snapshot): Promise<void> {
         console.error(`Fuzz evidence retrieval failed; disposable container retained for recovery: ${state.container}`);
     },
   };
-  void cleanup;
   state.container = (await run({
     command: 'podman',
     args: [
@@ -314,8 +313,7 @@ const fixture = await snapshot({
 /**
  Removal of the build context when the run ends.
  */
-await using removal = removalOf(fixture.context);
-void removal;
+await using _removal = removalOf(fixture.context);
 /**
  The fuzzer or Clippy run, whichever the mode selects.
  */

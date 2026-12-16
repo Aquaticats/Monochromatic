@@ -247,37 +247,41 @@ export async function exerciseControls(): Promise<void> {
     unordered.push(value,);
   if (unordered.length !== 2)
     throw new Error('coverage driver unordered diverged; driver inputs are stale',);
-  for await (const value of pMapIterable({
+  for await (const _value of pMapIterable({
     iterable: MAP_INPUTS,
     mapper: stoppingMapper,
     options: { preserveOrder: false, },
-  }))
-    void value;
-  for await (const value of pMapIterable({
+  })) {
+    // Drain: the mapper stops iteration after its first call, and the loop only consumes the stream.
+  }
+  for await (const _value of pMapIterable({
     iterable: MAP_INPUTS,
     mapper: stoppingMapper,
     options: { concurrency: 1, },
-  }))
-    void value;
-  for await (const value of pMapIterable({
+  })) {
+    // Drain: the mapper stops iteration after its first call, and the loop only consumes the stream.
+  }
+  for await (const _value of pMapIterable({
     iterable: twoAsyncValues(),
     mapper: promisedMapper,
     options: {
       concurrency: Number.POSITIVE_INFINITY,
       preserveOrder: false,
     },
-  }))
-    void value;
+  })) {
+    // Drain: the promised mapper answers both inputs, and the loop only consumes the stream.
+  }
   await swallowAsync(async function failingUnorderedStream(): Promise<void> {
-    for await (const value of pMapIterable({
+    for await (const _value of pMapIterable({
       iterable: [
         1,
         2,
       ],
       mapper: failingMapper,
       options: { preserveOrder: false, },
-    }))
-      void value;
+    })) {
+      // Drain: the failing mapper rejects the stream, which the swallow helper records.
+    }
   },);
   /**
    Close counter for the unordered stream's early exit.
@@ -285,7 +289,7 @@ export async function exerciseControls(): Promise<void> {
   const unorderedCloseState: CloseState = {
     closes: 0,
   };
-  for await (const value of pMapIterable({
+  for await (const _value of pMapIterable({
     iterable: closeCounting({
       closeState: unorderedCloseState,
     },),
@@ -296,7 +300,6 @@ export async function exerciseControls(): Promise<void> {
       preserveOrder: false,
     },
   })) {
-    void value;
     break;
   }
   await wait(

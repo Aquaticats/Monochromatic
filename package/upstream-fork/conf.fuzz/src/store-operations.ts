@@ -37,6 +37,7 @@ import {
  exactly the values `JSON` round-trips without loss.
  */
 export type JsonValue =
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- JSON's own grammar carries null as a value (RFC 8259); the generator must mirror it for round-trip parity, and it is not an absence sentinel.
   | null
     | boolean
     | number

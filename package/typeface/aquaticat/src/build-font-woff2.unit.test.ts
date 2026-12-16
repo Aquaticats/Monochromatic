@@ -48,7 +48,7 @@ await describe({
               scratchRoot(),
               'aquaticat-woff2-',
             ),);
-            await using guard = {
+            await using _guard = {
               [Symbol.asyncDispose]: async function removeDirectory(): Promise<void> {
                 await rm(
                   directory,
@@ -56,8 +56,6 @@ await describe({
                 );
               },
             };
-            // The binding exists solely for its dispose hook.
-            void guard;
             /**
              OTF path no converter can read.
              */
@@ -97,7 +95,7 @@ await describe({
               scratchRoot(),
               'aquaticat-woff2-start-',
             ),);
-            await using guard = {
+            await using _guard = {
               [Symbol.asyncDispose]: async function removeDirectory(): Promise<void> {
                 await rm(
                   directory,
@@ -105,8 +103,6 @@ await describe({
                 );
               },
             };
-            // The binding exists solely for its dispose hook.
-            void guard;
             /**
              Empty directory holding no `uv` executable.
              */
@@ -123,7 +119,7 @@ await describe({
              */
             const originalPath = process.env.PATH;
             process.env.PATH = emptyBin;
-            await using pathGuard = {
+            await using _pathGuard = {
               [Symbol.asyncDispose]: async function restorePath(): Promise<void> {
                 if (originalPath === undefined) {
                   delete process.env.PATH;
@@ -133,8 +129,6 @@ await describe({
                 }
               },
             };
-            // The binding exists solely for its dispose hook.
-            void pathGuard;
             /**
              Value the conversion rejected with, when it rejects.
              */

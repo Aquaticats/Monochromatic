@@ -77,6 +77,7 @@ export default {
       async function runScriptLints({ runChildren, }) { await runChildren('lint:scripts',); },
     ],
   },
+  'lint:types': { extends: 'lint:types', },
   'lint:scripts:types': { extends: 'lint:types', },
   // mise.toml defaults the same task to both source roots, so `lint` enforces the
   // bans on every package TypeScript file; an explicit path still narrows a one-off run.

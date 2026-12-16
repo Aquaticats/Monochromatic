@@ -102,17 +102,17 @@ export function createPublicationInterruptControl({
   }
   host.onInterrupt(interrupt,);
   return {
-    shouldStop() {
+    shouldStop(): boolean {
       return state.stop;
     },
-    async wait(milliseconds,) {
+    async wait(milliseconds,): Promise<void> {
       await delay(
         milliseconds,
         undefined,
         { signal: waitAbort.signal, },
       );
     },
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       host.offInterrupt(interrupt,);
     },
   };
