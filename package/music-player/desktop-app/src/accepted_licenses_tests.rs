@@ -111,6 +111,29 @@ fn parse_with_node(config: &str) -> Result<String, String> {
 }
 
 /// What:
+/// The notices script reads the intro list through `acceptedLicenses`, not its old two-space regex.
+/// Why:
+/// a correct helper that the script never calls would leave the notice wrong;
+/// this checks the wiring (issue 3648).
+#[test]
+fn the_notice_script_uses_the_accepted_list_parser() {
+    let script: String = std::fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("bin")
+            .join("third-party-notices.mjs"),
+    )
+    .expect("the notices script should be readable");
+    assert!(
+        script.contains("acceptedLicenses(aboutConfig)"),
+        "the notices script should call acceptedLicenses on its about.toml text"
+    );
+    assert!(
+        !script.contains("matchAll(/^ {2}"),
+        "the notices script should not scan every indented quoted line"
+    );
+}
+
+/// What:
 /// The parser reads only the `accepted` array, even when the `targets` array shares its indentation.
 /// Why:
 /// the current notice intro listed all eight target triples as accepted licenses,
