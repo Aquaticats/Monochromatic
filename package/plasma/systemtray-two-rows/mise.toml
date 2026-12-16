@@ -47,6 +47,7 @@ await installPlasmoid({
     );
   },
 },);
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.uninstall]
@@ -70,4 +71,5 @@ await uninstallPlasmoid({
     );
   },
 },);
+{{vars.forwarded_arguments_marker}}
 """

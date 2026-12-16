@@ -7,6 +7,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.dispatch_workspace_node}}
 runWorkspaceNode('package/css/cli', 'cli', ['./src/client/styles.css', './dist/css/styles.css'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:js"]

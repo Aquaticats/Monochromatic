@@ -16,6 +16,7 @@ const { rmSync } = await import('node:fs')
 for (const path of ['dist/app', 'dist/tools', 'dist/distribution']) {
   rmSync(path, { recursive: true, force: true })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:ts:app"]

@@ -269,7 +269,9 @@ so they land in the TypeScript instead of reaching the task:
    because it would end that comment early;
 - text after the marker that is not mise's paste is refused as the body's own code,
    and six parser bodies act before their first read;
-- package tasks that read no shared parser are tracked in issue 6328.
+- every inline node-eval body ends at the marker,
+  and a task whose `usage` spec names its arguments prints
+  the task help for the words that bypassed the parser (the follow-up round on issue 6328).
 
 ### [mise watch](mise-watch.md)
 

@@ -74,6 +74,7 @@ for (const target of targets) {
   mkdirSync(`seed/${target}`, { recursive: true })
   execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, `seed/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/forbidden-strings.dict'], { stdio: 'inherit' })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.run]

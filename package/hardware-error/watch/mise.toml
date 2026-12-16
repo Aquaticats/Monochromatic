@@ -39,4 +39,5 @@ if (stats.isSymbolicLink()) throw new Error(`${installed} is a link: the user ma
 if (await readFile(installed, 'utf8') !== await readFile(original, 'utf8')) throw new Error(`${installed} differs from ${original}; copy the file again with \`${install}\`, and run \`${enable}\` and \`systemctl --user restart hardware-error-watch.service\` when it is already running (README, "Install")`);
 console.log('the installed unit is a regular copy of systemd/hardware-error-watch.service');
 console.log(`the running unit carries it and its drop-ins when this names both: ${confirm}`);
+{{vars.forwarded_arguments_marker}}
 '''

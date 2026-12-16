@@ -55,6 +55,7 @@ if (!existsSync('src/generated/pi-default-limits.ts')) {
   process.stderr.write('This checkout has no generated Pi default pair: the build writes it from the installed Pi and Git ignores it. Run `mise run //package/pi-plugin/neuralwatt:generate:pi-default-limits` (the build runs it) to write it.\\n')
   process.exitCode = 1
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."install:global"]
@@ -100,4 +101,5 @@ if (JSON.stringify(unrelatedBefore) !== JSON.stringify(unrelatedAfter)) {
   throw new GlobalInstallationError('Pi package installation changed unrelated package declarations; inspect the settings diff before continuing.')
 }
 console.log('PASS global install: unrelated settings and other packages preserved')
+{{vars.forwarded_arguments_marker}}
 '''

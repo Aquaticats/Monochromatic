@@ -28,4 +28,5 @@ if (await readFile(installed, 'utf8') !== await readFile(original, 'utf8')) {
   throw new Error(`${installed} differs from ${original}; copy the file again (README, "Install")`);
 }
 console.log('the installed unit is a regular copy of systemd/claude-cpu-watch.service');
+{{vars.forwarded_arguments_marker}}
 '''

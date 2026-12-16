@@ -53,6 +53,7 @@ for (const target of targets) {
   }
   execFileSync('cargo', ['fuzz', 'run', '--fuzz-dir', '.', target, '--sanitizer', 'address', '--target', 'x86_64-unknown-linux-gnu', `corpus/${target}`, '--', '-max_total_time=30', '-rss_limit_mb=2048', '-dict=dictionary/jsonc-edit.dict'], { stdio: 'inherit' })
 }
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.run]

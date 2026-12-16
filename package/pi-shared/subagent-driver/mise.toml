@@ -71,6 +71,7 @@ const { execFileSync } = await import('node:child_process')
 const { mkdirSync } = await import('node:fs')
 mkdirSync('target/write-four-kibibytes-and-sync-it', { recursive: true })
 execFileSync('rustc', ['--edition', '2024', '-C', 'opt-level=3', '-o', 'target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it', 'write-four-kibibytes-and-sync-it/main.rs'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."hold-the-write-and-sync-probe"]

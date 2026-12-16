@@ -270,6 +270,7 @@ const rustToolchainArgument = execFileSync('node', [resolve(process.cwd(), '../.
 // The build takes the same memory and CPUs as the container the image serves (podman build has no weight or process option).
 const { imageBuildLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 execFileSync('podman', ['build', ...imageBuildLimitArguments({ memory: '2g', cpus: 2 }), '--build-arg', baseImageArgument, '--build-arg', rustToolchainArgument, '-t', 'localhost/monochromatic/nested-wayland-session', '-f', 'Containerfile', '.'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.build]
@@ -278,6 +279,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['build', '--release'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:debug"]
@@ -286,6 +288,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['build'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.lint]
@@ -294,6 +297,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['check'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:clippy"]
@@ -302,6 +306,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--release', '--all-targets', '--', '-D', 'warnings'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:clippy"]
@@ -312,6 +317,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs', '--all-targets'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.test]
@@ -320,6 +326,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['nextest', 'run'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:all"]
@@ -328,6 +335,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['nextest', 'run', '--no-fail-fast'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.package]
@@ -336,6 +344,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['package'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:clipboard"]
@@ -412,6 +421,7 @@ execFileSync('./target/release/monochromatic-nested-wayland-session', [
   '--size', '480x320', '--', 'node', '--input-type=module', '-e',
   'await (' + client.toString() + ')()', '--', process.env.WAYLAND_DISPLAY ?? '',
 ], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."inspect:color-scheme"]
@@ -572,6 +582,7 @@ try {
 console.log('Evidence: ' + evidence)
 if (failure) throw failure
 console.log('Nested runtime color-scheme switch verified')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:stalled-parent"]
@@ -645,6 +656,7 @@ const [code] = await once(session, 'exit')
 console.log('Evidence: ' + evidence)
 assert.equal(code, 0, 'the inner session did not keep its client current while its parent withheld frames')
 console.log('Hosted client stays current while the parent compositor withholds frame callbacks')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:scale"]
@@ -871,6 +883,7 @@ try {
   console.log('Evidence: ' + evidence)
 }
 console.log('Nested output scale verified at startup and at runtime')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:resize-callbacks"]
@@ -1035,6 +1048,7 @@ try {
   console.log('Evidence: ' + evidence)
 }
 console.log('A resize while recording reaches an animating client within the same recorder tick')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."run:built"]
@@ -1053,6 +1067,7 @@ run = """
 {{vars.cargo_dispatch}}
 containerCargo(['nextest', 'run', '--lib', 'cli::tests'])
 containerCargo(['nextest', 'run', '--test', 'cli'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:rust:container"]
@@ -1061,6 +1076,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 containerCargo(['fmt'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:container"]
@@ -1069,6 +1085,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 containerCargo(['build', '--release'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:clippy:container"]
@@ -1077,6 +1094,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 containerCargo(['clippy', '--release', '--', '-D', 'warnings'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:container"]
@@ -1085,6 +1103,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 containerCargo(['nextest', 'run'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."verify:container"]
@@ -1223,6 +1242,7 @@ const session = spawn(binary, ['--size', '640x360', '--socket', socketPath, '--'
 const [code] = await once(session, 'exit')
 assert.equal(code, 0, 'pointer and title client failed')
 console.log('Pointer and title behaviour verified')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:launcher"]
@@ -1306,6 +1326,7 @@ const session = spawn(binary, ['--size', '320x200', '--socket', socketPath, '--l
 const [code] = await once(session, 'exit')
 assert.equal(code, 0, 'launcher client failed')
 console.log('Taskbar progress observation verified')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:notifications"]
@@ -1375,6 +1396,7 @@ const client = async () => {
 }
 await runInDecoy({ prefix: 'nested-notifications-', sessionOptions: ['--notifications', 'freedesktop'], client })
 console.log('Nested notification recording verified')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:plasma-jobs"]
@@ -1436,6 +1458,7 @@ const client = async () => {
 }
 await runInDecoy({ prefix: 'nested-plasma-jobs-', sessionOptions: ['--notifications', 'kde'], client })
 console.log('Nested Plasma job view recording verified')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:accent-color"]
@@ -1509,6 +1532,7 @@ const client = async () => {
 }
 await runInDecoy({ prefix: 'nested-accent-color-', sessionOptions: ['--accent-color', '3584E4'], client })
 console.log('Nested accent color verified')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:plasma-host-contract"]
@@ -1567,6 +1591,7 @@ if (hostCheck.status !== 0 || hostCheck.stdout.toString().trim() !== 'b true') {
   }
 }
 console.log('Host contract comparison done')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:input"]
@@ -2046,6 +2071,7 @@ if (failed.length > 0) {
   for (const result of failed) console.log('FAILED ' + result.name + ': ' + result.message)
   process.exit(1)
 }
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:headless"]
@@ -2380,6 +2406,7 @@ if (failed.length > 0) {
   process.exit(1)
 }
 console.log('Headless mode verified: ' + results.length + ' checks passed')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."inspect:headless-gpu"]
@@ -2712,6 +2739,7 @@ if (failed.length > 0) {
   process.exit(1)
 }
 console.log('Headless GPU choice verified: ' + results.length + ' checks passed')
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks.release]

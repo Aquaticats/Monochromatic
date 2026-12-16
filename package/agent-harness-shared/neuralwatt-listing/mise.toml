@@ -54,4 +54,5 @@ if (!existsSync('src/generated/neuralwatt-listing-recording.ts')) {
   console.error('This checkout has no Neuralwatt listing recording: it is generated at build and Git ignores it. Run the task //package/agent-harness-shared/neuralwatt-listing:generate:listing-recording (the build runs it) to write it.')
   process.exitCode = 1
 }
+{{vars.forwarded_arguments_marker}}
 """

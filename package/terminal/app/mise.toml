@@ -166,6 +166,7 @@ const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinM
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
 containerImageBuild({ image: 'localhost/monochromatic/terminal', containerfile: 'Containerfile', buildArguments: [...cachyosBuildArguments('terminal'), ...rustToolchainBuildArguments(), ...zigArchiveBuildArguments()], force: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."image:release"]
@@ -180,6 +181,7 @@ const zigArchiveBuildArguments = () => execFileSync('node', [process.getBuiltinM
 // containerImageBuild builds the image when it is missing or was built from other build arguments than these (the digest rides on the image as a label and also covers the local images in baseImages), so an image never outlives the lock row it was built from; force builds regardless, boundingFlags limit the build without entering the digest.
 const containerImageBuild = ({ image, containerfile, buildArguments, force = false, baseImages = [], boundingFlags = [] }) => execFileSync('node', [process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts'), '--image', image, '--containerfile', containerfile, ...(force ? ['--force'] : []), ...baseImages.flatMap((baseImage) => ['--base-image', baseImage]), ...boundingFlags.map((flag) => '--bounding-flag=' + flag), '--', ...buildArguments], { stdio: 'inherit' })
 containerImageBuild({ image: 'localhost/monochromatic/terminal-release', containerfile: 'Containerfile.release', buildArguments: ['--build-arg', rustToolchainBuildArgument, ...zigArchiveBuildArguments()], force: true })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.build]
@@ -189,6 +191,7 @@ run = """
 {{vars.cargo_dispatch}}
 runCargo(['build', '--release'])
 execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:debug"]
@@ -198,6 +201,7 @@ run = """
 {{vars.cargo_dispatch}}
 runCargo(['build'])
 execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:debug'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."stage:runtime-libs:release"]
@@ -206,6 +210,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.stage_runtime_libs}}
 stageLibghosttyRuntimeLibs('release')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."stage:runtime-libs:debug"]
@@ -214,6 +219,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.stage_runtime_libs}}
 stageLibghosttyRuntimeLibs('debug')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.lint]
@@ -222,6 +228,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['check'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:clippy"]
@@ -230,6 +237,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."format:clippy"]
@@ -241,6 +249,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['clippy', '--fix', '--allow-dirty', '--allow-staged', '--allow-no-vcs', '--all-targets'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.test]
@@ -249,6 +258,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 runCargo(['nextest', 'run', '--release'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.mcp]
@@ -280,6 +290,7 @@ runCargo(['build', '--features', 'slint/mcp'])
 stageLibghosttyRuntimeLibs('debug')
 console.error(`monochromatic-terminal MCP server: http://127.0.0.1:${process.env.SLINT_MCP_PORT}/mcp (backend=${process.env.SLINT_BACKEND || 'default'})`)
 execFileSync('./target/debug/monochromatic-terminal', [], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:slint"]
@@ -295,6 +306,7 @@ const { mkdirSync } = await import('node:fs')
 mkdirSync('target', { recursive: true })
 execFileSync('slint-viewer', ['--screenshot', 'target/app.slint.png', 'ui/app.slint'], { stdio: 'inherit', env: { ...process.env, SLINT_BACKEND: 'software' } })
 console.error('rendered ui/app.slint -> target/app.slint.png')
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."build:container"]
@@ -304,6 +316,7 @@ run = """
 {{vars.cargo_dispatch}}
 containerCargo(['build', '--release'])
 execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."lint:clippy:container"]
@@ -312,6 +325,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."test:container"]
@@ -320,6 +334,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.cargo_dispatch}}
 containerCargo(['nextest', 'run', '--release'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks."verify:container"]
@@ -333,6 +348,7 @@ execFileSync('mise', ['run', 'image'], { stdio: 'inherit' })
 containerCargo(['build', '--release'])
 containerCargo(['clippy', '--release', '--', '--deny', 'warnings'])
 containerCargo(['nextest', 'run', '--release'])
+{{vars.forwarded_arguments_marker}}
 """
 
 [tasks.run]
@@ -364,4 +380,5 @@ if (home !== '') {
   bin = './target/release/monochromatic-terminal'
 }
 execFileSync(bin, [], { stdio: 'inherit' })
+{{vars.forwarded_arguments_marker}}
 """

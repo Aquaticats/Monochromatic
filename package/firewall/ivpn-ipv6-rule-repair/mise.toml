@@ -71,6 +71,7 @@ const container = [
 const child = spawn('podman', container, { stdio: 'inherit', },);
 const [status,] = await once(child, 'exit',);
 if (status !== 0) throw new Error(`the control ended with ${String(status,)}`,);
+{{vars.forwarded_arguments_marker}}
 '''
 
 [tasks."check:installed"]
@@ -122,4 +123,5 @@ console.log('the running timer carries the installed file when this names its pa
 console.log('  systemctl show ivpn-ipv6-rule-repair.timer --property=FragmentPath,Unit,NextElapseUSecRealtime');
 console.log('the unit the timer starts carries it when this names its path and its command:');
 console.log('  systemctl show ivpn-ipv6-rule-repair.service --property=FragmentPath,ExecStart');
+{{vars.forwarded_arguments_marker}}
 '''
