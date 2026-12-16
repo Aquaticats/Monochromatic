@@ -296,6 +296,53 @@ function buttonForAction(
   throw new Error(`expected a ${action} button in the shadow root`,);
 }
 
+/**
+ Collects every element in a recorded shadow tree.
+
+ @param shadow - shadow root view holding the rendered children
+
+ @returns all fake elements in tree order
+
+ @example
+ ```ts
+ const elements = elementsUnder(shadow);
+ ```
+ */
+function elementsUnder(shadow: ReturnType<typeof createFakeShadow>,): FakeElement[] {
+  const elements: FakeElement[] = [];
+  const stack: unknown[] = [...shadow.children,];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (!(((typeof current) === 'object') && (current !== null) && ('children' in current)))
+      continue;
+    const element = current as FakeElement;
+    elements.push(element,);
+    stack.push(...element.children,);
+  }
+  return elements;
+}
+
+/**
+ Collects every text value in a recorded shadow tree.
+
+ @param shadow - shadow root view holding the rendered children
+
+ @returns non-empty text values in tree order
+
+ @example
+ ```ts
+ const texts = textsUnder(shadow);
+ ```
+ */
+function textsUnder(shadow: ReturnType<typeof createFakeShadow>,): string[] {
+  const texts: string[] = [];
+  for (const element of elementsUnder(shadow,)) {
+    if (element.textContent.length > 0)
+      texts.push(element.textContent,);
+  }
+  return texts;
+}
+
 using page = installFakePage();
 await import('../../../dist/final/node/taskDetail.mjs');
 
@@ -389,6 +436,65 @@ await describe({
           blockerSummaries: [],
         },);
         expect(buttonForAction(detail.shadowRoot, 'complete',).attributes.has('disabled',),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'renders no enabled Attach file or Take photo action with no handler',
+      fn: async function noUnhandledAttachmentActions(): Promise<void> {
+        const detail = createDetail();
+        detail.configure({
+          task: baseTask,
+          blockerSummaries: [],
+        },);
+        const actions = elementsUnder(detail.shadowRoot,)
+          .map(function actionOf(element,) {
+            return element.attributes.get('data-action',);
+          },)
+          .filter(function hasAction(action,) {
+            return action !== undefined;
+          },);
+        expect(actions,).not.toContain('attach',);
+        expect(actions,).not.toContain('photo',);
+        const texts = textsUnder(detail.shadowRoot,);
+        expect(texts,).not.toContain('Attach file',);
+        expect(texts,).not.toContain('Take photo',);
+      },
+    },),
+    it({
+      name: 'renders each blocker title and status',
+      fn: async function blockerSummariesRendered(): Promise<void> {
+        const detail = createDetail();
+        detail.configure({
+          task: { ...baseTask, blockedBy: ['blocker-1',], },
+          blockerSummaries: [{
+            id: 'blocker-1',
+            title: 'Open blocker',
+            status: 'in_progress',
+          },],
+        },);
+        const texts = textsUnder(detail.shadowRoot,)
+          .join(' ',);
+        expect(texts,).toContain('Open blocker');
+        expect(texts,).toContain('in_progress');
+      },
+    },),
+    it({
+      name: 'renders every reminder instead of only the first',
+      fn: async function everyReminderRendered(): Promise<void> {
+        const detail = createDetail();
+        const firstReminder = '2027-01-14T09:00:00.000Z';
+        const secondReminder = '2027-01-15T17:00:00.000Z';
+        detail.configure({
+          task: {
+            ...baseTask,
+            reminders: [firstReminder, secondReminder,],
+          },
+          blockerSummaries: [],
+        },);
+        const texts = textsUnder(detail.shadowRoot,)
+          .join(' ',);
+        expect(texts,).toContain(firstReminder);
+        expect(texts,).toContain(secondReminder);
       },
     },),
   ],

@@ -130,6 +130,17 @@ export type { Task, } from './lib/types.ts';
 export { globalStyles, } from './client/styles.ts';
 
 /**
+ AI prompt builders, exported for built-artifact verification that user data
+ stays inside its XML-style delimiters.
+
+ @internal
+ */
+export {
+  buildAutofillMessages,
+  buildSuggestionMessages,
+} from './lib/ai/prompts.ts';
+
+/**
  Mount prefix parsing and address building, exported for built-artifact
  verification of the deployment contract.
  

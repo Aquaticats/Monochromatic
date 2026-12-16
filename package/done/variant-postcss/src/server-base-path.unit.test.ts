@@ -468,7 +468,9 @@ await describe({
          */
         const settingsResponse = await fetch(`${proxy.baseUrl}/settings`,);
         expect(settingsResponse.status,).toBe(HTTP_OK,);
-        expect(await settingsResponse.text(),).toContain(`src="${MOUNT_PREFIX}/dist/client/settings.js"`,);
+        const settingsHtml = await settingsResponse.text();
+        expect(settingsHtml,).toContain(`src="${MOUNT_PREFIX}/dist/client/settings.js"`,);
+        expect(settingsHtml,).not.toContain('Settings UI will be expanded in the next slice.');
 
         /**
          Client bundle loaded under the mount prefix.
