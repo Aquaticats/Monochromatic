@@ -69,7 +69,7 @@ Two artifacts define the entire environment:
    its custom theme,
    KDE and XDG terminal defaults).
    COPYed into `~/.config/` at image build time via widened build context.
-  Tool versions are provisioned from `toolchain.lock.json` per worktree.
+  Tool versions are provisioned from `chromapm.lock.json` per worktree.
 - **KDE config not portable**:
    let KDE regenerate defaults on each VM,
   machine-specific state (display IDs,
@@ -281,7 +281,7 @@ Lives at `package/config/dotfiles/` in this monorepo.
 Current files seed OdyTTY and terminal defaults.
 The old `ghostty/config` was replaced by `odytty/odytty.conf` on 2026-11-02.
 The old `mise/config.toml` no longer seeds tool versions;
-`toolchain.lock.json` owns them.
+`chromapm.lock.json` owns them.
 
 - [x] Create `package/config/dotfiles/` with:
   - `odytty/odytty.conf`

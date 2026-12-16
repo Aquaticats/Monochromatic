@@ -1643,7 +1643,7 @@ so no round spells the tool itself:
 `mise run //package/git-policy/cli:format:rust` formats,
 and `mise run //package/git-policy/cli:format:rust -- --check` is the check.
 The root `rustfmt.toml` sets two unstable options,
-so the toolchain is the nightly `rustfmt` that `toolchain.lock.json` pins.
+so the toolchain is the nightly `rustfmt` that `chromapm.lock.json` pins.
 Nothing but a round's own habit ran that check before this task existed,
 and seventeen files of this crate drifted that way
 (`doc/planning/git-policy-cli-rust-layout-check-in-the-lint-and-the-gate.md`).
@@ -2228,7 +2228,7 @@ and it replaces an answer that came from another action's build.
 
 The preparation installs the packages both test targets' controls use,
 the SSH programs a real SSH question needs,
-and the releases `toolchain.lock.json` already pins,
+and the releases `chromapm.lock.json` already pins,
 which it reads out of that file rather than typing them into the script:
 
 - `build-essential`,
@@ -2361,7 +2361,7 @@ so each count below is the controls one fact removed from that figure:
   One control starts a real `pnpm` in a fixture and fails,
   naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`,
   where the image has none;
-  the machine installs the release `toolchain.lock.json` names,
+  the machine installs the release `chromapm.lock.json` names,
   from the tarball and digest that lock records,
   so no version is typed here.
   No Node is installed beside it,
@@ -2942,7 +2942,7 @@ and each needs a program the four everyday actions never start:
   which is the file the gate's containers derive theirs from.
 - the three TypeScript checks are the workspace's tasks,
   started by `mise run` and run by Node,
-  so the machine needs the Node release `toolchain.lock.json` pins,
+  so the machine needs the Node release `chromapm.lock.json` pins,
   the `pnpm` release that lock pins (the same tarball the shared preparation already unpacks),
   and a `mise` of the release this workstation runs.
   The tree the call pushes holds no `node_modules`,

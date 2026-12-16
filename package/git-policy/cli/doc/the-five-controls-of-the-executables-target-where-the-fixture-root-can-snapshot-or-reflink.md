@@ -1,5 +1,10 @@
 # The five controls of the executable's target where the fixture root can snapshot or reflink
 
+Note 2026-12-15T19:07:00-05:00:
+`toolchain:install` is now `chromapm:install`
+(renamed on 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the names of its time.
+
 Unapproved and non-final.
 The owner declares completion.
 

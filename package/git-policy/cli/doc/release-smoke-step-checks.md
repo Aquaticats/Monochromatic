@@ -1,5 +1,10 @@
 # What the wrapper's release smoke step checks
 
+Note 2026-12-15T19:07:00-05:00:
+`toolchain.lock.json` is now `chromapm.lock.json`
+(renamed on 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the names of its time.
+
 Recorded 2026-11-29T06:20:00-05:00,
 unapproved and non-final.
 Written by the round of 2026-11-29 that fixed issue 6706.

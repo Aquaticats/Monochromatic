@@ -352,11 +352,14 @@ Each rule is the project's own requirement.
   (issue 6339).
   If something a build needs is missing,
   name it in the report.
-- Never run `mise run toolchain:install`,
-  not even for one tool in the run's own worktree:
-  it waits for issue 6316
-  (`mpm-shadow` is to prefer the system's package manager on distributions that are not atomic first).
-  If a tool is missing,
+- When a tool the worktree's `chromapm.lock.json` names is missing,
+  `mise run chromapm:install` in the run's own worktree puts it there,
+  beside the versions other worktrees use.
+  Never run `chromapm:update`,
+  nor any `chromapm` task for the machine-wide tools (`:global`,
+  `--global`):
+  those change what every other run uses.
+  When a tool is still missing,
   write the exact error into the report and run what can run without it.
 - Call Git as plain `git`,
   never `/usr/bin/git`:

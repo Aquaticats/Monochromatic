@@ -1,5 +1,10 @@
 # Mise 2026.12.6 can find the launcher's `rg` and `mpm` before the worktree shadows
 
+Note 2026-12-15T19:07:00-05:00:
+`toolchain:list` is now `chromapm:list`
+(renamed on 2026-12-14 in `f6f0e0ef8b`).
+This record keeps the names of its time.
+
 ## Symptom
 
 On this workstation a task started under Codex could find the editor's copy of `rg`
