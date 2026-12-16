@@ -989,9 +989,10 @@ The issue's finding still held on `main` at `107ac2cc0e`:
 `push-checks.yml` ran the repository linter over Markdown, Rust and workflow files and ran `lint:oxlint` for no package.
 The thirteen packages that `a3637a605e` cleaned on 2026-12-15 were clean,
 yet a fresh package-by-package baseline after each package's build found 52 more red packages:
-36 with findings,
-and 16 whose run crashed in the TypeScript semantic bridge after printing `Found 0 warnings and 0 errors.`
-(issue 6268,
+37 with findings,
+and 15 crash-only whose run printed `Found 0 warnings and 0 errors.` before the TypeScript semantic bridge crashed
+(one more crashed after reporting 2 warnings;
+issue 6268,
 worked on by another run,
 not touched here).
 The table of all 197 packages,
@@ -1002,7 +1003,7 @@ The two Rust `build` tasks of `git-policy/cli` and `git-policy/cli.fuzz` were sk
 because their Oxlint check reads no JavaScript output;
 their lint runs passed.
 
-Ten of the 36 finding packages took a small change and are clean again:
+Ten of the 37 finding packages took a small change and are clean again:
 `array-at/core`,
 `async-iter/core`,
 `claude-cpu-cap/daemon`,
@@ -1015,7 +1016,7 @@ Ten of the 36 finding packages took a small change and are clean again:
 and `test-harness/core-expect`.
 The remaining 42 stood in one list in
 `package/monorepo-task/core-exec/src/known-red-oxlint-packages.ts`,
-including the 16 crash-only entries with 0 and 0.
+including the 15 crash-only entries with 0 and 0.
 `oxlint-packages` prints the list and says that it leaves those packages out on every run;
 a listed package that has become clean fails the check with the words that remove it.
 
@@ -1027,8 +1028,6 @@ found 14 clean and removed them;
 and the list has 28 entries,
 all with their recorded warnings and errors
 (`monorepo-task/core-exec` now 564 warnings and 69 errors after the merge's additions).
-The two Rust `build` tasks were skipped in this recheck too;
-their Oxlint runs passed.
 
 `oxlint-packages` is one quick check in `push-checks.yml`,
 run after `Prepare the pnpm dependencies and the gitignored local outputs`.
