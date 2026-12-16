@@ -330,8 +330,7 @@ impl SearchService {
     /// when the walk ends the queue arrives as one list;
     /// if the streamed index equals it,
     /// there is nothing to rebuild.
-    /// Equality is checked at evenly spaced positions,
-    /// which a wrong prefix or a different order would fail.
+    /// Every path is compared, so any different name or order refuses adoption.
     pub fn adopt_streamed(
         &self,
         names: &[String],
@@ -342,8 +341,7 @@ impl SearchService {
             let count: usize = names.len();
             let mut same: bool = guard.track_count() == count && count > 0;
             if same {
-                for step in 0..16_usize {
-                    let position: usize = step * (count - 1) / 15;
+                for position in 0..count {
                     if guard.path(position) != names[position] {
                         same = false;
                         break;

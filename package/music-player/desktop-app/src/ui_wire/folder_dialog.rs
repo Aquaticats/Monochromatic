@@ -26,6 +26,33 @@
 /// ```
 use super::MAIN_WINDOW;
 /// What:
+///      `use std::sync::atomic::{AtomicBool, Ordering};`.
+///  The cross-thread boolean and its memory-order enum that mark a chooser as open.
+/// Why:
+///       the Open callbacks run on the window thread, and the worker that ends the chooser
+///  clears the mark from its own thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let chooserOpen = false; // shared by the window and the chooser thread
+/// ```
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+/// What:
+///      `use std::thread::JoinHandle;`.
+///  The handle that owns a spawned chooser thread.
+/// Why:
+///       `start_folder_chooser` returns it so tests can join the worker and production can keep
+///  the spawn result in one typed binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type JoinHandle = Worker; // a spawned worker with join()
+/// ```
+use std::thread::JoinHandle;
+/// What:
 ///      `use music_player::command::Command;`.
 ///  The UI-to-engine message enum,
 ///  whose `OpenRoot` variant opens the chosen folder.
@@ -83,6 +110,57 @@ fn show_chooser_failure_message(message: String) {
 }
 
 /// What:
+/// `CHOOSER_OPEN` is true while one folder chooser worker holds the slot.
+/// Why:
+/// the desktop portal does not block the window, so a second Open click must not stack a
+/// second dialog whose late answer would overwrite the first pick.
+static CHOOSER_OPEN: AtomicBool = AtomicBool::new(false);
+
+/// What:
+/// `ChooserGuard` clears `CHOOSER_OPEN` when its worker ends, even by panic.
+/// Why:
+/// the slot must open again after every outcome or a failed chooser would disable Open forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a finally block that sets chooserOpen = false
+/// ```
+struct ChooserGuard;
+
+/// Drop implementation of `ChooserGuard`.
+impl Drop for ChooserGuard {
+    /// What:
+    /// `drop` stores false in `CHOOSER_OPEN` so the next click starts a chooser.
+    /// Why:
+    /// every exit path of the worker drops the guard.
+    fn drop(&mut self) {
+        CHOOSER_OPEN.store(false, Ordering::Release);
+    }
+}
+
+/// What:
+/// `start_folder_chooser` starts `work` on a thread only when no folder chooser is open.
+/// Why:
+/// the portal-based chooser does not block the window, so without this guard clicking Open
+/// twice would open two dialogs and whichever closed last would win.
+pub(crate) fn start_folder_chooser(
+    work: impl FnOnce() + Send + 'static,
+) -> Option<JoinHandle<()>> {
+    if CHOOSER_OPEN
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Relaxed)
+        .is_err()
+    {
+        tracing::debug!("a folder chooser is already open; the request is ignored");
+        return None;
+    }
+    let handle: JoinHandle<()> = std::thread::spawn(move || {
+        let _guard = ChooserGuard;
+        work();
+    });
+    return Some(handle);
+}
+
+/// What:
 /// `open_folder_dialog` asks for a folder on a worker thread and opens it without autoplay.
 /// Why:
 /// the chooser blocks,
@@ -96,10 +174,10 @@ fn show_chooser_failure_message(message: String) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function openFolderDialog(sender): void { spawn(() => { switch (advice(chooseFolder())) { case open: sender.send({kind: 'openRoot', root, select: undefined, play: false}); break; case nothing: break; case tellNoChooser: showMissingChooserMessage(); break; case tellFailure: showChooserFailureMessage(message); } }); }
+/// function openFolderDialog(sender): void { startFolderChooser(() => { switch (advice(chooseFolder())) { case open: sender.send({kind: 'openRoot', root, select: undefined, play: false}); break; case nothing: break; case tellNoChooser: showMissingChooserMessage(); break; case tellFailure: showChooserFailureMessage(message); } }); }
 /// ```
 pub(crate) fn open_folder_dialog(sender: music_player::engine::CommandSender) {
-    std::thread::spawn(move || {
+    let _handle: Option<JoinHandle<()>> = start_folder_chooser(move || {
         match music_player::folder_chooser::advice(music_player::folder_chooser::choose_folder()) {
             music_player::folder_chooser::ChooserAdvice::Open {
                 folder,
@@ -124,3 +202,11 @@ pub(crate) fn open_folder_dialog(sender: music_player::engine::CommandSender) {
         }
     });
 }
+
+/// Unit tests of the folder chooser worker guard,
+/// in the sidecar file `folder_dialog_tests.rs`.
+/// Role of the module:
+/// a second click while one chooser is open starts no second worker.
+#[cfg(test)]
+#[path = "folder_dialog_tests.rs"]
+mod tests;
