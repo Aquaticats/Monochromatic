@@ -27,6 +27,8 @@ import {
 } from '@monochromatic-dev/fs-path-core/ts';
 import nanoSpawn from 'nano-spawn';
 
+import { mvmCliEntryPath, } from '../dist/final/node/index.mjs';
+
 //region Constants
 
 /** Path to the mvm CLI runtime. */
@@ -45,7 +47,7 @@ const PKG_ROOT = await findRootCached({
 },);
 
 /** Args prefix for running mvm from any working directory. */
-const MVM_ARGS = [join(PKG_ROOT, '..', 'mvm', 'src', 'cli.ts'),];
+const MVM_ARGS = [mvmCliEntryPath({ packageRoot: PKG_ROOT, }),];
 
 /** Absolute path to the built bin bundle. */
 const BUNDLE_PATH = join(PKG_ROOT, 'dist', 'final', 'node', 'cli.mjs',);
