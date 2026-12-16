@@ -39,6 +39,7 @@ import {
   MARKDOWN_LINE_BREAKS_FIELD,
   type CommandOutput,
   type GitRunner,
+  type RunCommand,
   addLineToARunsSummary,
   failureOf,
   fixTheLineBreaksOfARunsMarkdown,
@@ -138,7 +139,7 @@ async function fixtureGitMust({
 
  @returns what git answered
  */
-const fixtureGit: GitRunner = async function gitIn({
+async function fixtureGit({
   words,
   folder,
 }: {
@@ -320,8 +321,8 @@ async function makeBranchFixture({
   /**
    The paths of the files the branch adds, in the order they were given.
    */
-  const paths: string[] = [];
-  for (const [path, content,] of Object.entries(files,)) {
+  const paths = Object.keys(files,);
+  await Promise.all(Object.entries(files,).map(async function writeOne([path, content,],) {
     /**
      The file's whole path.
      */
@@ -331,8 +332,7 @@ async function makeBranchFixture({
       { recursive: true, },
     );
     await writeFile(whole, content,);
-    paths.push(path,);
-  }
+  },),);
   if (paths.length > 0) {
     await fixtureGitMust({
       folder: checkout,
@@ -584,7 +584,11 @@ await describe({
               line: 'markdown line breaks: left alone',
             },);
             expect(written,).toEqual({},);
-            expect(await readFailureIn(join(folder.path, 'summary.json',),),).toContain('ENOENT',);
+            /**
+             What reading the absent summary threw.
+             */
+            const missingSummary = await readFailureIn(join(folder.path, 'summary.json',),);
+            expect(missingSummary,).toContain('ENOENT',);
           },
         },),
         it({
@@ -876,7 +880,7 @@ await describe({
             /**
              A git runner whose commit answer is a refusal that names no lock.
              */
-            const refusingCommit: GitRunner = async function commitRefused(request,) {
+            async function refusingCommit(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
               if ((request.words[0] === 'commit')) {
                 return {
                   status: 1,
@@ -885,7 +889,7 @@ await describe({
                 };
               }
               return await fixtureGit(request,);
-            };
+            }
             const answer = await runTheStep({
               fixture,
               git: refusingCommit,
@@ -909,7 +913,7 @@ await describe({
             /**
              A git runner that commits and then answers no id for the new HEAD.
              */
-            const noHead: GitRunner = async function withoutHead(request,) {
+            async function noHead(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
               if ((request.words[0] === 'rev-parse') && (request.words[1] === 'HEAD')) {
                 return {
                   status: 1,
@@ -918,7 +922,7 @@ await describe({
                 };
               }
               return await fixtureGit(request,);
-            };
+            }
             const answer = await runTheStep({
               fixture,
               git: noHead,
@@ -1000,17 +1004,17 @@ await describe({
             /**
              A git runner that records being asked.
              */
-            const recordingGit: GitRunner = async function recordGit(request,) {
+            async function recordingGit(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
               calls.push(`git ${request.words.join(' ',)}`,);
               return { status: 0, stdout: '', stderr: '', };
-            };
+            }
             /**
              A command runner that records being asked.
              */
-            const recordingRun: typeof runCommandWithChildProcess = async function recordRun(request,) {
+            async function recordingRun(request: Parameters<RunCommand>[0],): Promise<CommandOutput> {
               calls.push(`run ${request.command}`,);
               return { status: 0, stdout: '', stderr: '', };
-            };
+            }
             const reported: string[] = [];
             const answer = await writeTheMarkdownLineBreaksOfAFinishedRun({
               runName: 'a-run',
@@ -1047,9 +1051,9 @@ await describe({
             /**
              A git runner whose every question throws.
              */
-            const throwingGit: GitRunner = async function throwFromGit() {
+            async function throwingGit(): Promise<CommandOutput> {
               throw new Error('the git program is gone',);
-            };
+            }
             const answer = await writeTheMarkdownLineBreaksOfAFinishedRun({
               runName: 'a-run',
               runFolder,
@@ -1083,7 +1087,7 @@ await describe({
               folder: folder.path,
               files: {
                 'doc/a.md': 'one two\n',
-                'doc/bad.md': new Uint8Array([0xff, 0xfe, 0x00,],),
+                'doc/bad.md': new Uint8Array([0xFF, 0xFE, 0x00,],),
               },
             },);
             const answer = await runTheStep({ fixture, },);
@@ -1101,7 +1105,11 @@ await describe({
             await rm(join(fixture.runFolder, 'summary.json',), { force: true, },);
             const answer = await runTheStep({ fixture, },);
             expect(answer.line,).toContain('committed',);
-            expect(await readFailureIn(join(fixture.runFolder, 'summary.json',),),).toContain('ENOENT',);
+            /**
+             What reading the absent summary threw.
+             */
+            const missingSummary = await readFailureIn(join(fixture.runFolder, 'summary.json',),);
+            expect(missingSummary,).toContain('ENOENT',);
           },
         },),
         it({
@@ -1112,23 +1120,23 @@ await describe({
             /**
              A git runner whose diff answer fails.
              */
-            const diffFails: GitRunner = async function refuseDiff(request,) {
+            async function diffFails(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
               if (request.words[0] === 'diff') {
                 return { status: 128, stdout: '', stderr: 'fatal: bad revision', };
               }
               return await fixtureGit(request,);
-            };
+            }
             const diffAnswer = await runTheStep({ fixture, git: diffFails, },);
             expect(diffAnswer.line,).toContain('not fixed, git diff answered status 128',);
             /**
              A git runner whose status answer fails.
              */
-            const statusFails: GitRunner = async function refuseStatus(request,) {
+            async function statusFails(request: Parameters<GitRunner>[0],): Promise<CommandOutput> {
               if (request.words.includes('status',)) {
                 return { status: 128, stdout: '', stderr: 'fatal: not a git repository', };
               }
               return await fixtureGit(request,);
-            };
+            }
             const statusAnswer = await runTheStep({ fixture, git: statusFails, },);
             expect(statusAnswer.line,).toContain('not fixed, git status answered status 128',);
           },
@@ -1222,7 +1230,7 @@ await describe({
               path: 'none.md',
             },);
             expect(missing.read,).toBe(false,);
-            await writeFile(join(folder.path, 'bad.md',), new Uint8Array([0xff,],),);
+            await writeFile(join(folder.path, 'bad.md',), new Uint8Array([0xFF,],),);
             const before = await readMarkdownFileIn({
               worktree: folder.path,
               path: 'bad.md',
