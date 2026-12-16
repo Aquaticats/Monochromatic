@@ -90,7 +90,12 @@ impl Scratch {
         git_dir: &Path,
         name: &str,
     ) -> std::io::Result<Self> {
-        let path: PathBuf = prepare_commit_scratch(
+        // The tree is claimed as it is made, so the renewal below takes the claim the making already gave it and no sweep
+        //  can find a made tree unheld.
+        let (path, claim): (
+            PathBuf,
+            Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
+        ) = prepare_commit_scratch(
             common_dir,
             git_dir,
             name,
@@ -98,7 +103,12 @@ impl Scratch {
             SCRATCH_PLACES,
         )?;
         let renewal: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal =
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal::of_a_commit(path.as_path());
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_renewal::ScratchRenewal::start_marking_and_holding(
+                path.as_path(),
+                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY,
+                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew,
+                claim,
+            );
         return Ok(Self(path, false, Some(renewal)));
     }
 

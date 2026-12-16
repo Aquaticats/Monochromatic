@@ -233,12 +233,52 @@ pub(super) fn sweep_abandoned(
                 .is_ok_and(older_than_the_fill_age),
             Err(_) => false,
         };
-        if old {
-            let _removed: std::io::Result<()> = remove_tree(entry.path().as_path());
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
-                "shadowPool",
-                format!("removed the abandoned fill {name}").as_str(),
-            );
+        if !old {
+            continue;
+        }
+        // What: The removal runs only while this sweep holds the claim on the entry, and holds it until the removal is over.
+        // Why:  A forward step of the wall clock makes a folder a fill wrote moments ago look older than any fill takes;
+        //       a sweep that looked and let go would then remove the staging tree under the live fill that claimed it in
+        //       between (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
+            entry.path().as_path(),
+            |path: &Path,
+             claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>| {
+                let outcome = match remove_tree(path) {
+                    Ok(()) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
+                    Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
+                };
+                // The claim covers the removal's whole walk, which this closure runs before returning.
+                drop(claim);
+                return outcome;
+            },
+        ) {
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
+                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
+            ) => {
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    "shadowPool",
+                    format!("removed the abandoned fill {name}").as_str(),
+                );
+            }
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
+                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Unfinished,
+            ) => {
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    "shadowPool",
+                    format!("the abandoned fill {name} was still being removed and stays for the next sweep").as_str(),
+                );
+            }
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
+                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
+            ) => {
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    "shadowPool",
+                    format!("the abandoned fill {name} could not be removed: {error}").as_str(),
+                );
+            }
+            // A live fill holds it, and a tree a fill is writing is no tree of this sweep's.
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::HeldByALiveProcess => {}
         }
     }
 }

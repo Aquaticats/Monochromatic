@@ -114,7 +114,8 @@ fn prepare_commit_scratch(
     name: &str,
     ceiling: Duration,
 ) -> std::io::Result<PathBuf> {
-    return super::prepare_commit_scratch(common_dir, git_dir, name, ceiling, NAMES);
+    return super::prepare_commit_scratch(common_dir, git_dir, name, ceiling, NAMES)
+        .map(|(path, _claim)| path);
 }
 
 /// The name of the repository scratch folder these controls plant and read,

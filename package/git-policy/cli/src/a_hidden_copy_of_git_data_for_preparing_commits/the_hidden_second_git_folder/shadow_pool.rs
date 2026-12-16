@@ -353,14 +353,55 @@ pub fn fill(
         "{FILLING_PREFIX}{}",
         random_uuid().unwrap_or_default()
     ));
+    // What: The staging name is made here and claimed before anything is written into it.
+    // Why:  The claim is what a sweep reads before it takes a half-made member for one a killed fill left
+    //       (`tree_held_by_a_live_process.rs`), and the age that sweep goes by is a wall clock that may step forward.
+    //       The creation's first directory is this one, so making it here costs the creation no call it would not have made.
+    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(
+        staging.as_path(),
+    ) {
+        return Err(GitFailure(format!(
+            "the staging folder of the finished shadow {} cannot be made: {error}",
+            staging.display()
+        )));
+    }
+    // What: The staging tree is claimed as it is made, and a tree a sweep had already taken is one this fill leaves.
+    // Why:  A half-made member belongs to the fill that is making it, and a tree a removal owns is one whose files would go
+    //       under this creation (`tree_held_by_a_live_process.rs`, `claim_a_made_tree`).
+    //       A fill that cannot keep its tree makes no member at all, which is the answer a pool that could not be filled gives.
+    let claimed: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree =
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(
+            staging.clone(),
+        ) {
+            Ok(claimed) => claimed,
+            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => {
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+                    "shadowPool",
+                    format!(
+                        "made no member: a sweep is removing the staging tree {}",
+                        staging.display()
+                    )
+                    .as_str(),
+                );
+                return Ok(None);
+            }
+        };
+    let staging_path: PathBuf = match &claimed {
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(taken) => {
+            taken.path().to_path_buf()
+        }
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(unanswered) => {
+            unanswered.clone()
+        }
+    };
     // The creation names its own stretches; nothing reads them here, so they are taken and dropped rather than
     // left in the process's ledger for a record that this process never writes.
     let mut clock: BuildPartClock = BuildPartClock::begin("shadow fill");
     let made: Result<(), GitFailure> =
-        create_shadow_template(context, template, staging.as_path(), &mut clock);
+        create_shadow_template(context, template, staging_path.as_path(), &mut clock);
     let _parts = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::commit_build_part_durations::drain_build_parts();
     if let Err(error) = made {
-        let _removed: std::io::Result<()> = remove_tree(staging.as_path());
+        let _removed: std::io::Result<()> = remove_tree(staging_path.as_path());
         return Err(error);
     }
     let member: PathBuf = root.join(format!(
@@ -368,13 +409,15 @@ pub fn fill(
         random_uuid().unwrap_or_default()
     ));
     // One `rename` publishes the member whole, so no claim can take a tree that is still being made.
-    if let Err(error) = std::fs::rename(staging.as_path(), member.as_path()) {
-        let _removed: std::io::Result<()> = remove_tree(staging.as_path());
+    if let Err(error) = std::fs::rename(staging_path.as_path(), member.as_path()) {
+        let _removed: std::io::Result<()> = remove_tree(staging_path.as_path());
         return Err(GitFailure(format!(
             "the finished shadow {} cannot be published: {error}",
-            staging.display()
+            staging_path.display()
         )));
     }
+    // The claim goes with the fill: the staging tree is gone from its name once it is published.
+    drop(claimed);
     crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowPool",
         format!("filled the shadow pool with {}", member.display()).as_str(),
