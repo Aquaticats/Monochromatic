@@ -34,28 +34,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  select-mode:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      mode: ${{ steps.select-mode.outputs.mode }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          fetch-depth: 0
-
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/task-cli-setup
-
-      - name: Select mode
-        id: select-mode
-        uses: changesets/action/select-mode@8488615a623b1b9c987934bb89eae8af6a946ac1
-
   version:
-    needs: select-mode
-    if: needs.select-mode.outputs.mode == 'version'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -69,16 +48,24 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/task-cli-setup
 
+      # Deciding takes a second and needs what the steps after it need, so it is no job of its own: that job checked the
+      # repository out and set node up once more, for over a minute on every run.
+      - name: Select mode
+        id: select-mode
+        uses: changesets/action/select-mode@8488615a623b1b9c987934bb89eae8af6a946ac1
+
       # changeset:version bumps the packages that depend on a changed one with the wrapper's own executable. It is the
       # released one `chromapm.lock.json` names, checked against its SHA-256: nothing is compiled here. It stands on PATH
       # under its own name, never as git: the changesets action runs git commands of its own in the same environment, and
       # the wrapper refuses bulk staging.
       - name: Fetch the released git-policy-cli
+        if: steps.select-mode.outputs.mode == 'version'
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: git-policy-cli
 
       - name: Open or update the version pull request
+        if: steps.select-mode.outputs.mode == 'version'
         uses: changesets/action/version@8488615a623b1b9c987934bb89eae8af6a946ac1
         with:
           script: task-run changeset:version
