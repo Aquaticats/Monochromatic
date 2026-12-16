@@ -149,6 +149,19 @@ The plugin still sends the reload,
 because the owner's answer of 2026-11-30 asks for it and a later Pi may import the module again;
 the test in `src/index.unit.test.ts` covers the command and the loop guard either way.
 
+## The local generated files of the session's checkout
+
+The plugin's `session_start` handler also runs `file-enforcer write --outputs local` once for the checkout the session
+opened in, taken from the session context's `cwd`, walked up to the nearest folder holding both `.git` and
+`file-enforcer.config.jsonc`. A folder that is no such checkout, and a repository whose root holds no config, get
+nothing and no message. A session confined to a linked worktree writes in that worktree alone, because the walk stops
+at the worktree's own `.git` file. `--outputs local` keeps committed outputs out of what this writes.
+
+The write starts in the background like the plugin refresh and the handler returns before it answers, so the start
+does not wait. A configuration that cannot be read, a missing `file-enforcer` program and a write that fails each
+show one warning line in the session through `context.ui.notify`, naming the checkout and the first diagnostic. A
+healthy run shows nothing.
+
 ## Where this plugin has to sit
 
 It has to be **loaded** in the session,

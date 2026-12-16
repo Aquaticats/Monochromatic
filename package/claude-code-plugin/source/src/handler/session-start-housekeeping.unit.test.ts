@@ -368,6 +368,42 @@ await describe({
           },
         },),
         it({
+          name: 'hands the session the one warning line the local generated files reader gave',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            /**
+             A line standing in for the one a failed file-enforcer write gives.
+             */
+            const line = 'Local generated files in this checkout may be older than their sources: this line is a stand-in.';
+            /**
+             What the handler says when the local files could not be brought up to date.
+             */
+            const output = await performHousekeeping({
+              event: {
+                session_id: 'session-start-housekeeping-local-files-test',
+                transcript_path: join(workspace.path, 'transcript.jsonl',),
+                cwd: workspace.path,
+                permission_mode: 'default',
+                hook_event_name: 'SessionStart',
+                source: 'startup',
+                model: 'test-model',
+              },
+              sandboxParentDirectory: join(workspace.path, 'sandbox-parent-local-files',),
+              uid: NO_USER_IDENTIFIER,
+              readNotice: async function readNothing() {
+                return '';
+              },
+              refreshLocalFiles: async function answerWithLine() {
+                return line;
+              },
+            },);
+            expect(output.warning,)
+              .toBe(line,);
+            expect(output.notice,)
+              .toBe('',);
+          },
+        },),
+        it({
           name: 'says nothing when the daily update is healthy',
           fn: async () => {
             await using workspace = await makeWorkspace();
@@ -414,7 +450,7 @@ await describe({
             /**
              The bytes the hook writes for it, which the host parses strictly.
              */
-            const written = sessionStartHousekeepingWriter({ notice: sentence, },);
+            const written = sessionStartHousekeepingWriter({ notice: sentence, warning: '', },);
             expect(written,)
               .not.toBe(NO_STDOUT,);
             /**
@@ -433,9 +469,68 @@ await describe({
           },
         },),
         it({
+          name: 'serializes the local generated files warning as the system message the person reads',
+          fn: async () => {
+            /**
+             A line standing in for the one a failed file-enforcer write gives.
+             */
+            const line = 'Local generated files in this checkout may be older than their sources: this line is a stand-in.';
+            /**
+             The bytes the hook writes for a warning with no daily update sentence.
+             */
+            const written = sessionStartHousekeepingWriter({ notice: '', warning: line, },);
+            expect(written,)
+              .not.toBe(NO_STDOUT,);
+            /**
+             The parsed response, as Claude Code reads it.
+             */
+            const response = JSON.parse(String(written,),) as {
+              readonly systemMessage?: string;
+              readonly hookSpecificOutput?: unknown;
+            };
+            expect(response.systemMessage,)
+              .toBe(line,);
+            expect(response.hookSpecificOutput,)
+              .toBeUndefined();
+          },
+        },),
+        it({
+          name: 'keeps the daily update sentence in context beside the warning the person reads',
+          fn: async () => {
+            /**
+             A sentence standing in for the daily update's own.
+             */
+            const sentence = 'The daily update timer is off: this sentence is a stand-in.';
+            /**
+             A line standing in for the one a failed file-enforcer write gives.
+             */
+            const line = 'Local generated files in this checkout may be older than their sources: this line is a stand-in.';
+            /**
+             The bytes the hook writes when both are there.
+             */
+            const written = sessionStartHousekeepingWriter({ notice: sentence, warning: line, },);
+            /**
+             The parsed response, as Claude Code reads it.
+             */
+            const response = JSON.parse(String(written,),) as {
+              readonly systemMessage?: string;
+              readonly hookSpecificOutput?: {
+                readonly hookEventName?: string;
+                readonly additionalContext?: string;
+              };
+            };
+            expect(response.systemMessage,)
+              .toBe(line,);
+            expect(response.hookSpecificOutput?.hookEventName,)
+              .toBe('SessionStart',);
+            expect(response.hookSpecificOutput?.additionalContext,)
+              .toBe(sentence,);
+          },
+        },),
+        it({
           name: 'writes no bytes at all when there is nothing to say',
           fn: async () => {
-            expect(sessionStartHousekeepingWriter({ notice: '', },),)
+            expect(sessionStartHousekeepingWriter({ notice: '', warning: '', },),)
               .toBe(NO_STDOUT,);
           },
         },),

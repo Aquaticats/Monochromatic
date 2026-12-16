@@ -37,6 +37,10 @@ import {
   type RefreshBeforeLoad,
   type RunARefresh,
 } from './refreshing-the-pi-plugins-before-pi-loads-them.ts';
+import {
+  refreshLocalGeneratedFilesAndTell,
+  type RunFileEnforcer,
+} from './refreshing-the-local-generated-files-of-a-checkout.ts';
 
 //region Constants
 
@@ -150,6 +154,11 @@ export type PiExtensionApi = {
  The part of a session context a line is shown through, and the idle question that decides when the reload may be sent.
  */
 export type PiExtensionContext = {
+  /**
+   The folder the session opened in, which is the checkout whose local generated files this session refreshes.
+   */
+  readonly cwd?: string;
+
   /**
    The session's UI, which a session that was asked for no UI does not have.
    */
@@ -345,9 +354,11 @@ function reasonOf({ event, }: { readonly event: unknown; },): string {
 export function factoryOf({
   entryUrl,
   runRefresh,
+  runFileEnforcer,
 }: {
   readonly entryUrl: string;
   readonly runRefresh?: RunARefresh;
+  readonly runFileEnforcer?: RunFileEnforcer;
 },): (pi: PiExtensionApi,) => void {
   return function refreshBeforeLoad(pi: PiExtensionApi,): void {
     /**
@@ -390,6 +401,10 @@ export function factoryOf({
           session,
           entryUrl,
           ...(runRefresh === undefined ? {} : { runRefresh, }),
+        },);
+        void refreshLocalGeneratedFilesAndTell({
+          context,
+          ...(runFileEnforcer === undefined ? {} : { run: runFileEnforcer, }),
         },);
       },
     );
@@ -574,3 +589,16 @@ export {
   withoutTheExtension,
   writeSettingsOf,
 } from './the-first-extension-of-the-pi-settings.ts';
+export {
+  errorEventIn,
+  FILE_ENFORCER_CONFIG_FILE_NAME,
+  LOCAL_GENERATED_FILES_TIMEOUT_MS,
+  refreshLocalGeneratedFilesAndTell,
+  refreshTheLocalGeneratedFiles,
+  runFileEnforcer,
+  warningLineOf,
+} from './refreshing-the-local-generated-files-of-a-checkout.ts';
+export type {
+  LocalGeneratedFilesRun,
+  RunFileEnforcer,
+} from './refreshing-the-local-generated-files-of-a-checkout.ts';
