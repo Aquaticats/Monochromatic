@@ -80,6 +80,12 @@ const LANDED_LINE: &str = "another session's committed line";
 /// which the second merge lands once it has waited for the first merge's carry.
 const AGENT_LINE: &str = "another agent's committed line";
 
+/// The prefix of the line a merge prints while another merge holds the install mark,
+/// from `notice_line` in
+/// `src/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard_waiting.rs:243`.
+const WAIT_LINE_PREFIX: &str =
+    "still waiting for the merge that is installing its result in this worktree (process ";
+
 /// How often a control looks for a line in a log.
 const LOG_POLL: Duration = Duration::from_millis(20);
 
@@ -234,7 +240,8 @@ fn an_edit_survives_a_commit_that_lands_while_the_carry_runs() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const held = holdTheMergeAt('merge-applied'); const second = spawn(['merge','--no-edit','agent']);
-/// await waitForTheLine(second.stderr, `still waiting for the merge that is installing its result in this worktree (process ${holderPid},`);
+/// await waitForTheLine(second.stderr, 'still waiting for the merge that is installing its result in this worktree (process ');
+/// expect(second.stderr).toContain(`(process ${holderPid},`);
 /// expect(held.release()).toBe(0); expect(await second).toExit(0);
 /// expect(bothMergesAreIn(HEAD)).toBe(true); expect(read('a.txt')).toContain(AGENT_LINE + PERSON_LINE + FEATURE_THIRD);
 /// expect(indexTree()).toEqual(headTree()); expect(noMarkAndNoRecord()).toBe(true);
@@ -263,15 +270,6 @@ fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
     )
     .expect("the person's unsaved line");
     let held: Held = hold_the_merge_at(&fixture, repo.as_path(), "merge-applied");
-    let mark: PathBuf = installing_mark(repo.as_path());
-    let mark_bytes: Vec<u8> =
-        std::fs::read(mark.as_path()).expect("the first merge's install mark");
-    let owner: TransactionOwner =
-        parse_transaction_owner(mark_bytes.as_slice()).expect("the install mark names its owner");
-    let waiting_for: String = format!(
-        "still waiting for the merge that is installing its result in this worktree (process {},",
-        owner.owner_pid
-    );
     let second_err: PathBuf = fixture.root.join("second.stderr.log");
     let second_out: PathBuf = fixture.root.join("second.stdout.log");
     let mut second_command: Command =
@@ -283,12 +281,18 @@ fn an_edit_survives_a_second_merge_that_lands_while_the_carry_runs() {
     );
     wait_until_log_says(
         second_err.as_path(),
-        waiting_for.as_str(),
+        WAIT_LINE_PREFIX,
         &mut second_child,
         "the second merge's wait line",
     );
     let waited: String =
         std::fs::read_to_string(second_err.as_path()).expect("the second merge's log");
+    let mark: PathBuf = installing_mark(repo.as_path());
+    let mark_bytes: Vec<u8> = std::fs::read(mark.as_path())
+        .expect("the first merge holds its install mark while it carries");
+    let owner: TransactionOwner =
+        parse_transaction_owner(mark_bytes.as_slice()).expect("the install mark names its owner");
+    let waiting_for: String = format!("(process {},", owner.owner_pid);
     assert!(
         waited.contains(waiting_for.as_str()),
         "the second merge says it waits and for whom: {waited}"
