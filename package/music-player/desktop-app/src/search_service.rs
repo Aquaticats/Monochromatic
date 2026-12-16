@@ -342,8 +342,8 @@ impl SearchService {
             let count: usize = names.len();
             let mut same: bool = guard.track_count() == count && count > 0;
             if same {
-                for position in 0..count {
-                    if guard.path(position) != names[position] {
+                for (position, name) in names.iter().enumerate() {
+                    if guard.path(position) != name.as_str() {
                         same = false;
                         break;
                     }

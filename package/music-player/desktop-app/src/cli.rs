@@ -230,7 +230,7 @@ pub fn open_target(
         return (PathBuf::from("."), Some(path.to_path_buf()));
     }
     let root = match parent {
-        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+        Some(folder) if !folder.as_os_str().is_empty() => folder.to_path_buf(),
         _ => PathBuf::from("."),
     };
     let selected = match path.file_name() {
