@@ -891,15 +891,10 @@ await describe({
         expect(asked.some(function installedDependencies(line,) {
           return line.startsWith('mise ') && line.includes('pnpm install',);
         },),).toBe(false,);
-        /**
-         The worktree the launcher made for this run, which is what a unit may write.
-         */
-        const worktree = join(folder.path, '.claude', 'worktrees', 'pi-copy-route',);
-        // The join between the launcher and the confinement, which the unit builder holds and the launcher must not lose: the run's
-        // own unit names the checkout read-only and the worktree writable. A launcher that handed its unit an empty file system
-        // would pass every test of the builder and confine nothing.
-        expect({ what: 'the run unit', readOnly: unit?.includes(`--property=ReadOnlyPaths="${folder.path}"`), },).toEqual({ what: 'the run unit', readOnly: true, },);
-        expect({ what: 'the run unit', writable: unit?.includes(`--property=ReadWritePaths="${worktree}"`), },).toEqual({ what: 'the run unit', writable: true, },);
+        // The launcher closes no folder to a run while `theCheckoutStaysOpen` is set: a unit with closed folders finds no login for
+        // `gh` (issue 6998) and holds a copy of every worktree's mount (issue 6992). When the switch goes back, this asks for the
+        // checkout read-only and the worktree writable again, as the unit builder's own tests do.
+        expect({ what: 'the run unit', closesAFolder: unit?.includes('--property=ReadOnlyPaths=',), },).toEqual({ what: 'the run unit', closesAFolder: false, },);
       },
     },),
     it({
