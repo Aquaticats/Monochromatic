@@ -18,7 +18,8 @@
 //! Scope tracking follows PCRE:
 //!  `(?i)` turns case-insensitivity on for the remainder of its enclosing group,
 //!  `(?i:...)` turns it on inside the group,
-//!  and `(?-i:...)` turns it back off;
+//!  `(?-i:...)` turns it back off inside the group,
+//!  and a bare `(?-i)` turns it back off for the remainder of its enclosing group;
 //! child groups inherit the flag state at their point.
 //!  A pattern with no inline case flag is returned byte-identical,
 //!  so only the affected rules are transformed.

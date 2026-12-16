@@ -1,5 +1,10 @@
 //! Tests that every batch-kernel width the benchmark times agrees with the scalar oracle.
 
+use super::{
+    assert_inter_widths_match,
+    assert_tight_widths_match,
+};
+
 /// Pattern whose DFA runs on the table back-end, the same shape the benchmark times.
 const TABLE_PATTERN: &str = "[A-Za-z0-9]{8}";
 
@@ -53,10 +58,7 @@ fn every_timed_interleaved_width_agrees_with_the_scalar_oracle() {
     assert!(re.is_table(), "the fixture pattern uses the table back-end");
     let lines = mixed_length_lines();
     let oracle = re.is_match_batch_scalar(&lines);
-    assert_eq!(re.batch_inter_w::<8>(&lines), oracle, "inter width 8");
-    assert_eq!(re.batch_inter_w::<16>(&lines), oracle, "inter width 16");
-    assert_eq!(re.batch_inter_w::<32>(&lines), oracle, "inter width 32");
-    assert_eq!(re.batch_inter_w::<64>(&lines), oracle, "inter width 64");
+    assert_inter_widths_match(&re, &lines, &oracle, TABLE_PATTERN);
 }
 
 /// Every timed width of the tight kernel agrees with the scalar oracle on an exact bucket.
@@ -69,9 +71,6 @@ fn every_timed_interleaved_width_agrees_with_the_scalar_oracle() {
 fn every_timed_tight_width_agrees_with_the_scalar_oracle() {
     let re = forbidden_regex::compile(TABLE_PATTERN).expect("pattern compiles");
     assert!(re.is_table(), "the fixture pattern uses the table back-end");
-    let bucket = exact_length_lines();
-    let oracle = re.is_match_batch_scalar(&bucket);
-    assert_eq!(re.batch_tight_w::<16>(&bucket), oracle, "tight width 16");
-    assert_eq!(re.batch_tight_w::<32>(&bucket), oracle, "tight width 32");
-    assert_eq!(re.batch_tight_w::<64>(&bucket), oracle, "tight width 64");
+    let buckets = vec![exact_length_lines()];
+    assert_tight_widths_match(&re, &buckets, TABLE_PATTERN);
 }
