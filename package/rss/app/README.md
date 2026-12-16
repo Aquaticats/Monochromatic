@@ -88,7 +88,7 @@ Create a `.env` file in the project root:
 
 ```bash
 # Comma-separated list of OPML file URLs
-OPMLS=file://package/rss/app/src/monitor.opml
+OPMLS=file://./package/rss/app/src/monitor.opml
 # TCP port as a decimal integer from 1 to 65535 (default: 4112)
 RSS_PORT=4112
 # Fetch cache interval in milliseconds as a positive decimal integer (default: 300000 = 5 minutes)
@@ -139,5 +139,6 @@ freezing the fetch cache salt.
 
 - Built with h3's `H3` router and `serve()` helper for the HTTP server
 - Uses h-html for string-based HTML generation
-- Supports both HTTP and file-based OPML sources
+- Supports both HTTP and file-based OPML sources; relative file URLs use
+   `file://./` or `file://../` and need a discoverable `.env`
 - Salted memoize caching with automatic invalidation

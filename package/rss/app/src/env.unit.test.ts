@@ -202,8 +202,10 @@ async function runEnvCase({
 } catch (error) {
   process.stdout.write("ERROR " + (error && error.name ? error.name : "Error"));
 }`;
-  const environment: NodeJS.ProcessEnv = { ...process.env, };
-  environment[variable] = value;
+  const environment: NodeJS.ProcessEnv = {
+    ...process.env,
+    [variable]: value,
+  };
   const done = await execFileAsync(
     process.execPath,
     [
