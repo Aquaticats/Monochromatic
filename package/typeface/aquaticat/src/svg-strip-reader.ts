@@ -102,55 +102,6 @@ function isAsciiDigit(character: string,): boolean {
 }
 
 /**
- Finds where the decimal run starting at one index ends.
- 
- The shape is `\d+(?:\.\d+)?`: an integer run, then a fraction only when a point is followed by
- at least one digit. A point with no digit before or after it is left for the caller, which is
- what keeps `translate(.5)` and `translate(1.)` from reading as canonical transforms.
- 
- @param text - text to scan
- 
- @param start - index the integer run begins at
- 
- @returns index one past the last digit of the run
- 
- @example
- ```ts
- decimalRunEnd({ text: '645.5)', start: 0 }); // 5
- decimalRunEnd({ text: '645.)', start: 0 }); // 3
- decimalRunEnd({ text: '.5)', start: 0 }); // 0
- ```
- */
-export function decimalRunEnd({
-  text,
-  start,
-}: {
-  readonly text: string;
-  readonly start: number;
-},): number {
-  /**
-   Index the scan has reached.
-   */
-  let cursor = start;
-  while (isAsciiDigit(text.charAt(cursor,),))
-    cursor += 1;
-  // `\d+` needs one integer digit before any point belongs to the number.
-  if (cursor === start)
-    return start;
-  if (text.charAt(cursor,) !== '.')
-    return cursor;
-  /**
-   Index one past the last fraction digit, or one past the point when the fraction is empty.
-   */
-  let fractionEnd = cursor + 1;
-  while (isAsciiDigit(text.charAt(fractionEnd,),))
-    fractionEnd += 1;
-  if (fractionEnd === (cursor + 1))
-    return cursor;
-  return fractionEnd;
-}
-
-/**
  Finds where one SVG path number ends: an optional sign, digits with an optional
  fraction or a leading-point fraction, and an optional exponent.
  
