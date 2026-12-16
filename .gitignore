@@ -331,3 +331,9 @@ mutants.out.old/
 # publish-content.config.js. Those four kinds of file are tracked source, not the build output the blanket `*.js`
 # ignore is about; the app's own .gitignore keeps its node_modules and its compiled bin/main.wasm out.
 !/package/ssg/aquati.cat/fastly-serve/**/*.js
+
+# The design pages' browser builds are vendored so a page renders with no network; `vendor/README.md` records
+# each version, digest and licence. Tracked source, not build output.
+!/package/music-player/design/vendor/react-18.3.1.production.min.js
+!/package/music-player/design/vendor/react-dom-18.3.1.production.min.js
+!/package/music-player/design/vendor/babel-standalone-7.29.0.min.js
