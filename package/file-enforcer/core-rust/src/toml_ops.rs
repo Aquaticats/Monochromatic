@@ -14,6 +14,8 @@
 //! function setKey(doc: TomlDocument, path: string[], value: Evaluated): boolean
 //! ```
 
+/// Imports `Diagnostic` from `crate::diagnostic`.
+use crate::diagnostic::Diagnostic;
 /// Imports `Evaluated` from `crate::value_eval`.
 use crate::value_eval::Evaluated;
 /// Imports `Array`,
@@ -115,63 +117,94 @@ fn to_toml_value(wanted: &Evaluated) -> Value {
 }
 
 /// What:
+///  The finding for a `toml-keys` edit whose last key holds a table instead of a value.
+/// Why:
+///  The run names the manifest, the key, what stands there and the remedy,
+/// instead of silently skipping an edit whose key cannot be replaced without deleting unowned keys and comments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keyNotAValue(manifest: string, path: string[], shape: string): Diagnostic
+/// ```
+fn key_not_a_value(
+    manifest: &str,
+    path: &[String],
+    shape: &str,
+) -> Diagnostic {
+    let key = path.join(".");
+    let message = format!(
+        "{manifest}: the key {key} holds {shape}; toml-keys sets a value there, and replacing {shape} would delete the keys and comments inside it"
+    );
+    return Diagnostic::new("toml-key-shape", &message)
+        .with_path(manifest)
+        .with_hint("name the keys inside the table in the configuration, or take the key out");
+}
+
+/// What:
 ///  Set `path` to `wanted` when the guard path exists and the value differs;
 /// return whether anything changed.
 ///  Intermediate tables must already exist;
 /// the last key is inserted or replaced in its parent table,
-/// and a last key that already holds a table or array of tables is left alone.
+/// and a last key that already holds a table, an array of tables or an inline table is a
+/// `toml-key-shape` finding instead of being replaced.
 /// Why:
 ///  The tool owns a key only where the crate already opted in with the guard,
-/// and replacing a table would delete the keys and comments inside it that the tool does not own.
+/// and replacing a table would delete the keys and comments inside it that the tool does not own;
+/// the finding says the edit was not applied rather than letting the run report a clean tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function setKey(doc: TomlDocument, guard: string[], path: string[], wanted: Evaluated): boolean
+/// function setKey(doc: TomlDocument, manifest: string, guard: string[], path: string[], wanted: Evaluated): boolean
 /// ```
 pub fn set_key(
     document: &mut DocumentMut,
+    manifest: &str,
     guard: &[String],
     path: &[String],
     wanted: &Evaluated,
-) -> bool {
+) -> Result<bool, Diagnostic> {
     if !guard.is_empty() && lookup(document, guard).is_none() {
-        return false;
+        return Ok(false);
     }
     let Some((last, parents)) = path.split_last() else {
-        return false;
+        return Ok(false);
     };
     if let Some(existing) = lookup(document, path)
         && item_matches(existing, wanted)
     {
-        return false;
+        return Ok(false);
     }
     let mut current: &mut Item = document.as_item_mut();
     for key in parents {
         let Some(next) = current.get_mut(key.as_str()) else {
-            return false;
+            return Ok(false);
         };
         current = next;
     }
     let new_value = to_toml_value(wanted);
     if let Some(table) = current.as_table_like_mut() {
         if let Some(old) = table.get_mut(last.as_str()) {
-            let Some(old_value) = old.as_value() else {
-                // A table or array of tables holds keys and comments the tool does not own; keep it.
-                return false;
+            let shape = match &*old {
+                Item::Table(_) => Some("a table"),
+                Item::ArrayOfTables(_) => Some("an array of tables"),
+                Item::Value(Value::InlineTable(_)) => Some("an inline table"),
+                _ => None,
             };
-            if matches!(old_value, Value::InlineTable(_)) {
-                // An inline table holds keys the tool does not own too; keep it.
-                return false;
+            if let Some(shape) = shape {
+                return Err(key_not_a_value(manifest, path, shape));
             }
+            let Some(old_value) = old.as_value() else {
+                return Ok(false);
+            };
             let mut replacement = new_value;
             *replacement.decor_mut() = old_value.decor().clone();
             *old = Item::Value(replacement);
         } else {
             table.insert(last.as_str(), Item::Value(new_value));
         }
-        return true;
+        return Ok(true);
     }
-    return false;
+    return Ok(false);
 }
 
 /// What:

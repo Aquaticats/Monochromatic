@@ -141,7 +141,7 @@ impl TomlKeysRule {
         let mut document = parse_manifest(manifest, text)?;
         for edit in &self.edits {
             let wanted = evaluate(view, &edit.value, &vars)?;
-            set_key(&mut document, &edit.guard, &edit.path, &wanted);
+            set_key(&mut document, manifest, &edit.guard, &edit.path, &wanted)?;
         }
         let mut current = document.to_string();
         for block in &self.blocks {

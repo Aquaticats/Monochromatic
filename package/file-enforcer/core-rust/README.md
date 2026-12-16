@@ -242,8 +242,9 @@ and the warning says the rule's outputs are neither written nor checked.
   so comments,
   order and unowned keys survive and a conforming file is not rewritten.
   A path whose last key already holds a table,
-  an array of tables or an inline table is left alone,
-  because replacing it would delete the keys and comments inside it.
+  an array of tables or an inline table is a `toml-key-shape` finding naming the file,
+  the key and what stands there: `check` fails and `write` writes nothing into that file,
+  with the hint to name the keys inside the table in the configuration or take the key out.
   A block whose text is not valid TOML fails the run with `manifest-invalid` and writes nothing.
 - `json-keys`:
   guarded member assignments in JSON manifests,
