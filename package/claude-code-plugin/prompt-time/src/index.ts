@@ -30,6 +30,7 @@ import {
 import { runHookPlugin, } from '@monochromatic-dev/claude-code-plugin-source/runtime';
 
 await runHookPlugin({
+  name: 'prompt-time',
   parser: promptTimeParser,
   handler: promptTimeHandler,
   writer: promptTimeWriter,

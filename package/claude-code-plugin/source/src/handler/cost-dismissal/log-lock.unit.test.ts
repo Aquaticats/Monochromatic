@@ -16,6 +16,7 @@ import { join, } from 'node:path';
 
 import {
   LOCK_STALE_MS,
+  ShadowLogLockUnavailableError,
   withShadowLogLock,
   type ShadowLogLockBounds,
 } from './log-lock.ts';
@@ -223,7 +224,7 @@ await describe({
         //region Degraded takes
 
         it({
-          name: 'runs the section unlocked once the retry budget expires',
+          name: 'refuses the section once the retry budget expires and runs no work',
           fn: async () => {
             /**
              Log path whose lock a foreign holder keeps.
@@ -246,17 +247,24 @@ await describe({
               retryBudgetMs: SHORT_BUDGET_MS,
               retryIntervalMs: SHORT_INTERVAL_MS,
             };
-            const result = await withShadowLogLock({
-              logPath,
-              bounds,
-              work: async function degradedSection() {
-                return 'ran-unlocked';
-              },
-            },);
-            expect(result,).toBe('ran-unlocked',);
+            let ran = false;
+            let caught: unknown;
+            try {
+              await withShadowLogLock({
+                logPath,
+                bounds,
+                work: async function refusedSection() {
+                  ran = true;
+                },
+              },);
+            } catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(ShadowLogLockUnavailableError,);
+            expect(ran,).toBe(false,);
             /**
              Foreign lock directory metadata,
-             which the fallback must leave untouched.
+             which the refused section must leave untouched.
              */
             const keptLockStat = await stat(lockPath,);
             expect(keptLockStat.isDirectory(),).toBe(true,);

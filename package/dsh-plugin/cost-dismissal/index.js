@@ -9,10 +9,11 @@
  *
  * @module @monochromatic-dev/dsh-plugin-cost-dismissal
  */
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, rmdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 
 /** Cordis plugin name. */
@@ -147,6 +148,96 @@ export function findSizeDismissal(block) {
 const SHADOW_LOG_ENV = 'MONOCHROMATIC_COST_DISMISSAL_LOG';
 
 /**
+ * Bytes of the shared shadow log's tail the seen set is seeded from.
+ *
+ * Holds the 512 records the Claude Code handler and the Pi extension keep,
+ * at the largest record measured in the incident's log (917 bytes), rounded up
+ * to 512 KiB as the Pi extension's window is.
+ */
+const SEEN_LOG_BYTES = 524_288;
+
+/** How long a held lock must live before it counts as abandoned by a killed process. */
+const LOCK_STALE_MS = 5_000;
+/** Longest total wait for the shared log lock before the section is refused. */
+const LOCK_RETRY_BUDGET_MS = 10_000;
+/** Pause between lock take attempts. */
+const LOCK_RETRY_INTERVAL_MS = 25;
+
+/**
+ * Reads the shared log's last {@link SEEN_LOG_BYTES} bytes, dropping a partial
+ * leading record, so seeding costs a fixed read whatever the log's size.
+ *
+ * @param {string} logPath - shadow log to read
+ * @returns {Promise<readonly string[]>} the window's records, oldest first
+ */
+async function readShadowLogTail(logPath) {
+  const handle = await open(logPath, 'r');
+  let buffer;
+  let size;
+  let start;
+  try {
+    ({ size } = await handle.stat());
+    start = Math.max(0, size - SEEN_LOG_BYTES);
+    buffer = Buffer.alloc(size - start);
+    await handle.read(buffer, 0, buffer.length, start);
+  } finally {
+    await handle.close();
+  }
+  const lines = buffer.toString('utf8').split('\n');
+  return (start === 0 ? lines : lines.slice(1)).filter(function isNonEmpty(line) {
+    return line !== '';
+  });
+}
+
+/**
+ * Runs one shadow-log section under the shared log's cross-process lock.
+ *
+ * The lock is `<log>.lock`, the same directory the Claude Code handler and the
+ * Pi extension take. A section that cannot take it inside the retry budget is
+ * refused and does not run, so no append or trim runs unlocked.
+ *
+ * @param {string} logPath - shadow log whose section to serialize
+ * @param {() => Promise<void>} work - critical section to serialize
+ * @returns {Promise<void>} resolved when the critical section finished
+ */
+async function withShadowLogLock(logPath, work) {
+  const lockPath = `${logPath}.lock`;
+  const startedAt = Date.now();
+  const takeAttempt = async function takeAttempt() {
+    try {
+      await mkdir(lockPath);
+      return true;
+    } catch {
+      try {
+        const lockStat = await stat(lockPath);
+        if ((Date.now() - lockStat.mtimeMs) > LOCK_STALE_MS) {
+          await rmdir(lockPath);
+        }
+      } catch {
+        // The lock vanished while inspected; the next attempt takes it.
+      }
+      return false;
+    }
+  };
+  while ((Date.now() - startedAt) < LOCK_RETRY_BUDGET_MS) {
+    if (await takeAttempt()) {
+      try {
+        await work();
+      } finally {
+        try {
+          await rmdir(lockPath);
+        } catch {
+          // A peer already reclaimed and released the lock.
+        }
+      }
+      return;
+    }
+    await delay(LOCK_RETRY_INTERVAL_MS);
+  }
+  throw new Error(`the shadow log lock ${lockPath} was still unavailable after ${String(LOCK_RETRY_BUDGET_MS)}ms`);
+}
+
+/**
  * Resolves the shared shadow log path; the same file the Claude Code `cccd`
  * hook writes, so one log covers both agent runtimes.
  *
@@ -186,9 +277,7 @@ class ShadowWriter {
     if (this.seeded) return;
     this.seeded = true;
     try {
-      const raw = await readFile(this.logPath, 'utf8');
-      for (const line of raw.split('\n')) {
-        if (line === '') continue;
+      for (const line of await readShadowLogTail(this.logPath)) {
         let record;
         try {
           record = JSON.parse(line);
@@ -212,19 +301,21 @@ class ShadowWriter {
    */
   async append(record) {
     await this.seed();
-    const fresh = [];
-    for (const hit of record.hits) {
-      const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
-      if (this.seen.has(key)) continue;
-      this.seen.add(key);
-      fresh.push(hit);
-    }
     await mkdir(dirname(this.logPath), { recursive: true });
-    await appendFile(
-      this.logPath,
-      `${JSON.stringify({ ...record, hits: fresh })}\n`,
-      'utf8',
-    );
+    await withShadowLogLock(this.logPath, async () => {
+      const fresh = [];
+      for (const hit of record.hits) {
+        const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
+        if (this.seen.has(key)) continue;
+        this.seen.add(key);
+        fresh.push(hit);
+      }
+      await appendFile(
+        this.logPath,
+        `${JSON.stringify({ ...record, hits: fresh })}\n`,
+        'utf8',
+      );
+    });
   }
 }
 
@@ -361,3 +452,7 @@ export function apply(ctx) {
 }
 
 //endregion
+
+// Kept exports for this package's unit suite, which checks the bounded seed
+// read and its window without waiting on a host event timing (XPT).
+export { readShadowLogTail, SEEN_LOG_BYTES };
