@@ -35,7 +35,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// synced,
 /// private files and directories.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 /// The fail-closed recovery failure.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::{
     RecoveryError,
@@ -262,6 +262,9 @@ fn owner_liveness(
 ///  The install's own entry point takes the mark where it decides to write,
 /// so a command that arrives while another merge installs never begins a second install;
 /// it reads what the mark says and saves its merge beside the checkout.
+///  The mark is published whole without a sync: a process killed before it is published leaves no mark,
+///  a power loss loses a mark whose merge is gone too,
+///  and a mark that survives a kill names a dead owner the next command clears.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -279,7 +282,10 @@ pub(crate) fn take_install_guard(
     }
     let path: PathBuf = install_guard_path(git_dir);
     for _attempt in 0..TAKE_ATTEMPTS {
-        match write_exclusive_synced(path.as_path(), encode_transaction_owner(owner).as_bytes()) {
+        match write_private_file_unsynced(
+            path.as_path(),
+            encode_transaction_owner(owner).as_bytes(),
+        ) {
             Ok(()) => {
                 return Ok(TakeOutcome::Took(InstallGuard {
                     path,
