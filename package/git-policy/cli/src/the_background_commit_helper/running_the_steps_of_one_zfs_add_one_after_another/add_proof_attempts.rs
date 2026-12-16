@@ -25,8 +25,14 @@ use super::add_proof_retry::{
     next_after_proof_refusal,
     retry_started_line,
 };
-use super::add_proof_fallback::finish_with_gits_own_checkout;
-use super::add_proof_settle::settle_this_attempt_for_a_retry;
+use super::add_proof_fallback::{
+    FallbackEnd,
+    finish_with_gits_own_checkout,
+};
+use super::add_proof_settle::{
+    RetrySettleEnd,
+    settle_this_attempt_for_a_retry,
+};
 use super::add_route_report::end_step_with;
 use super::add_route_steps::{
     step_clone,
@@ -140,8 +146,15 @@ pub(crate) fn run_proof_attempts(
                     )
                     .as_str(),
                 );
-                settle_this_attempt_for_a_retry(steps, record, refusal.message.as_str(), attempt)?;
-                attempt += 1;
+                match settle_this_attempt_for_a_retry(
+                    steps,
+                    record,
+                    refusal.message.as_str(),
+                    attempt,
+                )? {
+                    RetrySettleEnd::Retry => attempt += 1,
+                    RetrySettleEnd::Filled(trash) => return Ok(AttemptEnd::Filled(trash)),
+                }
             }
             SettleNext::Fallback => {
                 say_while_running(
@@ -152,9 +165,15 @@ pub(crate) fn run_proof_attempts(
                     )
                     .as_str(),
                 );
-                let lines: Vec<String> =
-                    finish_with_gits_own_checkout(steps, record, refusal.message.as_str())?;
-                return Ok(AttemptEnd::FellBack(lines));
+                match finish_with_gits_own_checkout(steps, record, refusal.message.as_str())? {
+                    FallbackEnd::FellBack(lines) => return Ok(AttemptEnd::FellBack(lines)),
+                    FallbackEnd::Filled(trash) => return Ok(AttemptEnd::Filled(trash)),
+                }
+            }
+            SettleNext::Fill => {
+                return Err(StepRefusal::refused(String::from(
+                    "the proof attempt loop cannot choose the kept-clone fill; only a settle marker names it for a later command",
+                )));
             }
         }
     }

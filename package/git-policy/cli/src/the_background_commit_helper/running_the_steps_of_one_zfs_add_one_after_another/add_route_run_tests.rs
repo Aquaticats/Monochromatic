@@ -56,10 +56,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    binding_path,
-    home_folder,
-};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot::slot_state_test_records::record_at;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
@@ -347,21 +344,75 @@ fn a_standing_plan_stops_the_record_with_the_commands_that_end_and_cancel_it() {
 
 /// What:
 ///  A record written by an add that was given another request refuses the resume,
-///  and its sentence names the record's own file.
+///  and its sentence names the removal that takes the records too.
 /// Why:
-///  The sentence said `git worktree remove` removed the worktree and its records,
-///  and Git's removal deletes the registration and the slot folder while the binding record stays,
-///  so a person who followed it was left with a slot that refused every add and no command that removed the record
-///  (the release pass's run t1).
-///  The way forward names the file to delete instead.
+///  A record written for another branch or commit is not this add's to continue,
+///  and the removal takes the clone, its snapshots and its records without a hand deleting a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const refusal = resumeTheRecord(route, planForMain, recordForAnotherRequest);
-/// expect(refusal.message).toContain('leaves that record');
+/// const refusal = resumeTheRecord(route, planForAnotherTarget, recordForMain);
+/// expect(refusal.message).toContain('git worktree remove -- topic');
 /// ```
 #[test]
-fn a_record_written_for_another_request_names_the_file_git_leaves_behind() {
+fn a_record_written_for_another_request_names_the_removal_that_takes_its_records() {
+    let destination: PathBuf = PathBuf::from("/repo/.claude/worktrees/topic");
+    let route: RouteFacts = RouteFacts {
+        source_root: PathBuf::from("/repo"),
+        common_dir: PathBuf::from("/repo/.git"),
+        git_dir: PathBuf::from("/repo/.git"),
+        destination: destination.clone(),
+        slot: String::from("topic"),
+        checkout_dataset: String::from("tank/monochromatic-git-checkout"),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let record: BindingRecord = record_at(Phase::Snapshotted, destination.as_path());
+    let plan: AddPlan = AddPlan {
+        destination: destination.clone(),
+        insert_at: 2,
+        quiet: false,
+        target: Some(OsString::from("other")),
+        checks_out_a_branch: false,
+    };
+    let arguments: Vec<OsString> = [
+        String::from("worktree"),
+        String::from("add"),
+        destination.display().to_string(),
+        String::from("other"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let refusal: StepRefusal = resume_the_record(&route, &plan, arguments.as_slice(), record, 7)
+        .expect_err("another request refuses the resume");
+    let message: &str = refusal.message.as_str();
+    assert!(
+        message.contains("git worktree remove -- topic"),
+        "the worktree's removal is named: {message}"
+    );
+    assert!(
+        message.contains("takes the clone, its snapshots and its records"),
+        "the removal takes the add's records too: {message}"
+    );
+    assert!(
+        !message.contains("delete the binding record"),
+        "and no hand deletes a record: {message}"
+    );
+}
+
+/// What:
+///  A record an add wrote for a new branch is continued by the add that names that branch at the same slot.
+/// Why:
+///  The driver of the agents sends the branch it made after a failed first add,
+///  and that add's request form is `commit` where the record holds `branch` with the same argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(resumeTheRecord(route, namedBranch('main'), recordForBranch('main'), 7).claim).toBe(7);
+/// ```
+#[test]
+fn a_record_for_a_new_branch_is_continued_by_the_add_naming_that_branch() {
     let destination: PathBuf = PathBuf::from("/repo/.claude/worktrees/topic");
     let route: RouteFacts = RouteFacts {
         source_root: PathBuf::from("/repo"),
@@ -390,25 +441,11 @@ fn a_record_written_for_another_request_names_the_file_git_leaves_behind() {
     .iter()
     .map(OsString::from)
     .collect();
-    let refusal: StepRefusal = resume_the_record(&route, &plan, arguments.as_slice(), record, 7)
-        .expect_err("another request refuses the resume");
-    let message: &str = refusal.message.as_str();
-    let record_path: PathBuf = binding_path(route.common_dir.as_path(), route.slot.as_str());
-    assert!(
-        message.contains("git worktree remove -- topic"),
-        "the worktree's removal is named: {message}"
-    );
-    assert!(
-        message.contains(record_path.display().to_string().as_str()),
-        "and the record's own file after it: {message}"
-    );
-    assert!(
-        message.contains("leaves that record"),
-        "the sentence says Git's removal leaves it: {message}"
-    );
-    assert!(
-        !message.contains("and its records"),
-        "and claims no removal of the records: {message}"
+    let resumed: BindingRecord = resume_the_record(&route, &plan, arguments.as_slice(), record, 7)
+        .expect("the branch the record's add made continues the record");
+    assert_eq!(
+        resumed.claim, 7,
+        "the resumed record takes the new claim generation"
     );
 }
 

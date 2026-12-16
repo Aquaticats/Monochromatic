@@ -64,7 +64,10 @@ use super::add_proof_attempts::{
     AttemptEnd,
     run_proof_attempts,
 };
-use super::add_proof_settle::resume_a_proof_settle;
+use super::add_proof_settle::{
+    ResumedSettle,
+    resume_a_proof_settle,
+};
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::TheLiveDevice;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
@@ -95,6 +98,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use super::add_route_report::{end_step_with, report_zfs_attempt};
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -300,83 +304,18 @@ fn run_the_route(
         steps.out.borrow_mut().push(warning.clone());
     }
     // What: continue the proof settle a killed add left before any phase check reads the record, ...
-    // Why:  the marker names whether the killed command was retrying or falling back, and a fallback
-    //  finishes the worktree with Git's own checkout at this same slot.
+    // Why:  the marker names whether the killed command was retrying, falling back, or filling a kept clone,
+    //  and a fallback finishes the worktree with Git's own checkout at this same slot.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const fellBack = resumeAProofSettle(steps, record);
+    // const resumed = resumeAProofSettle(steps, record);
     // ```
-    if let Some(lines) = resume_a_proof_settle(&steps, &mut record)? {
-        {
-            let mut out = steps.out.borrow_mut();
-            for line in lines {
-                out.push(line);
-            }
-        }
-        claim.release().map_err(|error| return StepRefusal::refused(format!(
-            "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
-            route.slot
-        )))?;
-        let said: Vec<String> = steps.out.borrow().clone();
-        return Ok(Answered::Served(said));
-    }
-    if record.phase == Phase::Filled {
-        // The slot is a whole worktree, and a person reads its state, its dataset and the one next safe action rather
-        // than a guess between a deleted worktree and a pending add
-        // (`doc/planning/cli-git-zfs-worktree-design-proposal.md`, "Unmounted, pruned or moved worktrees"; step 12).
-        let slot = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at(
-            route.common_dir.as_path(),
-            route.slot.as_str(),
-            route.destination.as_path(),
-        );
-        let mut message: String = format!(
-            "the worktree {} is already a whole ZFS clone, and Git refuses a second worktree at a slot that holds one. Nothing was added; the slot's state follows.",
-            route.destination.display()
-        );
-        for line in slot.lines() {
-            message.push('\n');
-            message.push_str(line.as_str());
-        }
-        return Err(StepRefusal::refused(message));
-    }
-    if record.phase == Phase::Settling {
-        return Err(StepRefusal::refused(format!(
-            "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
-            route.destination.display(),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes())
-        )));
-    }
-    let phase_before: Phase = record.phase;
-    match phase_before {
-        // The scan decides first: at phase `claimed` or `slot` Git's own add may
-        // already have run and left a registration, and only a scan that finds
-        // nothing lets the slot be verified and Git run again.
-        Phase::Claimed | Phase::Slot => {}
-        // Before the intent is written the slot must be the underlay the
-        // registration names; from the intent on, a handler may have mounted the
-        // clone there, and the design compares the mount's source instead.
-        Phase::Cloned => {
-            let mounted: Option<
-                crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity,
-            > = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at(
-                route.destination.as_path(),
-                record.clone_dataset.as_str(),
-            )
-            .map_err(StepRefusal::refused)?;
-            if mounted.is_none() {
-                verify_the_slot_identity(&steps, &record)?;
-            }
-        }
-        Phase::Registered | Phase::Snapshotted => verify_the_slot_identity(&steps, &record)?,
-        _mounted => {}
-    }
-    if phase_before == Phase::Claimed || phase_before == Phase::Slot {
-        end_step_with(begin_step("zfsRegistration"), step_git(&steps, &mut record))?;
-    }
-    let trash = match run_proof_attempts(&steps, &mut record)? {
-        AttemptEnd::Filled(trash) => trash,
-        AttemptEnd::FellBack(lines) => {
+    let mut resumed_trash: Option<Option<PendingTrash>> = None;
+    match resume_a_proof_settle(&steps, &mut record)? {
+        ResumedSettle::Nothing => {}
+        ResumedSettle::Filled(trash) => resumed_trash = Some(trash),
+        ResumedSettle::FellBack(lines) => {
             {
                 let mut out = steps.out.borrow_mut();
                 for line in lines {
@@ -390,6 +329,81 @@ fn run_the_route(
             let said: Vec<String> = steps.out.borrow().clone();
             return Ok(Answered::Served(said));
         }
+    }
+    if resumed_trash.is_none() {
+        if record.phase == Phase::Filled {
+            // The slot is a whole worktree, and a person reads its state, its dataset and the one next safe action rather
+            // than a guess between a deleted worktree and a pending add
+            // (`doc/planning/cli-git-zfs-worktree-design-proposal.md`, "Unmounted, pruned or moved worktrees"; step 12).
+            let slot = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at(
+                route.common_dir.as_path(),
+                route.slot.as_str(),
+                route.destination.as_path(),
+            );
+            let mut message: String = format!(
+                "the worktree {} is already a whole ZFS clone, and Git refuses a second worktree at a slot that holds one. Nothing was added; the slot's state follows.",
+                route.destination.display()
+            );
+            for line in slot.lines() {
+                message.push('\n');
+                message.push_str(line.as_str());
+            }
+            return Err(StepRefusal::refused(message));
+        }
+        if record.phase == Phase::Settling {
+            return Err(StepRefusal::refused(format!(
+                "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and the settling command is plan step 16's. Ways forward: run `git worktree remove {}` after inspecting it",
+                route.destination.display(),
+                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(route.slot.as_bytes())
+            )));
+        }
+        let phase_before: Phase = record.phase;
+        match phase_before {
+            // The scan decides first: at phase `claimed` or `slot` Git's own add may
+            // already have run and left a registration, and only a scan that finds
+            // nothing lets the slot be verified and Git run again.
+            Phase::Claimed | Phase::Slot => {}
+            // Before the intent is written the slot must be the underlay the
+            // registration names; from the intent on, a handler may have mounted the
+            // clone there, and the design compares the mount's source instead.
+            Phase::Cloned => {
+                let mounted: Option<
+                    crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity,
+                > = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at(
+                    route.destination.as_path(),
+                    record.clone_dataset.as_str(),
+                )
+                .map_err(StepRefusal::refused)?;
+                if mounted.is_none() {
+                    verify_the_slot_identity(&steps, &record)?;
+                }
+            }
+            Phase::Registered | Phase::Snapshotted => verify_the_slot_identity(&steps, &record)?,
+            _mounted => {}
+        }
+        if phase_before == Phase::Claimed || phase_before == Phase::Slot {
+            end_step_with(begin_step("zfsRegistration"), step_git(&steps, &mut record))?;
+        }
+    }
+    let trash: Option<PendingTrash> = match resumed_trash {
+        Some(trash) => trash,
+        None => match run_proof_attempts(&steps, &mut record)? {
+            AttemptEnd::Filled(trash) => trash,
+            AttemptEnd::FellBack(lines) => {
+                {
+                    let mut out = steps.out.borrow_mut();
+                    for line in lines {
+                        out.push(line);
+                    }
+                }
+                claim.release().map_err(|error| return StepRefusal::refused(format!(
+                    "the claim on {} cannot be released ({error:?}); the worktree is whole and the claim's own liveness rule lets the next add go on",
+                    route.slot
+                )))?;
+                let said: Vec<String> = steps.out.borrow().clone();
+                return Ok(Answered::Served(said));
+            }
+        },
     };
     end_step_with(
         begin_step("zfsFinish"),

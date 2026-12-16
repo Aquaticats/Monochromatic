@@ -47,6 +47,9 @@
 //! - `add_proof_retry.rs`:
 //!   the proof attempt bound,
 //!   the settle marker and the retry's lines.
+//! - `add_proof_kept_clone.rs`:
+//!   finishing the worktree from the clone another mount namespace held,
+//!   using Git's own checkout in place.
 //! - `add_proof_fallback.rs`:
 //!   the fallback that releases the lock,
 //!   runs Git's own checkout and removes the add's records.
@@ -95,6 +98,9 @@ pub(crate) mod add_proof_objects;
 /// The proof attempt bound,
 /// the settle marker and the retry's lines.
 pub(crate) mod add_proof_retry;
+
+/// Finishing the worktree from the clone another mount namespace held.
+pub(crate) mod add_proof_kept_clone;
 
 /// The fallback that releases the lock and finishes with Git's own checkout.
 pub(crate) mod add_proof_fallback;

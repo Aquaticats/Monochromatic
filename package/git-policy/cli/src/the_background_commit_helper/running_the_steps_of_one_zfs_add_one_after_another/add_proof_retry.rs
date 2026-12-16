@@ -62,7 +62,7 @@ const SETTLE_REASON_LIMIT: usize = 1024;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SettleNext = 'retry' | 'fallback';
+/// type SettleNext = 'retry' | 'fallback' | 'fill';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SettleNext {
@@ -70,6 +70,8 @@ pub(crate) enum SettleNext {
     Retry,
     /// Destroy what the add made and finish with Git's own checkout.
     Fallback,
+    /// Another mount namespace holds the clone, so the add keeps it mounted and fills it in place.
+    Fill,
 }
 
 impl SettleNext {
@@ -78,6 +80,7 @@ impl SettleNext {
         return match self {
             SettleNext::Retry => "retry",
             SettleNext::Fallback => "fallback",
+            SettleNext::Fill => "fill",
         };
     }
 
@@ -86,6 +89,7 @@ impl SettleNext {
         return match word {
             "retry" => Some(SettleNext::Retry),
             "fallback" => Some(SettleNext::Fallback),
+            "fill" => Some(SettleNext::Fill),
             _ => None,
         };
     }
@@ -293,6 +297,21 @@ pub(crate) fn remove_settle_marker(
 }
 
 /// What:
+///  The line a person waiting on the add sees when the handler refused the unmount because another mount namespace holds the clone,
+///  so the clone stays mounted and the add finishes the worktree from it.
+/// Why:
+///  The person reads why the second snapshot is not taken and which route makes the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = kept_clone_started_line(slot);
+/// ```
+pub(crate) fn kept_clone_started_line(slot: &str) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: another mount namespace holds the clone for `{slot}`, so the clone stays mounted and this add finishes the worktree from it with Git's own checkout\n"
+    );
+}
+
 ///  The line a person waiting on the add sees when it settles a refused attempt and runs the next.
 /// Why:
 ///  It names which attempt runs,
