@@ -1,5 +1,11 @@
 # Dylint 6.4.0 stops compiling on nightlies at or past 2026-11-24: `ErrorOutputType` is a private import
 
+Note 2026-12-15T19:31:53-05:00:
+Dylint 6.5.0 (2026-12-09) and 6.6.0 (2026-12-11) hold the fix this record waited for,
+pull request 2203,
+and `chromapm.lock.json` has named 6.6.0 since.
+The crate stopped compiling again for another reason on `nightly-2026-12-15`.
+
 Note 2026-12-15T18:55:05-05:00:
 `toolchain.lock.json` is now `chromapm.lock.json`,
 and `toolchain:update` is now `chromapm:update`,
