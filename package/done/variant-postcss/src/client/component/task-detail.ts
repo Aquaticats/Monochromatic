@@ -15,6 +15,7 @@ import {
   buildPillElements,
 } from './task-detail-pills.ts';
 import { renderTaskDetail, } from './task-detail-render.ts';
+import { attachActionHandler, } from './task-detail-render-actions.ts';
 import {
   METADATA_UNSET,
   type TaskDetailData,
@@ -95,6 +96,10 @@ class TaskDetail extends HTMLElement {
         .bind(this,),
       updateDisplay: this.#updatePillsDisplay
         .bind(this,),
+    },);
+    attachActionHandler({
+      shadow: this.#shadow,
+      host: this,
     },);
   }
 
@@ -240,13 +245,22 @@ class TaskDetail extends HTMLElement {
     if (data === undefined)
       return;
     /**
+     Whether any listed blocker still awaits completion; completed blockers no
+     longer disable the Complete button, matching the server's unresolved-blocker rule.
+     */
+    const hasUnresolvedBlockers = data.blockerSummaries
+      .some(function isUnresolved(summary,) {
+        return summary.status
+          !== 'done';
+      },);
+    /**
      Title input returned by the shared renderer; autofill is wired on its `input` events.
      */
     const { titleInput, } = renderTaskDetail({
       shadow: this.#shadow,
       task: data.task,
       mode: this.#mode,
-      host: this,
+      hasUnresolvedBlockers,
     },);
     this.#updatePillsDisplay();
     /**

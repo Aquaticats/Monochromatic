@@ -16,6 +16,7 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 
 import type { Task, } from '../lib/types.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { TaskDetail, } from './component/task-detail.ts';
 import { api, } from './lib/api.ts';
 // Side-effect import: registers the `<task-detail>` custom element
@@ -113,61 +114,66 @@ export function createNewTaskDialog(): NewTaskDialog {
   detail.addEventListener(
     'action',
     function handleAction(event,) {
-      if (!(event instanceof CustomEvent))
-        throw new TypeError("Expected CustomEvent for 'action' listener",);
-      /* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- event.detail shape is controlled by the task-detail component */
-      /**
-       Destructured action payload dispatched by the inner `<task-detail>`.
-       */
-      const {
-        action,
-        title,
-        description,
-      } = event.detail as {
-        action: string;
-        title: string;
-        description: string;
-      };
-      /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
-
-      if (action === 'close') {
-        closePanel();
-        return;
-      }
-
-      if (action === 'save') {
+      void (async function handleActionAsync(): Promise<void> {
+        try {
+          if (!(event instanceof CustomEvent))
+            throw new TypeError("Expected CustomEvent for 'action' listener",);
+        /* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- event.detail shape is controlled by the task-detail component */
         /**
-         Trimmed title captured once; empty titles short-circuit the save below.
+         Destructured action payload dispatched by the inner `<task-detail>`.
          */
-        const trimmedTitle = title.trim();
-        if (trimmedTitle.length
-          === 0)
-          return;
+          const {
+            action,
+            title,
+            description,
+          } = event.detail as {
+            action: string;
+            title: string;
+            description: string;
+          };
+        /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
 
-        /**
-         Snapshot of the autofill/manual metadata, forwarded to the create endpoint.
-         */
-        const metadata = detail.getMetadata();
-        void (async function saveTask(): Promise<void> {
-          await api({
-            path: 'api/tasks',
-            options: {
-              method: 'POST',
-              body: JSON.stringify({
-                title: trimmedTitle,
-                description: description.length
-                  === 0 ? null : description,
-                tags: metadata.tags,
-                locations: metadata.locations,
-                priority: metadata.priority,
-                complexity: metadata.complexity,
-              },),
-            },
-          },);
-          globalThis.location
-            .reload();
-        })();
-      }
+          if (action === 'close') {
+            closePanel();
+            return;
+          }
+
+          if (action === 'save') {
+          /**
+           Trimmed title captured once; empty titles short-circuit the save below.
+           */
+            const trimmedTitle = title.trim();
+            if (trimmedTitle.length
+              === 0)
+              return;
+
+          /**
+           Snapshot of the autofill/manual metadata, forwarded to the create endpoint.
+           */
+            const metadata = detail.getMetadata();
+            await api({
+              path: 'api/tasks',
+              options: {
+                method: 'POST',
+                body: JSON.stringify({
+                  title: trimmedTitle,
+                  description: description.length
+                    === 0 ? null : description,
+                  tags: metadata.tags,
+                  locations: metadata.locations,
+                  priority: metadata.priority,
+                  complexity: metadata.complexity,
+                },),
+              },
+            },);
+            globalThis.location
+              .reload();
+          }
+        }
+        catch (error: unknown) {
+          l.error(`new task action handler failed: ${caughtValueText(error,)}`,);
+        }
+      })();
     },
   );
 

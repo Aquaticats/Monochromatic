@@ -29,6 +29,8 @@ const config: NodeFlavorConfig = nodeConfig({
     index: './src/index.ts',
     testing: './src/testing.ts',
     sectionHeading: './src/client/component/section-heading.ts',
+    taskDetail: './src/client/component/task-detail.ts',
+    autofill: './src/client/component/task-detail-autofill.ts',
     server: './src/server.ts',
   },
   extraPlugins: [importAttributesPlugin(),],

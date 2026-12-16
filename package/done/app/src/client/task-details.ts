@@ -17,6 +17,23 @@ import type { TaskDetail, } from './component/task-detail.ts';
 // Side-effect import: registers the `<task-detail>` custom element
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
 import './component/task-detail.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
+
+//region Logging
+
+/**
+ Logger for this module: the detail page reports a failing action handler.
+ */
+const l = tagged({
+  tag: 'done-task-details',
+  l: logger,
+},);
+
+//endregion Logging
 
 /**
  Minimal task info shown in the blocker picker dropdown.
@@ -81,97 +98,94 @@ detail.configure({
 detail.addEventListener(
   'action',
   function handleAction(event,) {
-    if (!(event instanceof CustomEvent))
-      throw new TypeError("Expected CustomEvent for 'action' listener",);
-    /* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- event.detail shape is controlled by the task-detail component */
-    /**
-     Destructured action payload dispatched by the embedded `<task-detail>`.
-     */
-    const {
-      action,
-      title,
-      description,
-    } = event.detail as {
-      action: string;
-      title: string;
-      description: string;
-    };
-    /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
+    void (async function handleActionAsync(): Promise<void> {
+      try {
+        if (!(event instanceof CustomEvent))
+          throw new TypeError("Expected CustomEvent for 'action' listener",);
+        /* oxlint-disable typescript-eslint/no-unsafe-type-assertion -- event.detail shape is controlled by the task-detail component */
+        /**
+         Destructured action payload dispatched by the embedded `<task-detail>`.
+         */
+        const {
+          action,
+          title,
+          description,
+        } = event.detail as {
+          action: string;
+          title: string;
+          description: string;
+        };
+        /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
 
-    if (action === 'close')
-      globalThis.location
-        .href = appPath('',);
-    else if (action === 'save') {
-      /**
-       Snapshot of the autofill/manual metadata fields captured before the request body is built.
-       */
-      const metadata = detail.getMetadata();
-      /**
-       Body forwarded to the PUT endpoint; merges metadata with the unchanged base task fields.
-       */
-      const payload = {
-        title,
-        description: description.length
-          === 0 ? null : description,
-        tags: metadata.tags,
-        locations: metadata.locations,
-        priority: metadata.priority,
-        complexity: metadata.complexity,
-        dueDate: task.dueDate,
-        blockedBy: task.blockedBy,
-      };
-      void (async function saveTask(): Promise<void> {
-        await api({
-          path: `api/tasks/${task.id}`,
-          options: {
-            method: 'PUT',
-            body: JSON.stringify(payload,),
-          },
-        },);
-        globalThis.location
-          .reload();
-      })();
-    }
-    else if (action === 'start') {
-      void (async function startTask(): Promise<void> {
-        await api({
-          path: `api/tasks/${task.id}/start`,
-          options: { method: 'POST', },
-        },);
-        globalThis.location
-          .reload();
-      })();
-    }
-    else if (action === 'stop') {
-      void (async function stopTask(): Promise<void> {
-        await api({
-          path: `api/tasks/${task.id}/stop`,
-          options: { method: 'POST', },
-        },);
-        globalThis.location
-          .reload();
-      })();
-    }
-    else if (action === 'complete') {
-      void (async function completeTask(): Promise<void> {
-        await api({
-          path: `api/tasks/${task.id}/complete`,
-          options: { method: 'POST', },
-        },);
-        globalThis.location
-          .href = appPath('',);
-      })();
-    }
-    else if (action === 'delete') {
-      void (async function deleteTask(): Promise<void> {
-        await api({
-          path: `api/tasks/${task.id}`,
-          options: { method: 'DELETE', },
-        },);
-        globalThis.location
-          .href = appPath('',);
-      })();
-    }
+        if (action === 'close')
+          globalThis.location
+            .href = appPath('',);
+        else if (action === 'save') {
+          /**
+           Snapshot of the autofill/manual metadata fields captured before the request body is built.
+           */
+          const metadata = detail.getMetadata();
+          /**
+           Body forwarded to the PUT endpoint; merges metadata with the unchanged base task fields.
+           */
+          const payload = {
+            title,
+            description: description.length
+              === 0 ? null : description,
+            tags: metadata.tags,
+            locations: metadata.locations,
+            priority: metadata.priority,
+            complexity: metadata.complexity,
+            dueDate: task.dueDate,
+            blockedBy: task.blockedBy,
+          };
+          await api({
+            path: `api/tasks/${task.id}`,
+            options: {
+              method: 'PUT',
+              body: JSON.stringify(payload,),
+            },
+          },);
+          globalThis.location
+            .reload();
+        }
+        else if (action === 'start') {
+          await api({
+            path: `api/tasks/${task.id}/start`,
+            options: { method: 'POST', },
+          },);
+          globalThis.location
+            .reload();
+        }
+        else if (action === 'stop') {
+          await api({
+            path: `api/tasks/${task.id}/stop`,
+            options: { method: 'POST', },
+          },);
+          globalThis.location
+            .reload();
+        }
+        else if (action === 'complete') {
+          await api({
+            path: `api/tasks/${task.id}/complete`,
+            options: { method: 'POST', },
+          },);
+          globalThis.location
+            .href = appPath('',);
+        }
+        else if (action === 'delete') {
+          await api({
+            path: `api/tasks/${task.id}`,
+            options: { method: 'DELETE', },
+          },);
+          globalThis.location
+            .href = appPath('',);
+        }
+      }
+      catch (error: unknown) {
+        l.error(`task detail action handler failed: ${caughtValueText(error,)}`,);
+      }
+    })();
   },
 );
 

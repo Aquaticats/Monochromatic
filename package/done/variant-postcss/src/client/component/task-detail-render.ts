@@ -7,10 +7,7 @@
  */
 import { hDom as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import type { Task, } from '../../lib/types.ts';
-import {
-  attachActionHandler,
-  buildActionButtonRow,
-} from './task-detail-render-actions.ts';
+import { buildActionButtonRow, } from './task-detail-render-actions.ts';
 import { TASK_DETAIL_STYLES, } from './task-detail-styles.ts';
 import type { TaskDetailMode, } from './task-detail-types.ts';
 
@@ -48,7 +45,7 @@ export function renderTaskDetail(
     readonly shadow: ShadowRoot;
     readonly task: Task;
     readonly mode: TaskDetailMode;
-    readonly host: HTMLElement;
+    readonly hasUnresolvedBlockers: boolean;
   },
 ): RenderResult {
   /**
@@ -58,7 +55,7 @@ export function renderTaskDetail(
     shadow,
     task,
     mode,
-    host,
+    hasUnresolvedBlockers,
   } = options;
   /**
    Branches header label, button class, and button text between create and edit.
@@ -157,6 +154,7 @@ export function renderTaskDetail(
     buildActionButtonRow({
       task,
       isCreate,
+      hasUnresolvedBlockers,
     },),
   );
 
@@ -168,13 +166,6 @@ export function renderTaskDetail(
    Typed alias of `descInput` so callers reading `.value` see the textarea-specific API.
    */
   const typedDescInput = descInput as HTMLTextAreaElement;
-
-  attachActionHandler({
-    shadow,
-    host,
-    titleInput: typedTitleInput,
-    descInput: typedDescInput,
-  },);
 
   return {
     titleInput: typedTitleInput,

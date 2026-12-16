@@ -90,6 +90,58 @@ class TaskDetail extends HTMLElement {
       updateDisplay: this.#updatePillsDisplay
         .bind(this,),
     },);
+    /**
+     Shadow root captured so the single click listener reads the inputs of
+     whichever render is currently shown.
+     */
+    const shadow = this.#shadow;
+    /**
+     Bound dispatcher so the click handler bubbles the action event from this host.
+     */
+    const dispatchFn = this.dispatchEvent
+      .bind(this,);
+    shadow.addEventListener(
+      'click',
+      function handleActionClick(event: Event,): void {
+        if (event.target === null)
+          return;
+        /**
+         Nearest ancestor carrying `data-action`, so SVG glyph children of the button still match.
+         */
+        const button = actionButtonOf(event.target,);
+        if (button === NO_ACTION_BUTTON)
+          return;
+        /**
+         Action name forwarded as the event detail key.
+         */
+        const { action, } = button.dataset;
+        /**
+         Current title input from the rendered shadow tree.
+         */
+        const titleInput = shadow
+          .querySelector<HTMLInputElement>('.title-input',);
+        /**
+         Current description textarea from the rendered shadow tree.
+         */
+        const descInput = shadow
+          .querySelector<HTMLTextAreaElement>('.desc-input',);
+        dispatchFn(
+          new CustomEvent(
+            'action',
+            {
+              bubbles: true,
+              detail: {
+                action,
+                title: titleInput?.value
+                  ?? '',
+                description: descInput?.value
+                  ?? '',
+              },
+            },
+          ),
+        );
+      },
+    );
   }
 
   /**
@@ -223,6 +275,15 @@ class TaskDetail extends HTMLElement {
       === 'create';
 
     /**
+     Whether any listed blocker still awaits completion; completed blockers no
+     longer disable the Complete button, matching the server's unresolved-blocker rule.
+     */
+    const hasUnresolvedBlockers = data.blockerSummaries
+      .some(function isUnresolved(summary,) {
+        return summary.status
+          !== 'done';
+      },);
+    /**
      Element list plus refs to interactive nodes that need post-render wiring.
      */
     const {
@@ -231,6 +292,7 @@ class TaskDetail extends HTMLElement {
     } = buildTaskDetailTree({
       task,
       isCreate,
+      hasUnresolvedBlockers,
       styles: TASK_DETAIL_STYLES,
     },);
     this.#shadow
@@ -241,11 +303,6 @@ class TaskDetail extends HTMLElement {
      Local alias so the input listener reaches the controller without capturing `this`.
      */
     const autofill = this.#autofill;
-    /**
-     Pre-bound dispatcher so the click handler can bubble events.
-     */
-    const dispatchFn = this.dispatchEvent
-      .bind(this,);
 
     refs.titleInput
       .addEventListener(
@@ -253,40 +310,6 @@ class TaskDetail extends HTMLElement {
       function handleTitleInput(): void {
         autofill.request(refs.titleInput
           .value,);
-      },
-      );
-
-    this.#shadow
-      .addEventListener(
-      'click',
-      function handleActionClick(event: Event,): void {
-        if (event.target === null)
-          return;
-        /**
-         Nearest ancestor carrying `data-action`, so SVG glyph children of the button still match.
-         */
-        const button = actionButtonOf(event.target,);
-        if (button === NO_ACTION_BUTTON)
-          return;
-        /**
-         Action name forwarded as the event detail key.
-         */
-        const { action, } = button.dataset;
-        dispatchFn(
-          new CustomEvent(
-            'action',
-            {
-              bubbles: true,
-              detail: {
-                action,
-                title: refs.titleInput
-                  .value,
-                description: refs.descInput
-                  .value,
-              },
-            },
-          ),
-        );
       },
       );
   }
