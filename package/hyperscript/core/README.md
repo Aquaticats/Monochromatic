@@ -222,9 +222,6 @@ in the owner's words:
 > We frequently need -block and -inline to be different anyway.
 > If they need to be the same, then stating it twice makes it more intentional.
 
-Unapproved and non-final: this branch records the owner's answer;
-the wording of this section has not been reviewed.
-
 ### Prior art
 
 Our `hHtml` crowds out [`create-html-element`](https://github.com/sindresorhus/create-html-element)
