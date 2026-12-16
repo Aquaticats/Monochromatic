@@ -971,6 +971,49 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     let checkout: PathBuf = PathBuf::from(required(CHECKOUT_VARIABLE));
     let (checkout_dataset, container): (String, String) =
         make_the_designs_layout(sbin.as_str(), pool.as_str(), checkout.as_path());
+    // The design's own scoped delegation,
+    // granted to the account the guest test runs as so the add route's delegation check passes.
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "allow",
+            "-l",
+            "-u",
+            "0",
+            "snapshot",
+            checkout_dataset.as_str(),
+        ],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "allow",
+            "-d",
+            "-u",
+            "0",
+            "clone,destroy,mount",
+            checkout_dataset.as_str(),
+        ],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &["allow", "-l", "-u", "0", "create,mount", container.as_str()],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &["allow", "-d", "-u", "0", "mount", container.as_str()],
+    );
+    zfs_ok(
+        sbin.as_str(),
+        &[
+            "allow",
+            "-d",
+            "-u",
+            "0",
+            "destroy,userprop",
+            container.as_str(),
+        ],
+    );
     let worktrees: PathBuf = checkout.join(".claude").join("worktrees");
     std::fs::create_dir_all(worktrees.as_path()).expect("the slot parent is made");
     // A real repository and real registrations: the move this arm refuses is Git's own, not a fixture's.
