@@ -54,8 +54,32 @@ pub struct StagingClaim {
     pub guid: DatasetGuid,
     /// The intent's nonce.
     pub nonce: String,
-    /// The owner's token.
+    /// The owner process's token.
     pub owner: String,
+    /// What:
+    ///  The unique token of the removal attempt that made this claim,
+    ///  or nothing for a claim an earlier release wrote with no attempt token.
+    /// Why:
+    ///  One long-lived commit service runs successive removal attempts,
+    ///  and two attempts in one process must not be mistaken for one owner:
+    ///  the token tells one attempt from another while the process lives on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// attempt?: string; // 32 lowercase hex digits, or absent for an earlier release's claim
+    /// ```
+    pub attempt: Option<String>,
+    /// What:
+    ///  Whether the attempt that made this claim has ended.
+    /// Why:
+    ///  A claim whose attempt ended without removing the clone is kept as evidence,
+    ///  and the next command takes it over even while the process that ran the attempt still lives.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// attemptEnded: boolean;
+    /// ```
+    pub attempt_ended: bool,
     /// The folder's recorded identity.
     pub identity: StagedFolderIdentity,
 }
@@ -145,6 +169,11 @@ impl StagingClaim {
             "guid": self.guid.file_name(),
             "nonce": self.nonce,
             "owner": self.owner,
+            "attempt": match &self.attempt {
+                Some(attempt) => attempt.clone(),
+                None => String::from("none"),
+            },
+            "attempt-ended": if self.attempt_ended { "true" } else { "false" },
             "device": self.identity.device.to_string(),
             "inode": self.identity.inode.to_string(),
             "birth": match self.identity.birth {

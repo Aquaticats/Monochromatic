@@ -1143,6 +1143,8 @@ fn m6_interruption_and_cleanup() {
             ended.birth_identity.push_str("-previous-process");
             ended.token()
         },
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity: StagedFolderIdentity::of(
             &std::fs::File::open(c.folder.as_path()).expect("the folder opens"),
         )

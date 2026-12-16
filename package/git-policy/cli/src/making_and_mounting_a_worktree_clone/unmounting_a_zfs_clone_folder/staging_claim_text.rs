@@ -113,10 +113,50 @@ pub fn claim_from_text(
             said: String::from("`mode` is not octal"),
         };
     })?;
+    // What: `string_field` reads the optional attempt token and state an earlier release's claim lacks.
+    // Why:  a claim written before attempts carried tokens still reads, with no attempt and an active owner.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const attempt = map.attempt === undefined || map.attempt === 'none' ? undefined : map.attempt;
+    // const attemptEnded = map['attempt-ended'] === 'true';
+    // ```
+    let attempt: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt") {
+        None | Some("none") => None,
+        Some(spelling) if spelling.is_empty() => {
+            return Err(ClaimRefusal::Malformed {
+                said: String::from("`attempt` is empty"),
+            });
+        }
+        Some(spelling) => Some(String::from(spelling)),
+    };
+    // What: `attempt-ended` must be the text `true` or `false` when present.
+    // Why:  an unreadable state cannot decide whether an attempt is at work, and a claim of an earlier release has no field and is active.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const attemptEnded = map['attempt-ended'] === undefined ? false : map['attempt-ended'] === 'true' ? true : throwMalformed();
+    // ```
+    let attempt_ended: bool = match crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::string_field(&map, "attempt-ended") {
+        None | Some("false") => false,
+        Some("true") => true,
+        Some(other) => {
+            return Err(ClaimRefusal::Malformed {
+                said: format!("`attempt-ended` is `{other}`, not `true` or `false`"),
+            });
+        }
+    };
+    if attempt_ended && attempt.is_none() {
+        return Err(ClaimRefusal::Malformed {
+            said: String::from("`attempt-ended` is true with no `attempt`"),
+        });
+    }
     return Ok(StagingClaim {
         guid,
         nonce: field(&map, "nonce")?,
         owner: field(&map, "owner")?,
+        attempt,
+        attempt_ended,
         identity: StagedFolderIdentity {
             device: number(&map, "device")?,
             inode: number(&map, "inode")?,

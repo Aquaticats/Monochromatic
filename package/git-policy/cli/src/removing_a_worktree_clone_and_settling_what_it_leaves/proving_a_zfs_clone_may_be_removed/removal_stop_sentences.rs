@@ -334,6 +334,10 @@ impl RemovalStop {
                 "{said}. Nothing was written on the clone: no caller property, no force property and no intent, so no handler was asked to unmount anything, and the clone stands at its slot with its registration, its plan and its records as they were. Ways forward: run the removal again from a command that stays alive for the whole unmount, because the handler proves the process the clone names is alive before each signal and each unmount, and a request whose caller cannot be named is one it could never prove."
             ),
             RemovalStop::TheStagingFolderCouldNotBeMade {
+                said,
+                ..
+            } if said.starts_with("another removal still owns the staging folder") => String::from(said.as_str()),
+            RemovalStop::TheStagingFolderCouldNotBeMade {
                 step,
                 said,
             } => format!(

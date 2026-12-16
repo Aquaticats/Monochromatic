@@ -225,6 +225,14 @@ pub(crate) fn remove_after_check(
             ));
         }
     };
+    // What: the staging seam holds this removal attempt's staging claim until `remove_after_check` returns.
+    // Why:  a long-lived service keeps no claim after its attempt ended, while a killed attempt leaves a claim naming its dead process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const staging = LiveRemovalStagingFolder.new();
+    // ```
+    let staging = LiveRemovalStagingFolder::new();
     // The moment the origin cleanup record carries is read here; the plan's own `started=` comes from `TheLiveClock` after the
     // unmount, through the same `started_moment::now_with_offset`, so the two spellings agree without being one read.
     let now: String = the_moment_the_records_carry();
@@ -232,7 +240,7 @@ pub(crate) fn remove_after_check(
         entry: &entry,
         reads: &reads,
         unmount: &unmount,
-        staging: &LiveRemovalStagingFolder,
+        staging: &staging,
         clock: &TheLiveClock,
         check: &check,
         probe: &check,
@@ -246,7 +254,24 @@ pub(crate) fn remove_after_check(
         force,
         forced_arm,
     };
-    let mut answer = match complete_after_check(&input, before_removal) {
+    // What: the completed order's answer is held before this attempt's staging claim is decided.
+    // Why:  a two-force hand-over leaves the rest of the removal to a child of this process,
+    //       so this parent's claim must not be marked ended while that child works.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const completed = completeAfterCheck(input, beforeRemoval);
+    // if (completed.kind === 'the-act-went-to-a-child-of-its-own-session') staging.leaveClaimForTheChild();
+    // const answer = completed.kind === 'done' ? doneAnswer : stopAnswer(completed);
+    // ```
+    let completed = complete_after_check(&input, before_removal);
+    if matches!(
+        &completed,
+        Err(RemovalStop::TheActWentToAChildOfItsOwnSession { .. })
+    ) {
+        staging.leave_claim_for_the_child();
+    }
+    let mut answer = match completed {
         Ok(done) => TheRemovalAnswer {
             lines: done.text(),
             code: REMOVED_EXIT_CODE,

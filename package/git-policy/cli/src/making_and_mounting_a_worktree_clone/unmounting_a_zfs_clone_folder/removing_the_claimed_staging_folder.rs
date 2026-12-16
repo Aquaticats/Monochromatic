@@ -14,7 +14,7 @@ use super::staging_claim::StagingClaim;
 use super::staged_folder_identity::{StagedFolderField, StagedFolderIdentity};
 use super::staging_folder_name::{staging_claim_name,staging_folder_name,staging_record_name,staging_temporary_name};
 use super::mounts_that_keep_the_staging_folder::staging_mount_refusal;
-use super::staging_claim_file::{read_claim,hold_claim,owner_has_ended};
+use super::staging_claim_file::{read_claim,hold_claim,owner_has_ended,live_owner_words};
 use super::staging_release_proof::{SavedAnswer,verify_release};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::remove_at;
@@ -85,10 +85,18 @@ pub(super) fn clean_after_evidence(
             if request.finish_own_request
                 && current_copy_owner().is_ok_and(|owner| return owner.token() == claim.owner) => {}
         Ok(false) => {
+            // What: `live_owner_words` names the running process and the claim file in this refusal.
+            // Why:  a person meeting another attempt's claim learns who owns it and how to wait for it or end the service holding it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return kept('owner', `another command still owns the staging claim: ${liveOwnerWords(claim, request.claim_path)} ...`);
+            // ```
             return kept(
                 "owner",
-                String::from(
-                    "another command still owns the staging claim. Leave its folder in place until it finishes",
+                format!(
+                    "another command still owns the staging claim: {}. Leave its folder in place until it finishes, or end the background commit service of the worktree that started it with `git monochromatic-git-policy-cli service stop` if that process is the service, then run the removal again. A claim whose attempt has ended is taken over by the next command",
+                    live_owner_words(&claim, request.claim_path)
                 ),
             );
         }

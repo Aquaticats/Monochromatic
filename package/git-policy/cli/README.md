@@ -3019,14 +3019,25 @@ what the origin cleanup did and what a person still has to do,
 in the same invocation.
 Before asking the handler to unmount a clone,
 Git prepares a private `~/.cache/monochromatic-git-policy-cli-staging-<guid>` folder.
-It records the folder identity and request in the common Git directory.
+It records the folder identity, request and removal attempt in the common Git directory.
 A removal can finish an interrupted request in that same folder.
 Git leaves an older folder without a claim alone.
+The attempt marks its claim ended when it returns without removing the clone,
+so the next `git worktree remove` takes over a claim a service attempt left,
+even while the service runs on.
+A claim whose attempt is still at work refuses the next removal,
+names the owning process and claim file,
+and says to wait or to end this checkout's background commit service with `git monochromatic-git-policy-cli service stop`.
+A service killed at any instruction leaves a claim whose process is gone,
+which the next removal takes as before.
 
 Git removes the empty folder,
 record and claim only after it verifies the handler's answer and checks for mounts.
 An open file can force Git to put the clone back.
 Close the file before retrying removal.
+What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
+its empty folder, record and claim go under the same proofs, or stay with the reason,
+while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
 If cancellation has already restored the clone and you want to keep it,
 leave the files in place and check `git monochromatic-git-policy-cli doctor`.
 

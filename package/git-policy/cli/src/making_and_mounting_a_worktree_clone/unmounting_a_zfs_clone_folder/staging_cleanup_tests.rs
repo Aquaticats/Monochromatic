@@ -79,6 +79,8 @@ fn fixture(name: &str) -> Fixture {
         guid: guid(),
         nonce: String::from("0123456789abcdef0123456789abcdef"),
         owner: ended.token(),
+        attempt: Some(String::from("00112233445566778899aabbccddeeff")),
+        attempt_ended: false,
         identity,
     };
     let claims: std::fs::File =
@@ -223,6 +225,31 @@ fn a_folder_without_a_claim_is_kept() {
         "{outcome:?}"
     );
     assert!(fixture.folder.exists());
+}
+
+/// A claim whose attempt ended is cleaned while its process lives on.
+#[test]
+fn a_folder_whose_attempt_ended_is_cleaned_while_its_owner_lives() {
+    let fixture = fixture("cleanup-attempt-ended");
+    let owner = crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::current_copy_owner()
+        .expect("this process's owner token");
+    let mut claim = read_claim(&fixture.claims, guid())
+        .expect("the claim read")
+        .expect("the current claim");
+    claim.owner = owner.token();
+    claim.attempt = Some(String::from("00112233445566778899aabbccddeeff"));
+    claim.attempt_ended = true;
+    write_claim(&fixture.claims, &claim).expect("the ended attempt's claim");
+    let no_mounts = || return Ok(Vec::new());
+    let outcome: CleanupOutcome = clean_up_staging_folder(&request(&fixture, &no_mounts));
+    assert_eq!(
+        outcome,
+        CleanupOutcome::Removed {
+            record: true,
+            claim: true
+        }
+    );
+    assert!(!fixture.folder.exists());
 }
 
 /// A claim whose owner is still alive keeps the folder.
