@@ -13,6 +13,7 @@
  pipeline without a network or a Python install.
  */
 /* oxlint-disable test-import/require-eventual-artifact -- this package ships src/ (package.json `files`) and builds font binaries rather than a JS artifact, so the modules beside this test are the shipped ones; see doc/planning/oxlint-test-import-eventual-artifact.md, section "Packages that ship source". */
+/* oxlint-disable import/no-named-as-default-member -- opentype.js's UMD bundle defeats cjs-module-lexer's named-export detection under Node's CJS/ESM interop, so the default import's members are the only ones that resolve at runtime; see doc/troubleshooting/opentype-js-cjs-esm-interop.md */
 import {
   cp,
   mkdir,
@@ -34,12 +35,15 @@ import {
 import { fileURLToPath, } from 'node:url';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import opentype from 'opentype.js';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { SIDE_BEARING, } from './build-font-metrics.ts';
 import { parseSvg, } from './parse-svg.ts';
 
 //region Fixture helpers
@@ -281,6 +285,144 @@ await describe({
             expect(result.stderr,).toBe('',);
             expect(result.status,).toBe(0,);
             expect(existsSync(woff2Path,),).toBe(true,);
+          },
+        },),
+
+        it({
+          name: 'refuses a cell with no paths instead of emitting an infinite advance width',
+          timeout: 120_000,
+          fn: async () => {
+            /**
+             Disposable copy of the package holding a strip whose only cell has no path.
+             */
+            const directory = await mkdtemp(join(
+              scratchRoot(),
+              'aquaticat empty cell-',
+            ),);
+            await using _guard = {
+              [Symbol.asyncDispose]: async function removeCopy(): Promise<void> {
+                await rm(
+                  directory,
+                  { recursive: true, force: true, },
+                );
+              },
+            };
+
+            /**
+             Stub directory prepended to the child's PATH so `uv` resolves to the fixture.
+             */
+            const stubDirectory = await seedCheckoutCopy({ directory, },);
+            await writeFile(
+              join(
+                directory,
+                'src',
+                'glyphs.svg',
+              ),
+              "<svg width='605' height='1000'><rect width='605' height='1000' fill='white' /></svg>",
+            );
+
+            /**
+             Finished build run inside the copy.
+             */
+            const result = spawnSync(
+              process.execPath,
+              ['src/build-font.ts',],
+              {
+                cwd: directory,
+                encoding: 'utf8',
+                env: {
+                  ...process.env,
+                  PATH: `${stubDirectory}:${dirname(process.execPath,)}`,
+                },
+              },
+            );
+
+            expect(result.status,).not.toBe(0,);
+            expect(result.stderr,).toContain('no path points',);
+          },
+        },),
+
+        it({
+          name: 'logs the advance width the font stores for a fractional glyph',
+          timeout: 120_000,
+          fn: async () => {
+            /**
+             Disposable copy of the package holding a strip whose glyph has a fractional span.
+             */
+            const directory = await mkdtemp(join(
+              scratchRoot(),
+              'aquaticat fractional advance-',
+            ),);
+            await using _guard = {
+              [Symbol.asyncDispose]: async function removeCopy(): Promise<void> {
+                await rm(
+                  directory,
+                  { recursive: true, force: true, },
+                );
+              },
+            };
+
+            /**
+             Stub directory prepended to the child's PATH so `uv` resolves to the fixture.
+             */
+            const stubDirectory = await seedCheckoutCopy({ directory, },);
+            /**
+             Fractional horizontal span of the fixture glyph.
+             */
+            const span = 94.6;
+            await writeFile(
+              join(
+                directory,
+                'src',
+                'glyphs.svg',
+              ),
+              `<svg width='605' height='1000'><rect width='605' height='1000' fill='white' /><path d='M0 0 L${span} 0 L${span} 100 L0 100 Z' fill='black' /></svg>`,
+            );
+
+            /**
+             Finished build run inside the copy.
+             */
+            const result = spawnSync(
+              process.execPath,
+              ['src/build-font.ts',],
+              {
+                cwd: directory,
+                encoding: 'utf8',
+                env: {
+                  ...process.env,
+                  PATH: `${stubDirectory}:${dirname(process.execPath,)}`,
+                },
+              },
+            );
+
+            expect(result.status,).toBe(0,);
+            /**
+             Advance width the build log printed for the glyph.
+             */
+            const logged = /A: advance=(?<advance>-?\d+),/u.exec(result.stdout,)?.groups?.advance;
+            expect(logged,).toBeDefined();
+            /**
+             Serialized font the build wrote.
+             */
+            const otfBytes = await readFile(join(
+              directory,
+              'dist',
+              'Aquaticat-Regular.otf',
+            ),);
+            /**
+             Font parsed back from the bytes the build wrote.
+             */
+            const font = opentype.parse(otfBytes.buffer.slice(
+              otfBytes.byteOffset,
+              otfBytes.byteOffset + otfBytes.byteLength,
+            ),);
+            /**
+             Expected advance width derived from the fixture's span and the side bearing.
+             */
+            const expected = Math.round(span + (2 * SIDE_BEARING),);
+
+            expect(Number(logged,),).toBe(expected,);
+            expect(font.charToGlyph('A',).advanceWidth,).toBe(expected,);
           },
         },),
       ],

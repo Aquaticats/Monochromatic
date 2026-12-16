@@ -162,6 +162,38 @@ await describe({
 
         //endregion Attribute lookup
 
+        //region Fill rule
+
+        it({
+          name: 'reads an even-odd fill rule from a path',
+          fn: async () => {
+            /**
+             Parsed cells for one path declaring the even-odd fill rule.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `${cellRect({ xOffset: '', },)}<path d='M0 0 L10 0 L10 10Z' fill-rule='evenodd' fill='black' />`,
+            },),);
+
+            expect(cell?.paths[0]?.fillRule,).toBe('evenodd',);
+          },
+        },),
+
+        it({
+          name: 'defaults the fill rule to nonzero when the path declares none',
+          fn: async () => {
+            /**
+             Parsed cells for one path with no fill-rule attribute.
+             */
+            const [cell,] = parseSvg(svgDocument({
+              elements: `${cellRect({ xOffset: '', },)}<path d='M0 0 L10 0 L10 10Z' fill='black' />`,
+            },),);
+
+            expect(cell?.paths[0]?.fillRule,).toBe('nonzero',);
+          },
+        },),
+
+        //endregion Fill rule
+
         //region Cells
 
         it({
