@@ -22,7 +22,9 @@ import {
   environmentForTheChild,
   refuseWhenStartedByItself,
 } from './a-round-tool-that-starts-another.ts';
+import { runCommandEndingWithItsProcessGroup, } from './a-command-that-ends-with-its-process-group.ts';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
+import { millisecondsLeftUntil, } from './deadline.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import { holdBatch, } from './held-batches.ts';
 import { optionIn, } from './option-in.ts';
@@ -33,7 +35,6 @@ import {
 } from './required-option-values.ts';
 import { DEFAULT_RUNS_FOLDER_IN_HOME, } from './reviewer-of-a-change.ts';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
-import { runCommandWithChildProcess, } from './run-command.ts';
 import {
   RoundBranchError,
   branchInPrompt,
@@ -269,6 +270,11 @@ const periodSeconds = (periodGiven === '')
   },);
 
 /**
+ When this hold's bound runs out, which bounds every git call inside it as well.
+ */
+const deadline = Date.now() + (boundSeconds * MILLISECONDS_PER_SECOND);
+
+/**
  The checkout the command was run in, which every git call is made in.
  */
 const checkoutFolder = await checkoutFolderOf({ from: process.cwd(), },);
@@ -339,12 +345,20 @@ async function branchOf({ name, }: { readonly name: string },): Promise<{ readon
  */
 async function mergesOf({ branch, }: { readonly branch: string },): Promise<{ readonly merge?: string }> {
   /**
+   How much of this hold's bound is left for this call.
+   */
+  const timeoutMilliseconds = millisecondsLeftUntil(deadline,);
+  if (timeoutMilliseconds === 0) {
+    return {};
+  }
+  /**
    What `git log` printed.
    */
-  const logged = await runCommandWithChildProcess({
+  const logged = await runCommandEndingWithItsProcessGroup({
     ...mergeLogCallOf({ branch, },),
     folder: checkoutFolder,
     environment: childEnvironment,
+    timeoutMilliseconds,
   },);
   return (logged.status === 0) ? mergeOfBranch({ logOutput: logged.stdout, },) : {};
 }
@@ -356,9 +370,16 @@ async function mergesOf({ branch, }: { readonly branch: string },): Promise<{ re
  */
 async function fetchOrigin(): Promise<boolean> {
   /**
+   How much of this hold's bound is left for this call.
+   */
+  const timeoutMilliseconds = millisecondsLeftUntil(deadline,);
+  if (timeoutMilliseconds === 0) {
+    return false;
+  }
+  /**
    What the fetch answered.
    */
-  const fetched = await runCommandWithChildProcess({
+  const fetched = await runCommandEndingWithItsProcessGroup({
     command: 'git',
     words: [
       'fetch',
@@ -366,6 +387,7 @@ async function fetchOrigin(): Promise<boolean> {
     ],
     folder: checkoutFolder,
     environment: childEnvironment,
+    timeoutMilliseconds,
   },);
   return fetched.status === 0;
 }
