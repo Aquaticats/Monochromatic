@@ -38,6 +38,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Child;
 use std::time::{
@@ -420,6 +421,13 @@ fn cut_after_unmount_scenario() {
             arm.clone.as_str(),
         ],
     );
+    let staging: std::path::PathBuf = Path::new("/root/.cache").join(format!(
+        "monochromatic-git-policy-cli-staging-{}",
+        arm.clone_guid.file_name()
+    ));
+    std::fs::create_dir_all(staging.as_path()).expect("the staging folder is made");
+    std::fs::set_permissions(staging.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the staging folder holds 0700");
     let unmounted: Run = sweep();
     assert_eq!(
         unmounted.status,
@@ -427,6 +435,7 @@ fn cut_after_unmount_scenario() {
         "the handler's unmount turn answers the request: {}",
         unmounted.said
     );
+    let _left: std::io::Result<()> = std::fs::remove_dir(staging.as_path());
     assert!(
         !arm.mounts_of_the_clone().iter().any(|row| return row.contains(shown(arm.place.slot.as_path()))),
         "the clone is unmounted from its slot before the cut: {:?}",
