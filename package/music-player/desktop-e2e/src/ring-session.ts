@@ -154,6 +154,13 @@ const CORNER_INSET_SHARE = 0.2929;
 const MAX_CHANGED_PER_OUTLINE_PIXEL = 3.5;
 
 /**
+ Least share of the ring's bounding-box outline that must be exactly the primary role. A curved ring such as the Play
+ circle's has about pi/4 of its box's perimeter, and anti-aliasing blends the edge pixels of the stroke, so half the box
+ outline is the bound a real primary ring meets while a ring in another color has none.
+ */
+const LEAST_PRIMARY_OUTLINE_SHARE = 0.5;
+
+/**
  The other focus stops of the player page, each photographed with its ring: the seek bar, the transport circles, the mode
  group and the two header buttons.
  */
@@ -321,8 +328,8 @@ export function checkRingOnly(
     color: primary,
   },);
   expect({
-    condition: primaryPixels >= outline,
-    message: `${what}: only ${primaryPixels} ring pixels are the primary role ${primary.join(',',)}, fewer than the outline ${outline}`,
+    condition: primaryPixels >= (outline * LEAST_PRIMARY_OUTLINE_SHARE),
+    message: `${what}: only ${primaryPixels} ring pixels are the primary role ${primary.join(',',)}, fewer than half the outline ${outline}`,
   },);
   return `${what}: ${delta.count} ring pixels, ${primaryPixels} in the primary role`;
 }
