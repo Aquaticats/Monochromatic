@@ -77,15 +77,16 @@ fn the_repository_ships_a_configuration_file() {
     );
 }
 
-/// All four optional policies are listed,
-///  at the severities the incumbent enforced.
+/// Every optional policy is listed,
+///  at the severities the repository chose.
 ///  An unlisted optional policy is off,
 ///  so an unlisted one fails this test.
 #[test]
-fn the_repository_configuration_lists_all_four_optional_policies() {
+fn the_repository_configuration_lists_the_optional_policies() {
     let loaded: LoadedConfig = load_shipped();
     for (id, severity) in [
         (PolicyId::MarkdownAutofix, Severity::Warn),
+        (PolicyId::WorktreePlace, Severity::Error),
         (PolicyId::ForbiddenRootContext, Severity::Error),
         (PolicyId::DependentVersionBump, Severity::Error),
         (PolicyId::ForbiddenStrings, Severity::Error),
@@ -183,6 +184,7 @@ fn a_configuration_that_does_not_name_the_catalog_policy_behaves_as_before() {
         (PolicyId::DependentVersionBump, Severity::Error, true),
         (PolicyId::ForbiddenStrings, Severity::Error, true),
         (PolicyId::CatalogSpecifiers, Severity::Off, false),
+        (PolicyId::WorktreePlace, Severity::Off, false),
     ] {
         assert_eq!(
             older.config.policies.setting(id),

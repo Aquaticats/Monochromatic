@@ -143,6 +143,9 @@ and the opt-out of each:
   `mono/catalog-specifiers` and `security/forbidden-strings`:
   `--no-enforce-<policy id>`,
   for example `--no-enforce-security/forbidden-strings`.
+- `worktree-place`:
+  `--no-enforce-worktree-place`,
+  written directly after `add` or `move`.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -310,8 +313,8 @@ The optional policies (`markdown/autofix`,
 `mono/forbidden-root-context`,
 `mono/dependent-version-bump`,
 `mono/catalog-specifiers`,
-`security/forbidden-strings` and
-`name-description`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
+`security/forbidden-strings`,
+`name-description` and `worktree-place`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
@@ -875,6 +878,12 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   `doctor` writes no lock and removes no registration,
   and these lines leave its exit status unchanged.
   A directory that does not exist holds no hooks.
+- Registered worktrees outside the repository's `worktree-place` place are named in a section of its own on standard error,
+  one line for each,
+  with the place and the move and remove commands,
+  only when the repository lists `worktree-place` and does not set it to `off`.
+  Nothing is moved and no registration is changed,
+  and the section leaves the exit status unchanged.
 - It says on stderr whether Git's own fsmonitor is off (see "Git's own fsmonitor" in `README.md`).
   It reads one listing,
   `git config --list --show-origin --show-scope -z`,
@@ -20166,6 +20175,59 @@ and the names a program writes without Git are not judged;
 and a name no command creates,
 such as the wrapper's own `.cli-git-worktree-copy-<token>` stage folder,
 is never seen.
+
+### The worktree-place policy
+
+`worktree-place` refuses,
+at `pre-forward`,
+a `git worktree add` or `git worktree move` whose destination is outside the place the repository's settings name,
+and a destination the wrapper cannot read is refused with the reason
+(`src/running_every_check_in_order/the_built_in_policies/policy_worktree_place.rs`,
+`src/running_every_check_in_order/the_built_in_policies/worktree_place_destination.rs`).
+It is off unless a repository lists it.
+Its option is `place`,
+a folder relative to the main checkout's top level and inside the repository,
+defaulting to `.claude/worktrees`;
+an empty value,
+an absolute path,
+a drive letter,
+a backslash,
+a NUL or a `.` or `..` component is a configuration failure naming `policies.worktree-place.place`,
+and so is an unknown option key.
+
+The policy runs before Git does,
+so it covers every `git worktree add` through the wrapper,
+whatever the add's option form,
+with or without `--no-worktree-copy`,
+from a main or linked worktree,
+and a destination reached through a symbolic link is judged as the folder Git would record.
+The Btrfs snapshot and ZFS clone routes are asked after this policy,
+so both are covered by the same destination check.
+A `git worktree move` is judged by its destination.
+The place is read from the settings file of the worktree where the command runs,
+and a relative destination is resolved against the directory after any `-C`.
+A destination that is a symbolic link,
+has a `..` in a part that does not exist yet,
+or is named through a global option or add form this wrapper cannot read is refused as `destination-unreadable` rather than let through.
+A destination outside the place is refused as `outside-the-place`.
+
+The refusal is a JSONL finding at `pre-forward` with exit status 1,
+and its message names the refused destination,
+the place and the setting that holds it,
+what did not happen,
+the command as it would be accepted,
+`--no-enforce-worktree-place`,
+and `/usr/bin/git`.
+A repository that does not list the policy refuses nothing.
+The policy does not reach `/usr/bin/git`,
+an add behind a `!` shell alias the wrapper cannot follow,
+an add from a bare repository or inside a Git directory,
+or `git worktree repair`.
+Existing worktrees outside the place are left alone,
+and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own,
+never changing its exit status and never moving anything.
+An executable that predates the policy refuses a configuration that lists it,
+as for any unknown policy ID.
 
 ## Whole-sequence fixing
 

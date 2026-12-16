@@ -21,6 +21,10 @@ use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_json
     CliGitConfig,
     ConcurrencyConfig,
 };
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
+    PolicyId,
+    Severity,
+};
 use crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot_awaiting;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 use crate::your_settings_for_this_wrapper::hooks_a_repository_configures::hooks_set_in_git_settings::{
@@ -66,6 +70,8 @@ pub struct ConfigFindings {
     /// the file's `discardedCopies`,
     /// else the defaults.
     pub discarded: Limits,
+    /// The repository's worktree place when `worktree-place` is listed and not off.
+    pub worktree_place: Option<String>,
 }
 
 /// What:
@@ -136,9 +142,20 @@ pub async fn config_findings(
             }
             None => (false, false, false),
         };
-    let discarded: Limits = match loaded {
+    let discarded: Limits = match loaded.as_ref() {
         Some(found) => found.discarded,
         None => Limits::default(),
+    };
+    let worktree_place: Option<String> = match loaded.as_ref() {
+        Some(found) => {
+            let setting = found.policies.setting(PolicyId::WorktreePlace);
+            if setting.explicit && setting.severity != Severity::Off {
+                Some(found.policies.worktree_place.place.clone())
+            } else {
+                None
+            }
+        }
+        None => None,
     };
     return ConfigFindings {
         hooks,
@@ -146,6 +163,7 @@ pub async fn config_findings(
         retired_index_lock_key,
         retired_landing_key,
         discarded,
+        worktree_place,
     };
 }
 

@@ -2707,6 +2707,16 @@ and the exit status never depends on it.
 A repository that wants the doctor to go on naming a record whose index file is gone sets
 `keepOrphanedOwedIndexRecords: true` (see "Configuration").
 
+The doctor also names registered worktrees outside the repository's worktree place,
+one line each on standard error,
+when the repository lists `worktree-place` and does not set it to `off`
+(see "Policies").
+Each line names the worktree,
+the place,
+and the `git worktree move --` and `git worktree remove --` commands that would move or remove it.
+Nothing is moved and nothing is refused,
+and the exit status never depends on it.
+
 After the filesystem section the doctor prints one line,
 `repository link: <message>`,
 when the file `~/.config/monochromatic-dev/repository-link.json` exists (the move of the repository to the 860 drive recorded it):
@@ -7472,6 +7482,7 @@ The keys `plugins` and `trust` are refused.
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
     "name-description": "error",
+    "worktree-place": ["error", { "place": ".claude/worktrees" }],
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
     "mono/catalog-specifiers": "error",
@@ -7487,7 +7498,7 @@ a wrong type or an unknown policy id is a configuration failure that exits `2` b
 
 The wrapper ships these policies and no others.
 The first five run at their default severity without being listed.
-The last six run only where the file lists them.
+The remaining policies run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
 and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
 
@@ -7609,6 +7620,27 @@ and a configuration that does not name a policy behaves exactly as it did before
    a wrapper refuses a configuration that names a policy it does not ship,
    so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
    `"name-description": "error"` in the release that ships the policy.
+- `worktree-place`:
+   default `error`,
+   options `place` (a folder relative to the main checkout's top level and inside the repository,
+   default `.claude/worktrees`).
+  Refuses at `pre-forward` a `git worktree add` or `git worktree move` through the wrapper whose destination is outside `place`,
+   whatever the add's form and whether or not `--no-worktree-copy` is given,
+   and refuses a destination the wrapper cannot read with the reason.
+  A repository that does not list the policy refuses nothing.
+  The refusal names the refused destination,
+   the place and its setting,
+   and the command as it would be accepted,
+   and `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
+  It does not reach `/usr/bin/git`,
+   an add behind a `!` alias,
+   an add from a bare repository,
+   or `git worktree repair`.
+  Existing worktrees outside the place are left where they are,
+   and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own without changing its exit status.
+  Issue 6313;
+   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+   "The shape of the worktree rule (issue 6313)".
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,

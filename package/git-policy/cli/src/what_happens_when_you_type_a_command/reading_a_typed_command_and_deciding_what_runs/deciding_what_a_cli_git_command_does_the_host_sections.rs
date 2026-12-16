@@ -118,3 +118,111 @@ pub fn host_filesystem_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
 pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
     return crate::the_background_commit_helper::landing_commits::owed_index_record_report::owed_index_record_lines(viewpoint.git_dir);
 }
+
+/// What:
+///  One path quoted the way a shell reads it,
+///  for a printed command a person can copy.
+/// Why:
+///  A path holding a space or a quote must reach the shell as one word,
+///  and the crate already owns the quoting every shell reads alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quoted = shellQuote(path);
+/// ```
+#[cfg(unix)]
+fn worktree_place_quoted_path(path: &std::path::Path) -> String {
+    use std::os::unix::ffi::OsStrExt;
+    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
+        path.as_os_str().as_bytes(),
+    );
+}
+
+/// What:
+///  The doctor's worktree-place section:
+///  one line for each registered worktree outside the repository's place,
+///  naming the worktree,
+///  the place and the commands that move or remove it,
+///  and never changing the exit status or the worktree itself.
+/// Why:
+///  Existing worktrees are left where they are,
+///  and the person who asks `doctor` learns which ones stand outside the place and how to move one.
+///  A repository whose settings do not list `worktree-place` prints nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hostWorktreePlaceSection(viewpoint: CheckoutViewpoint): string;
+/// ```
+#[cfg(unix)]
+pub fn host_worktree_place_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::registered_worktree_paths::registered_paths;
+    use crate::running_every_check_in_order::the_built_in_policies::worktree_place_destination::resolved_worktree_place;
+    use std::ffi::{
+        OsStr,
+        OsString,
+    };
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::PathBuf;
+    let Some(place_option) = viewpoint.worktree_place else {
+        return String::new();
+    };
+    let main_root: PathBuf = if viewpoint.git_dir == viewpoint.common_dir {
+        match viewpoint.checkout {
+            Some(checkout) => checkout.to_path_buf(),
+            None => return String::new(),
+        }
+    } else if viewpoint.common_dir.file_name() == Some(OsStr::new(".git"))
+        && let Some(parent) = viewpoint.common_dir.parent()
+    {
+        parent.to_path_buf()
+    } else {
+        match viewpoint.checkout {
+            Some(checkout) => checkout.to_path_buf(),
+            None => return String::new(),
+        }
+    };
+    let Some(place) = resolved_worktree_place(main_root.as_path(), place_option) else {
+        return String::new();
+    };
+    let worktrees: PathBuf = viewpoint.common_dir.join("worktrees");
+    let Ok(listed) = registered_paths(viewpoint.common_dir, worktrees.as_path()) else {
+        return String::new();
+    };
+    let mut text: String = String::new();
+    for entry in listed {
+        if entry.id.is_none() {
+            continue;
+        }
+        let path: PathBuf = PathBuf::from(OsStr::from_bytes(entry.path.as_slice()));
+        let resolved: PathBuf = match std::fs::canonicalize(path.as_path()) {
+            Ok(found) => found,
+            Err(_error) => path.clone(),
+        };
+        if resolved == place || resolved.starts_with(place.as_path()) {
+            continue;
+        }
+        let name: OsString = match path.file_name() {
+            Some(found) => found.to_os_string(),
+            None => OsString::from("worktree"),
+        };
+        let target: PathBuf = place.join(name);
+        text.push_str(
+            format!(
+                "git monochromatic-git-policy-cli doctor: worktree place: the worktree \"{}\" is registered by this repository and is not under its place, \"{}\" (monochromatic-git-policy-cli.config.jsonc, option policies.worktree-place.place). A command this wrapper did not see may have made it, or the place may have changed after it was made. Nothing was moved and nothing was refused. Ways forward: move it with `git worktree move -- {} {}`; or remove it with `git worktree remove -- {}`; a worktree added later outside the place is refused.\n",
+                path.display(),
+                place.display(),
+                worktree_place_quoted_path(path.as_path()),
+                worktree_place_quoted_path(target.as_path()),
+                worktree_place_quoted_path(path.as_path()),
+            )
+            .as_str(),
+        );
+    }
+    return text;
+}
+
+/// Other platforms register no worktree the wrapper reads.
+#[cfg(not(unix))]
+pub fn host_worktree_place_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
