@@ -644,9 +644,24 @@ with one harmless command for each case:
 
 So the registration decides what happens without a verdict,
 and the watcher does not.
-The registration is unchanged:
-whether a command without a verdict is refused is the owner's to decide,
-and no answer is recorded here yet.
+The registration is unchanged.
+
+#### A command without a verdict keeps running (recorded 2026-12-16T15:39:56-05:00)
+
+Asked whether Claude Code should refuse a command when the guardrail gives no answer at all,
+the owner picked "Keep running it",
+against the recommendation to refuse it.
+The option's text,
+quoted:
+"nothing changes; the command runs and Claude Code shows a warning that the hook gave no usable answer."
+What it gives up,
+as the question said:
+when the computer is overloaded or the plugin is broken,
+commands run without being judged,
+and the warning may go unnoticed.
+What it keeps:
+a guardrail that is broken for good never stops a session.
+So `"onFailure"` stays out of the registration of `package/claude-code-plugin/guardrail`.
 
 ### A check after each push compares each plugin bundle with its source
 
