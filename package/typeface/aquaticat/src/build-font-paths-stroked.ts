@@ -31,6 +31,8 @@ import type { SVGPathCommand, } from './parse-svg.ts';
  
  @param xShift - horizontal shift to apply for proportional spacing
  
+ @throws When the commands do not end with `Z`, so the centreline is not a closed polygon
+ 
  @mutates otPath - `otPath.moveTo`, `otPath.lineTo`, and `otPath.close` append glyph commands
  
  @example
@@ -57,6 +59,15 @@ export function addStrokedPath({
   cellX: number;
   xShift: number;
 }>>,): void {
+  /**
+   Last parsed command, which is `Z` only when the centreline is closed.
+   */
+  const lastCommand = commands.at(-1,);
+  if ((lastCommand === undefined) || (lastCommand.type !== 'Z')) {
+    throw new Error(
+      'stroked path centreline is not closed: expected a closing Z command',
+    );
+  }
   /**
    Half the stroke width, the signed distance each side is shifted from the centreline.
    */
