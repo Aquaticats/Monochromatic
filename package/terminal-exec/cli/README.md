@@ -124,10 +124,14 @@ The bundle may hold files that are not of this package,
 such as the separate Konsole diagnostics.
 Those files stay untouched and keep working.
 The task records the SHA-256 digest of each module it wrote in `.terminal-launches/.terminal-exec-build.json`.
-It updates a module only when the installed file matches the record, the current build,
-or the recorded build from `2026-12-13`, which predates that manifest.
+It updates a module only when the installed file matches the record,
+the current build,
+or the recorded build from `2026-12-13`,
+which predates that manifest.
 A file no build of this package wrote is never replaced:
-the task names it, says so, and stops without changing anything.
+the task names it,
+says so,
+and stops without changing anything.
 It prints each file or link it changed,
 or says that nothing changed when the installed copy is already current.
 
