@@ -31,6 +31,8 @@ module.exports = new Proxy(function silentStub() {}, {
     const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
     return descriptor !== undefined && !descriptor.configurable;
   },
+  // Assignment reports success and stores nothing, so a later read still answers with the stub. The README states
+  // that discard, and a unit case asserts both the discard and the README sentence.
   set() {
     return true;
   },
