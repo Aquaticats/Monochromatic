@@ -68,9 +68,9 @@ export {
 } from './client/component/side-drawer-nav.ts';
 
 /**
- Drawer shadow DOM styles, exported for built-artifact verification: the popover
- panel carries the drawer link foreground colour its text and close button inherit.
+ Popover panel styles, exported for built-artifact verification: the panel
+ carries the drawer link foreground colour its text and close button inherit.
 
  @internal
  */
-export { SIDE_DRAWER_STYLES, } from './client/component/side-drawer-styles.ts';
+export { SIDE_DRAWER_PANEL_STYLES, } from './client/component/side-drawer-panel-styles.ts';

@@ -27,7 +27,7 @@ import {
 
  @example
  ```ts
- const declarations = declarationsFor(SIDE_DRAWER_STYLES, '.panel');
+ const declarations = declarationsFor(SIDE_DRAWER_PANEL_STYLES, '.panel');
  ```
  */
 function declarationsFor(css: string, selector: string,): string | undefined {
@@ -53,13 +53,13 @@ function declarationsFor(css: string, selector: string,): string | undefined {
   return undefined;
 }
 
-const { SIDE_DRAWER_STYLES, } = await import('../../../dist/final/node/index.mjs');
+const { SIDE_DRAWER_PANEL_STYLES, } = await import('../../../dist/final/node/index.mjs');
 
 await describe({
   name: '',
   children: [
     describe({
-      name: 'SIDE_DRAWER_STYLES',
+      name: 'SIDE_DRAWER_PANEL_STYLES',
       children: [
         it({
           name: 'gives the popover panel the drawer link foreground colour',
@@ -67,7 +67,7 @@ await describe({
             /**
              Declaration block of the top-level `.panel` rule.
              */
-            const declarations = declarationsFor(SIDE_DRAWER_STYLES, '.panel',);
+            const declarations = declarationsFor(SIDE_DRAWER_PANEL_STYLES, '.panel',);
             expect(declarations,).toBeDefined();
             if (declarations === undefined)
               return;
