@@ -1,6 +1,8 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -14,6 +16,20 @@ import org.robolectric.shadows.ShadowLog
 class MusicPlayerApplicationWarmUpTest {
     /** Context the application attaches to, so preference reads work under Robolectric. */
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    /** Context that fails one preference file's open while letting the other through. */
+    private class FailingPreferencesContext(base: Context, private val failingName: String) : ContextWrapper(base) {
+        /** Keeps this wrapper as the application context so the preference opener reaches this override. */
+        override fun getApplicationContext(): Context = this
+
+        /** Throws when [name] is the file under test and delegates otherwise. */
+        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+            if (name == failingName) {
+                throw IllegalStateException("invented broken $name preferences")
+            }
+            return super.getSharedPreferences(name, mode)
+        }
+    }
 
     /** Application whose protected `attachBaseContext` is reachable from the test. */
     private class ExposedApplication : MusicPlayerApplication() {
@@ -62,6 +78,50 @@ class MusicPlayerApplicationWarmUpTest {
         assertTrue(
             "SessionStore warm-up did not run",
             logs.any { line -> line.tag == "MusicPlayer" && line.msg.contains("warm-up read") },
+        )
+    }
+
+    /** A library preference failure is logged under the warm-up tag and the session warm-up still runs. */
+    @Test
+    fun libraryPreferenceFailureStillRunsTheSessionWarmUp() {
+        val app = ExposedApplication()
+        app.attach(FailingPreferencesContext(context, "library_root"))
+        app.onCreate()
+        awaitLogs {
+            val logs = ShadowLog.getLogs()
+            logs.any { line -> line.tag == "AppWarmUp" && line.msg.contains("library preferences read failed") } &&
+                logs.any { line -> line.tag == "MusicPlayer" && line.msg.contains("warm-up read") }
+        }
+        val logs = ShadowLog.getLogs()
+        assertTrue(
+            "library failure line missing: " + logs.joinToString(separator = "\n") { line -> line.tag + ": " + line.msg },
+            logs.any { line -> line.tag == "AppWarmUp" && line.msg.contains("library preferences read failed") },
+        )
+        assertTrue(
+            "SessionStore warm-up did not run after the library failure",
+            logs.any { line -> line.tag == "MusicPlayer" && line.msg.contains("warm-up read") },
+        )
+    }
+
+    /** A session preference failure is logged under the warm-up tag after the library warm-up ran. */
+    @Test
+    fun sessionPreferenceFailureIsLoggedAfterTheLibraryWarmUp() {
+        val app = ExposedApplication()
+        app.attach(FailingPreferencesContext(context, "session"))
+        app.onCreate()
+        awaitLogs {
+            val logs = ShadowLog.getLogs()
+            logs.any { line -> line.tag == "AppWarmUp" && line.msg.contains("session preferences read failed") } &&
+                logs.any { line -> line.tag == "LibraryRoot" && line.msg.contains("warm-up read") }
+        }
+        val logs = ShadowLog.getLogs()
+        assertTrue(
+            "session failure line missing: " + logs.joinToString(separator = "\n") { line -> line.tag + ": " + line.msg },
+            logs.any { line -> line.tag == "AppWarmUp" && line.msg.contains("session preferences read failed") },
+        )
+        assertTrue(
+            "LibraryRoot warm-up did not run before the session failure",
+            logs.any { line -> line.tag == "LibraryRoot" && line.msg.contains("warm-up read") },
         )
     }
 
