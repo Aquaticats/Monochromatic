@@ -37,21 +37,21 @@ const EXCLUDED_DIRECTORY_NAMES: ReadonlySet<string> = new Set(
 );
 
 /**
- Finds the excluded directory name in a repository-relative path.
+ Finds every excluded directory segment in a repository-relative path.
  
  @param path - Listed repository-relative source path.
  
- @returns Excluded directory segment, or undefined when none matches.
+ @returns Excluded directory segments in order, empty when none matches.
  
  @example
  ```ts
- excludedDirectoryOf('package/a/output/file.ts');
- // 'output'
+ excludedDirectoriesOf('package/a/output/file.ts');
+ // ['output']
  ```
  */
-function excludedDirectoryOf(path: string,): string | undefined {
+function excludedDirectoriesOf(path: string,): readonly string[] {
   return path.split('/')
-    .find(function isExcluded(segment,): boolean {
+    .filter(function isExcluded(segment,): boolean {
       return EXCLUDED_DIRECTORY_NAMES.has(segment,);
     },);
 }
@@ -71,6 +71,7 @@ function excludedDirectoryOf(path: string,): string | undefined {
  
  @throws SubprocessError when `git ls-files` fails, for example when the root
  is not a git repository.
+
  @throws Error when a listed path lies under a directory the shard copy excludes.
  
  @example
@@ -115,12 +116,17 @@ export async function listSourceFiles(options: {
    */
   const conflict = entries
     .find(function underExcludedDirectory(path,): boolean {
-      return path !== '' && excludedDirectoryOf(path,) !== undefined;
+      /**
+       Excluded directory segments in this listed path.
+       */
+      const excluded = excludedDirectoriesOf(path,);
+      return (path !== '') && (excluded.at(0,) !== undefined);
     },);
 
   if (conflict !== undefined)
     throw new Error(
-      `source path ${conflict} lies under excluded directory ${excludedDirectoryOf(conflict,) ?? ''}; the shard work-tree copy would drop it, so move the path out of that directory before running mutation tests`,
+      `source path ${conflict} lies under excluded directory ${excludedDirectoriesOf(conflict,)
+        .join(', ',)}; the shard work-tree copy would drop it, so move the path out of that directory before running mutation tests`,
     );
 
   rl.info(`${String(entries.length - 1,)} source files listed under ${options.repoRoot}`,);

@@ -204,12 +204,20 @@ await describe({
               fixture,
               mode: 'success',
             },);
-            expect(await readdir(join(
+            /**
+             Scratch parent left by the child run.
+             */
+            const scratchParent = join(
               fixture.root,
               'node_modules',
               '.monochromatic',
               'mutation-test',
-            ),),).toEqual([],);
+            );
+            /**
+             Entries the run left behind, which must be none.
+             */
+            const leftovers = await readdir(scratchParent,);
+            expect(leftovers,).toEqual([],);
           },
         },),
         it({
@@ -220,12 +228,20 @@ await describe({
               fixture,
               mode: 'fail',
             },);
-            expect(await readdir(join(
+            /**
+             Scratch parent left by the child run.
+             */
+            const scratchParent = join(
               fixture.root,
               'node_modules',
               '.monochromatic',
               'mutation-test',
-            ),),).toEqual([],);
+            );
+            /**
+             Entries the run left behind, which must be none.
+             */
+            const leftovers = await readdir(scratchParent,);
+            expect(leftovers,).toEqual([],);
           },
         },),
       ],

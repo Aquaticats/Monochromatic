@@ -78,6 +78,9 @@ export async function runOneShard(options: {
     await scratchParent(),
     'mutation-manifest-',
   ),);
+  /**
+   Removes the host manifest directory when the shard call finishes.
+   */
   await using _manifestCleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(
@@ -96,6 +99,9 @@ export async function runOneShard(options: {
     await scratchParent(),
     'mutation-report-',
   ),);
+  /**
+   Removes the host report directory when the shard call finishes.
+   */
   await using _reportCleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
       await rm(

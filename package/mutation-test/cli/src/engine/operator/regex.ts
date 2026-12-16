@@ -150,13 +150,13 @@ export function regexReplacements(options: {
       continue;
     }
 
-    if (character === '[' && !inCharacterClass) {
+    if ((character === '[') && (!inCharacterClass)) {
       inCharacterClass = true;
       cursor += 1;
       continue;
     }
 
-    if (character === ']' && inCharacterClass) {
+    if ((character === ']') && inCharacterClass) {
       inCharacterClass = false;
       cursor += 1;
       continue;

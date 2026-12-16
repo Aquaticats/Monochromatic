@@ -64,7 +64,12 @@ export function chunk<const T,>(options: {
   readonly items: readonly T[];
   readonly size: number;
 },): readonly (readonly T[])[] {
-  if (options.size <= 0)
+  /**
+   Requested chunk size, validated before slicing.
+   */
+  const chunkSize = options.size;
+
+  if (!(chunkSize > 0))
     throw new Error(`chunk size must be positive, received ${String(options.size,)}`,);
 
   return Array.from(
