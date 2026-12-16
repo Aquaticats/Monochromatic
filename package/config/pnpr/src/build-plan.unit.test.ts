@@ -1,4 +1,5 @@
 import {
+  mkdir,
   mkdtemp,
   rm,
   writeFile,
@@ -13,6 +14,8 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  isJsonRecord,
+  MiseTomlParseError,
   MissingCiBuildTaskError,
   planPackageBuild,
 } from '../dist/final/node/index.mjs';
@@ -45,6 +48,26 @@ const MISE_WITH_BUILD = '[tasks.build]\nextends = "build"\n';
 const MISE_WITHOUT_BUILD = '[tasks.lint]\nextends = "lint"\n';
 
 /**
+ `mise.toml` that declares `build` as a dotted key rather than a table header.
+ */
+const MISE_WITH_BUILD_DOTTED = 'tasks.build = { extends = "build" }\n';
+
+/**
+ `mise.toml` that declares `build` on a header line which also carries a comment.
+ */
+const MISE_WITH_BUILD_COMMENTED = '[tasks.build] # builds dist before packing\nrun = "node build.ts"\n';
+
+/**
+ `mise.toml` whose text names the build header only inside a multiline string.
+ */
+const MISE_NAMING_BUILD_IN_A_STRING = 'description = """\n[tasks.build]\n"""\n';
+
+/**
+ `mise.toml` whose text the TOML parser rejects: the header never closes.
+ */
+const MISE_NOT_TOML = '[tasks.build\nextends = "build"\n';
+
+/**
  Disposable package directory; removed on scope exit.
  */
 type DisposablePackage = {
@@ -57,6 +80,8 @@ type DisposablePackage = {
 
  @param files - File contents by file name; an absent name means the file does not exist.
 
+ @param directories - Names to create as directories above the files of the same name.
+
  @returns Handle to use with `await using`.
 
  @example
@@ -65,16 +90,27 @@ type DisposablePackage = {
  ```
  */
 async function makePackage(
-  { files, }: { readonly files: Readonly<Record<string, string>>; },
+  {
+    files,
+    directories = [],
+  }: {
+    readonly files: Readonly<Record<string, string>>;
+    readonly directories?: readonly string[];
+  },
 ): Promise<DisposablePackage> {
   /**
    Disposable package directory.
    */
   const packageDirectory = await mkdtemp(join(scratchRoot(), 'pnpr-build-plan-',),);
-  await Promise.all(Object.entries(files,)
-    .map(async function writeOne([name, text,],) {
-      await writeFile(join(packageDirectory, name,), text, 'utf8',);
-    },),);
+  await Promise.all([
+    ...Object.entries(files,)
+      .map(async function writeOne([name, text,],) {
+        await writeFile(join(packageDirectory, name,), text, 'utf8',);
+      },),
+    ...directories.map(async function makeOne(name,) {
+      await mkdir(join(packageDirectory, name,), { recursive: true, },);
+    },),
+  ],);
   return {
     packageDirectory,
     async [Symbol.asyncDispose](): Promise<void> {
@@ -91,6 +127,8 @@ async function makePackage(
 
  @param files - File contents by file name; an absent name means the file does not exist.
 
+ @param directories - Names to create as directories above the files of the same name.
+
  @param body - Receives the absolute package directory.
 
  @example
@@ -101,13 +139,18 @@ async function makePackage(
 async function withPackage(
   {
     files,
+    directories = [],
     body,
   }: {
     readonly files: Readonly<Record<string, string>>;
+    readonly directories?: readonly string[];
     readonly body: (packageDirectory: string,) => Promise<void>;
   },
 ): Promise<void> {
-  await using fixture = await makePackage({ files, },);
+  await using fixture = await makePackage({
+    files,
+    directories,
+  },);
   await body(fixture.packageDirectory,);
 }
 
@@ -208,6 +251,93 @@ await describe({
               },);
             },);
             expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a package whose build task is a dotted key',
+      fn: async () => {
+        await withPackage({
+          files: { 'mise.toml': MISE_WITH_BUILD_DOTTED, },
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a package whose build task header carries a comment',
+      fn: async () => {
+        await withPackage({
+          files: { 'mise.toml': MISE_WITH_BUILD_COMMENTED, },
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'plans no build when mise.toml names the build header only inside a string',
+      fn: async () => {
+        await withPackage({
+          files: { 'mise.toml': MISE_NAMING_BUILD_IN_A_STRING, },
+          body: async (packageDirectory,) => {
+            expect(await planPackageBuild({
+              packageDirectory,
+              directory: DIRECTORY,
+            },),).toEqual({ kind: 'none', },);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'fails naming the file when mise.toml is not valid TOML',
+      fn: async () => {
+        await withPackage({
+          files: { 'mise.toml': MISE_NOT_TOML, },
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(caught instanceof MiseTomlParseError,).toBe(true,);
+            if (!(caught instanceof MiseTomlParseError))
+              throw new Error('rejection was not a MiseTomlParseError',);
+            expect(caught.message,).toContain(`${DIRECTORY}/mise.toml is not valid TOML`,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'surfaces a filesystem failure instead of calling it a parse error',
+      fn: async () => {
+        await withPackage({
+          files: {},
+          directories: ['mise.toml'],
+          body: async (packageDirectory,) => {
+            const caught = await caughtBy(async () => {
+              await planPackageBuild({
+                packageDirectory,
+                directory: DIRECTORY,
+              },);
+            },);
+            expect(caught instanceof MiseTomlParseError,).toBe(false,);
+            expect(isJsonRecord(caught,) && caught.code,).toBe('EISDIR',);
           },
         },);
       },
