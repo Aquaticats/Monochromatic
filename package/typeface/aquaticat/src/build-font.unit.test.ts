@@ -397,9 +397,20 @@ await describe({
 
             expect(result.status,).toBe(0,);
             /**
+             Build log line naming the glyph's advance width.
+             */
+            const advanceLine = result.stdout
+              .split('\n',)
+              .find(function namesAdvance(line,): boolean {
+                return line.trimStart().startsWith('A: advance=',);
+              },);
+            expect(advanceLine,).toBeDefined();
+            /**
              Advance width the build log printed for the glyph.
              */
-            const logged = /A: advance=(?<advance>-?\d+),/u.exec(result.stdout,)?.groups?.advance;
+            const logged = advanceLine === undefined
+              ? ''
+              : advanceLine.split('A: advance=',)[1]?.split(',',)[0];
             expect(logged,).toBeDefined();
             /**
              Serialized font the build wrote.

@@ -11,15 +11,97 @@ import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-forei
 import type * as opentype from 'opentype.js';
 
 import { resolveAbsolutePoints, } from './build-font-resolve-points.ts';
-import { toFontCoordinate, } from './font-coordinate.ts';
+import {
+  type FilledContour,
+  normalizeEvenOddFill,
+} from './filled-contour-winding.ts';
+import {
+  type Coordinate,
+  toFontCoordinate,
+} from './font-coordinate.ts';
 import { replayPenCursor, } from './svg-path-pen-cursor.ts';
 import {
   type CellPath,
+  type FillRule,
   parseSvgPathD,
   type SVGPathCommand,
 } from './parse-svg.ts';
 
 //region Path construction
+
+/**
+ Writes one filled subpath to an opentype path with coordinate transforms.
+ 
+ @param otPath - opentype path to append to
+ 
+ @param contour - subpath to trace
+ 
+ @param cellX - X offset of the cell in SVG coordinates
+ 
+ @param xShift - horizontal shift to apply for proportional spacing
+ 
+ @mutates otPath - `otPath.moveTo`, `otPath.lineTo`, and `otPath.close` append glyph commands
+ */
+function addFilledContour({
+  otPath,
+  contour,
+  cellX,
+  xShift,
+}: ForeignBorrowed<Readonly<{
+  otPath: opentype.Path;
+  contour: FilledContour;
+  cellX: number;
+  xShift: number;
+}>>,): void {
+  /**
+   First vertex of the contour, which opens the OpenType contour.
+   */
+  const [first,] = contour.points;
+  if (first === undefined)
+    return;
+
+  /**
+   Maps one SVG vertex to glyph coordinates.
+   
+   @param point - SVG vertex in strip coordinates
+   
+   @returns the same vertex in glyph space
+   */
+  function mapPoint({ point, }: { readonly point: Coordinate; },): Coordinate {
+    /**
+     X and Y components of the SVG vertex.
+     */
+    const [x, y,] = point;
+    return toFontCoordinate({
+      x,
+      y,
+      cellX,
+      xShift,
+    },);
+  }
+
+  /**
+   Glyph-space start vertex.
+   */
+  const [startX, startY,] = mapPoint({ point: first, },);
+  otPath.moveTo(
+    startX,
+    startY,
+  );
+  for (const point of contour.points
+    .slice(1,)) {
+    /**
+     Glyph-space vertex of the current edge.
+     */
+    const [glyphX, glyphY,] = mapPoint({ point, },);
+    otPath.lineTo(
+      glyphX,
+      glyphY,
+    );
+  }
+  if (contour.closed)
+    otPath.close();
+}
 
 /**
  Computes the X bounding box of all paths in a cell, in local cell
@@ -31,6 +113,8 @@ import {
  @param cellX - X offset of the cell in SVG coordinates
  
  @returns min and max X in local cell coordinates
+ 
+ @throws When no path point was measured, so the cell has no bounds
  
  @example
  ```ts
@@ -97,6 +181,12 @@ export function computeLocalXBounds({
     },);
   },);
 
+  if (minX === Infinity) {
+    throw new Error(
+      'cell has no path points to measure its bounds',
+    );
+  }
+
   return {
     minX,
     maxX,
@@ -113,6 +203,8 @@ export function computeLocalXBounds({
  @param cellX - X offset of the cell in SVG coordinates
  
  @param xShift - horizontal shift to apply for proportional spacing
+ 
+ @param fillRule - SVG fill rule; `evenodd` contours are re-wound for OpenType's nonzero fill
  
  @mutates otPath - `otPath.moveTo`, `otPath.lineTo`, and `otPath.close` append glyph commands
  
@@ -131,12 +223,25 @@ export function addFilledPath({
   commands,
   cellX,
   xShift,
+  fillRule = 'nonzero',
 }: ForeignBorrowed<Readonly<{
   otPath: opentype.Path;
   commands: readonly SVGPathCommand[];
   cellX: number;
   xShift: number;
+  readonly fillRule?: FillRule;
 }>>,): void {
+  if (fillRule === 'evenodd') {
+    for (const contour of normalizeEvenOddFill({ commands, },)) {
+      addFilledContour({
+        otPath,
+        contour,
+        cellX,
+        xShift,
+      },);
+    }
+    return;
+  }
   for (const event of replayPenCursor(commands,)) {
     if (event.kind === 'close') {
       otPath.close();

@@ -137,9 +137,11 @@ const letterGlyphs = cells.flatMap(
      */
     const xShift = SIDE_BEARING - minX;
     /**
-     Total advance width: stroke span plus a side-bearing on each side.
+     Total advance width: stroke span plus a side-bearing on each side, rounded
+     because OpenType stores advance widths in whole font units and the build log
+     must print the value the font stores.
      */
-    const advanceWidth = (maxX - minX) + (2 * SIDE_BEARING);
+    const advanceWidth = Math.round((maxX - minX) + (2 * SIDE_BEARING),);
 
     /* oxlint-disable import/no-named-as-default-member -- opentype.js's UMD bundle defeats cjs-module-lexer's named-export detection under Node's CJS/ESM interop, so the default import's .Glyph/.Path/.Font members are the only ones that resolve at runtime; see doc/troubleshooting/opentype-js-cjs-esm-interop.md */
     /**
@@ -168,12 +170,13 @@ const letterGlyphs = cells.flatMap(
             commands,
             cellX: cell.xOffset,
             xShift,
+            fillRule: cellPath.fillRule,
           },);
         }
       },);
 
     console.log(
-      `  ${letterName}: advance=${Math.round(advanceWidth,)}, paths=${cell.paths
+      `  ${letterName}: advance=${advanceWidth}, paths=${cell.paths
         .length}`,
     );
 

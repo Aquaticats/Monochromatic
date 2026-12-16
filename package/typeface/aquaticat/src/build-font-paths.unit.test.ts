@@ -106,6 +106,54 @@ await describe({
         },),
 
         it({
+          name: 'keeps an even-odd hole already wound opposite its parent',
+          fn: async () => {
+            /**
+             OpenType path the filled contours are written into.
+             */
+            const otPath = new opentype.Path();
+
+            addFilledPath({
+              otPath,
+              commands: parseSvgPathD(
+                'M0 0 L100 0 L100 100 L0 100 Z M25 25 L25 75 L75 75 L75 25 Z',
+              ),
+              cellX: 0,
+              xShift: 0,
+              fillRule: 'evenodd',
+            },);
+
+            expect(otPath.toPathData(6,),).toBe(
+              'M0 750L100 750L100 650L0 650ZM25 725L25 675L75 675L75 725Z',
+            );
+          },
+        },),
+
+        it({
+          name: 'alternates winding through a contour nested two levels deep',
+          fn: async () => {
+            /**
+             OpenType path the filled contours are written into.
+             */
+            const otPath = new opentype.Path();
+
+            addFilledPath({
+              otPath,
+              commands: parseSvgPathD(
+                'M0 0 L100 0 L100 100 L0 100 Z M20 20 L80 20 L80 80 L20 80 Z M35 35 L65 35 L65 65 L35 65 Z',
+              ),
+              cellX: 0,
+              xShift: 0,
+              fillRule: 'evenodd',
+            },);
+
+            expect(otPath.toPathData(6,),).toBe(
+              'M0 750L100 750L100 650L0 650ZM20 730L20 670L80 670L80 730ZM35 715L65 715L65 685L35 685Z',
+            );
+          },
+        },),
+
+        it({
           name: 'keeps disjoint even-odd contours in source order',
           fn: async () => {
             /**
