@@ -67,6 +67,14 @@ A live process leaves goal active but suppresses goal-owned review.
 Process completion alerts retain their configured turn behavior,
 so goal does not poll or override process notifications.
 
+An explicit user stop suppresses goal-owned review and continuation
+even when the stop lands after the last `agent_end`,
+such as during retry backoff or overflow compaction.
+When a stop lands while a settlement review waits,
+its stop signal cancels the review and no verdict is applied.
+The goal stays saved and active.
+Background processes observed live at the stop are named to the user and left running.
+
 Human decisions use Pi's `ask_user_question` tool inside primary run.
 That tool blocks until user answers or cancels,
 so settlement review does not need separate blocked-on-user state.

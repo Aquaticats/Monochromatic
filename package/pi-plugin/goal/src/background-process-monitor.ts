@@ -61,10 +61,18 @@ const PROCESS_SNAPSHOT_NOT_LIVE: unique symbol = Symbol('process snapshot does n
 //region Monitor contracts
 
 /**
+ One live process identity with the name its own tool or lifecycle message reported.
+ */
+type LiveBackgroundProcess = {
+  readonly id: string;
+  readonly name: string;
+};
+
+/**
  Immutable runtime view of live process identities.
  */
 type BackgroundProcessState = {
-  readonly liveProcessIds: readonly string[];
+  readonly liveProcesses: readonly LiveBackgroundProcess[];
   readonly terminalProcessIds: readonly string[];
 };
 
@@ -76,6 +84,11 @@ type BackgroundProcessMonitor = {
    Report whether observed process state contains live work.
    */
   readonly hasLiveBackgroundProcess: () => boolean;
+
+  /**
+   Name every observed live process, falling back to its identity.
+   */
+  readonly liveBackgroundProcessNames: () => readonly string[];
 };
 
 /**
@@ -135,29 +148,130 @@ function isLiveProcessStatus(status: unknown,): boolean {
 //region Snapshot transitions
 
 /**
- Read live identity from one external process snapshot.
+ Sentinel returned when a process snapshot carries no usable display name.
+ */
+const NO_REPORTED_NAME: unique symbol = Symbol('process snapshot reports no display name',);
+
+/**
+ Read a reported process display name, ignoring an absent or blank one.
  
- @param value - candidate `ProcessInfo` object
+ @param name - untrusted display name from a process snapshot
  
- @returns live process identity or domain sentinel for malformed or terminal snapshots
+ @returns trimmed display name or the absence sentinel
  
  @example
  ```ts
- liveProcessId({ id: 'proc_1', status: 'running' });
+ reportedProcessName('build');
  ```
  */
-function liveProcessId(value: unknown,): string | typeof PROCESS_SNAPSHOT_NOT_LIVE {
+function reportedProcessName(name: unknown,): string | typeof NO_REPORTED_NAME {
+  if ((typeof name) !== 'string')
+    return NO_REPORTED_NAME;
+  return name.trim() === '' ? NO_REPORTED_NAME : name.trim();
+}
+
+/**
+ Read one live process identity and its reported name from an external snapshot.
+ 
+ @param value - candidate `ProcessInfo` object
+ 
+ @returns live process or domain sentinel for malformed or terminal snapshots
+ 
+ @example
+ ```ts
+ liveProcess({ id: 'proc_1', name: 'build', status: 'running' });
+ ```
+ */
+function liveProcess(value: unknown,): LiveBackgroundProcess | typeof PROCESS_SNAPSHOT_NOT_LIVE {
   if (!isPropertyRecord(value,))
     return PROCESS_SNAPSHOT_NOT_LIVE;
   if ((typeof value.id) !== 'string')
     return PROCESS_SNAPSHOT_NOT_LIVE;
-  return isLiveProcessStatus(value.status,)
-    ? value.id
-    : PROCESS_SNAPSHOT_NOT_LIVE;
+  if (!isLiveProcessStatus(value.status,))
+    return PROCESS_SNAPSHOT_NOT_LIVE;
+  /**
+   Display name the snapshot reports, or the absence sentinel when it names none.
+   */
+  const reportedName = reportedProcessName(value.name,);
+  return {
+    id: value.id,
+    name: (typeof reportedName) === 'symbol' ? value.id : reportedName,
+  };
 }
 
 /**
- Add one process identity without mutating prior state.
+ Add or replace one live process without mutating prior state.
+ 
+ @param liveProcesses - current live processes
+ 
+ @param process - live process to retain
+ 
+ @returns process list containing process
+ 
+ @example
+ ```ts
+ addLiveProcess({ liveProcesses: [], process: { id: 'proc_1', name: 'build' } });
+ ```
+ */
+function addLiveProcess(
+  {
+    liveProcesses,
+    process,
+  }: {
+    readonly liveProcesses: readonly LiveBackgroundProcess[];
+    readonly process: LiveBackgroundProcess;
+  },
+): readonly LiveBackgroundProcess[] {
+  /**
+   Matching live process position, or the absence marker.
+   */
+  const existing = liveProcesses.findIndex(function isSameProcess(entry,) {
+    return entry.id === process.id;
+  },);
+  if (existing === (-1)) {
+    return [
+      ...liveProcesses,
+      process,
+    ];
+  }
+  return liveProcesses.map(function replaceAt(
+    entry,
+    index,
+  ) {
+    return index === existing ? process : entry;
+  },);
+}
+
+/**
+ Remove one terminal process without mutating prior state.
+ 
+ @param liveProcesses - current live processes
+ 
+ @param processId - identity no longer live
+ 
+ @returns processes excluding process
+ 
+ @example
+ ```ts
+ removeLiveProcess({ liveProcesses: [{ id: 'proc_1', name: 'build' }], processId: 'proc_1' });
+ ```
+ */
+function removeLiveProcess(
+  {
+    liveProcesses,
+    processId,
+  }: {
+    readonly liveProcesses: readonly LiveBackgroundProcess[];
+    readonly processId: string;
+  },
+): readonly LiveBackgroundProcess[] {
+  return liveProcesses.filter(function isDifferentProcess(entry,) {
+    return entry.id !== processId;
+  },);
+}
+
+/**
+ Add one terminal process identity without mutating prior state.
  
  @param processIds - current unique identities
  
@@ -167,10 +281,10 @@ function liveProcessId(value: unknown,): string | typeof PROCESS_SNAPSHOT_NOT_LI
  
  @example
  ```ts
- addProcessId({ processIds: [], processId: 'proc_1' });
+ addTerminalProcessId({ processIds: [], processId: 'proc_1' });
  ```
  */
-function addProcessId(
+function addTerminalProcessId(
   {
     processIds,
     processId,
@@ -185,34 +299,6 @@ function addProcessId(
       ...processIds,
       processId,
     ];
-}
-
-/**
- Remove one terminal process identity without mutating prior state.
- 
- @param liveProcessIds - current unique identities
- 
- @param processId - identity no longer live
- 
- @returns identities excluding process
- 
- @example
- ```ts
- removeLiveProcessId({ liveProcessIds: ['proc_1'], processId: 'proc_1' });
- ```
- */
-function removeLiveProcessId(
-  {
-    liveProcessIds,
-    processId,
-  }: {
-    readonly liveProcessIds: readonly string[];
-    readonly processId: string;
-  },
-): readonly string[] {
-  return liveProcessIds.filter(function isDifferentProcess(liveProcessIdValue,) {
-    return liveProcessIdValue !== processId;
-  },);
 }
 
 //endregion Snapshot transitions
@@ -260,10 +346,10 @@ function observeProcessToolResult(
     if (!Array.isArray(details.processes,))
       return state;
     return {
-      liveProcessIds: details.processes
-        .map(liveProcessId,)
-        .filter(function isLiveId(processId,): processId is string {
-          return (typeof processId) === 'string';
+      liveProcesses: details.processes
+        .map(liveProcess,)
+        .filter(function isLiveEntry(entry,): entry is LiveBackgroundProcess {
+          return (typeof entry) !== 'symbol';
         },),
       terminalProcessIds: state.terminalProcessIds,
     };
@@ -271,24 +357,24 @@ function observeProcessToolResult(
   if (details.action !== 'start')
     return state;
   /**
-   Live identity from successful process start result.
+   Live process from successful process start result.
    */
-  const processId = liveProcessId(details.process,);
-  if ((typeof processId) === 'symbol')
+  const process = liveProcess(details.process,);
+  if ((typeof process) === 'symbol')
     return state;
   /**
    Current live and terminal identities used by delayed-result guard.
    */
   const {
-    liveProcessIds,
+    liveProcesses,
     terminalProcessIds,
   } = state;
-  if (terminalProcessIds.includes(processId,))
+  if (terminalProcessIds.includes(process.id,))
     return state;
   return {
-    liveProcessIds: addProcessId({
-      processIds: liveProcessIds,
-      processId,
+    liveProcesses: addLiveProcess({
+      liveProcesses,
+      process,
     },),
     terminalProcessIds,
   };
@@ -346,11 +432,11 @@ function observeProcessLifecycleMessage(
     return state;
   }
   return {
-    liveProcessIds: removeLiveProcessId({
-      liveProcessIds: state.liveProcessIds,
+    liveProcesses: removeLiveProcess({
+      liveProcesses: state.liveProcesses,
       processId: details.processId,
     },),
-    terminalProcessIds: addProcessId({
+    terminalProcessIds: addTerminalProcessId({
       processIds: state.terminalProcessIds,
       processId: details.processId,
     },),
@@ -383,7 +469,7 @@ function registerBackgroundProcessMonitor(
    Runtime-local immutable process-state cursor shared by passive observers.
    */
   let state: BackgroundProcessState = {
-    liveProcessIds: [],
+    liveProcesses: [],
     terminalProcessIds: [],
   };
   /* oxlint-enable no-restricted-syntax/no-function-root-let */
@@ -409,11 +495,17 @@ function registerBackgroundProcessMonitor(
 
   return {
     hasLiveBackgroundProcess: function hasLiveBackgroundProcess(): boolean {
-      /**
-       Current immutable identity list read from shared state cursor.
-       */
-      const { liveProcessIds, } = state;
-      return liveProcessIds.length > 0;
+      return state.liveProcesses
+        .length
+        > 0;
+    },
+    liveBackgroundProcessNames: function liveBackgroundProcessNames(): readonly string[] {
+      return state.liveProcesses
+        .map(function namedProcess(process,) {
+          return process.name === process.id
+            ? process.id
+            : `${process.name} (${process.id})`;
+        },);
     },
   };
 }

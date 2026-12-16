@@ -224,6 +224,46 @@ await describe({
       },
     },),
     it({
+      name: 'discards an approval whose review was stopped while it waited',
+      fn: async () => {
+        const harness = executionHarness();
+        const controller = new AbortController();
+        const release = Promise.withResolvers<void>();
+        const running = executeGoalSettlementReview({
+          request: settlementRequest(),
+          context: harness.context,
+          lifecycle: harness.lifecycle,
+          signal: controller.signal,
+          async reviewer() {
+            await release.promise;
+            return {
+              verdict: {
+                approved: true,
+                rationale: 'Every requirement is supported.',
+                remainingWork: '',
+              },
+              reviewerIdentity: 'review/model',
+              attemptedReviewerIdentities: ['review/model',],
+              transcriptTruncated: false,
+            };
+          },
+          async handleReviewerUnavailable() {
+            throw new Error('unexpected unavailable fallback',);
+          },
+          createId() {
+            return 'unused-marker';
+          },
+          now() {
+            return COMPLETED_AT;
+          },
+        },);
+        controller.abort();
+        release.resolve();
+        expect(await running,).toBe('stale',);
+        expect(harness.transitions,).toHaveLength(0,);
+      },
+    },),
+    it({
       name: 'approves with durable audit and no primary message',
       fn: async () => {
         const harness = executionHarness();

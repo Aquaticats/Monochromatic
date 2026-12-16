@@ -101,16 +101,20 @@ function revalidateSettlementReview(
     lifecycle,
     request,
     context,
+    signal,
   }: {
     readonly lifecycle: GoalLifecycleHandle;
     readonly request: GoalSettlementReviewRequest;
     readonly context: ForeignBorrowed<ExtensionContext>;
+    readonly signal?: AbortSignal;
   },):
     | {
       readonly current: true;
       readonly controller: GoalControllerState;
     }
       | { readonly current: false; } {
+  if (signal?.aborted === true)
+    return { current: false, };
   /**
    Current controller read before captured session-handle use.
    */
@@ -304,6 +308,7 @@ async function executeGoalSettlementReview(
     lifecycle,
     request,
     context,
+    ...(signal === undefined ? {} : { signal, }),
   },);
   if (!revalidation.current)
     return 'stale';
