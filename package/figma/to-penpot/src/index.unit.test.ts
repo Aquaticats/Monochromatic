@@ -655,6 +655,24 @@ await describe({
             expect(figmaColorToHex({ r: 0.5, g: 0.5, b: 0.5, a: 1, },),).toBe('#808080',);
           },
         },),
+        it({
+          name: 'clamps a channel above 1 to FF',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 1.004, g: 0, b: 0, a: 1, },),).toBe('#FF0000',);
+          },
+        },),
+        it({
+          name: 'clamps a channel below 0 to 00',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 0, g: -0.004, b: 0, a: 1, },),).toBe('#000000',);
+          },
+        },),
+        it({
+          name: 'clamps every channel independently',
+          fn: async () => {
+            expect(figmaColorToHex({ r: 1.004, g: -0.004, b: 0.5, a: 1, },),).toBe('#FF0080',);
+          },
+        },),
       ],
     },),
     // endregion
