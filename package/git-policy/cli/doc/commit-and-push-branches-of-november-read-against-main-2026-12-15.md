@@ -695,6 +695,48 @@ resolve it inside `REPAIR_TOOL_START_CEILING`, as branch `14cca09ef4` and `e0ecf
 (`physical_home_for_pnpm`, 60 lines), ported into main's `package_repair_pnpm.rs` under
 `package/fix-packages-after-copying-a-folder/core-rust`, with the linked-store test.
 
+### (c) 10. Commit arguments and commit bytes as Git reads them
+
+Branch chain: `fix/git-policy-cli-commit-records-the-bytes-git-records-and-refuses-what-git-refuses`, tip
+`ff479bf11a`; includes `commit-options-end-of-options-and-abbreviated-only` (tip `e68caf343b`) and
+`kimi-findings-commit-message-options-round-210-findings` (tip `949f007f47`).
+
+Does main do this today? In part. Main has Git's long-option table and abbreviation rule for value-taking
+options (`service_commit_args_fixed_message.rs:57-128`) and keeps every token as bytes
+(`commit_args_token_bytes.rs:7-43,177`), but `separator_index` in `commit_args.rs:137-153` ends a commit
+region only at `--` and not at `--end-of-options`; `service_commit_args_fixed_message.rs:87-128` still treats
+an abbreviated option that may be one of the dropped ones by exact spelling; `signing_option` in
+`service_amend_replayed_the_commit_made_again.rs:323-331` reads only `-S...` short tokens; and search for
+`service_commit_utf8_as_git_writes_it.rs`, `commit_args_reading.rs`, `service_amend_replayed_signing.rs`,
+`boundary_index` and `short_letter_takes_a_value` finds none on main. The branch's `service_commit_args_message.rs`
+main lines 20-39 still describe only trailing-whitespace trimming, not the branch's full byte reading.
+
+What happens to a person without it, and can work be lost? A commit spelled `git commit -m msg --end-of-options
+-m x` reached real Git as `-m msg --end-of-options x` and landed `x` alone, exit 0, while the intended edit
+stayed uncommitted (branch `22858a07a8`); `--on a.txt -m msg` failed exit 128 with "No paths with
+--include/--only does not make sense"; `--include --pathspec-fr list.txt --message=x` landed only `a.txt`
+while staged `b.txt` stayed staged; `-mip` could be rewritten to `-m` and lose the message (`59135aef36`);
+a signed amend whose key was `--gpg-sign=KEY` or `--gpg-s=KEY` landed signed with the default key
+(`7ad76a2dd2`); an identity that is not UTF-8 was recorded differently from Git (`ecfb311cf3`) and a commit
+message lost whitespace Git removes (`da2dc0766b`). Work is not erased but a commit can carry the wrong
+paths, the wrong message or the wrong signing key while exiting 0.
+
+Did a real run meet it? The branch's commit messages record these as reproduced against real Git through
+the built wrapper (binary controls `binary_commit_bytes_match_direct_git_tests.rs`, `commit_args_tests.rs`,
+`service_commit_utf8_as_git_writes_it_tests.rs`, and the table of shapes in `8017a46928`, `9c374bb232`); no
+ordinary run in main's records is named.
+
+Decided? Issue 6429 (`README.md:11767-11776`) kept these tips as records, none to be merged; the routing
+table of issue 6429 notes main has parts of `commit-records` another way. No decision against the fixes.
+Open issue? Searched `commit arguments end of options`, `signed amend key`, `UTF-8 commit identity`: only
+unrelated 6435 and 660, and none.
+
+Smallest part making the state safe: read the commit region's boundary at both `--` and `--end-of-options`
+and route value positions, selection controls and signing keys through one byte-level reading as Git resolves
+them (`commit_args_reading.rs`, `service_amend_replayed_signing.rs`, `boundary_index`, `value_positions`,
+`short_letter_takes_a_value` from `22858a07a8`, `7ad76a2dd2`, `6c2ee317e6`, `59135aef36`), plus the UTF-8
+identity and message reading of `ecfb311cf3` and `da2dc0766b`.
+
 ## What could not be settled
 
 - Issue 6420's owner sign-off: main has fixed the four data losses and three further defects in another form
