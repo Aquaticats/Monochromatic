@@ -119,7 +119,7 @@ pub struct BranchCreationRegion {
     /// ```ts
     /// startPoint: number | undefined;
     /// ```
-    pub start_point: Option<usize>,
+    pub(crate) start_point: Option<usize>,
     /// Wrapper-only flags in option position;
     ///  `escape` is `--no-enforce-worktree-branch`.
     pub wrapper: WrapperFlags,
