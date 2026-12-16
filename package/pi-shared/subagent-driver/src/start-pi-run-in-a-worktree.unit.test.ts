@@ -1172,6 +1172,73 @@ async function launchThroughTheStandIns({
   };
 }
 
+/**
+ What a stand-in `systemd-run` recorded, or nothing when it recorded nothing because nothing asked it.
+
+ @param marker - the file the stand-in records every call in
+
+ @returns what it recorded, and nothing when the file is not there
+
+ @example
+ ```ts
+ const asked = await askOfTheManager({ marker: unitMarker, });
+ ```
+ */
+async function askOfTheManager({ marker }: { readonly marker: string },): Promise<{ readonly asked?: string }> {
+  try {
+    return { asked: await readFile(marker, 'utf8',), };
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+    return {};
+  }
+}
+
+/**
+ Says that a refused start asked for no unit of the run's own name, while the question about the manager, which is a unit of its
+ own, may have been asked.
+
+ Why not "no unit at all": the question a start asks the manager is itself a unit, and a test that demanded silence there would fail
+ for the right reason on the wrong subject.
+
+ @param marker - the file the stand-in `systemd-run` records every call in
+
+ @param runName - the run's name, which names the unit a start must not ask for
+
+ @example
+ ```ts
+ await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', });
+ ```
+ */
+async function expectNoUnitOfTheRun({
+  marker,
+  runName,
+}: {
+  readonly marker: string;
+  readonly runName: string;
+},): Promise<void> {
+  /**
+   What the launcher asked the manager for, which is nothing when the file is not there.
+   */
+  const { asked, } = await askOfTheManager({ marker, },);
+  if (asked === undefined) {
+    return;
+  }
+  /**
+   The calls that name a unit.
+   */
+  const units = asked.split('\n',)
+    .filter(function namesAUnit(line,) {
+      return line.includes('--unit=',);
+    },);
+  for (const line of units) {
+    expect(line,).toContain('-manager-check',);
+  }
+  expect(asked,).not.toContain(`--unit=${runName}.service`,);
+}
+
 await describe({
   name: 'start-pi-run-in-a-worktree',
   children: [
@@ -1311,7 +1378,7 @@ await describe({
         expect(await logIn(launcherGitLog,),).not.toContain('rev-parse --verify',);
         expect(ended.stdout,).not.toContain('dependencies:',);
         expect((await logIn(miseLog,)).trim(),).toBe('exec -- printenv PATH',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         await expect(readdir(runs,),).resolves.toEqual([],);
       },
     },),
@@ -1453,7 +1520,7 @@ await describe({
         expect(ended.stderr,).toContain('the base main names no commit',);
         expect(await logIn(sessionGitLog,),).toContain(`${WRAPPER_COMMAND} --help`,);
         expect(await logIn(launcherGitLog,),).toContain('rev-parse --verify --quiet main^{commit}',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         await expect(readdir(runs,),).resolves.toEqual([],);
       },
     },),
@@ -1597,7 +1664,7 @@ await describe({
         expect(ended.stderr,).toContain(SUMMARY_FILE_NAME,);
         expect(ended.stderr,).toContain('--run=<number>',);
         expect(ended.stdout,).not.toContain('dependencies:',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         expect(await readdir(runFolder,),).toEqual([SUMMARY_FILE_NAME,],);
         expect(await readFile(
           join(
@@ -1747,7 +1814,7 @@ await describe({
         expect(ended.stderr,).toContain(runFolder,);
         expect(ended.stderr,).toContain('stderr.log',);
         expect(ended.stdout,).not.toContain('dependencies:',);
-        await expect(readFile(unitMarker,),).rejects.toThrow('ENOENT',);
+        await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         expect(await readdir(runFolder,),).toEqual(['stderr.log',],);
         expect(await readFile(
           join(

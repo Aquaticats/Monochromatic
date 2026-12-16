@@ -64,8 +64,14 @@ export {
 export {
   CHECKOUT_MARKER,
   CheckoutNotFoundError,
+  GitFolderAboveTheCheckoutError,
+  GitFoldersUnreadableError,
   checkoutFolderOf,
+  gitFoldersOf,
+  gitFoldersTheFilesName,
 } from './checkout-of-a-command.ts';
+export * from './index-of-a-runs-file-system.ts';
+export * from './index-of-the-user-manager.ts';
 export {
   PI_LOAD_FAILURE_TEXT,
   PI_START_CHECK_MEMORY_SECONDS,
@@ -74,8 +80,10 @@ export {
   type PiStartCheckRecord,
   type StartChecks,
   StartRefusedError,
+  absoluteFolderProblemIn,
   answersIn,
   baseProblemIn,
+  markerProblemIn,
   piProblemIn,
   piStartCheckFileIn,
   nameProblemIn,
@@ -108,6 +116,7 @@ export {
   UNIT_GRACE_SECONDS,
   UNIT_IO_WEIGHT,
   type UnitCommandRequest,
+  runUnitOf,
   runtimeMaxSecondsOf,
   swapCapOf,
   unitCommandOf,
@@ -291,20 +300,7 @@ export {
   runningRunLinesOf,
   turnsInFeed,
 } from './turns-of-running-runs.ts';
-export {
-  type EndedRun,
-  endedRunIn,
-  endedRunLineOf,
-  endedRunsSince,
-  timeIn,
-} from './runs-that-ended-since.ts';
-export {
-  type UnitWaitForActive,
-  ACTIVATING_STATE,
-  waitedLineOf,
-  waitForUnitToBecomeActive,
-} from './waiting-for-a-unit-to-become-active.ts';
-export { SUMMARY_FILE_NAME, } from './runs-that-ended-since.ts';
+export * from './index-of-runs-a-start-reads-after.ts';
 
 /**
  The first answer of every run started since a time: the time to first answer the search for how many agents this machine carries

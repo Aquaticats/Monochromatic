@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  `start-pi-run-in-a-worktree`: makes the worktree a run works in and the run's own scratch folder under `${HOME}/temp/agent`, lets
- the run read that folder's path in its first prompt, starts the driver as a capped systemd unit, removes the worktree once the run
- has finished with it, and clears the scratch folder beside its `keep/`. The wrapper's `git worktree add` fills the worktree from the
- checkout's ignored files and relinks the copied `node_modules` it puts there, so this command installs nothing. See `README.md` for
- the options and for what the worktree holds.
+ the run read that folder's path in its first prompt, starts the driver as a capped systemd unit whose checkout is read-only, removes
+ the worktree once the run has finished with it, and clears the scratch folder beside its `keep/`. The wrapper's `git worktree add`
+ fills the worktree from the checkout's ignored files and relinks the copied `node_modules` it puts there, so this command installs
+ nothing. See `README.md` for the options and for what the worktree holds.
 
  A command line that names no provider takes the first open pool in the owner's order, which this command counts the way the pool
  gate counts, so the unit it starts names the pool and the gate reads the run as holding its slot.
@@ -21,7 +21,6 @@ import {
   argv,
   env,
 } from 'node:process';
-import { setTimeout as wait, } from 'node:timers/promises';
 import { checkoutFolderOf, } from './checkout-of-a-command.ts';
 import { bringTheBuiltFilesOfThePiPluginsUpToDate, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
 import { refreshLinesOfAStart, } from './saying-what-the-refresh-owed-a-start.ts';
@@ -29,6 +28,14 @@ import {
   StartRefusedError,
   startRefusalsIn,
 } from './checks-before-a-start.ts';
+import { removeTheContainersOfARun, } from './containers-of-a-run-that-ended.ts';
+import { workUntilTheUnitIsAsked, } from './work-until-the-unit-is-asked.ts';
+import { pathOfARunThatCanStartContainers, } from './podman-for-a-run.ts';
+import {
+  refuseUnlessTheWorktreeIsThere,
+  WorktreeGoneError,
+} from './file-system-of-a-run.ts';
+import { theWorktreeThatWentLineIn, } from './the-run-a-unit-left.ts';
 import { finishTheRun, } from './finish-a-run.ts';
 import { gitRunnerOf, } from './git-command.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
@@ -53,7 +60,8 @@ import { runCommandWithChildProcess, } from './run-command.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { turnCapOfAStart, } from './turn-cap-of-finished-runs.ts';
-import { unitCommandOf, } from './unit-command-of-a-run.ts';
+import { runUnitOf, } from './unit-command-of-a-run.ts';
+import { unitNameOfGiven, } from './running-pi-units.ts';
 import { sayWhatEveryRunGoingNowHoldsOpen, } from './overdue-calls-of-running-runs.ts';
 import { makeWorktree, } from './worktree-of-a-run.ts';
 import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
@@ -334,6 +342,26 @@ if (!readOnlyInMain) {
   console.log(await relinkQueueLineOf(worktreeRequest,),);
 }
 
+// The worktree Git made a moment ago can already be gone: a launcher of another start of this name that has just ended removes a
+// finished worktree. The unit's own path properties name the worktree as a folder it writes, and systemd refuses a unit whose
+// folder is not there, so the check comes before the unit is asked for and names the worktree in words instead.
+if (!readOnlyInMain) {
+  try {
+    await refuseUnlessTheWorktreeIsThere({
+      worktree,
+      runName: options.name,
+      runFolder: runFolderOfTheNumberRead,
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof WorktreeGoneError)) {
+      throw error;
+    }
+    console.error(`${options.name}: refusing to start: ${error.message}`,);
+    process.exit(1,);
+  }
+}
+
 /**
  The folder this start claimed, which is where the run writes: a number another start of this name took in the same instant is no
  number this run can use, and the claim below takes the next one instead.
@@ -349,6 +377,31 @@ const { runFolder, } = await makeTheRunFolderOfAStart({
 await refreshLines.writeTo(runFolder,);
 
 /**
+ The `PATH` every unit of this run gets, with the run's own `podman` first: a unit with any path property runs in a user namespace
+ of its own, in which a rootless container cannot start, so the run's `podman` hands each command to a service of the account's
+ manager instead.
+ */
+const pathOfTheRun = await pathOfARunThatCanStartContainers({
+  runFolder,
+  packageFolder: import.meta.dirname,
+  path: sessionPath,
+},);
+
+/**
+ What the run's unit may and may not write, read once the worktree Git made is there. A refusal here leaves the worktree and this
+ run folder, so it is recorded in the run's own folder before it is thrown.
+ */
+const fileSystem = await workUntilTheUnitIsAsked({
+  runName: options.name,
+  checkoutFolder: options.checkoutFolder,
+  worktree,
+  runFolder,
+  branch: options.branch,
+  readOnlyInMain,
+  git,
+});
+
+/**
  How many model turns the run may start: the caller's, or one sized from the finished runs of this kind, which the answer says in one
  line of this start's own.
  */
@@ -360,15 +413,16 @@ const turnCap = await turnCapOfAStart({
 },);
 
 /**
- The unit that runs the driver, with the `PATH` and the node a mise environment gives Pi.
+ The unit that runs the driver, with the `PATH`, the node and the driver's own entry point a mise environment gives this package,
+ and the checkout held read-only around the folders this run must write.
  */
-const unit = unitCommandOf({
+const unit = await runUnitOf({
   runName: options.name,
   cpuPercent: options.cpuPercent,
   memory: options.memory,
   taskCount: options.taskCount,
   wallSeconds: placed.wallSeconds,
-  pathOfMiseEnvironment: sessionPath,
+  pathOfMiseEnvironment: pathOfTheRun,
   home: env.HOME ?? '',
   // The unit inherits nothing, so a pool this command reopened through the variable is reopened for the driver inside the unit
   // only by this word. Without it the driver reads the shipped table, finds the pool closed and refuses the run the launcher let
@@ -400,6 +454,8 @@ const unit = unitCommandOf({
   model: placed.model,
   idleSeconds: options.idleSeconds,
   turnCap,
+  fileSystem,
+  ...((env.XDG_RUNTIME_DIR === undefined) ? {} : { launcherRuntimeDirectory: env.XDG_RUNTIME_DIR, }),
   ...(options.session === undefined ? {} : { session: options.session, }),
 },);
 
@@ -432,6 +488,34 @@ const followed = await followTheUnitToItsEnd({
   wallSeconds: placed.wallSeconds,
   runFolder,
   worktree,
+});
+
+// The manager collects a unit once its waiter ends, so nothing of the unit's own record is left to ask; what a run leaves in its
+// folder is its feed from the first moment and its summary last. A worktree that is gone now was removed by a launcher of another
+// start of this name, and the line below says which of the two things happened: a run that ran, with what it kept and where, or a
+// unit that never started and so ran nothing.
+if (!readOnlyInMain) {
+  /**
+   What the run's worktree left to say, which is nothing while it is still there.
+   */
+  const { line: worktreeWent, } = await theWorktreeThatWentLineIn({
+    worktree,
+    runName: options.name,
+    runFolder,
+    branch: options.branch,
+    unitStatus: followed.status,
+  },);
+  if (worktreeWent !== undefined) {
+    console.error(`${options.name}: ${worktreeWent}`,);
+  }
+}
+
+// What a run left of its containers is removed: a container's own process runs outside the unit's cgroup and outlives a stopped or
+// killed unit, and each container the run's own `podman` started carries the unit's name as its label.
+await removeTheContainersOfARun({
+  unitName: unitNameOfGiven({ name: options.name, },),
+  run: runCommandWithChildProcess,
+  report: console.log,
 });
 
 /**
