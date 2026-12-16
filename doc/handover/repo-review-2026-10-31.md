@@ -180,7 +180,7 @@ recreate it in this scratch directory per ATH before posting corrections.
 > The batch-3 pipeline run and filing
 > attempt the same session made (23:00 to 23:19) were also never recorded here.
 > See the
-> second-pickup section below.
+> `2026-11-01 second pickup: mangled-window audit and repair` section.
 
 ## 2026-11-01 second pickup: mangled-window audit and repair
 

@@ -56,7 +56,7 @@ so each counts once;
 there is no BUG-24).
 Plus one regression,
 REG-1,
-introduced by the v0.6.9 cleanup commit (see the v0.6.9 re-run section below).
+introduced by the v0.6.9 cleanup commit (see the `v0.6.9 re-run (commit 264e85b / 4ffe1cc, 2026-06-04 18:55)` section).
 A full source-level code-quality audit is in
 `code-quality.md` (definitely-rewrite tier) and `code-quality.recommendations.md`.
 Distinct triggering patterns run to the thousands (BUG-15:

@@ -22,6 +22,82 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+
+//region Relative-position pointers
+
+/**
+ Strips surrounding punctuation from one lowercase prose word.
+
+ @param word - raw word from a split line
+
+ @returns lowercase word without leading or trailing punctuation
+
+ @example
+ ```ts
+ cleanProseWord('(above,');
+ ```
+ */
+function cleanProseWord(word: string,) {
+  const trimChars = '.,;:!?()[]';
+  const lower = word.toLowerCase();
+  return (function trimEnds() {
+    let start = 0;
+    let end = lower.length;
+    while ((start < end) && trimChars.includes(lower[start] ?? '')) start += 1;
+    while ((end > start) && trimChars.includes(lower[end - 1] ?? '')) end -= 1;
+    return lower.slice(start, end,);
+  })();
+}
+
+/**
+ Says whether a prose line points at another place by relative position.
+
+ @param line - one Markdown line outside code fences
+
+ @returns true when the line uses an above/below style positional pointer
+
+ @example
+ ```ts
+ lineHoldsRelativePointer('the harness above');
+ ```
+ */
+function lineHoldsRelativePointer(line: string,): boolean {
+  const words = line.toLowerCase().split(' ',).map(function clean(word,) {
+    return cleanProseWord(word,);
+  },);
+  const pointerVerbs = new Set([
+    'see', 'listed', 'described', 'quoted', 'recorded', 'stated', 'mentioned',
+    'decision', 'section', 'paragraph', 'option', 'fallback',
+  ]);
+  const nounPointers = new Set([
+    'line', 'entry', 'paragraph', 'section', 'table', 'matrix', 'list',
+    'change', 'draft', 'mechanism', 'option', 'fallback',
+  ]);
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index];
+    const next = words[index + 1];
+    const before = words[index - 1] ?? '';
+    const beforeBefore = words[index - 2] ?? '';
+    const isAboveOrBelow = ((word === 'above') || (word === 'below'));
+    if (isAboveOrBelow && pointerVerbs.has(before))
+      return true;
+    if (isAboveOrBelow && nounPointers.has(before) && (beforeBefore === 'the'))
+      return true;
+    if ((word === 'out') && (before === 'written') && ((next === 'above') || (next === 'below')))
+      return true;
+    if (((word === 'previous') || (word === 'next')) && (next === 'section'))
+      return true;
+    if (((word === 'earlier') || (word === 'later')) && (next === 'in') && (words[index + 2] === 'this')) {
+      const target = words[index + 3] ?? '';
+      if (((target === 'section') || (target === 'document')) || (target === 'file'))
+        return true;
+    }
+  }
+  return false;
+}
+
+//endregion
+
 //region Reading repository documents
 
 /**
@@ -428,6 +504,21 @@ await describe({
         const text = await repositoryText('doc/troubleshooting/pi-extensions-pi-tui-rename.md',);
         expect(text,).toContain('**Will they likely fix it?**',);
         expect(text,).toContain('**Have we prototyped a minimal fix compatible with their architecture?**',);
+      },
+    },),
+    it({
+      name: 'doc/handover prose names headings instead of relative positions',
+      fn: async () => {
+        const files = await markdownFilesUnder('doc/handover',);
+        const violations = (await Promise.all(files.map(async function checkFile(file,) {
+          const text = await readFile(file, 'utf8',);
+          const lines = visibleMarkdownLines(text,);
+          const hit = lines.find(function pointer(line,) {
+            return lineHoldsRelativePointer(line,);
+          },);
+          return hit === undefined ? '' : relativePath(file,);
+        },),)).filter(function nonEmpty(path,) { return path !== ''; },);
+        expect(violations,).toEqual([],);
       },
     },),
   ],

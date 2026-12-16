@@ -363,7 +363,7 @@ At most two of these three properties can hold:
 - the apex CAA stays free of Amazon;
 - the certificate stays ACM-managed.
 
-Every option below gives up exactly one,
+Every option in section `Options and ranking` gives up exactly one,
 except option 3,
 which buys back all three by moving that one name to a DNS host that supports an alias-type record,
 so the leaf can carry its own CAA.
@@ -1048,7 +1048,7 @@ a successful re-issuance is also the differential
 proof that the CAA record at `fastly.aquati.cat` authorizes Certainly on its own,
 which the earlier `mirror.fastly.aquati.cat` issuance could not provide.
 A failure would leave the two causes entangled,
-and separating them would mean applying the fallback below and watching the next attempt.
+and separating them would mean applying the fallback in section `Residual risk and its fallback` and watching the next attempt.
 
 The maintainer accepted deleting the apex record before that renewal,
 on the grounds that nothing depends on the Fastly mirror.

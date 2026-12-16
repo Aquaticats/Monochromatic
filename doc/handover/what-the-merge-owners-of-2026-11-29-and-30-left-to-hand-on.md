@@ -779,7 +779,7 @@ and the declaration is `the pick still carrying the owner's veto against the roo
 
 Digest line 661,
 from the round `cargo-shadow-lean-removes-a-build-unit-whole-once-nothing-read-it-for-a-day-by-its-access-time-1`.
-`A recorded-atime control in the suite needs the namespace module described above`,
+`A recorded-atime control in the suite needs the namespace module described in section 81. A recorded-atime control in the suite`,
 a module of about two hundred lines,
 and the digest marks it `if the owner wants it in the gate`;
 today the arm that can fail on a recording file system runs only in the round's scratch.
