@@ -199,23 +199,23 @@ type StyleEntry = readonly [
  values, and serialized styles all pass through {@link escapeHtml}; `style`
  property names convert via {@link camelToKebab}.
  
- @param options - Named parameters describing the element
+ @param tag - HTML tag name
  
- @param options.tag - HTML tag name
+ @param class - CSS class name(s)
  
- @param options.class - CSS class name(s)
+ @param text - text content (HTML-escaped automatically)
  
- @param options.text - text content (HTML-escaped automatically)
+ @param html - raw inner HTML (NOT escaped)
  
- @param options.html - raw inner HTML (NOT escaped)
+ @param attrs - HTML attributes as key-value pairs
  
- @param options.attrs - HTML attributes as key-value pairs
+ @param style - inline CSS styles as camelCase or kebab-case property-value pairs
  
- @param options.style - inline CSS styles as camelCase or kebab-case property-value pairs
- 
- @param options.children - child HTML strings to concatenate
+ @param children - child HTML strings to concatenate
  
  @returns well-formed HTML element string
+ 
+ @throws When a void element carries text, html, or children
  
  @example
  ```ts
@@ -265,8 +265,13 @@ type StyleEntry = readonly [
 
   parts.push('>',);
 
-  if (VOID_ELEMENTS.has(tag,))
+  if (VOID_ELEMENTS.has(tag,)) {
+    if ((text !== undefined) || (html !== undefined)
+      || ((children !== undefined) && (children.length > 0))) {
+      throw new Error(`Void HTML element cannot have content: ${tag}`,);
+    }
     return parts.join('',);
+  }
 
   if (text !== undefined)
     parts.push(escapeHtml(text,),);

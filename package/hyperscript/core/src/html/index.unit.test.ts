@@ -85,3 +85,36 @@ await describe({
     },),
   ],
 },);
+
+await describe({
+  name: 'hHtml void elements',
+  children: [
+    it({
+      name: 'rejects text on a void element',
+      fn: async () => {
+        expect(() => $({ tag: 'br', text: 'hello', },),)
+          .toThrow('Void HTML element cannot have content',);
+      },
+    },),
+    it({
+      name: 'rejects html on a void element',
+      fn: async () => {
+        expect(() => $({ tag: 'br', html: '<b>x</b>', },),)
+          .toThrow('Void HTML element cannot have content',);
+      },
+    },),
+    it({
+      name: 'rejects children on a void element',
+      fn: async () => {
+        expect(() => $({ tag: 'br', children: ['<b>x</b>',], },),)
+          .toThrow('Void HTML element cannot have content',);
+      },
+    },),
+    it({
+      name: 'still renders a void element with no content',
+      fn: async () => {
+        expect($({ tag: 'br', },),).toBe('<br>',);
+      },
+    },),
+  ],
+},);
