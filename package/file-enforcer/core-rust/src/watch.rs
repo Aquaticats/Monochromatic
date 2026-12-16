@@ -183,6 +183,20 @@ fn sync_watches(
 }
 
 /// What:
+///  Render one path as display text.
+/// Why:
+///  The configuration path outside the watched root is dropped,
+///  and one inside it becomes the same repo-relative spelling events use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathText(path: string): string { return path; }
+/// ```
+fn path_text(path: &Path) -> String {
+    return path.display().to_string();
+}
+
+/// What:
 ///  Tell the watch client which source path it waits for and why.
 /// Why:
 ///  An open write or an unresolved merge conflict keeps the generated copy unchanged,
@@ -363,7 +377,7 @@ pub fn watch_connection(
     let config_relative = config_path
         .strip_prefix(&root)
         .ok()
-        .map(|path| return path.display().to_string());
+        .map(path_text);
     let mut last_ping = Instant::now();
     loop {
         let wanted = watch_targets(&root, config_path, &paths);

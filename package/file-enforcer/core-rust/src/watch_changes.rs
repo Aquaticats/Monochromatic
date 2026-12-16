@@ -80,8 +80,13 @@ pub fn pending_matters(
     config_relative: Option<&str>,
     paths: &WatchPaths,
 ) -> bool {
-    if config_relative == Some(path) || paths.files.iter().any(|file| return file == path) {
+    if config_relative == Some(path) {
         return true;
+    }
+    for file in &paths.files {
+        if file == path {
+            return true;
+        }
     }
     // What: `rsplit('/').next()` yields the last path segment, or the whole path when none has a slash.
     // Why: Swap and backup names start with a dot or end with a tilde.
@@ -91,14 +96,16 @@ pub fn pending_matters(
     }
     // What: `rsplit_once('/')` yields `(head, tail)` at the last slash, or `None`.
     // Why: A new file under a watched directory may be a glob match not yet in `files`.
-    let parent = path
-        .rsplit_once('/')
-        .map(|(head, _)| return head)
-        .unwrap_or("");
-    return paths
-        .directories
-        .iter()
-        .any(|directory| return directory == parent);
+    let parent = match path.rsplit_once('/') {
+        Some((head, _)) => head,
+        None => "",
+    };
+    for directory in &paths.directories {
+        if directory == parent {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

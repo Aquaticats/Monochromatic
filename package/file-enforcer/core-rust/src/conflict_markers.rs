@@ -33,14 +33,14 @@ pub fn has_conflict_markers(content: &[u8]) -> bool {
     //       1 after its opening line, 2 after its separator line.
     // Why: A marker block is only a conflict when its three lines occur in order.
     let mut state = 0;
-    // What: `content.split(|byte| ...)` splits the byte slice at every LF byte and yields borrowed slices.
+    // What: `content.split(is_line_break)` splits the byte slice at every LF byte and yields borrowed slices.
     // Why: Conflict markers start at line beginnings, so scanning line by line avoids matching mid-line words.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // for (const line of bytes.split(0x0a)) { ... }
     // ```
-    for line in content.split(|byte| return *byte == b'\n') {
+    for line in content.split(is_line_break) {
         // What: `line.strip_suffix(b"\r")` removes a trailing CR byte when present and returns the rest.
         // Why: A CRLF line still starts with the same seven marker characters.
         //
@@ -64,6 +64,21 @@ pub fn has_conflict_markers(content: &[u8]) -> bool {
     // What: `false` is the negative answer at the end of the scan.
     // Why: No complete marker block was seen.
     return false;
+}
+
+/// What:
+///  Whether one byte separates lines in file text.
+/// Why:
+///  A named predicate lets `split` take a function path instead of a captureless closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isLineBreak(byte: number): boolean { return byte === 0x0a; }
+/// ```
+fn is_line_break(byte: &u8) -> bool {
+    // What: `*byte` reads the value the borrowed byte points at.
+    // Why: `split` hands each byte by reference, and only LF starts a new line here.
+    return *byte == b'\n';
 }
 
 /// What:
