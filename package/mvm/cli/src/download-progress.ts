@@ -163,14 +163,18 @@ export async function writeWithProgress({
     await progressDone;
     throw new Error(`response body is null for ${destPath}`,);
   }
-  await pipeline(
-    Readable.from(body,),
-    createWriteStream(destPath,),
-  );
-
-  // Stop progress polling
-  controller.abort();
-  await progressDone;
+  try {
+    await pipeline(
+      Readable.from(body,),
+      createWriteStream(destPath,),
+    );
+  }
+  finally {
+    // Stop progress polling even when the stream fails, so the poller's timer
+    // does not keep the process alive after the failure is reported.
+    controller.abort();
+    await progressDone;
+  }
 
   /**
    Final on-disk size after the pipeline completes; printed as the "downloaded: ..." line.
