@@ -39,7 +39,9 @@ fn open_root_places_pane_in_column_zero_and_focuses() {
 fn spawn_child_opens_next_column_aligned_to_parent_row() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let child = strip.spawn_child(root, dir("/home/docs"), false);
+    let child = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
     assert_ne!(root, child);
     let pane = strip.pane(child).expect("child pane");
     // one column right, same row as the parent (aligned, reads straight across)
@@ -52,8 +54,12 @@ fn spawn_child_opens_next_column_aligned_to_parent_row() {
 fn child_aligns_with_parent_row_and_siblings_stack_downward() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let first = strip.spawn_child(root, dir("/home/a"), false);
-    let second = strip.spawn_child(root, dir("/home/b"), false);
+    let first = strip
+        .spawn_child(root, dir("/home/a"), false)
+        .expect("live parent");
+    let second = strip
+        .spawn_child(root, dir("/home/b"), false)
+        .expect("live parent");
     // siblings of the root stack: first at row 0, second pushed to row 1
     assert_eq!(
         (
@@ -70,7 +76,9 @@ fn child_aligns_with_parent_row_and_siblings_stack_downward() {
         (1, 1)
     );
     // a child of `second` (row 1) aligns with it at row 1, not the top of the next column
-    let grandchild = strip.spawn_child(second, dir("/home/b/c"), false);
+    let grandchild = strip
+        .spawn_child(second, dir("/home/b/c"), false)
+        .expect("live parent");
     assert_eq!(
         (
             strip.pane(grandchild).unwrap().column,
@@ -84,12 +92,22 @@ fn child_aligns_with_parent_row_and_siblings_stack_downward() {
 fn a_later_sibling_is_pushed_below_a_grown_subtree() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let a = strip.spawn_child(root, dir("/home/a"), false);
-    let b = strip.spawn_child(root, dir("/home/b"), false);
-    let c = strip.spawn_child(root, dir("/home/c"), false);
+    let a = strip
+        .spawn_child(root, dir("/home/a"), false)
+        .expect("live parent");
+    let b = strip
+        .spawn_child(root, dir("/home/b"), false)
+        .expect("live parent");
+    let c = strip
+        .spawn_child(root, dir("/home/c"), false)
+        .expect("live parent");
     // grow b's subtree to two rows
-    strip.spawn_child(b, dir("/home/b/x"), false);
-    strip.spawn_child(b, dir("/home/b/y"), false);
+    strip
+        .spawn_child(b, dir("/home/b/x"), false)
+        .expect("live parent");
+    strip
+        .spawn_child(b, dir("/home/b/y"), false)
+        .expect("live parent");
     // a is a leaf at row 0; b's subtree occupies rows 1..2; c is pushed down to row 3
     assert_eq!(strip.pane(a).unwrap().row, 0);
     assert_eq!(strip.pane(b).unwrap().row, 1);
@@ -100,9 +118,13 @@ fn a_later_sibling_is_pushed_below_a_grown_subtree() {
 fn revisiting_a_location_dedups_and_focuses_existing() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let first = strip.spawn_child(root, dir("/home/docs"), false);
+    let first = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
     strip.focus(root);
-    let again = strip.spawn_child(root, dir("/home/docs"), false);
+    let again = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
     assert_eq!(first, again);
     assert_eq!(strip.len(), 2);
     assert_eq!(strip.active(), Some(first));
@@ -112,21 +134,39 @@ fn revisiting_a_location_dedups_and_focuses_existing() {
 fn ctrl_click_forces_a_duplicate_pane() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let first = strip.spawn_child(root, dir("/home/docs"), false);
-    let dup = strip.spawn_child(root, dir("/home/docs"), true);
+    let first = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
+    let dup = strip
+        .spawn_child(root, dir("/home/docs"), true)
+        .expect("live parent");
     assert_ne!(first, dup);
     assert_eq!(strip.len(), 3);
+}
+
+#[test]
+fn spawning_from_a_closed_parent_is_refused() {
+    let mut strip = PaneStripState::new();
+    let root = strip.open_root(dir("/home"));
+    strip.close(root);
+    let spawned = strip.spawn_child(root, dir("/home/docs"), false);
+    assert!(spawned.is_none());
+    assert!(strip.is_empty());
 }
 
 #[test]
 fn close_removes_pane_and_clears_dedup() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let child = strip.spawn_child(root, dir("/home/docs"), false);
+    let child = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
     strip.close(child);
     assert_eq!(strip.len(), 1);
     assert!(strip.pane(child).is_none());
-    let respawn = strip.spawn_child(root, dir("/home/docs"), false);
+    let respawn = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
     assert_ne!(child, respawn);
     assert_eq!(strip.len(), 2);
 }
@@ -135,11 +175,17 @@ fn close_removes_pane_and_clears_dedup() {
 fn closing_canonical_promotes_a_live_duplicate_to_dedup() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let canonical = strip.spawn_child(root, dir("/home/docs"), false);
-    let duplicate = strip.spawn_child(root, dir("/home/docs"), true);
+    let canonical = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
+    let duplicate = strip
+        .spawn_child(root, dir("/home/docs"), true)
+        .expect("live parent");
     strip.close(canonical);
     strip.focus(root);
-    let revisit = strip.spawn_child(root, dir("/home/docs"), false);
+    let revisit = strip
+        .spawn_child(root, dir("/home/docs"), false)
+        .expect("live parent");
     assert_eq!(revisit, duplicate);
     assert_eq!(strip.len(), 2);
     assert_eq!(strip.active(), Some(duplicate));
@@ -149,8 +195,12 @@ fn closing_canonical_promotes_a_live_duplicate_to_dedup() {
 fn close_column_removes_all_panes_in_it() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    strip.spawn_child(root, dir("/home/a"), false);
-    strip.spawn_child(root, dir("/home/b"), false);
+    strip
+        .spawn_child(root, dir("/home/a"), false)
+        .expect("live parent");
+    strip
+        .spawn_child(root, dir("/home/b"), false)
+        .expect("live parent");
     assert_eq!(panes_in_column(&strip, 1), 2);
     strip.close_column(1);
     assert_eq!(strip.len(), 1);
@@ -161,8 +211,12 @@ fn close_column_removes_all_panes_in_it() {
 fn close_right_of_clears_the_tail() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let a = strip.spawn_child(root, dir("/home/a"), false);
-    strip.spawn_child(a, dir("/home/a/b"), false);
+    let a = strip
+        .spawn_child(root, dir("/home/a"), false)
+        .expect("live parent");
+    strip
+        .spawn_child(a, dir("/home/a/b"), false)
+        .expect("live parent");
     strip.close_right_of(0);
     assert_eq!(strip.len(), 1);
     assert_eq!(strip.active(), None);
@@ -172,8 +226,12 @@ fn close_right_of_clears_the_tail() {
 fn preview_and_directory_locations_are_distinct_keys() {
     let mut strip = PaneStripState::new();
     let root = strip.open_root(dir("/home"));
-    let listing = strip.spawn_child(root, dir("/home/x"), false);
-    let prev = strip.spawn_child(root, preview("/home/x"), false);
+    let listing = strip
+        .spawn_child(root, dir("/home/x"), false)
+        .expect("live parent");
+    let prev = strip
+        .spawn_child(root, preview("/home/x"), false)
+        .expect("live parent");
     assert_ne!(listing, prev);
     assert_eq!(strip.len(), 3);
 }

@@ -119,29 +119,31 @@ impl PaneStripState {
     ///  spawn a child of `parent` showing `location` one column right,
     ///  focus it,
     ///  and re-lay-out;
-    ///       `force_duplicate` skips dedup to mint an unregistered duplicate.
+    ///       `force_duplicate` skips dedup to mint an unregistered duplicate;
+    ///  returns `None` when `parent` is no longer live.
     /// Why:
     ///  single-click descent spawns children that dedup-and-focus on revisit;
     ///  the tree layout
-    ///      then aligns the child to its parent and pushes the parent's later siblings below it.
+    ///      then aligns the child to its parent and pushes the parent's later siblings below it;
+    ///  a closed parent must not produce a dangling link or a guessed column.
     pub fn spawn_child(
         &mut self,
         parent: PaneId,
         location: PaneLocation,
         force_duplicate: bool,
-    ) -> PaneId {
+    ) -> Option<PaneId> {
+        let Some(parent_pane) = self.panes.get(&parent) else {
+            return None;
+        };
+        let parent_column = parent_pane.column;
         if !force_duplicate && let Some(&existing) = self.dedup.get(&location) {
             self.active = Some(existing);
-            return existing;
+            return Some(existing);
         }
-        let parent_column = match self.panes.get(&parent) {
-            Some(pane) => pane.column,
-            None => 0,
-        };
         let column = parent_column + 1;
         let id = self.insert_pane(location, column, Some(parent), !force_duplicate);
         self.relayout();
-        return id;
+        return Some(id);
     }
 
     /// What:
