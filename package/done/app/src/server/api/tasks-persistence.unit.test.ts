@@ -115,7 +115,7 @@ async function readTask(id: string,): Promise<Task> {
 }
 
 await describe({
-  name: '',
+  name: 'task state saved through the API',
   concurrency: 1,
   children: [
     //region Task creation saves every documented field

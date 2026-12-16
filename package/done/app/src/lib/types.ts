@@ -126,16 +126,26 @@ export type TaskCreateInput = {
 };
 
 /**
- Partial update payload accepted by {@link updateTask}: omitted fields stay unchanged.
+ Sentinel telling {@link updateTask} to clear an optional scalar field.
+ 
+ A unique `Symbol` keeps "clear this field" out of a nullish union (banned by
+ `no-nullish-union`); the update parser turns an explicit `null` into it and
+ `updateTask` deletes the field from the merged row.
+ */
+export const TASK_FIELD_CLEARED: unique symbol = Symbol('task update clears the optional field',);
+
+/**
+ Partial update payload accepted by {@link updateTask}: omitted fields stay unchanged,
+ while {@link TASK_FIELD_CLEARED} removes an optional scalar field.
  */
 export type TaskUpdateInput = {
   readonly title?: string;
-  readonly description?: string;
+  readonly description?: string | typeof TASK_FIELD_CLEARED;
   readonly tags?: readonly string[];
   readonly locations?: readonly string[];
-  readonly priority?: TaskPriority;
-  readonly dueDate?: string;
-  readonly complexity?: TaskComplexity;
+  readonly priority?: TaskPriority | typeof TASK_FIELD_CLEARED;
+  readonly dueDate?: string | typeof TASK_FIELD_CLEARED;
+  readonly complexity?: TaskComplexity | typeof TASK_FIELD_CLEARED;
   readonly reminders?: readonly string[];
   readonly blockedBy?: readonly string[];
   readonly status?: TaskStatus;
