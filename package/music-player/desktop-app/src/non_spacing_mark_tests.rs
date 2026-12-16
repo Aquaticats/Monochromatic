@@ -106,7 +106,8 @@ fn cluster_starts_keeps_hangul_jamo_together() {
     assert_eq!(
         clusters(name),
         vec![
-            "\u{1109}\u{1169}\u{1102}\u{1167}\u{11AB}",
+            "\u{1109}\u{1169}",
+            "\u{1102}\u{1167}\u{11AB}",
             "\u{1103}\u{1161}\u{11AB}"
         ]
     );
