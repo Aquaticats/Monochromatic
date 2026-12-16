@@ -156,8 +156,7 @@ fn walk_directory(
 /// file system's tree,
 /// adding the used bytes of every nested file-system root it meets instead of walking into it.
 /// Why:
-/// `~/.cargo` is not itself a file-system root,
-/// but the build folder below it is,
+/// A folder that is not itself a file-system root can hold one below it,
 /// so the walk of the small remaining part and the file system's count together answer in seconds.
 ///
 /// In TS you'd write (pseudocode):

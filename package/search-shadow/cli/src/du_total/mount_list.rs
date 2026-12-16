@@ -90,7 +90,7 @@ pub(crate) fn decode_mount_path(field: &str) -> PathBuf {
 /// file system of their own from this process's mount namespace in `/proc/self/mountinfo`.
 /// Why:
 /// It finds every file-system root below an operand in one read without walking any folder,
-/// so discovering the root of `~/.cargo/build` never descends into it.
+/// so discovering a nested file-system root never descends into it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

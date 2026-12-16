@@ -8,8 +8,8 @@
 //! Every other `du` command answers nothing here and runs as the real tool does.
 //! Why:
 //! Twice in three days an agent asked for the size of the shared build folder and stood still:
-//! `du -sh ~/.cargo/build` ran for twenty minutes on 2026-12-16 until it was ended,
-//! and `du -sh ~/.cargo ~/.rustup ...` took twenty-four minutes,
+//! one summarized `du` of the build folder ran for twenty minutes on 2026-12-16 until it was ended,
+//! and one over a folder holding it took twenty-four minutes,
 //! because that folder holds hundreds of thousands of small files and every agent builds there.
 //! The folder is a file system of its own,
 //! so the system already knows its size and answers in milliseconds.
