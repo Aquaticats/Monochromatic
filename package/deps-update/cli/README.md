@@ -28,7 +28,10 @@ See `doc/troubleshooting/pnpm-update-no-save-strict-release-age.md`.
 2.  On success,
      exits 0.
 3.  On any failure other than `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE`,
-     exits with pnpm's output already shown.
+     exits with pnpm's output already shown and a message naming pnpm's exit status,
+     the signal that ended it, or the spawn error when pnpm could not start at all
+     (with the check to install pnpm or put it on the search path);
+     it points at pnpm's output only when pnpm actually ran.
 4.  On that refusal,
      copies the resolution inputs
      (root `package.json`,
