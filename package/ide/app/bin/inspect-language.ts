@@ -4,14 +4,16 @@
 // Servers run with the production launch policy, confined by bubblewrap, so the project trees
 // are compared before and after: only the file the plan itself rewrites may change.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
-const store = resolve('../../../node_modules/.pnpm');
+const store = join(execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(), 'links');
+const typescript = typescriptInStore({ store });
 // The private agent scratch root, not /tmp: the sandbox replaces /tmp, so a project there is refused.
 const privateRoot = join(homedir(), 'temp', 'agent');
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
@@ -52,12 +54,8 @@ const tsMain = [
   '',
 ].join('\n');
 write({ root: ts, relative: 'src/main.ts', text: tsMain });
-cpSync(join(store, 'typescript@7.0.2', 'node_modules', 'typescript'), join(ts, 'node_modules', 'typescript'), { recursive: true });
-cpSync(
-  join(store, '@typescript+typescript-linux-x64@7.0.2', 'node_modules', '@typescript', 'typescript-linux-x64'),
-  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
-  { recursive: true },
-);
+cpSync(typescript.compiler, join(ts, 'node_modules', 'typescript'), { recursive: true });
+cpSync(typescript.platformBinary, join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
 
 // Dependency-free Rust project of the same shape: a cross-file definition, a type error, a standard-library type.
 const rust = join(base, 'rust-project');

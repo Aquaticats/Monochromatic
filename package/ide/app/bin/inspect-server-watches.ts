@@ -12,16 +12,18 @@
 // "before" (cases rust-before and typescript-before, which only open, wait SERVER_WATCH_BEFORE_SECONDS, and
 // close, since older builds know fewer steps).
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { readyFromEvents, stepEvent, stepOutcome, type PlanStep, type ServerEvent } from './server-watch-steps.ts';
+import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
-const store = resolve('../../../node_modules/.pnpm');
+const store = join(execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(), 'links');
+const typescript = typescriptInStore({ store });
 const privateRoot = join(homedir(), 'temp', 'agent');
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(mkdtempSync(join(privateRoot, 'ide-server-watches-')));
@@ -97,8 +99,8 @@ for (let group = 0; group < 40; group++) {
 // The displayed file imports from another file; removing the export there makes an error here.
 write({ root: ts, relative: 'src/g00/dep.ts', text: 'export const local: number = 1;\n' });
 write({ root: ts, relative: 'src/g00/f00.ts', text: 'import { value } from "pkg-0000";\nimport { local } from "./dep";\nexport const doubled: number = value * 2 + local;\n' });
-cpSync(join(store, 'typescript@7.0.2', 'node_modules', 'typescript'), join(ts, 'node_modules', 'typescript'), { recursive: true });
-cpSync(join(store, '@typescript+typescript-linux-x64@7.0.2', 'node_modules', '@typescript', 'typescript-linux-x64'), join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
+cpSync(typescript.compiler, join(ts, 'node_modules', 'typescript'), { recursive: true });
+cpSync(typescript.platformBinary, join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
 filler(ts);
 const countDirectories = (root: string): number => {
   let count = 0;
