@@ -1,0 +1,317 @@
+/**
+ Regression coverage for issue 102: a feed's top-level item link is a
+ navigation target in the reader page rather than sandboxed feed content, so
+ only an absolute HTTP or HTTPS link may reach the rendered anchor's `href`.
+
+ Feed descriptions stay inside the sandboxed description iframe: the script,
+ event-attribute and SVG controls never reach the reader document, and a
+ harmless article stays unchanged inside the iframe.
+ */
+
+import { parseRssFeed, } from 'feedsmith';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  getSortedItems,
+  itemToFeed,
+} from '../dist/final/node/testing.mjs';
+
+/**
+ Good HTTP link a fixture feed carries, asserted on the rendered anchor.
+ */
+const ALLOWED_HTTPS_LINK = 'https://example.com/article';
+
+/**
+ Good plain-HTTP link a fixture feed carries, asserted on the rendered anchor.
+ */
+const ALLOWED_HTTP_LINK = 'http://example.com/article';
+
+/**
+ Links whose scheme may run code or load a document in the reader, so none may
+ reach the rendered anchor.
+ */
+const DISALLOWED_SCHEME_LINKS = [
+  'javascript:alert(1)',
+  'javascript:window.feedExecuted = "link"',
+  'data:text/html,<script>alert(1)</script>',
+  'vbscript:msgbox(1)',
+];
+
+/**
+ Relative references, which have no absolute HTTP(S) destination.
+ */
+const RELATIVE_LINKS = [
+  '/posts/1',
+  'posts/1',
+  '//example.com/posts/1',
+  '#fragment',
+];
+
+/**
+ Texts that are not valid URLs.
+ */
+const MALFORMED_LINKS = [
+  'not a url',
+  'http://[::1',
+  'https:// example.com',
+];
+
+/**
+ Harmless feed article whose markup must stay as the feed carried it inside
+ the sandboxed description iframe.
+ */
+const HARMLESS_ARTICLE = '<article><h2>Harmless article</h2>'
+  + '<p>This article should stay as it is.</p></article>';
+
+/**
+ Escapes text for XML text nodes of the fixture feed.
+ 
+ @param value - raw text placed in an XML element
+ 
+ @returns XML-safe text
+ */
+function escapeXml(value: string,): string {
+  return value
+    .replaceAll('&', '&amp;',)
+    .replaceAll('<', '&lt;',)
+    .replaceAll('>', '&gt;',)
+    .replaceAll('"', '&quot;',)
+    .replaceAll("'", '&apos;',);
+}
+
+/**
+ Builds one RSS fixture item with the given link and description.
+ 
+ @param options - item fields placed in the RSS item
+ 
+ @returns rendered feed item HTML
+ */
+function renderFixtureItem(options: {
+  readonly title: string;
+  readonly link: string;
+  readonly description: string;
+}): string {
+  const {
+    title,
+    link,
+    description,
+  } = options;
+  const rss = '<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel>'
+    + '<title>issue-102 fixture</title>'
+    + `<item><title>${escapeXml(title,)}</title>`
+    + `<link>${escapeXml(link,)}</link>`
+    + `<description>${escapeXml(description,)}</description></item>`
+    + '</channel></rss>';
+  const items = getSortedItems([{
+    feed: parseRssFeed(rss,),
+    outline: {
+      type: 'rss',
+      text: 'issue-102 fixture',
+    },
+  },],);
+  const [itemWDate,] = items;
+  if (itemWDate === undefined)
+    throw new Error('the fixture RSS feed yielded no item',);
+  return itemToFeed({
+    itemWDate,
+    index: 0,
+  },);
+}
+
+/**
+ Reads the rendered feed link anchor's `href` attribute.
+ 
+ @param html - rendered item HTML
+ 
+ @returns raw attribute value read from the anchor markup
+ */
+function renderedHref(html: string,): string {
+  const marker = 'class="feed__link" href="';
+  const markerIndex = html.indexOf(marker,);
+  if (markerIndex === -1)
+    throw new Error('rendered item has no feed link anchor',);
+  const valueStart = markerIndex + marker.length;
+  const valueEnd = html.indexOf('"', valueStart,);
+  if (valueEnd === -1)
+    throw new Error('rendered feed link anchor has no closing quote',);
+  return html.slice(
+    valueStart,
+    valueEnd,
+  );
+}
+
+/**
+ Reads the decoded document embedded in the feed description iframe.
+ 
+ @param html - rendered item HTML
+ 
+ @returns decoded iframe document text
+ */
+function decodedDescription(html: string,): string {
+  const marker = 'src="data:text/html;charset=utf-8,';
+  const markerIndex = html.indexOf(marker,);
+  if (markerIndex === -1)
+    throw new Error('rendered item has no description iframe',);
+  const valueStart = markerIndex + marker.length;
+  const valueEnd = html.indexOf('"', valueStart,);
+  if (valueEnd === -1)
+    throw new Error('rendered description iframe has no closing quote',);
+  return decodeURIComponent(html.slice(
+    valueStart,
+    valueEnd,
+  ),);
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: itemToFeed.name,
+      children: [
+        ...MALFORMED_LINKS.map(function malformedLinkCase(link,) {
+          return it({
+            name: `renders malformed link ${link} as #`,
+            fn: async () => {
+              const html = renderFixtureItem({
+                title: 'Malformed link',
+                link,
+                description: '<p>Body</p>',
+              },);
+
+              expect(renderedHref(html,),).toBe('#',);
+              expect(html,).not.toContain(link,);
+            },
+          },);
+        },),
+        ...RELATIVE_LINKS.map(function relativeLinkCase(link,) {
+          return it({
+            name: `renders relative link ${link} as #`,
+            fn: async () => {
+              const html = renderFixtureItem({
+                title: 'Relative link',
+                link,
+                description: '<p>Body</p>',
+              },);
+
+              expect(renderedHref(html,),).toBe('#',);
+              expect(html,).not.toContain(`href="${link}"`,);
+            },
+          },);
+        },),
+        ...DISALLOWED_SCHEME_LINKS.map(function disallowedSchemeCase(link,) {
+          return it({
+            name: `renders disallowed scheme link ${link} as #`,
+            fn: async () => {
+              const html = renderFixtureItem({
+                title: 'Disallowed link',
+                link,
+                description: '<p>Body</p>',
+              },);
+
+              expect(renderedHref(html,),).toBe('#',);
+              expect(html,).not.toContain('href="javascript:',);
+              expect(html,).not.toContain('href="data:',);
+              expect(html,).not.toContain('href="vbscript:',);
+            },
+          },);
+        },),
+        it({
+          name: 'keeps an ordinary HTTPS link as the rendered anchor href',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Ordinary link',
+              link: ALLOWED_HTTPS_LINK,
+              description: '<p>Body</p>',
+            },);
+
+            expect(renderedHref(html,),).toBe(ALLOWED_HTTPS_LINK,);
+          },
+        },),
+        it({
+          name: 'keeps an ordinary HTTP link as the rendered anchor href',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Ordinary HTTP link',
+              link: ALLOWED_HTTP_LINK,
+              description: '<p>Body</p>',
+            },);
+
+            expect(renderedHref(html,),).toBe(ALLOWED_HTTP_LINK,);
+          },
+        },),
+        it({
+          name: 'keeps a script element in a feed description inside a sandboxed iframe',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Script element',
+              link: ALLOWED_HTTPS_LINK,
+              description: '<script>window.feedExecuted = "script"</script><p>script item</p>',
+            },);
+
+            expect(html,).toContain('sandbox=""',);
+            expect(html,).not.toContain('<script',);
+          },
+        },),
+        it({
+          name: 'keeps an event attribute in a feed description inside a sandboxed iframe',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Event attribute',
+              link: ALLOWED_HTTPS_LINK,
+              description: '<img src="missing.png" onerror="window.feedExecuted = &quot;event&quot;"><p>event item</p>',
+            },);
+
+            expect(html,).toContain('sandbox=""',);
+            expect(html,).not.toContain(' onerror=',);
+          },
+        },),
+        it({
+          name: 'keeps a javascript: feed link and description address out of executable markup',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Javascript address',
+              link: 'javascript:window.feedExecuted = "link"',
+              description: '<a href="javascript:window.feedExecuted = &quot;description-link&quot;">description link</a><p>javascript item</p>',
+            },);
+
+            expect(renderedHref(html,),).toBe('#',);
+            expect(html,).not.toContain('href="javascript:',);
+            expect(html,).toContain('sandbox=""',);
+          },
+        },),
+        it({
+          name: 'keeps an SVG holding a script in a feed description inside a sandboxed iframe',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'SVG with script',
+              link: ALLOWED_HTTPS_LINK,
+              description: '<svg><script>window.feedExecuted = "svg"</script></svg><p>svg item</p>',
+            },);
+
+            expect(html,).toContain('sandbox=""',);
+            expect(html,).not.toContain('<svg',);
+            expect(html,).not.toContain('<script',);
+          },
+        },),
+        it({
+          name: 'keeps a harmless article in a feed description as it is',
+          fn: async () => {
+            const html = renderFixtureItem({
+              title: 'Harmless article',
+              link: ALLOWED_HTTPS_LINK,
+              description: HARMLESS_ARTICLE,
+            },);
+
+            expect(renderedHref(html,),).toBe(ALLOWED_HTTPS_LINK,);
+            expect(decodedDescription(html,),).toContain(HARMLESS_ARTICLE,);
+            expect(html,).toContain('sandbox=""',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
