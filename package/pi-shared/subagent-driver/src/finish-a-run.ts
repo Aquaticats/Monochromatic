@@ -20,6 +20,7 @@ import {
 } from 'node:path';
 import { reportAStartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { writeTheMarkdownLineBreaksOfAFinishedRun, } from './fixing-the-line-breaks-of-a-runs-markdown.ts';
 import {
   endReasonIn,
   onABranchNow,
@@ -135,6 +136,11 @@ export type FinishRequest = {
    The checkout whose worktrees the launcher makes.
    */
   readonly checkoutFolder: string;
+
+  /**
+   The commit or branch the run's branch began at, which the Markdown step reads the branch's changed files against.
+   */
+  readonly base: string;
 
   /**
    The folder holding one entry per process, `/proc` on a Linux machine.
@@ -429,6 +435,23 @@ export async function finishTheRun(finishing: FinishRequest,): Promise<FinishedR
     readOnlyInMain: request.readOnlyInMain,
     run: request.run,
     worktree: request.worktree,
+  },);
+
+  // The Markdown the branch changed is fixed and committed before the worktree is weighed, so a clean worktree made clean by that
+  // commit is still removed as it was before, and a failure leaves the worktree as it would have been. The step runs in the
+  // launcher, outside the run's unit, and answers with at most one line the run's summary carries beside its own fields.
+  await writeTheMarkdownLineBreaksOfAFinishedRun({
+    runName: request.runName,
+    runFolder: request.runFolder,
+    base: request.base,
+    worktree: request.worktree,
+    checkoutFolder: request.checkoutFolder,
+    readOnlyInMain: request.readOnlyInMain,
+    unitStatus: request.unitStatus,
+    ...((endReason === undefined) ? {} : { endReason, }),
+    git: request.git,
+    run: request.run,
+    report: request.report,
   },);
 
   /**

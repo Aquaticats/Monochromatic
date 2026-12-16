@@ -445,6 +445,7 @@ const finished = await finishTheRun({
   readOnlyInMain,
   worktree,
   checkoutFolder: options.checkoutFolder,
+  base: options.base,
   processFolder,
   commandLine: argv.slice(2,),
   launcherEntry: argv[1] ?? '',
