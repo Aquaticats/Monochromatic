@@ -75,13 +75,15 @@ pub const MERGE_INTENT_DIRECTORY: &str = MERGE_INTENT_FOLDER.current;
 ///  Version 2 adds the capture of the person's own work in the paths the merge changes;
 /// version 3 adds the ref that was typed,
 /// which the next command merges again on a branch that moved;
-/// a record of an earlier version holds neither,
+/// version 4 adds the conflicted paths of a merge parked on a side ref,
+/// whose presence means the merge is parked because it conflicts;
+/// a record of an earlier version holds none of them,
 /// and every version is read.
-pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 3;
+pub const MERGE_INTENT_SCHEMA_VERSION: i64 = 4;
 
 /// The versions an earlier release wrote,
 /// which this one still recovers.
-pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2];
+pub const EARLIER_MERGE_INTENT_SCHEMA_VERSIONS: &[i64] = &[1, 2, 3];
 
 /// Suffix of an intent record's file name.
 const RECORD_SUFFIX: &str = ".json";
@@ -142,7 +144,59 @@ pub struct MergeIntent {
     ///  A name that names no ref when the merge is saved is kept as nothing,
     ///  so a `FETCH_HEAD` another fetch repoints is never merged again.
     pub typed_ref: Option<String>,
+    /// What:
+    ///  The paths in conflict of a merge parked on its side ref,
+    ///  and nothing for every merge that is not parked for a conflict.
+    /// Why:
+    ///   A conflicted merge in the main checkout changes nothing there,
+    ///  so the conflicts are kept where the listing and the message read them,
+    ///  and a record with them is finished only when the typed branch merges cleanly.
+    pub conflict_paths: Option<Vec<Vec<u8>>>,
 }
+
+/// What:
+///  The sibling of a conflict record that says the branch and the target already tried.
+/// Why:
+///   A later command of a branch and a target that have not moved gets the same conflict answer,
+///  so it asks `merge-tree` nothing and changes nothing until one of them moves.
+pub(crate) fn conflict_check_marker(record: &Path) -> PathBuf {
+    return record.with_extension("conflict-check");
+}
+
+/// What:
+///  Remember the typed branch tip and the target head that gave a conflict.
+/// Why:
+///   A command whose branch and target are still those two need not work the conflict out again.
+pub(crate) fn remember_conflict_check(
+    record: &Path,
+    typed_oid: &str,
+    target_oid: &str,
+) {
+    let _written = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced(
+        conflict_check_marker(record).as_path(),
+        format!("{typed_oid}\n{target_oid}\n").as_bytes(),
+    );
+}
+
+/// What:
+///  Whether the branch and the target are the two the record's last check already found in conflict.
+/// Why:
+///   It is the one test that keeps the working out off every command whose inputs did not move.
+pub(crate) fn conflict_check_matches(
+    record: &Path,
+    typed_oid: &str,
+    target_oid: &str,
+) -> bool {
+    let marker: PathBuf = conflict_check_marker(record);
+    let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+        marker.as_path(),
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+    ) else {
+        return false;
+    };
+    return bytes.as_slice() == format!("{typed_oid}\n{target_oid}\n").as_bytes();
+}
+
 
 /// What:
 ///  The directory that holds a worktree's intent records.
@@ -216,6 +270,13 @@ pub fn encode_merge_intent(intent: &MergeIntent) -> String {
     }
     if let Some(typed) = &intent.typed_ref {
         writer.string("typedRef", typed.as_str());
+    }
+    if let Some(paths) = &intent.conflict_paths {
+        let mut hexes: Vec<String> = Vec::with_capacity(paths.len());
+        for path in paths {
+            hexes.push(path_bytes::hex_of_bytes(path.as_slice()));
+        }
+        writer.string("conflictPathsHex", hexes.join(",").as_str());
     }
     return format!("{}\n", writer.finish());
 }
@@ -309,6 +370,17 @@ pub fn parse_merge_intent(bytes: &[u8]) -> Option<MergeIntent> {
             Some(name) if !name.is_empty() => Some(String::from(name)),
             _ => None,
         },
+        // A record of a version before 4 holds none, and a merge it names is not parked for a conflict.
+        conflict_paths: match string_field(&map, "conflictPathsHex") {
+            Some(text) if !text.is_empty() => {
+                let mut paths: Vec<Vec<u8>> = Vec::new();
+                for hex in text.split(',') {
+                    paths.push(path_bytes::bytes_of_hex(hex)?);
+                }
+                Some(paths)
+            }
+            _ => None,
+        },
     });
 }
 
@@ -381,6 +453,7 @@ pub fn remove_merge_intent(path: &Path) -> std::io::Result<()> {
     //  nobody, and a record written later under the same name (never, since names are transaction identifiers) would read as
     //  finished.
     let _settled: Result<(), _> = std::fs::remove_file(settled_marker(path));
+    let _check: Result<(), _> = std::fs::remove_file(conflict_check_marker(path));
     return Ok(());
 }
 

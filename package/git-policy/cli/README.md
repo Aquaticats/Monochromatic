@@ -294,11 +294,12 @@ run the real Git unchanged.
   unstaged edit and untracked file that the merge does not change stays byte for byte as it was.
   A merge that changes a path someone else has staged or modified is completed,
   and that work is carried across it (see "Carrying the person's own work").
-  A merge that conflicts over that work is refused,
-  with the conflicting paths named and the ways forward,
-  only when no resolution settles every one of them;
-  over a clean checkout a conflict is native Git's,
-  which stops and leaves its markers in the worktree.
+  A merge that conflicts over that work,
+  in the main checkout as over any checkout,
+  is parked on a side ref when no resolution settles every one of it,
+  and the command exits 1 with nothing in the branch, the index or a file changed;
+  a linked worktree keeps Git's way,
+  where a conflict stops and leaves its markers in the worktree (see "A merge in conflict is parked").
   Shapes the wrapper cannot make exact (`--squash`,
   `--no-commit`,
   `-s`,
@@ -6132,12 +6133,12 @@ Now the merge runs and the person's work is carried across it:
   and anything else is kept and named rather than put back on a guess.
 
 A merge over a checkout whose own paths are clean runs exactly as it did.
-The refusals that change nothing are:
-- The merge conflicts textually,
+The endings that change nothing in the branch, the index or a file are:
+- The merge conflicts textually in the main checkout,
   and the word-level second merge pass cannot resolve every conflicted file.
-  The finding `merge-isolation/merge-conflict` names the conflicting paths.
-  Resolve in a clean linked worktree or checkout,
-  or rebase the branch.
+  The merge is parked on a side ref and the command exits 1,
+  naming the conflicting paths and where to resolve them (see "A merge in conflict is parked").
+  In a linked worktree the conflict stays open as Git leaves it.
   A conflict that does resolve by word completes the merge,
   and the lines of the merged parts come first on standard error.
 - A path the merge changes stands as a directory,
@@ -6196,6 +6197,76 @@ A merge whose editor left nothing,
 or one whose editor failed,
 exits 1 with the reason and changes nothing;
 the message file goes either way.
+
+#### A merge in conflict is parked
+
+In the main checkout a merge that no resolver settles changes neither the branch, nor the index, nor a file:
+it is kept on a side ref,
+ends with status `1`,
+and says, word for word:
+
+```
+monochromatic-git-policy-cli: git merge <reference>: merging it into <target> conflicts in <paths>, so this merge is parked on <side_ref> and this command exits 1. <target> has not moved and nothing of this merge is in the checkout. Resolve it in <where>: merge <target> into <typed> there, resolve the conflict, and commit. Once <typed> merges cleanly into <target>, the next git command in this worktree lands it by itself.
+```
+
+`<where>` is the worktree of the typed branch at `<path>` when one has it checked out,
+or `a worktree of <typed>: run` followed by the command in backticks,
+where `<command>` is `git worktree add <path> <branch>` for a local branch
+and `git worktree add --detach <path> <ref>` for any other ref,
+quoted for a shell where needed.
+A linked worktree keeps Git's way: a conflict stays open with Git's `MERGE_HEAD` and markers.
+
+A second merge of the same branch into the same target replaces the parked one:
+one record and its side ref remain, the newer ones.
+A parked merge whose branch is gone or that the target already contains is dropped,
+and the command says, word for word,
+
+```
+monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <typed> no longer exists, so it cannot land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
+```
+
+or
+
+```
+monochromatic-git-policy-cli: the parked merge of <typed> into <target> is dropped because <target> already contains <typed>, so there is nothing to land; <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
+```
+
+The next git command in the worktree lands the parked merge once the typed branch merges cleanly into the target,
+with the message the merge would have carried,
+and says, word for word,
+
+```
+monochromatic-git-policy-cli: the parked merge saved on <side_ref> landed: <typed> now merges cleanly into <target>, so <target> now names <merged>, the merge commit. The side reference <side_ref> is gone, and the conflict commit saved earlier (<saved>) is named by nothing any more, so a collection may drop it.
+```
+
+A branch and a target that have not moved since the last conflict answer ask nothing again.
+The kept reference record says why it was kept: `it conflicts`.
+
+One command lists what is parked and takes one back:
+`git monochromatic-git-policy-cli parked-merges [--take-back <side reference or typed branch>]`.
+The listing starts with `No merge is parked.`, `1 parked merge.` or `<N> parked merges.`,
+gives each as
+
+```
+<side_ref> keeps the merge of <typed> into <target>
+  conflicts: <paths>
+  merge commit <commit>
+```
+
+and ends with
+
+```
+Take one back with `git monochromatic-git-policy-cli parked-merges --take-back <side reference or typed branch>`.
+```
+
+Taking one back removes its record and side ref, leaves the branch, files and index as they were,
+and prints
+
+```
+monochromatic-git-policy-cli: took back the parked merge of <typed> into <target>; it will not land later. <target>, its files and its index are as they were, and the side reference <side_ref> is gone.
+```
+
+A selector matching no parked merge or more than one fails with status `2` and changes nothing.
 
 #### A pull that merges
 
@@ -6302,8 +6373,10 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   its unmerged entries and the files someone is resolving by hand stay byte for byte.
   A second merge whose own paths that merge holds unmerged is refused with the paths named,
   because those bytes are a resolution in progress that no carry may take.
-- Two things still stop as they did:
+- Two things still end as they did:
   a merge whose own content conflict no resolver settles,
+  which is parked on a side ref with status 1 and nothing in the checkout changed
+  (see "A merge in conflict is parked"),
   and a merge that cannot create a commit (a fast-forward,
   or nothing to merge),
   whose result a side reference cannot keep:
@@ -6428,7 +6501,7 @@ Native Git,
 measured in a fixture,
 never waits:
 a held lock fails the merge in a few milliseconds.
-A merge that native Git runs (a conflict,
+A merge that native Git runs (a conflict in a linked worktree,
 an editor) waits for the lock first in the same way.
 
 #### One install in a worktree at a time
@@ -6680,12 +6753,13 @@ and says that running the merge again is safe and merges onto the branch as it i
 
 #### A conflict
 
-With another session's staged work,
+In the main checkout,
 the word-level second pass (see "Word-level second merge pass") runs on the conflicts
 of the merge computed from objects,
 and the merge completes when every conflicted file resolves;
-otherwise it is refused (`merge-isolation/merge-conflict`) and nothing changes.
-With a clean index the merge is native Git's,
+otherwise the merge is parked on a side ref and the command exits 1 with nothing changed
+(see "A merge in conflict is parked").
+In a linked worktree with a clean index the merge is native Git's,
 which writes the markers for the person to resolve in the worktree;
 the second pass then runs on the stopped merge.
 
@@ -6705,9 +6779,10 @@ Unset it for the merge if you want the pass.
 
 Each with its cause:
 
-- A conflict that no resolution settles (exit 1 from native Git,
-  or `merge-isolation/merge-conflict`,
-  exit 2).
+- A conflict that no resolution settles in the main checkout:
+  parked on a side ref, exit 1, with the conflicting paths and where to resolve them named
+  (see "A merge in conflict is parked").
+  In a linked worktree it stays open as Git leaves it, with exit 1 and the markers.
 - A path the merge changes that stands as a directory,
   or an index that holds unmerged entries:
   the command is native Git's whole,

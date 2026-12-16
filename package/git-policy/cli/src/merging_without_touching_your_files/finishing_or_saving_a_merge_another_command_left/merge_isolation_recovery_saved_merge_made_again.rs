@@ -46,6 +46,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// and the line a merge waits behind an index lock with.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::{
     saved_merge_waits_for_the_index_lock,
+    the_parked_merge_landed,
     the_saved_merge_made_again,
 };
 /// Where recovery runs Git.
@@ -161,6 +162,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     intent: &MergeIntent,
     head: &str,
     out: &mut W,
+    parked: bool,
 ) -> Result<Option<MergeRecoveryAction>, MergeRefusal> {
     // What: `let Some(typed) = ... else` binds the value inside an `Option` and leaves the whole function with
     //       `no_ending` when there is none; it is TS's `if (!record.typedRef) return undefined;` with the value bound.
@@ -273,6 +275,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
         ..intent.clone()
     };
     // What: the paths the second merge changes.
@@ -352,6 +355,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
         ..intent.clone()
     };
     // What: the install of the second merge's index entries and files, then the branch move, waited for here.
@@ -418,13 +422,25 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // out.write(theSavedMergeMadeAgain(sideRef, typed, targetRef, savedOid, merged));
     // ```
-    let line: String = the_saved_merge_made_again(
-        intent.side_ref.as_deref().unwrap_or("its side ref"),
-        typed,
-        intent.target_ref.as_deref().unwrap_or("HEAD"),
-        intent.new_oid.as_str(),
-        remerged.as_str(),
-    );
+    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
+    let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    let line: String = if parked {
+        the_parked_merge_landed(
+            side_ref,
+            typed,
+            target_ref,
+            intent.new_oid.as_str(),
+            remerged.as_str(),
+        )
+    } else {
+        the_saved_merge_made_again(
+            side_ref,
+            typed,
+            target_ref,
+            intent.new_oid.as_str(),
+            remerged.as_str(),
+        )
+    };
     let _noted = out.write_all(line.as_bytes());
     // What: `Some(...)` wraps the action in the `Option` the caller reads, and it is the tail expression.
     // Why:  the caller must know a merge landed here, because that changes what its own command may say.

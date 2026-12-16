@@ -34,6 +34,11 @@
 //!   which `git status` never lists.
 //! - `merge_isolation_report.rs`:
 //!   the refusal findings of an isolated merge.
+//! - `merge_isolation_park_conflict.rs`:
+//!   the parking of a merge in conflict in the main checkout:
+//!   its side ref,
+//!   its record with the conflicts and typed branch,
+//!   and the line that names where to resolve it.
 //! - `merge_isolation_marks_the_status_hides.rs`:
 //!   the paths a merge changes whose edit Git's status does not show,
 //!   because their index entry carries the `assume-unchanged` or `skip-worktree` mark.
@@ -98,6 +103,9 @@ pub mod pull_untracked_paths_in_the_way_kept_copies;
 
 /// The refusal findings of an isolated merge.
 pub mod merge_isolation_report;
+
+/// The parking of a merge in conflict in the main checkout.
+pub mod merge_isolation_park_conflict;
 
 /// Reading the person's own work in the paths a merge changes:
 /// what stands at one worktree path,

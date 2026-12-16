@@ -41,6 +41,10 @@
 //! - `merge_isolation_recovery_saved_merge_made_again.rs`:
 //!   the merge a command saved beside an open merge,
 //!   made again on the head that merge concluded at.
+//! - `merge_isolation_recovery_parked_conflict.rs`:
+//!   what a later command does with a merge parked because it conflicted:
+//!   drop it when its branch is gone or already contained,
+//!   and land it once the branch merges cleanly.
 //! - `merge_isolation_recovery_a_branch_that_moved.rs`:
 //!   what a recovery does when the branch is not at the commit the merge was computed on.
 //! - `merge_isolation_recovery.rs`:
@@ -110,6 +114,9 @@ pub mod merge_isolation_recovery_a_branch_that_moved;
 /// The merge a wrapper saved beside an open merge,
 /// made again on the head that merge concluded at.
 pub mod merge_isolation_recovery_saved_merge_made_again;
+
+/// What a later command does with a merge parked because it conflicted.
+pub mod merge_isolation_recovery_parked_conflict;
 
 /// What the recovery of a merge reads to decide whose checkout this is and whether it began.
 pub mod merge_isolation_recovery_reads;

@@ -82,6 +82,7 @@ pub fn merge_tree(
     repository: &[OsString],
     staged_work: bool,
     carrying: bool,
+    main_checkout: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
     return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(merge_tree_awaiting(
         session,
@@ -91,7 +92,21 @@ pub fn merge_tree(
         repository,
         staged_work,
         carrying,
+        main_checkout,
     )) {
+        Ok(Err(Bail::Conflict(tree, conflicts))) => {
+            let line: String = crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_park_conflict::park_a_conflict(
+                session,
+                shape,
+                places.0,
+                places.1,
+                ends,
+                None,
+                tree.as_str(),
+                conflicts.as_slice(),
+            )?;
+            Err(refused(1, line))
+        }
         Ok(found) => found,
         Err(refusal) => Err(Bail::from(format!("{refusal}"))),
     };
@@ -121,6 +136,7 @@ pub async fn merge_tree_awaiting(
     repository: &[OsString],
     staged_work: bool,
     carrying: bool,
+    main_checkout: bool,
 ) -> Result<(String, Vec<Merged>), Bail> {
     let (head, target, reference): (&str, &str, &str) = ends;
     let (common_dir, root, environment): (&Path, &Path, &[(OsString, OsString)]) = places;
@@ -163,7 +179,7 @@ pub async fn merge_tree_awaiting(
         //  resolve; the second pass then runs on the stopped merge in the worktree. A checkout that holds the person's own work
         //  in the paths this merge changes cannot be handed to native Git, whose merge refuses such a path outright, so the pass
         //  runs here and a conflict no resolution settles is refused with the paths named and nothing changed.
-        Some(1) if !staged_work && !carrying => return Err(Bail::Forward(None)),
+        Some(1) if !staged_work && !carrying && !main_checkout => return Err(Bail::Forward(None)),
         Some(1) => {
             // The second pass runs from the top of the worktree with the person's configuration options only.
             let top_context: GitContext = GitContext {
@@ -194,6 +210,13 @@ pub async fn merge_tree_awaiting(
             .await
             {
                 return Ok((resolved.tree, resolved.merged));
+            }
+            if main_checkout {
+                let mut conflict_paths: Vec<Vec<u8>> = Vec::with_capacity(conflicts.len());
+                for conflict in &conflicts {
+                    conflict_paths.push(conflict.path.clone());
+                }
+                return Err(Bail::Conflict(tree, conflict_paths));
             }
             let mut paths: Vec<String> = Vec::new();
             for conflict in &conflicts {

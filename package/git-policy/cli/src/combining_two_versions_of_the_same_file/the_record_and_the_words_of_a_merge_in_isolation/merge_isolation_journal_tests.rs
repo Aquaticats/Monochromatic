@@ -28,6 +28,7 @@ fn intent(
         side_ref: None,
         carried: None,
         typed_ref: None,
+        conflict_paths: None,
     };
 }
 
@@ -237,6 +238,7 @@ fn a_capture_round_trips() {
     let original: MergeIntent = MergeIntent {
         carried: Some(capture.clone()),
         typed_ref: None,
+        conflict_paths: None,
         ..intent(None, Some("refs/heads/main"))
     };
     let text: String = encode_merge_intent(&original);
@@ -271,6 +273,7 @@ fn a_damaged_capture_is_refused() {
     let text: String = encode_merge_intent(&MergeIntent {
         carried: Some(capture),
         typed_ref: None,
+        conflict_paths: None,
         ..intent(None, Some("refs/heads/main"))
     });
     assert!(parse_merge_intent(text.as_bytes()).is_some());
@@ -285,4 +288,74 @@ fn a_damaged_capture_is_refused() {
     ] {
         assert_eq!(parse_merge_intent(broken.as_bytes()), None, "{broken}");
     }
+}
+
+/// What:
+///  A parked merge's conflicted paths read back byte for byte,
+///  and a record written before version 4 is still read with no conflict paths.
+/// Why:
+///  The listing and the line name the conflicted paths from the record,
+///  and a merge interrupted before an upgrade keeps its record readable.
+#[test]
+fn a_parked_merges_conflict_paths_round_trip() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let original: MergeIntent = MergeIntent {
+        typed_ref: Some(String::from("refs/heads/feature")),
+        side_ref: Some(String::from("refs/cli-git/kept/7")),
+        conflict_paths: Some(vec![
+            b"f.txt".to_vec(),
+            OsStr::from_bytes(b"dir/not text \xff").as_bytes().to_vec(),
+        ]),
+        ..intent(None, Some("refs/heads/main"))
+    };
+    let text: String = encode_merge_intent(&original);
+    assert!(text.contains("conflictPathsHex"), "{text}");
+    assert_eq!(parse_merge_intent(text.as_bytes()), Some(original));
+    for broken in [
+        text.replace("\"conflictPathsHex\":\"", "\"conflictPathsHex\":\"z"),
+        text.replace("\"conflictPathsHex\":\"", "\"conflictPathsHex\":\"662e7"),
+    ] {
+        assert_eq!(parse_merge_intent(broken.as_bytes()), None, "{broken}");
+    }
+    let earlier: &str = "{\"schemaVersion\":3,\"state\":\"merge-intent\",\"transactionId\":\"0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10\",\"ownerPid\":4242,\"ownerIdentity\":\"linux:7\",\"createdAt\":\"2026-10-29T00:00:00.000Z\",\"repositoryRoot\":\"/work/tree\",\"targetRef\":\"refs/heads/main\",\"oldOid\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"newOid\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"typedRef\":\"refs/heads/feature\"}\n";
+    let read: MergeIntent =
+        parse_merge_intent(earlier.as_bytes()).expect("a version 3 record still reads");
+    assert_eq!(read.conflict_paths, None);
+    assert_eq!(read.typed_ref.as_deref(), Some("refs/heads/feature"));
+}
+
+/// What:
+///  The marker beside a conflict record remembers the branch tip and the target head,
+///  matches only those two,
+///  and goes with the record.
+/// Why:
+///  A command whose branch and target did not move gets the same conflict answer without asking again,
+///  and a marker that outlived its record would be read by nobody.
+#[test]
+fn a_conflict_check_marker_matches_only_its_two_oids_and_goes_with_the_record() {
+    let root: PathBuf = fixture("merge-intent-conflict-check");
+    let git_dir: PathBuf = root.join("git-dir");
+    std::fs::create_dir(git_dir.as_path()).expect("git dir");
+    let record: PathBuf =
+        write_merge_intent(git_dir.as_path(), &intent(None, Some("refs/heads/main")))
+            .expect("the record");
+    let typed: String = "c".repeat(40);
+    let target: String = "d".repeat(40);
+    assert!(!conflict_check_matches(record.as_path(), typed.as_str(), target.as_str()));
+    remember_conflict_check(record.as_path(), typed.as_str(), target.as_str());
+    assert!(conflict_check_matches(record.as_path(), typed.as_str(), target.as_str()));
+    assert!(!conflict_check_matches(
+        record.as_path(),
+        "e".repeat(40).as_str(),
+        target.as_str()
+    ));
+    assert!(!conflict_check_matches(
+        record.as_path(),
+        typed.as_str(),
+        "e".repeat(40).as_str()
+    ));
+    remove_merge_intent(record.as_path()).expect("remove");
+    assert!(!conflict_check_marker(record.as_path()).exists());
+    remove(&root);
 }

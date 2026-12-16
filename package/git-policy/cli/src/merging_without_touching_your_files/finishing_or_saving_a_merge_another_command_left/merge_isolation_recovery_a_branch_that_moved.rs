@@ -150,7 +150,7 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         // const madeAgain = await theSavedMergeMadeAgain({ place, root, record, intent, head, out }); if (madeAgain !== undefined) return madeAgain;
         // ```
         if let Some(made_again) =
-            the_saved_merge_made_again_awaiting(place, root, record, intent, head, out).await?
+            the_saved_merge_made_again_awaiting(place, root, record, intent, head, out, false).await?
         {
             return Ok(made_again);
         }
