@@ -376,7 +376,8 @@ Settings and Search read the same answer.
 On the unfolded player each pane provides its own clearance
 ([`PaneClearanceLocals.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PaneClearanceLocals.kt),
 rule in [`core/PaneClearance.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PaneClearance.kt)):
-text in the left pane (folder names,
+text in the left pane (the folder header,
+folder names,
 the deck,
 the undo toast) ends half of `max(7.5 mm, crease width)` before the shared edge,
 text in the right pane (header,
