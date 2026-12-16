@@ -65,10 +65,10 @@ function firstPresent({
  Creates the yuku-analyzer resolver for one discovered workspace.
  
  Relative specifiers resolve against the importer with extension and
- index probing. Built-dist specifiers map back to the owning package's
- source entry. Workspace `@monochromatic-dev/<name>/ts` specifiers
- resolve through the shared `./ts` exports convention. Everything else
- is external.
+ index probing. Built-dist specifiers and bare workspace package names
+ map back to the owning package's source entry. Workspace
+ `@monochromatic-dev/<name>/ts[/subpath]` specifiers resolve through the
+ shared `./ts` exports convention. Everything else is external.
  
  @param packageDirsByName - Package directory looked up by package name.
  
@@ -151,15 +151,20 @@ export function workspaceResolver({
      */
     const packageDir = packageDirsByName.get(`${WORKSPACE_SCOPE}${segments[0] ?? ''}`,);
 
-    if ((packageDir === undefined) || (segments[1] !== 'ts'))
+    if (packageDir === undefined)
+      return null;
+    if ((segments.length > 1) && (segments[1] !== 'ts'))
       return null;
 
     /**
-     Subpath below the `./ts` exports entry, empty for the entry itself.
+     Subpath below the `./ts` exports entry, empty for the entry itself
+     or for a bare workspace package name.
      */
-    const subpath = segments
-      .slice(2,)
-      .join('/',);
+    const subpath = segments[1] === 'ts'
+      ? segments
+        .slice(2,)
+        .join('/',)
+      : '';
 
     if (subpath === '')
       return firstPresent({
