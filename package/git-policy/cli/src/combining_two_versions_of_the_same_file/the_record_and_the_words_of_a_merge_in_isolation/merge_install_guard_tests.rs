@@ -1,7 +1,14 @@
 //! Controls for the mark of a merge installing in one worktree.
 
 use super::*;
+use super::super::merge_install_guard_waiting::{
+    wait_for_an_install_before_the_round,
+    wait_within,
+};
+use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::Bail;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
+use std::time::Instant;
 use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
@@ -136,6 +143,81 @@ fn a_malformed_mark_refuses_and_is_left_in_place() {
     assert!(
         a_dead_install_guard(git_dir.as_path()).is_err(),
         "the reader that decides whether recovery is needed refuses as well"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Two commands read the same dead mark and find its owner gone;
+///  the first clears it and publishes its own live mark,
+///  and the second clear of the dead record it judged earlier leaves that live mark standing,
+///  so the second take names the first merge and publishes no mark of its own.
+/// Why:
+///   A removal by path deletes whatever stands there by then:
+///   the second clearer removed the first clearer's live mark and took one of its own,
+///   which let two merges install at once.
+///   The one control drives the three steps itself,
+///   with no race and no wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dead = deadOwner(); plant(dead); expect(await deadOwnerHere()).toEqual(dead); expect(await deadOwnerHere()).toEqual(dead);
+/// await clear(gitDir, dead); const held = await take(gitDir, first); await clear(gitDir, dead);
+/// expect(await holder(gitDir)).toEqual(first); expect(await take(gitDir, second)).toEqual({ heldBy: pid });
+/// ```
+#[test]
+fn a_second_clear_of_a_dead_mark_leaves_the_live_mark_the_first_published() {
+    let root: PathBuf = fixture("merge-install-dead-clear-race");
+    let git_dir: PathBuf = git_dir(root.as_path());
+    let path: PathBuf = install_guard_path(git_dir.as_path());
+    let dead: TransactionOwner = gone("88888888-0000-4000-8000-000000000008");
+    let first: TransactionOwner = live("99999999-0000-4000-8000-000000000009");
+    let second: TransactionOwner = live("aaaaaaaa-0000-4000-8000-00000000000a");
+    std::fs::create_dir_all(path.parent().expect("a directory")).expect("the records directory");
+    std::fs::write(path.as_path(), encode_transaction_owner(&dead)).expect("a dead merge's mark");
+    // Step 1: both commands read the dead mark and find its owner gone.
+    assert_eq!(
+        dead_install_guard_owner(git_dir.as_path()).expect("first reading"),
+        Some(dead.clone())
+    );
+    assert_eq!(
+        dead_install_guard_owner(git_dir.as_path()).expect("second reading"),
+        Some(dead.clone())
+    );
+    // Step 2: the first clears the dead mark and publishes its own live one.
+    clear_install_guard(git_dir.as_path(), &dead).expect("the first clear");
+    let held: InstallGuard =
+        match take_install_guard(git_dir.as_path(), &first).expect("first take") {
+            TakeOutcome::Took(found) => found,
+            TakeOutcome::HeldBy(pid) => panic!("the first merge was held by process {pid}"),
+        };
+    // Step 3: the second clears the record it judged dead, which is now the first's live mark.
+    clear_install_guard(git_dir.as_path(), &dead).expect("the second clear");
+    assert_eq!(
+        install_guard_holder(git_dir.as_path()).expect("the mark's holder"),
+        Some(first.clone()),
+        "the first merge's live mark stands where it was"
+    );
+    match take_install_guard(git_dir.as_path(), &second).expect("second take") {
+        TakeOutcome::Took(_) => {
+            panic!("a second merge took the mark while the first live one stood")
+        }
+        TakeOutcome::HeldBy(pid) => assert_eq!(pid, i64::from(std::process::id())),
+    }
+    let names: Vec<String> = std::fs::read_dir(path.parent().expect("the records directory"))
+        .expect("the records directory")
+        .flatten()
+        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        names,
+        vec![String::from(INSTALL_GUARD_FILE_NAME)],
+        "nothing stays under a clearing name"
+    );
+    drop(held);
+    assert!(
+        !path.exists(),
+        "the first guard's drop removes its own mark"
     );
     remove(root.as_path());
 }

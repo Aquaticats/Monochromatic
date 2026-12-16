@@ -28,8 +28,11 @@
 //!   and whether the process that owns one still runs.
 //! - `merge_install_guard.rs`:
 //!   the one mark of a merge installing in a worktree,
-//!   the wait a second merge makes for it,
-//!   and the clearing of a mark a killed merge left.
+//!   the clearing of a dead mark,
+//!   and the removal a guard makes at its end.
+//! - `merge_install_guard_waiting.rs`:
+//!   the bounded wait a second merge makes for an install,
+//!   its notices and its ceiling.
 //! - `merge_isolation_recovery_refusals.rs`:
 //!   the words a recovery refuses a merge with:
 //!   each names the paths,
@@ -51,9 +54,13 @@ pub mod merge_isolation_recovery_record;
 pub mod merge_isolation_journal;
 
 /// The one mark of a merge installing in a worktree,
-/// the wait a second merge makes for it,
-/// and the clearing of a mark a killed merge left.
+/// the clearing of a dead mark,
+/// and the removal a guard makes at its end.
 pub mod merge_install_guard;
+
+/// The bounded wait a second merge makes for an install,
+/// its notices and its ceiling.
+pub mod merge_install_guard_waiting;
 
 /// The words a recovery refuses a merge with:
 /// each names the paths,

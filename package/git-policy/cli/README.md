@@ -6393,6 +6393,11 @@ A mark whose merge still runs is never touched.
 A mark a killed merge left holds nothing:
 the next command clears it by the same rule that tells a live record from a dead one,
 so nothing is left for you to remove.
+The clear sets the mark aside under a private name first and reads the file it took;
+it removes it only when the record is the dead one that was judged,
+and puts back any other mark by a hard link that never replaces one standing there by now,
+so two commands that judged the same dead mark cannot clear the live mark one of them published.
+A guard's drop removes only a mark that still names its own record.
 The mark covers one worktree,
 so a merge in another worktree of the same repository installs beside this one.
 

@@ -13441,6 +13441,12 @@ A mark whose owner runs is never touched;
 a mark whose owner is gone holds nothing,
 and the next command clears it on the proof recovery acts on for a dead record,
 so a killed merge leaves nothing for a person to remove.
+The clearing sets the mark aside under a private name first and reads the file it took,
+removes it only when the record is the dead one recovery judged,
+and puts any other mark back by a hard link that never replaces one standing there by now.
+Two commands that both judged one dead mark therefore cannot clear the live mark the first published,
+and a guard's drop takes the same judged removal,
+so it removes only a mark that still names its own record.
 The mark covers one worktree's install and nothing else:
 a worktree's records live in its own Git directory,
 so a merge in another worktree of the same repository installs beside this one.
