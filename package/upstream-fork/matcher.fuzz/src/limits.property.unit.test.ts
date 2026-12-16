@@ -94,12 +94,11 @@ await describe({
                 options: matchCase.options,
               },);
             },);
-            if (!matchCase.options.allPatterns)
-              expect(isMatch({
-                inputs: matchCase.inputs,
-                patterns: matchCase.patterns,
-                options: matchCase.options,
-              },),).toBe(someMatches,);
+            expect(isMatch({
+              inputs: matchCase.inputs,
+              patterns: matchCase.patterns,
+              options: matchCase.options,
+            },),).toBe(someMatches,);
           },),
           {
             numRuns: fuzzRuns,
