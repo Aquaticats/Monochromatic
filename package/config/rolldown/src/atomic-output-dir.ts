@@ -41,7 +41,6 @@ import { isErrnoException, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type {
   NormalizedOutputOptions,
-  OutputBundle,
   Plugin,
 } from 'rolldown';
 
@@ -140,10 +139,16 @@ function entryFileNames({ bundle, }: {
   readonly bundle: EmittedBundle;
 },): ReadonlySet<string> {
   return new Set(Object.entries(bundle,)
-    .filter(function isEntryChunk([, entry,]: readonly [string, EmittedEntry,],): boolean {
+    .filter(function isEntryChunk([, entry,]: readonly [
+      string,
+      EmittedEntry,
+    ],): boolean {
       return (entry.type === 'chunk') && (entry.isEntry === true);
     },)
-    .map(function nameOf([fileName,]: readonly [string, EmittedEntry,],): string {
+    .map(function nameOf([fileName,]: readonly [
+      string,
+      EmittedEntry,
+    ],): string {
       return fileName;
     },));
 }
@@ -184,25 +189,61 @@ async function moveStagedFiles({
    */
   const entries = entryFileNames({ bundle, },);
   /**
+   Shared chunk and asset names, moved before any entry chunk.
+   */
+  const nonEntryNames = fileNames.filter(function isNotEntry(fileName: string,): boolean {
+    return !entries.has(fileName,);
+  },);
+  /**
+   Entry chunk names, moved once their imports are in place.
+   */
+  const entryNames = fileNames.filter(function isEntry(fileName: string,): boolean {
+    return entries.has(fileName,);
+  },);
+  /**
    Emitted names in the order the move takes them.
    */
   const orderedNames = [
-    ...fileNames.filter(function isNotEntry(fileName: string,): boolean {
-      return !entries.has(fileName,);
-    },),
-    ...fileNames.filter(function isEntry(fileName: string,): boolean {
-      return entries.has(fileName,);
-    },),
+    ...nonEntryNames,
+    ...entryNames,
   ];
-  await mkdir(finalDirectory, { recursive: true, },);
-  for (const fileName of orderedNames) {
+  await mkdir(
+    finalDirectory,
+    { recursive: true, },
+  );
+
+  /**
+   Moves one staged file into its place in the output directory.
+
+   @param fileName - Output-directory-relative name of the file to move.
+   */
+  async function moveStagedFile(fileName: string,): Promise<void> {
     /**
      Path the file belongs at.
      */
-    const target = join(finalDirectory, fileName,);
-    await mkdir(dirname(target,), { recursive: true, },);
-    await rename(join(stagingDirectory, fileName,), target,);
+    const target = join(
+      finalDirectory,
+      fileName,
+    );
+    await mkdir(
+      dirname(target,),
+      { recursive: true, },
+    );
+    await rename(
+      join(
+        stagingDirectory,
+        fileName,
+      ),
+      target,
+    );
   }
+
+  await Promise.all(nonEntryNames.map(async function moveOne(fileName,): Promise<void> {
+    await moveStagedFile(fileName,);
+  },),);
+  await Promise.all(entryNames.map(async function moveOne(fileName,): Promise<void> {
+    await moveStagedFile(fileName,);
+  },),);
   return orderedNames;
 }
 
@@ -265,7 +306,10 @@ async function listDirectoryContents({
   /**
    Entries of this directory, files and directories kept apart.
    */
-  const entries = await readdir(directory, { withFileTypes: true, },);
+  const entries = await readdir(
+    directory,
+    { withFileTypes: true, },
+  );
   /**
    Files found so far, named relative to `prefix`.
    */
@@ -274,25 +318,47 @@ async function listDirectoryContents({
    Directories found so far, named relative to `prefix`.
    */
   const directories: string[] = [];
-  for (const entry of entries) {
+  /**
+   Each entry with the contents of its subdirectory when it is a directory.
+   */
+  const resolvedEntries = await Promise.all(entries.map(async function resolveEntry(entry,): Promise<{
+    readonly relativeName: string;
+    readonly nested?: DirectoryContents;
+  }> {
     /**
      Name this entry has relative to the directory the walk started at.
      */
     const relativeName = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-    if (entry.isDirectory()) {
-      /**
-       Contents of this subdirectory.
-       */
-      const nested = await listDirectoryContents({
-        directory: join(directory, entry.name,),
-        prefix: relativeName,
-      },);
-      directories.push(relativeName, ...nested.directories,);
-      files.push(...nested.files,);
-    }
-    else {
+    if (!entry.isDirectory())
+      return { relativeName, };
+    /**
+     Contents of this subdirectory.
+     */
+    const nested = await listDirectoryContents({
+      directory: join(
+        directory,
+        entry.name,
+      ),
+      prefix: relativeName,
+    },);
+    return {
+      relativeName,
+      nested,
+    };
+  },),);
+  for (const {
+    relativeName,
+    nested,
+  } of resolvedEntries) {
+    if (nested === undefined) {
       files.push(relativeName,);
+      continue;
     }
+    directories.push(
+      relativeName,
+      ...nested.directories,
+    );
+    files.push(...nested.files,);
   }
   return {
     files,
@@ -303,13 +369,12 @@ async function listDirectoryContents({
 /**
  Remove every file of the output directory this build did not emit, then its empty directories.
 
- This is what `cleanDir` ended with: the output directory holds this build's files only.
+ This is what `cleanDir` ended with: the output directory holds this build's files only,
+ and what the build did not emit is gone when it settles.
 
  @param finalDirectory - Output directory the build moved its files into
 
  @param keptFileNames - Output-directory-relative names the build emitted
-
- @returns Nothing; what the build did not emit is gone when it settles
 
  @example
  ```ts
@@ -327,28 +392,87 @@ async function removeFilesThisBuildDidNotEmit({
    Every file and directory the output directory holds after the move.
    */
   const contents = await listDirectoryContents({ directory: finalDirectory, },);
-  for (const fileName of contents.files) {
-    if (keptFileNames.has(fileName,)) {
-      continue;
-    }
-    await unlink(join(finalDirectory, fileName,),);
+  /**
+   Output-directory-relative names this build did not emit.
+   */
+  const staleFileNames = contents.files
+    .filter(function isNotKept(fileName: string,): boolean {
+      return !keptFileNames.has(fileName,);
+    },);
+  await Promise.all(staleFileNames.map(async function removeStaleFile(fileName,): Promise<void> {
+    await unlink(join(
+      finalDirectory,
+      fileName,
+    ),);
+  },),);
+  /**
+   Directories grouped by path depth, so a directory is attempted after its children.
+   */
+  const directoriesByDepth = new Map<number, string[]>();
+  for (const directoryName of contents.directories) {
+    /**
+     Path depth of the directory, counted by path segments.
+     */
+    const depth = directoryName.split('/',)
+      .length;
+    /**
+     Directories listed at this depth so far.
+     */
+    const atDepth = directoriesByDepth.get(depth,) ?? [];
+    atDepth.push(directoryName,);
+    directoriesByDepth.set(
+      depth,
+      atDepth,
+    );
   }
   // Deepest first, so a directory a previous build left holding nothing goes after the
   // directories inside it.
-  for (const directoryName of contents.directories.toSorted(function byDepth(one: string, another: string,): number {
-    return another.split('/',).length - one.split('/',).length;
-  },)) {
-    try {
-      await rmdir(join(finalDirectory, directoryName,),);
-    }
-    catch (error) {
-      // A directory this build still emits into, or one a reader removed meanwhile, stays.
-      if (!isErrnoException(error,)
-        || ((error.code !== 'ENOTEMPTY') && (error.code !== 'ENOENT'))) {
-        throw error;
+  /**
+   Depths present in the output directory, deepest first.
+   */
+  const depths = [...directoriesByDepth.keys(),]
+    .toSorted(function deepestFirst(
+      one: number,
+      another: number,
+    ): number {
+      return another - one;
+    },);
+
+  /**
+   Removes the empty directories at one depth before moving to the next shallower depth.
+
+   @param level - Index into {@link depths} of the depth to process.
+   */
+  async function removeDirectoriesAtLevel(level: number,): Promise<void> {
+    /**
+     Depth of directory paths being removed at this level.
+     */
+    const depth = depths[level];
+    if (depth === undefined)
+      return;
+    /**
+     Directories at this depth, all independent of one another.
+     */
+    const directoryNames = directoriesByDepth.get(depth,) ?? [];
+    await Promise.all(directoryNames.map(async function removeDirectory(directoryName,): Promise<void> {
+      try {
+        await rmdir(join(
+          finalDirectory,
+          directoryName,
+        ),);
       }
-    }
+      catch (error) {
+        // A directory this build still emits into, or one a reader removed meanwhile, stays.
+        if ((!isErrnoException(error,))
+          || ((error.code !== 'ENOTEMPTY') && (error.code !== 'ENOENT'))) {
+          throw error;
+        }
+      }
+    },),);
+    await removeDirectoriesAtLevel(level + 1,);
   }
+
+  await removeDirectoriesAtLevel(0,);
 }
 
 //endregion Removing what this build did not emit
@@ -408,11 +532,17 @@ export function atomicOutputDirectoryPlugin({
      Clear what an earlier build left staged and make the staging directory again.
      */
     async buildStart(): Promise<void> {
-      await rm(stagingDirectory, {
-        force: true,
-        recursive: true,
-      },);
-      await mkdir(stagingDirectory, { recursive: true, },);
+      await rm(
+        stagingDirectory,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+      await mkdir(
+        stagingDirectory,
+        { recursive: true, },
+      );
     },
 
     writeBundle: {
@@ -431,7 +561,7 @@ export function atomicOutputDirectoryPlugin({
        */
       async handler(
         _options: NormalizedOutputOptions,
-        bundle: OutputBundle,
+        bundle: EmittedBundle,
       ): Promise<void> {
         /**
          Names this build moved into the output directory.
@@ -447,10 +577,13 @@ export function atomicOutputDirectoryPlugin({
             keptFileNames: new Set(movedFileNames,),
           },);
         }
-        await rm(stagingDirectory, {
-          force: true,
-          recursive: true,
-        },);
+        await rm(
+          stagingDirectory,
+          {
+            force: true,
+            recursive: true,
+          },
+        );
         // A build that stages in a folder of its own leaves the shared staging directory behind
         // empty when it is the last config of the build to settle. Removing it here keeps the
         // build's end state the one a single-config build has, and the removal is a `rmdir` so
