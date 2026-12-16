@@ -181,49 +181,51 @@ fn real_git_binary() -> PathBuf {
 }
 
 /// What:
-///  Whether the process `pid` is the real Git binary.
+///  The state letter and the name `/proc/<pid>/stat` prints for the process `pid`.
 /// Why:
-///  The wrapper is a different executable even when it is reached through a link named `git`,
-///  so its service and command processes are not Git work on the repository.
+///  The state skips a zombie,
+///  and the name skips every process that is not named like Git before its executable is read,
+///  so a look costs one read of `stat` for most processes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isRealGit(pid: number): boolean { const exe = readlink(`/proc/${pid}/exe`); return canonicalize(exe) === canonicalize(REAL_GIT); }
+/// function stateAndNameOf(pid: number): { state: string; name: string } | undefined { const s = read(`/proc/${pid}/stat`); return { state: s[s.lastIndexOf(')') + 2], name: s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')) }; }
+/// ```
+fn state_and_name_of(pid: i32) -> Option<(char, String)> {
+    let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let open: usize = stat.find('(')?;
+    let close: usize = stat.rfind(')')?;
+    let name: String = String::from(stat.get(open + 1..close)?);
+    let state: char = stat
+        .get(close + 1..)?
+        .split_whitespace()
+        .next()?
+        .chars()
+        .next()?;
+    // `Some` here is `Option`'s present variant: the kernel's state letter and process name.
+    return Some((state, name));
+}
+
+/// What:
+///  Whether the process `pid` is the real Git binary,
+///  or nothing when `/proc` refuses to name its executable.
+/// Why:
+///  The wrapper is a different executable even when it is reached through a link named `git`,
+///  so its service and command processes are not Git work on the repository;
+///  a refusal keeps the caller's name check as its answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isRealGit(pid: number): boolean | undefined { const exe = readlink(`/proc/${pid}/exe`); return exe === undefined ? undefined : canonicalize(exe) === canonicalize(REAL_GIT); }
 /// ```
 fn is_real_git(
     pid: i32,
     git_binary: &Path,
-) -> bool {
-    let Ok(executable) = std::fs::read_link(format!("/proc/{pid}/exe")) else {
-        return false;
-    };
+) -> Option<bool> {
+    let executable: PathBuf = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
     let resolved: PathBuf = std::fs::canonicalize(executable.as_path()).unwrap_or(executable);
-    return resolved == git_binary;
-}
-
-/// What:
-///  Whether the process `pid` has ended and only waits for its parent to reap it.
-/// Why:
-///  A zombie is listed in `/proc` but runs nothing;
-///  waiting for its parent to reap it would make a verdict wait for work that is already over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isZombie(pid: number): boolean { const stat = readFile(`/proc/${pid}/stat`); return stat.slice(stat.lastIndexOf(')') + 1).trimStart()[0] === 'Z'; }
-/// ```
-fn is_zombie(pid: i32) -> bool {
-    let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
-        return true;
-    };
-    let Some((_before_name, after_name)) = stat.rsplit_once(')') else {
-        return true;
-    };
-    // What: the first field after the process name is the state letter.
-    // Why:  `Z` is the only state that says the process runs nothing; every other state is at work or waiting.
-    return after_name
-        .split_whitespace()
-        .next()
-        .is_some_and(|state| return state == "Z");
+    // `Some` here is `Option`'s present variant: whether the executable is the real Git binary.
+    return Some(resolved == git_binary);
 }
 
 /// What:
@@ -358,10 +360,20 @@ pub fn git_processes_at_work_in(repository: &Path) -> Vec<GitProcessAtWork> {
         let Ok(pid) = name.parse::<i32>() else {
             continue;
         };
-        if is_zombie(pid) || !is_real_git(pid, git_binary.as_path()) {
+        let Some((state, name)) = state_and_name_of(pid) else {
+            continue;
+        };
+        if matches!(state, 'Z' | 'X') {
             continue;
         }
-        if !works_in_repository(pid, canonical_repository.as_path()) {
+        if name != "git" && !name.starts_with("git-") {
+            continue;
+        }
+        let is_git: bool = match is_real_git(pid, git_binary.as_path()) {
+            Some(known) => known,
+            None => name == "git" || (name.starts_with("git-") && name != "git-lfs"),
+        };
+        if !is_git || !works_in_repository(pid, canonical_repository.as_path()) {
             continue;
         }
         let directory: String = std::fs::read_link(format!("/proc/{pid}/cwd"))
