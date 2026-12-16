@@ -82,8 +82,8 @@ fn resizes_taller_while_scrolled_into_history() -> Result<(), TerminalError> {
     };
     let mut engine = TerminalEngine::new(geometry, 100)?;
     engine.feed(b"one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\n")?;
-    let mapping = engine.set_pixel_scroll(DEFAULT_CELL_HEIGHT_PX)?;
-    assert_eq!(mapping.whole_row_offset, 1);
+    let scroll_mapping = engine.set_pixel_scroll(DEFAULT_CELL_HEIGHT_PX)?;
+    assert_eq!(scroll_mapping.whole_row_offset, 1);
     assert!(!engine.is_at_bottom()?);
     engine.resize(ViewportGeometry {
         rows: 10,

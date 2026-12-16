@@ -463,8 +463,8 @@ pub fn encode_terminal_key(
 ///           (only while Ctrl is held),
 ///  then the printable-text encoder.
 /// Why:
-///       Named keys are handled before this helper, so only single-character
-///  control and printable input reach it.
+///       Named keys are handled before this helper,
+///      so only single-character control and printable input reach it.
 fn encode_unprefixed_key(
     key_text: &str,
     control: bool,
@@ -476,8 +476,7 @@ fn encode_unprefixed_key(
 }
 
 /// What:
-///      `fn encode_control_key(...) -> Option<Vec<u8>>` handles Ctrl with one
-///           printable key text,
+///      `fn encode_control_key(...) -> Option<Vec<u8>>` handles Ctrl with one printable key text,
 ///  including letters and the punctuation that has a C0 or DEL control meaning.
 /// Why:
 ///       Shell shortcuts such as Ctrl+C,
@@ -545,7 +544,8 @@ fn encode_control_key(key_text: &str) -> Option<Vec<u8>> {
 ///      `fn modifier_parameter(...) -> usize` turns the three held modifiers into
 ///           the xterm modifier parameter (one more than the bit mask).
 /// Why:
-///       xterm's modified key sequences number Shift as 1, Alt as 2 and Ctrl as 4,
+///       xterm's modified key sequences number Shift as 1,
+///      Alt as 2 and Ctrl as 4,
 ///  then add one for the parameter.
 fn modifier_parameter(control: bool, alt: bool, shift: bool) -> usize {
     // What:     `let mut parameter = 1usize` starts at the xterm base value.
@@ -572,8 +572,8 @@ fn modifier_parameter(control: bool, alt: bool, shift: bool) -> usize {
 }
 
 /// What:
-///      `fn encode_modified_function_key(...) -> Option<Vec<u8>>` encodes the
-///           arrow, editing and function keys whose xterm sequence carries a modifier.
+///      `fn encode_modified_function_key(...) -> Option<Vec<u8>>` encodes the arrow,
+///      editing and function keys whose xterm sequence carries a modifier.
 /// Why:
 ///       Ctrl+Left and Shift+Up must reach the shell as distinct sequences.
 fn encode_modified_function_key(
@@ -651,8 +651,9 @@ fn encode_modified_function_key(
 }
 
 /// What:
-///      `fn encode_named_key(...) -> Option<Vec<u8>>` maps Slint special-key names
-///           to terminal byte sequences, incorporating Ctrl, Alt and Shift.
+///      `fn encode_named_key(...) -> Option<Vec<u8>>` maps Slint special-key names to terminal byte sequences,
+///      incorporating Ctrl,
+///      Alt and Shift.
 /// Why:
 ///       Arrows and editing keys are escape sequences,
 ///  not printable text.
@@ -691,9 +692,7 @@ fn encode_named_key(
             b"\x7f".to_vec()
         }
     } else if key_text == KEY_TAB {
-        if control {
-            format!("\x1b[27;{parameter};9~").into_bytes()
-        } else if alt && shift {
+        if control || (alt && shift) {
             format!("\x1b[27;{parameter};9~").into_bytes()
         } else if alt {
             b"\x1b\t".to_vec()

@@ -614,8 +614,7 @@ fn main() -> Result<()> {
 }
 
 /// What:
-///      `#[cfg(test)] #[path = "main_tests.rs"] mod tests;` declares the test-only
-///           sibling module for this binary.
+///      `#[cfg(test)] #[path = "main_tests.rs"] mod tests;` declares the test-only sibling module for this binary.
 /// Why:
 ///       The Slint wiring test lives beside `main.rs` and compiles only under tests.
 #[cfg(test)]

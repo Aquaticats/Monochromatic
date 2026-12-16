@@ -101,8 +101,8 @@ impl Platform for SoftwarePlatform {
 }
 
 /// What:
-///      `fn window_with_app(...)` installs the software platform, builds the window
-///           and sizes it to the requested logical pixels.
+///      `fn window_with_app(...)` installs the software platform,
+///      builds the window and sizes it to the requested logical pixels.
 /// Why:
 ///      Each test thread installs its own platform and starts with a fresh window.
 fn window_with_app(width: f32, height: f32) -> (AppWindow, Rc<MinimalSoftwareWindow>) {
@@ -138,8 +138,7 @@ fn window_with_app(width: f32, height: f32) -> (AppWindow, Rc<MinimalSoftwareWin
 }
 
 /// What:
-///      `fn settle_layout(...)` draws the window twice so pending layout and
-///           property callbacks have run.
+///      `fn settle_layout(...)` draws the window twice so pending layout and property callbacks have run.
 /// Why:
 ///      Slint computes layout during a render pass.
 fn settle_layout(window: &MinimalSoftwareWindow, width: usize, height: usize) {
@@ -326,8 +325,8 @@ fn cell_metric_change_notifies_viewport_resized() -> anyhow::Result<()> {
     );
     // What:     `let last = *events.borrow().last().expect(...)` reads the last event.
     // Why:      The callback must carry the new cell width.
-    let last = *events.borrow().last().expect("one resize event");
-    assert!((last.2 - app.get_effective_cell_width()).abs() < 0.01);
+    let last_width_event = *events.borrow().last().expect("one resize event");
+    assert!((last_width_event.2 - app.get_effective_cell_width()).abs() < 0.01);
     // What:     `events.borrow_mut().clear();` resets for the height check.
     // Why:      The next trigger is independent.
     events.borrow_mut().clear();
@@ -347,7 +346,7 @@ fn cell_metric_change_notifies_viewport_resized() -> anyhow::Result<()> {
     );
     // What:     `let last = *events.borrow().last().expect(...)` reads the last event.
     // Why:      The callback must carry the new cell height.
-    let last = *events.borrow().last().expect("one resize event");
-    assert!((last.3 - 36.0).abs() < 0.01);
+    let last_height_event = *events.borrow().last().expect("one resize event");
+    assert!((last_height_event.3 - 36.0).abs() < 0.01);
     return Ok(());
 }
