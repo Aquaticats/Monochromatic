@@ -31,6 +31,7 @@ import {
 
 import {
   BACKENDS,
+  PULL_CHUNK_BYTES,
   resolveBackendKind,
   selectBackend,
 } from '../../../dist/final/node/index.mjs';
@@ -902,6 +903,79 @@ await describe({
             'pull',
             'dev',
             '/root/in.bin',
+            outPath,
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pulled.exitCode,).toBe(0,);
+        expect(await readFile(outPath,),).toEqual(payload,);
+      },
+    },),
+    it({
+      name: 'pulls a file larger than one chunk back as the same bytes, without overlap or loss',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory with one machine.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         Bytes larger than one returned chunk, with distinct values at both edges.
+         */
+        const payload = Buffer.alloc(PULL_CHUNK_BYTES + 1_024, 0x5A,);
+        payload[0] = 0x01;
+        payload[payload.length - 1] = 0xFE;
+        /**
+         Host path the bytes are read from.
+         */
+        const hostPath = join(
+          sandbox.home,
+          'chunked-in.bin',
+        );
+        /**
+         Host path the bytes are written to.
+         */
+        const outPath = join(
+          sandbox.home,
+          'chunked-out.bin',
+        );
+        await writeFile(
+          hostPath,
+          payload,
+        );
+        /**
+         The push's result.
+         */
+        const pushed = await runBeamCli({
+          args: [
+            'push',
+            'dev',
+            hostPath,
+            '/root/chunked.bin',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pushed.exitCode,).toBe(0,);
+        /**
+         The pull's result.
+         */
+        const pulled = await runBeamCli({
+          args: [
+            'pull',
+            'dev',
+            '/root/chunked.bin',
             outPath,
           ],
           env: beamEnv({ state, }),

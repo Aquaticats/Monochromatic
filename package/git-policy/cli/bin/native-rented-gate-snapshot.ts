@@ -62,6 +62,15 @@ export const GATE_SNAPSHOT_ARCHIVE = 'gate-subject.tar.gz';
 const SNAPSHOT_LIST = 'gate-snapshot-files.txt';
 
 /**
+ Milliseconds pushing the snapshot into the machine may take.
+
+ Measured on 2026-12-16: a 16 MiB push through `beam vm exec` took 24.2 s (0.69 MB/s), and the gate snapshot was
+ 444,387,460 bytes on that day, so the push needs about 650 s on Beam; 30 minutes leaves room for a slower provider and
+ for OVHcloud's own transfer.
+ */
+const GATE_SNAPSHOT_PUSH_TIMEOUT_MS = 1_800_000;
+
+/**
  Every path the worktree tracks, as `git ls-files` lists them, each named below the worktree's own folder.
 
  @param root - the worktree's own folder
@@ -233,5 +242,6 @@ export async function pushTheGateSnapshot({
       backend.pushDestinationOf(GATE_SNAPSHOT_ARCHIVE,),
     ],
     log: 'guest-gate-push.log',
+    timeoutMilliseconds: GATE_SNAPSHOT_PUSH_TIMEOUT_MS,
   },);
 }
