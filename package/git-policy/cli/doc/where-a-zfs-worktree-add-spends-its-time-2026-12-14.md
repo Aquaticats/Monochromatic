@@ -121,3 +121,28 @@ This change is on the source branch after alpha.101.
 The tests establish the order and the release of the hold.
 They do not measure time saved on a new workstation clone.
 A service that already took the job or cannot see the advisory lock may still start cleanup first.
+
+## Ordinary worktrees beside the clones slow every add
+
+Read on 2026-12-15T22:19:00-05:00 from the timing log,
+for two batches of ten adds started at once on the project's workstation.
+
+- With `0.6.1-alpha.107` an add took a median of 36.3 s,
+  24.8 s of it in `zfsLeaveOuts`,
+  with 38 to 46 copied worktrees in the snapshot.
+- With `0.6.1-alpha.108` it took 70.8 s,
+  52.6 s of it in `zfsLeaveOuts`,
+  with 19 to 23 of them.
+
+Every add of both batches became a clone,
+and the clones stood within 17 s.
+So the number of worktrees does not say what the step costs.
+What had changed is their kind:
+a clone is a dataset of its own and leaves an empty folder in the snapshot,
+while an ordinary worktree lies inside the dataset that is cloned and comes along whole.
+During the second batch one had more than 213,000 entries and another more than 333,000.
+
+Two things make an ordinary worktree here:
+a name that was used before (issue 6988),
+and a source the fill cannot restore.
+One batch each is no measure of the two releases against each other.
