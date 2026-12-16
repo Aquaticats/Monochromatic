@@ -1294,8 +1294,7 @@ reading every active package's `mise.toml` and unit test import graph.
 The shared `test:unit` template cannot carry the dependency for every package.
 A plain template `depends = ["build"]` fails the 42 packages with no `build` task with `task not found: build`;
 making it `{ task = "build", optional = true }` spares them,
-but a package task cannot opt out with `depends = []` (probed with mise 2026.12.8 on 2026-12-16,
-`keep/measurements-of-unit-test-build-readers-and-cost-2026-12-16/mise-template-optional-depends-probe-2026-12-16.log`),
+but a package task cannot opt out with `depends = []` (measured with mise 2026.12.8 on 2026-12-16),
 so the 5 packages whose unit tests read sources while they build an app, a font, the lint config or the wrapper would get a build they need none of.
 The dependency runs on every `test:unit` invocation, because mise's `depends` is not dirty-checked
 (`package/monorepo-task/core-exec/README.md`, "Why task-depends over mise native `depends`").
