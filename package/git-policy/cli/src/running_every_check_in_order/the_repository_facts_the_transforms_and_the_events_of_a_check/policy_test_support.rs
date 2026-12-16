@@ -75,6 +75,9 @@ pub(crate) struct ScriptedFacts {
     pub(crate) stash: Result<bool, String>,
     /// The answer to `remote_guess_creates_branch`.
     pub(crate) remote_guess: Result<bool, String>,
+    /// The answer to `no_branch_or_tag_reaches_commit`,
+    ///  whatever the revision.
+    pub(crate) no_reaching_branch_or_tag: Result<bool, String>,
     /// The answer to `main_worktree_root`,
     ///  the checkout that owns the configuration file of a linked worktree's repository.
     pub(crate) main_worktree: Result<PathBuf, String>,
@@ -152,6 +155,7 @@ pub(crate) fn scripted_facts() -> ScriptedFacts {
         }),
         stash: Ok(false),
         remote_guess: Ok(false),
+        no_reaching_branch_or_tag: Ok(false),
         // The scripts below name `/r` as the repository whose linked worktree `/w` is,
         // so the main checkout of a region that refuses there is `/r`.
         main_worktree: Ok(PathBuf::from("/r")),

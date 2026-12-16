@@ -18,10 +18,12 @@
 use super::{
     BRANCH_CREATION_CODE,
     BranchWorktreeDecision,
+    a_stranded_commit_was_found,
     branch_creation_message,
     decide_branch_worktree,
     remote_guess_creates_branch,
     remote_guess_query_arguments,
+    stranded_commit_query_arguments,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_branch_create::BranchCreationCommand;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
@@ -84,6 +86,79 @@ fn explicit_creation_is_decided_from_arguments() {
             "{values:?}"
         );
     }
+}
+
+/// What:
+///  A plain `git branch <name> <start-point>` asks whether no branch or tag reaches that commit,
+///  while a copy and a one-name creation stay plain rejections.
+/// Why:
+///  The worktree-removal sentence prints that plain form to name a stranded commit,
+///  and only that form may be let through when the commit has no surviving name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(decideBranchWorktree(['branch', '--', 'saved', 'abc123'])).toEqual({ kind: 'needs-stranded-commit-check', start_point: 'abc123' });
+/// ```
+#[test]
+fn a_plain_branch_at_a_commit_asks_the_stranded_commit_question() {
+    assert_eq!(
+        decide(&["branch", "--", "saved", "abc123"]),
+        BranchWorktreeDecision::NeedsStrandedCommitCheck {
+            start_point: OsString::from("abc123"),
+        }
+    );
+    assert_eq!(
+        decide(&["branch", "saved", "abc123"]),
+        BranchWorktreeDecision::NeedsStrandedCommitCheck {
+            start_point: OsString::from("abc123"),
+        }
+    );
+    assert_eq!(
+        decide(&["branch", "saved"]),
+        BranchWorktreeDecision::Creates(BranchCreationCommand::Branch)
+    );
+    assert_eq!(
+        decide(&["branch", "-c", "old", "new"]),
+        BranchWorktreeDecision::Creates(BranchCreationCommand::Branch)
+    );
+}
+
+/// What:
+///  The stranded-commit query excludes branches, tags and remote-tracking branches,
+///  and reads a non-empty answer as the commit found outside all of them.
+/// Why:
+///  A commit a surviving name already reaches is one a new branch would start work from,
+///  so the rule must keep refusing that branch and allow only a commit nothing else names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(strandedCommitQueryArguments(['-C', 'dir'], 'abc123')).toEqual([...]);
+/// expect(aStrandedCommitWasFound('0123456789abcdef\n')).toBe(true);
+/// ```
+#[test]
+fn the_stranded_commit_query_lists_local_remote_and_tag_names() {
+    assert_eq!(
+        stranded_commit_query_arguments(
+            os_arguments(&["-C", "dir"]).as_slice(),
+            OsStr::new("abc123")
+        ),
+        os_arguments(&[
+            "-C",
+            "dir",
+            "rev-list",
+            "--max-count=1",
+            "--not",
+            "--branches",
+            "--tags",
+            "--remotes",
+            "--not",
+            "--end-of-options",
+            "abc123",
+        ])
+    );
+    assert!(a_stranded_commit_was_found(b"0123456789abcdef\n"));
+    assert!(!a_stranded_commit_was_found(b"\n"));
+    assert!(!a_stranded_commit_was_found(b""));
 }
 
 /// A bare name after `switch` or `checkout` needs the repository's branches;

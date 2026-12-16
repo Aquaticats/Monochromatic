@@ -195,6 +195,14 @@ pub trait RepositoryFacts {
         &mut self,
         target: &OsStr,
     ) -> Result<bool, String>;
+    /// Whether the commit `revision` names is reached by no branch or tag.
+    /// Asked when `git branch <name> <start-point>` names a commit and starts no work in a checkout.
+    /// An unresolvable revision and a query Git refuses answer false,
+    ///  so the branch creation is refused as it was before.
+    fn no_branch_or_tag_reaches_commit(
+        &mut self,
+        revision: &OsStr,
+    ) -> Result<bool, String>;
     /// The candidates a content policy reads for this request,
     ///  prepared on a private index;
     ///  a failure carries the candidate layer's cause.

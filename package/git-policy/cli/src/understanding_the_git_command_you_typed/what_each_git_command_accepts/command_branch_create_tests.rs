@@ -167,6 +167,35 @@ fn branch_names_create_without_an_action() {
     }
 }
 
+/// What:
+///  A plain branch creation with two names carries the second name as its start point,
+///  while a copy, a one-name creation and the other commands carry none.
+/// Why:
+///  The branch-worktree rule asks about the commit only for plain creation at a named start point,
+///  and a copy's second name is the new branch rather than a commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseBranchCreationRegion({ subcommand: 'branch', postSubcommandArgs: ['--', 'saved', 'abc123'] }).startPoint).toBe(2);
+/// ```
+#[test]
+fn a_plain_branch_creation_carries_its_start_point_name() {
+    let separated: BranchCreationRegion = region(Branch, "-- saved abc123");
+    assert_eq!(separated.start_point, Some(2));
+    let plain: BranchCreationRegion = region(Branch, "saved abc123");
+    assert_eq!(plain.start_point, Some(1));
+    assert_eq!(region(Branch, "saved").start_point, None);
+    for line in ["-c old new", "-C old new"] {
+        let copied: BranchCreationRegion = region(Branch, line);
+        assert!(copied.creates_branch, "{line}");
+        assert_eq!(copied.start_point, None, "{line}");
+    }
+    for (command, line) in [(Checkout, "-b topic"), (Switch, "-c topic")] {
+        let created: BranchCreationRegion = region(command, line);
+        assert_eq!(created.start_point, None, "{command:?}");
+    }
+}
+
 /// Every action option,
 ///  every filter and the kind options stop plain creation.
 #[test]

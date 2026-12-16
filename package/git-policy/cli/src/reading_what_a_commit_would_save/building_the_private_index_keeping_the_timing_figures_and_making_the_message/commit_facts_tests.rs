@@ -140,6 +140,10 @@ fn rule_facts_are_the_wrapped_providers() {
         Ok(false)
     );
     assert_eq!(
+        facts.no_branch_or_tag_reaches_commit(OsStr::new("main")),
+        Ok(false)
+    );
+    assert_eq!(
         facts.transaction_context().real_git,
         PathBuf::from(REAL_GIT)
     );
@@ -162,6 +166,10 @@ fn rule_facts_are_the_wrapped_providers() {
     );
     assert_eq!(
         RepositoryFacts::remote_guess_creates_branch(&mut borrowed, OsStr::new("nothing")),
+        Ok(false)
+    );
+    assert_eq!(
+        RepositoryFacts::no_branch_or_tag_reaches_commit(&mut borrowed, OsStr::new("main")),
         Ok(false)
     );
     let request: CandidateRequest = CandidateRequest::StagedAtBase {

@@ -1,15 +1,16 @@
 //! What:
 //!  Pure decision of the branch-worktree-only policy:
 //!  a new branch starts in its own linked worktree,
-//!  not in the current one.
+//!  not in the current one,
+//!  and a plain `git branch <name> <start-point>` only keeps a commit no branch or tag names.
 //! Why:
 //!  `git branch <name>`,
 //!  `git checkout -b`,
 //!  `git switch -c` and Git's guess of a remote branch all create a branch in the current worktree.
 //!  The policy rejects them and points at `git worktree add -b`.
 //!  This file decides from the arguments alone,
-//!  names the one repository query the guess needs,
-//!  and reads that query's answer.
+//!  names the repository queries the guess and the named commit need,
+//!  and reads their answers.
 //!  It starts no process.
 //!
 //! In TS you'd write (pseudocode):
@@ -103,6 +104,13 @@ pub enum BranchWorktreeDecision {
     Pass,
     /// The command creates a branch explicitly.
     Creates(BranchCreationCommand),
+    /// A plain `git branch <name> <start-point>` names a commit,
+    ///  and the caller asks whether no branch or tag reaches it.
+    NeedsStrandedCommitCheck {
+        /// The start point's bytes,
+        ///  exactly as typed.
+        start_point: OsString,
+    },
     /// `git switch <target>` or `git checkout <target>`:
     ///  creation depends on the repository's branches;
     ///  the caller asks and then calls `resolve_remote_guess`.
@@ -147,6 +155,13 @@ pub fn decide_branch_worktree(arguments: &[OsString]) -> BranchWorktreeDecision 
         return BranchWorktreeDecision::Pass;
     };
     if facts.creates_branch {
+        // `if let Some(token)` runs only when a plain branch creation names a start point.
+        if let Some(token) = facts.start_point {
+            return BranchWorktreeDecision::NeedsStrandedCommitCheck {
+                // `.clone()` copies the start point's bytes into the decision.
+                start_point: region[token].clone(),
+            };
+        }
         return BranchWorktreeDecision::Creates(command);
     }
     // `if let Some(token) = ...` runs only when Git may guess a remote branch.
@@ -244,6 +259,61 @@ pub fn remote_guess_query_arguments(
     remote.push(target);
     arguments.push(remote);
     return arguments;
+}
+
+/// What:
+///  Build the real-Git argument list of the question whether `start_point` names a commit that no branch or tag
+///  reaches.
+///  `Vec<OsString>` is the owned result;
+///  its sibling `&[OsString]` would borrow the list, which no caller keeps past the query.
+/// Why:
+///  One `rev-list` answers whether any local branch, tag or remote-tracking branch reaches the commit;
+///  an empty answer means one does, so naming it would start work from an existing name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = [...pre, 'rev-list', '--max-count=1', '--not', '--branches', '--tags', '--remotes', '--not', '--end-of-options', startPoint];
+/// ```
+pub(crate) fn stranded_commit_query_arguments(
+    global_prefix: &[OsString],
+    start_point: &OsStr,
+) -> Vec<OsString> {
+    // `.to_vec()` copies the borrowed prefix into an owned, growable list.
+    let mut arguments: Vec<OsString> = global_prefix.to_vec();
+    arguments.push(OsString::from("rev-list"));
+    arguments.push(OsString::from("--max-count=1"));
+    arguments.push(OsString::from("--not"));
+    arguments.push(OsString::from("--branches"));
+    arguments.push(OsString::from("--tags"));
+    arguments.push(OsString::from("--remotes"));
+    arguments.push(OsString::from("--not"));
+    arguments.push(OsString::from("--end-of-options"));
+    // `.to_os_string()` makes an owned copy of the borrowed start point (sibling `to_string_lossy`, which is lossy).
+    arguments.push(start_point.to_os_string());
+    return arguments;
+}
+
+/// What:
+///  Read `git rev-list`'s answer to the stranded-commit question.
+///  `&[u8]` borrows the answer's bytes;
+///  its sibling `Vec<u8>` is the owned buffer the provider read them into.
+/// Why:
+///  A non-empty answer names the one commit found outside every branch and tag, so the branch would only give a
+///  surviving name to a commit nothing else names; an empty answer means some reference already reaches it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const found = answer.some((byte) => byte !== 0x0a && byte !== 0x0d);
+/// ```
+pub(crate) fn a_stranded_commit_was_found(stdout: &[u8]) -> bool {
+    // `for byte in stdout` borrows each byte in order.
+    for byte in stdout {
+        // `*byte` reads the `u8` the loop variable points at; line endings alone hold no object name.
+        if *byte != b'\n' && *byte != b'\r' {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

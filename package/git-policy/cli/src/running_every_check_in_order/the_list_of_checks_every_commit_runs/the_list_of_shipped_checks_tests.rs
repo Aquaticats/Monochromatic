@@ -599,6 +599,52 @@ fn branch_worktree_rejects_creation_and_guessed_creation() {
             asked
         )
     );
+    let commit_asked: Vec<String> = vec![String::from("no-reaching-branch-or-tag:abc123")];
+    let mut stranded: ScriptedFacts = scripted_facts();
+    stranded.no_reaching_branch_or_tag = Ok(true);
+    assert_eq!(
+        pre_forward(
+            PolicyId::BranchWorktreeOnly,
+            &["branch", "--", "saved", "abc123"],
+            stranded
+        ),
+        (clean(), commit_asked.clone())
+    );
+    let mut reachable: ScriptedFacts = scripted_facts();
+    reachable.no_reaching_branch_or_tag = Ok(false);
+    assert_eq!(
+        pre_forward(
+            PolicyId::BranchWorktreeOnly,
+            &["branch", "--", "saved", "abc123"],
+            reachable
+        ),
+        (
+            one(
+                "branch-creation-requires-worktree",
+                "monochromatic-git-policy-cli: git branch branch creation is rejected in the current worktree. Use \
+                 `git worktree add -b <branch> <path> [<start-point>]` so new branch work starts in its own \
+                 checkout, or pass --no-enforce-worktree-branch to bypass for this invocation."
+            ),
+            commit_asked.clone()
+        )
+    );
+    let mut unreadable: ScriptedFacts = scripted_facts();
+    unreadable.no_reaching_branch_or_tag = Err(String::from("no git"));
+    assert_eq!(
+        pre_forward(
+            PolicyId::BranchWorktreeOnly,
+            &["branch", "--", "saved", "abc123"],
+            unreadable
+        ),
+        (
+            PolicyOutcome::Failed {
+                code: EngineFailureCode::ContentUnavailable,
+                message: String::from("no git"),
+                path: None,
+            },
+            commit_asked
+        )
+    );
 }
 
 /// add-explicit:

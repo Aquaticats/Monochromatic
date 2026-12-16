@@ -145,7 +145,9 @@ run the real Git unchanged.
    and out of a linked worktree while it holds uncommitted work,
   except a `git checkout` that overwrites in a main worktree whose status lists nothing at all,
    which runs there (see "Discarding commands").
-  `branch-worktree-only` sends branch creation through `git worktree add`.
+  `branch-worktree-only` sends branch creation through `git worktree add`,
+   and allows a plain `git branch <name> <start-point>` that only gives a surviving name to a commit no
+   branch, tag or remote-tracking branch reaches.
   `add-explicit` refuses a `git add` whose pathspec selects every path of the repository or of the
    directory it runs in,
    however that pathspec is spelled (`git add .`,
@@ -1942,6 +1944,12 @@ each keep the worktree too,
 because neither can be paired with Git's own answer.
 A commit nothing else reaches is what `git gc --prune=now` would take,
 which is why it keeps the worktree.
+The refusal prints a `git branch -- <name> <commit>` command for a person to give that commit a surviving name,
+and chooses no name for them.
+The `branch-worktree-only` policy allows that command when no branch,
+tag or remote-tracking branch reaches the commit,
+so the command runs as printed after the person chooses its name,
+and the removal succeeds afterwards.
 The same holds for an edit to a tracked file that a mark hides from Git:
 `git update-index --assume-unchanged` and `--skip-worktree` tell every command of Git to believe the index entry
 rather than the file,
@@ -7326,6 +7334,18 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`.
 - `branch-worktree-only`:
    default `error`.
+  A new branch belongs in its own linked worktree,
+   through `git worktree add -b`.
+  Branch creation in the current checkout is refused,
+   through `git branch`,
+   `git checkout -b`,
+   `git switch -c` and Git's guess of one remote branch.
+  A plain `git branch <name> <start-point>` is allowed when no branch,
+   tag or remote-tracking branch reaches `<start-point>`:
+   that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise
+   strand.
+  A start point that a branch,
+   tag or remote-tracking branch already reaches stays refused.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.
