@@ -5,7 +5,7 @@ the question this plan asks was settled on 2026-08-19 by
 [the decision record](../decision/artifact-stores-the-archive-text.md),
 which records the agent deciding under the owner's standing instruction of 2026-08-18,
 open to veto;
-`package/translation-repair/artifact/src/corpus-run/artifact-two-lane-rebuild.ts`
+`package-paused/translation-repair/artifact/src/corpus-run/artifact-two-lane-rebuild.ts`
 uses `storedArchive.text` when `storedArchive.kind === 'stored'` and falls back to `corpusTarget` otherwise.
 `#96` and `#115` here are local translation-repair task-tracker items,
 not GitHub issues in this repository;
