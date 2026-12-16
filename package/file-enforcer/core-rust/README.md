@@ -279,6 +279,8 @@ and the warning says the rule's outputs are neither written nor checked.
   and the rule parses a manifest once per edit.
 - `mise-path-list`:
   a Mise config listing the existing non-empty directories matching the globs.
+  Each path is quoted as a TOML basic string,
+  with quotes, backslashes and control characters escaped.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
