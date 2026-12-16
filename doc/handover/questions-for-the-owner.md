@@ -42,6 +42,37 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## A discarding command in Cargo's build folder: follow the answer of 2026-11-12, or keep today's exemption (recorded 2026-12-15T20:43:47-05:00)
+
+Nothing waits for this answer.
+
+On 2026-11-12 the project decided that Cargo's build folder is exempt from the linked-worktree rule only,
+and that "a discarding command there is refused with an opt-out like anywhere else"
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+item 4.5).
+The code is a day older (`788a7f8d73`) and exempts that folder from every worktree policy;
+the README of `package/git-policy/cli` says so.
+The answer was never built.
+
+What differs:
+a crate that vendors another project clones it into that folder and runs Git there from its build script,
+as `libghostty-vt-sys` does.
+With the answer built,
+a script that runs `git checkout -f` or `git reset --hard` in its own clone is refused and the build fails
+until somebody sets the opt-out.
+With the exemption kept,
+a repository a person keeps inside the build folder has no guard there.
+
+1.  Keep the exemption and state it as the decision (recommended):
+    builds go on working,
+    and a repository of one's own inside a build folder is rare and already named in the README.
+2.  Build the answer as given:
+    every discarding command there is refused,
+    and build scripts need the opt-out.
+
+The first ranks over the second because a failing build meets everybody who builds such a crate,
+and the loss it prevents has met nobody on record.
+
 ## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
 
 The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
