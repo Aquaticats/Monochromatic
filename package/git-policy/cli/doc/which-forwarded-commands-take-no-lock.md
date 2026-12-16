@@ -444,3 +444,5 @@ and it is still paid by the command that takes a lock.
 The fixture holds 20,000 records where this repository's main checkout held 1,756,015,
 so these ratios are a fraction of the issue's,
 not a bound on them.
+
+[pass-division]: what-the-abandoned-lock-pass-spends-its-time-on-2026-12-15T19-02-18-05-00.md
