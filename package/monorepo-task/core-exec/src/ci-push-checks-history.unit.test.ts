@@ -41,6 +41,7 @@ import {
   STAND_IN_GH,
 } from './ci-push-checks-plan-fixture.ts';
 import type { ProgramRunner, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 
 //region The program under test, the workflow it runs in, and the file a run appends to
 
@@ -616,7 +617,7 @@ await describe({
             },);
             expect(held.stdout.trim(),).toBe('3',);
             expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              '1 run(s) read, 2 of 33 checks hold a record; the checkout was deepened to commits since '
+              `1 run(s) read, 2 of ${String(CHECK_CATALOGUE.length,)} checks hold a record; the checkout was deepened to commits since `
                 + '2026-12-05T09:00:05.000Z',
             );
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(recorded,);
@@ -635,6 +636,76 @@ await describe({
     },),
 
     //endregion A record behind the depth of the checkout
+
+    //region A check two earlier runs recorded
+
+    describe({
+      name: 'a check two earlier runs recorded',
+      children: [
+        it({
+          name: 'starts at the newer pass, and takes the older run only for the check the newer one left out',
+          timeout: ARM_TIMEOUT_MILLISECONDS,
+          fn: async () => {
+            await using fixture = await createFixture({ commits: [
+              {
+                message: 'the package both checks read',
+                path: 'package/logger/core/package.json',
+                text: '{"name":"@monochromatic-dev/logger-core","dependencies":{}}\n',
+                committedAt: '2026-12-06T09:00:00Z',
+              },
+              {
+                message: 'a change to that package',
+                path: 'package/logger/core/package.json',
+                text: '{"name":"@monochromatic-dev/logger-core","version":"1.0.0","dependencies":{}}\n',
+                committedAt: '2026-12-06T10:00:00Z',
+              },
+              {
+                message: 'the commit this push validates',
+                path: 'doc/plan/two.md',
+                text: '# two\n',
+                committedAt: '2026-12-06T11:00:00Z',
+              },
+            ],},);
+            /**
+             The commit this push validates, the commit both checks passed at first, and the one only the build passed at since.
+             */
+            const [older = '', newer = '', head = '',] = fixture.commits;
+            await fixture.answer('runs.json', runsAnswerOf({ runs: [
+              { id: 80, headSha: head, createdAt: '2026-12-06T11:00:05Z', },
+              { id: 81, headSha: newer, createdAt: '2026-12-06T10:00:05Z', },
+              { id: 82, headSha: older, createdAt: '2026-12-06T09:00:05Z', },
+            ], },),);
+            await fixture.answer('jobs-80.json', jobsAnswerOf({ jobs: [[],], },),);
+            await fixture.answer('jobs-81.json', jobsAnswerOf({ jobs: [[
+              { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+            ],], },),);
+            await fixture.answer('jobs-82.json', jobsAnswerOf({ jobs: [[
+              { name: 'record build-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+              { name: 'record unit-logger-core ci-push-checks-task-v1', conclusion: 'success', },
+            ],], },),);
+            /**
+             What the step answered for a push behind two runs that both recorded the build.
+             */
+            const run = await runPlan({
+              fixture,
+              environment: {
+                CI_PUSH_CHECKS_EVENT: 'push',
+                CI_PUSH_CHECKS_REF: 'refs/heads/main',
+                CI_PUSH_CHECKS_HEAD: head,
+                CI_PUSH_CHECKS_RUN_ID: '80',
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe(newer,);
+            expect(answerOf({ output: run.output, name: 'check-build-logger-core-runs', },),).toBe('false',);
+            expect(answerOf({ output: run.output, name: 'check-unit-logger-core-since', },),).toBe(older,);
+            expect(answerOf({ output: run.output, name: 'check-unit-logger-core-runs', },),).toBe('true',);
+          },
+        },),
+      ],
+    },),
+
+    //endregion A check two earlier runs recorded
 
     //region A run whose head the deepened history cannot reach
 
@@ -690,7 +761,7 @@ await describe({
             expect(run.stderr.includes('::error::',),).toBe(false,);
             expect(run.status,).toBe(0,);
             expect(answerOf({ output: run.output, name: 'records', },),).toBe(
-              '0 run(s) read, 0 of 33 checks hold a record; the checkout was deepened to commits since '
+              `0 run(s) read, 0 of ${String(CHECK_CATALOGUE.length,)} checks hold a record; the checkout was deepened to commits since `
                 + '2026-12-05T11:00:05.000Z, 1 run(s) skipped: head not in the fetched history',
             );
             expect(answerOf({ output: run.output, name: 'check-build-logger-core-since', },),).toBe('whole-tree',);

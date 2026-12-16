@@ -8,8 +8,9 @@ decided in `doc/decision/npm-publishing.md`.
    or write `.changeset/<slug>.md` by hand with a frontmatter of package names to bump levels.
 - See what the pending changesets will do:
    `mise run changeset:status`.
-- The release workflow (`.github/workflows/npm-release.yml`) opens a "Version Packages" pull request
-  when changesets are pending and publishes when a package version is missing from the registry.
+- The release workflow (`.github/workflows/npm-release.yml`) opens or updates a "Version Packages" pull request
+  when changesets are pending and publishes nothing;
+  publishing is a hand-started run of `.github/workflows/npm-publish.yml`.
 - The first publish of any package is a manual step:
    `doc/runbook/publish-npm-package-first-time.md`.
 

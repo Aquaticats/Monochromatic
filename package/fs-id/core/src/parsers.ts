@@ -375,28 +375,26 @@ export function parseDiskutilVolumeUuid(output: string,): string {
   if (keyIndex === (-1))
     throw new TypeError('diskutil plist has no VolumeUUID key',);
   /**
-   Value opening position after exact key.
+   Text after exact key, with XML whitespace skipped before its value.
    */
-  const openIndex = output.indexOf(
-    stringOpen,
-    keyIndex + key.length,
-  );
-  if (openIndex === (-1))
+  const valueRegion = output.slice(keyIndex + key.length,)
+    .trimStart();
+  if (!valueRegion.startsWith(stringOpen,))
     throw new TypeError('diskutil plist VolumeUUID has no string value',);
   /**
    Value start after opening tag.
    */
-  const valueStart = openIndex + stringOpen.length;
+  const valueStart = stringOpen.length;
   /**
    Value end or absent sentinel.
    */
-  const closeIndex = output.indexOf(
+  const closeIndex = valueRegion.indexOf(
     stringClose,
     valueStart,
   );
   if (closeIndex === (-1))
     throw new TypeError('diskutil plist VolumeUUID string is unterminated',);
-  return normalizeIdentityPayload(output.slice(
+  return normalizeIdentityPayload(valueRegion.slice(
     valueStart,
     closeIndex,
   ),);

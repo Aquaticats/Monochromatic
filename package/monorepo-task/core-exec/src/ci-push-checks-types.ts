@@ -229,6 +229,12 @@ export type RecordState =
      The head commit of the run that wrote the record.
      */
     readonly commit: string;
+    /**
+     The state token a record step carries after its marker, for a check whose record holds per-package state.
+
+     A record step without the token leaves this absent, which is the record of a check that keeps no extra state.
+     */
+    readonly state?: string;
   }
     | {
       readonly kind: 'absent';
@@ -297,6 +303,12 @@ export type CheckDecision = {
    Whether the check must be reported as failed without running, because its record could not be read.
    */
   readonly fail: boolean;
+  /**
+   The package list a per-package check lints, as space-separated folders or `*` for every package.
+
+   Only a check that selects packages at the package level carries it.
+   */
+  readonly packages?: string;
 };
 
 //endregion The words the decision is written in

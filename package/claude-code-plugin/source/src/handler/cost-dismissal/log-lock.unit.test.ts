@@ -8,6 +8,7 @@ import { wait, } from '@monochromatic-dev/async-time-core';
 import {
   mkdir,
   mkdtempDisposable,
+  rm,
   rmdir,
   stat,
   utimes,
@@ -272,6 +273,99 @@ await describe({
           },
         },),
 
+        it({
+          name: 'does not reclaim a live holder whose section outlives the staleness bound',
+          fn: async () => {
+            /**
+             Log path whose lock the holder keeps longer than the staleness bound.
+             */
+            const logPath = join(
+              SCRATCH,
+              'live-holder-outlives-stale.jsonl',
+            );
+            /**
+             Signals the holder has entered its critical section.
+             */
+            const entered = Promise.withResolvers<void>();
+            /**
+             Sections inside the critical section at one time.
+             */
+            let inside = 0;
+            /**
+             Peak observed concurrency, which the lock holds at the serial bound.
+             */
+            let peak = 0;
+            const bounds: ShadowLogLockBounds = {
+              staleMs: 20,
+              retryBudgetMs: 1_000,
+              retryIntervalMs: 5,
+            };
+            const holder = withShadowLogLock({
+              logPath,
+              bounds,
+              work: async function longHolder() {
+                inside += 1;
+                peak = Math.max(
+                  peak,
+                  inside,
+                );
+                entered.resolve();
+                await wait(80,);
+                inside -= 1;
+                return 'held';
+              },
+            },);
+            await entered.promise;
+            const waiter = withShadowLogLock({
+              logPath,
+              bounds,
+              work: async function afterHolder() {
+                inside += 1;
+                peak = Math.max(
+                  peak,
+                  inside,
+                );
+                inside -= 1;
+                return 'waited';
+              },
+            },);
+            const results = await Promise.all([holder, waiter,],);
+            expect(results,)
+              .toEqual(['held', 'waited',],);
+            expect(peak,)
+              .toBe(SERIAL_CONCURRENCY,);
+          },
+        },),
+        it({
+          name: 'leaves a peer lock taken after this section lost its own lock',
+          fn: async () => {
+            /**
+             Log path whose lock this section will lose before it settles.
+             */
+            const logPath = join(
+              SCRATCH,
+              'release-after-replaced.jsonl',
+            );
+            /**
+             Lock directory the section originally took.
+             */
+            const lockPath = `${logPath}.lock`;
+            await withShadowLogLock({
+              logPath,
+              work: async function loseLock() {
+                await rm(lockPath, { recursive: true, force: true, },);
+                await mkdir(lockPath,);
+              },
+            },);
+            /**
+             Lock directory metadata, which proves the peer's directory survived release.
+             */
+            const peerStat = await stat(lockPath,);
+            expect(peerStat.isDirectory(),)
+              .toBe(true,);
+            await rm(lockPath, { recursive: true, force: true, },);
+          },
+        },),
         it({
           name: 'reclaims a lock abandoned past the staleness bound',
           fn: async () => {

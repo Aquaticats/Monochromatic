@@ -39,7 +39,7 @@ import type { UiState, } from './ui-state.ts';
 /**
  Share of the window a dialog must cover to count as shown.
  */
-const DIALOG_COVER_SHARE = 0.3;
+export const DIALOG_COVER_SHARE = 0.3;
 
 /**
  Share of the window that may still differ once the dialog is closed.
@@ -60,6 +60,40 @@ const DIALOG_LOOK_PAUSE_MS = 300;
  Wait after Escape, so the dialog is gone before the screenshot.
  */
 const DIALOG_CLOSE_WAIT_MS = 800;
+
+/**
+ Tells whether the pixels a dialog changed cover the share of the window a dialog must cover to count as shown. The
+ poll and the assertion after it both ask this one question, so they never disagree at the threshold.
+ 
+ @param count - pixels that differ from before the chord
+ 
+ @param width - window width in pixels
+ 
+ @param height - window height in pixels
+ 
+ @returns whether the difference covers DIALOG_COVER_SHARE of the window
+ 
+ @example
+ ```ts
+ dialogCoversWindow({ count: 240_000, width: 1_000, height: 800, },); // true
+ ```
+ */
+export function dialogCoversWindow(
+  {
+    count,
+    height,
+    width,
+  }: {
+    readonly count: number;
+    readonly height: number;
+    readonly width: number;
+  },
+): boolean {
+  return count
+    >= (width
+      * height
+      * DIALOG_COVER_SHARE);
+}
 
 /**
  Condition: the wide layout shows the player page with its first folder.
@@ -136,12 +170,6 @@ export async function runDialogSession(context: RunContext,): Promise<void> {
       },);
 
       /**
-       Pixels that make a dialog count as shown.
-       */
-      const coverPixels = before.width * before.height
-        * DIALOG_COVER_SHARE;
-
-      /**
        The latest difference between the window before and now, kept in a one-slot holder.
        */
       const seen: { difference: Difference; } = { difference: { count: 0, }, };
@@ -156,9 +184,12 @@ export async function runDialogSession(context: RunContext,): Promise<void> {
           a: before,
           b: await loadImage(await session.shot('dialog-open',),),
         },);
-        return seen.difference
-          .count
-          >= coverPixels;
+        return dialogCoversWindow({
+          count: seen.difference
+            .count,
+          height: before.height,
+          width: before.width,
+        },);
       }
 
       await pollUntil({
@@ -173,9 +204,12 @@ export async function runDialogSession(context: RunContext,): Promise<void> {
         message: 'the app did not use Ctrl+Shift+O as the folder dialog request',
       },);
       expect({
-        condition: seen.difference
-          .count
-          > coverPixels,
+        condition: dialogCoversWindow({
+          count: seen.difference
+            .count,
+          height: before.height,
+          width: before.width,
+        },),
         message: `no dialog window covered the player (${seen.difference
           .count} pixels differ)`,
       },);

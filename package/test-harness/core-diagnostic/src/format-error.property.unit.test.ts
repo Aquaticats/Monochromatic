@@ -47,6 +47,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  HARNESS_INTERNAL_FRAGMENTS,
   formatErrorDeep,
   formatFailure,
 } from '@monochromatic-dev/test-harness-core-diagnostic';
@@ -82,26 +83,6 @@ const MAX_USER_FRAMES = 5;
 /** Upper bound on generated harness frames in a synthetic stack. */
 const MAX_HARNESS_FRAMES = 6;
 
-/**
- Mirror of `HARNESS_INTERNAL_FRAGMENTS` in `./format-error.ts`. The
- source list is not exported (it is module-private), so it is copied
- here. If the source list changes, update this mirror; the
- stack-frame-filter property asserts none of these survive the format.
- */
-const HARNESS_INTERNAL_FRAGMENTS: readonly string[] = [
-  'package/test-harness/core/dist/',
-  'test-harness-core/dist/',
-  'package/test-harness/core-expect/dist/',
-  'test-harness-core-expect/dist/',
-  'package/test-harness/core-sandbox/dist/',
-  'test-harness-core-sandbox/dist/',
-  'package/test-harness/core-diagnostic/dist/',
-  'test-harness-core-diagnostic/dist/',
-  'node_modules/chai/',
-  'node_modules/chai-as-promised/',
-  'node_modules/sinon-chai/',
-  'node_modules/sinon/',
-];
 
 /**
  Error properties `formatErrorDeep` reads. A hostile error object can

@@ -5492,6 +5492,12 @@ a cherry-pick and an `am` as well as for a merge:
 a path that still holds the recorded result was never touched by you,
 a resolution you wrote over it is named,
 and one you staged over it is named as content only the index holds.
+For a merge,
+an unstaged edit on a path the merge never changed survives `git merge --abort` (measured with Git 2.56.1),
+so it is kept and not refused;
+an unstaged edit on a path the merge changed,
+and content the index holds anywhere,
+are still refused.
 
 Where Git recorded no result,
 which a checked-in strategy can arrange (`git merge -s resolve` records none,
@@ -6454,6 +6460,10 @@ so two commands that judged the same dead mark cannot clear the live mark one of
 A guard's drop removes only a mark that still names its own record.
 The mark covers one worktree,
 so a merge in another worktree of the same repository installs beside this one.
+While a live mark stands no saved merge is settled,
+so a command arriving beside the installing merge leaves it alone,
+never calls the merge at work interrupted,
+and the next command after the install ends lands what was saved.
 
 A merge that finds the mark waits for it.
 The line names the process that holds it and where the mark is,

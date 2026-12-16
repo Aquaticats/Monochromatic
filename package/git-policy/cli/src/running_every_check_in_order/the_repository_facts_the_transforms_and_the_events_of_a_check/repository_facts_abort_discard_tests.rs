@@ -43,6 +43,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::{
     StateAnswer,
     both_listings,
+    merge_changed_paths_query,
     merge_result_queries,
     state_answer,
     state_from_presence,
@@ -276,6 +277,24 @@ fn the_merge_result_queries_read_both_sides_against_the_recorded_result() {
             "--name-only",
             "-z",
             "--diff-filter=ACDMRTB",
+            "AUTO_MERGE"
+        ]
+    );
+}
+
+/// The merge-changed query compares HEAD with the merge result,
+///  so a path the merge never changed is left out of what its abort would discard.
+#[test]
+fn the_merge_changed_paths_query_reads_head_against_the_recorded_result() {
+    let queries: Vec<OsString> = merge_changed_paths_query(&[]);
+    assert_eq!(
+        words(queries.as_slice()),
+        vec![
+            "--no-optional-locks",
+            "diff",
+            "--name-only",
+            "-z",
+            "HEAD",
             "AUTO_MERGE"
         ]
     );

@@ -153,9 +153,9 @@ async function runStrategyCommand({
     result = -Infinity;
   else {
     /**
-     Numeric coercion of the strategy's stdout; rejected as unparseable when NaN.
+     Numeric coercion of the strategy's stdout; empty output is rejected as unparseable rather than coerced to zero.
      */
-    const num = Number(stdout,);
+    const num = (stdout === '') ? Number.NaN : Number(stdout,);
     if (Number.isNaN(num,)) {
       throw new Error(
         dedent`

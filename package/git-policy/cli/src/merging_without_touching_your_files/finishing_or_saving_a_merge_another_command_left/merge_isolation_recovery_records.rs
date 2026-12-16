@@ -21,6 +21,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     a_dead_install_guard,
     clear_install_guard,
     dead_install_guard_owner,
+    install_guard_holder,
 };
 /// The one job of the blocking pool that reads the records,
 /// so a disk that makes a read wait holds no worker of the runtime
@@ -203,6 +204,17 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
     //  install that still runs (`merge_install_guard.rs`).
     if let Some(dead) = dead_install_guard_owner(git_dir)? {
         clear_install_guard(git_dir, &dead)?;
+    }
+    // What: a live merge is installing its result in this worktree, so no record is settled here.
+    // Why:  the live merge owns the checkout until its install ends, and a second settle would read the
+    //       installing merge's own files and index as another merge's partial work and call it interrupted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (await installGuardHolder(gitDir) !== undefined) return [];
+    // ```
+    if install_guard_holder(git_dir)?.is_some() {
+        return Ok(Vec::new());
     }
     // Every record is read and its owner judged before any is settled, so a record of another namespace older than the patience
     //  stops the command with nothing changed (owner, 2026-11-04, "Refuse and name it (Recommended)"; sol-1 round 3, P1 C).

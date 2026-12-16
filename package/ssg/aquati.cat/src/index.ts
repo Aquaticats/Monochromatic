@@ -201,6 +201,23 @@ export {
 } from './component/site-search.ts';
 
 /**
+ Search execution for the widget, for its failure and stale-response controls.
+
+ @internal
+ */
+export {
+  createSearchExecutor,
+  type DebouncedPagefindResponse,
+  type LoadedPagefindApi,
+  type PagefindResult,
+  type PagefindResultData,
+  type PagefindSearchApi,
+  type PagefindSearchResponse,
+  type SearchExecutor,
+  type SearchExecutorDependencies,
+} from './client/search-execution.ts';
+
+/**
  Clean-URL rewrite the search dropdown applies to Pagefind result links.
 
  @internal
@@ -236,6 +253,13 @@ export {
   TAG_NAMES,
   tagName,
 } from './i18n/tag-names.ts';
+
+/**
+ AVIF raster conversion, for asserting animation survives conversion.
+
+ @internal
+ */
+export { convertToAvif, } from './image/convert.ts';
 
 /**
  Content loading, frontmatter parsing, and post grouping.
@@ -276,6 +300,8 @@ export {
   type CommitAuthorDate,
   dropSkippedCommits,
   getPostDates,
+  ghApiFirstCommitDate,
+  githubSlugFromRemoteUrl,
   splitCommitAuthorDate,
 } from './lib/git-dates.ts';
 
@@ -300,11 +326,16 @@ export {
 } from './lib/frontmatter.ts';
 
 /**
- Markup wrapper the JSX runtime returns.
+ Markup wrapper the JSX runtime returns, and the errors it throws for children
+ it cannot render.
 
  @internal
  */
-export type { SafeHtml, } from './lib/jsx-to-html.ts';
+export {
+  type SafeHtml,
+  UnsupportedJsxChildError,
+  VoidElementChildrenError,
+} from './lib/jsx-to-html.ts';
 
 /**
  Build cache lookup and entry construction.
@@ -313,8 +344,10 @@ export type { SafeHtml, } from './lib/jsx-to-html.ts';
  */
 export {
   CACHE_MISS,
+  computePipelineFingerprint,
   createCacheEntry,
   getCachedEntry,
+  sha256,
   type BuildManifest,
   type CacheEntry,
 } from './lib/cache.ts';

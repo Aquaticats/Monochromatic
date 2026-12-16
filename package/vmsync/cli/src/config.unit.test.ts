@@ -8,11 +8,21 @@ import {
   detectHypervisor,
   isVmNameChar,
   parseVmsyncConfig,
-  stripJsoncComments,
   validateName,
   vmConfigPath,
   vmDir,
 } from '../dist/final/node/index.mjs';
+
+/**
+ VM names that would escape or leave the managed data directory if path helpers skipped validation.
+ */
+const UNSAFE_VM_NAMES = [
+  '../evil',
+  'a/b',
+  '..',
+  'my.vm',
+  '',
+] as const;
 
 //region validateName: rejects unsafe VM names, accepts safe ones
 
@@ -166,144 +176,6 @@ await describe({
 
     //endregion isVmNameChar
 
-    //region stripJsoncComments: removes comments while preserving string content
-
-    describe({
-      name: stripJsoncComments.name,
-      children: [
-        it({
-          name: 'returns plain JSON unchanged',
-          fn: async () => {
-            const input = '{"a": 1, "b": "hello"}';
-            expect(stripJsoncComments(input,),).toBe(input,);
-          },
-        },),
-
-        it({
-          name: 'strips single-line comment',
-          fn: async () => {
-            const input = '{"a": 1 // comment\n}';
-            expect(stripJsoncComments(input,),).toBe('{"a": 1 \n}',);
-          },
-        },),
-
-        it({
-          name: 'strips multi-line comment',
-          fn: async () => {
-            const input = '{"a": /* block */ 1}';
-            expect(stripJsoncComments(input,),).toBe('{"a":  1}',);
-          },
-        },),
-
-        it({
-          name: 'preserves comment-like content inside strings',
-          fn: async () => {
-            const input = '{"url": "http://example.com"}';
-            expect(stripJsoncComments(input,),).toBe(input,);
-          },
-        },),
-
-        it({
-          name: 'preserves double-slash inside strings',
-          fn: async () => {
-            const input = '{"msg": "see // this"}';
-            expect(stripJsoncComments(input,),).toBe(input,);
-          },
-        },),
-
-        it({
-          name: 'preserves block comment syntax inside strings',
-          fn: async () => {
-            const input = '{"msg": "a /* b */ c"}';
-            expect(stripJsoncComments(input,),).toBe(input,);
-          },
-        },),
-
-        it({
-          name: 'handles escaped quotes inside strings',
-          fn: async () => {
-            const input = String.raw`{"msg": "say \"hello\""}`;
-            expect(stripJsoncComments(input,),).toBe(input,);
-          },
-        },),
-
-        it({
-          name: 'closes a block comment whose body starts with a slash',
-          fn: async () => {
-            const input = '{/*/*/ "a": 1}';
-            const stripped = stripJsoncComments(input,);
-            expect(stripped,).toBe('{ "a": 1}',);
-            expect(() => {
-              JSON.parse(stripped,);
-            },)
-              .not
-              .toThrow();
-          },
-        },),
-
-        it({
-          name: 'closes a block comment whose body starts with two slashes',
-          fn: async () => {
-            expect(stripJsoncComments('{"a": /*// x */ 1}',),).toBe('{"a":  1}',);
-          },
-        },),
-
-        it({
-          name: 'consumes an unterminated block comment to end of input',
-          fn: async () => {
-            expect(stripJsoncComments('{"a": /* never closed',),).toBe('{"a": ',);
-          },
-        },),
-
-        it({
-          name: 'strips multiple single-line comments',
-          fn: async () => {
-            const input = '{\n// first\n"a": 1,\n// second\n"b": 2\n}';
-            const expected = '{\n\n"a": 1,\n\n"b": 2\n}';
-            expect(stripJsoncComments(input,),).toBe(expected,);
-          },
-        },),
-
-        it({
-          name: 'strips trailing comment after value',
-          fn: async () => {
-            const input = '{"a": 1} // trailing';
-            expect(stripJsoncComments(input,),).toBe('{"a": 1} ',);
-          },
-        },),
-
-        it({
-          name: 'handles empty input',
-          fn: async () => {
-            expect(stripJsoncComments('',),).toBe('',);
-          },
-        },),
-
-        it({
-          name: 'result is valid JSON after stripping JSONC comments',
-          fn: async () => {
-            const input = `{
-  // VM name
-  "name": "alpine",
-  /* disk size in bytes */
-  "size": 1024
-}`;
-            const stripped = stripJsoncComments(input,);
-            expect(() => {
-              JSON.parse(stripped,);
-            },)
-              .not
-              .toThrow();
-            const parsed = JSON.parse(stripped,) as { name: string; size: number; };
-            expect(parsed.name,).toBe('alpine',);
-            expect(parsed.size,).toBe(1_024,);
-          },
-        },),
-      ],
-    },),
-
-    //endregion stripJsoncComments
-
     //region vmDir / vmConfigPath: path construction from VM name
 
     describe({
@@ -324,6 +196,17 @@ await describe({
             expect(result.endsWith('vmsync/fedora-dev',),).toBe(true,);
           },
         },),
+
+        ...UNSAFE_VM_NAMES.map(function mapUnsafeName(badName,) {
+          return it({
+            name: `rejects ${JSON.stringify(badName,)} before deriving a path`,
+            fn: async () => {
+              expect(() => {
+                vmDir(badName,);
+              },).toThrow('invalid VM name',);
+            },
+          },);
+        },),
       ],
     },),
     describe({
@@ -335,6 +218,17 @@ await describe({
             const result = vmConfigPath('alpine',);
             expect(result.endsWith('vmsync/alpine/vmsync.jsonc',),).toBe(true,);
           },
+        },),
+
+        ...UNSAFE_VM_NAMES.map(function mapUnsafeName(badName,) {
+          return it({
+            name: `rejects ${JSON.stringify(badName,)} before deriving a path`,
+            fn: async () => {
+              expect(() => {
+                vmConfigPath(badName,);
+              },).toThrow('invalid VM name',);
+            },
+          },);
         },),
       ],
     },),
@@ -443,6 +337,53 @@ await describe({
         },);
         expect(config.name,).toBe('alpine',);
         expect(config.state.lastBootHypervisor,).toBeUndefined();
+      },
+    },),
+
+    it({
+      name: 'accepts the README JSONC example with comments and trailing commas',
+      fn: async () => {
+        const source = `{
+  // VM identity
+  "name": "alpine",
+  "importedFrom": "/tmp/alpine.qcow2",
+  "importedAt": "2026-01-01T00:00:00.000Z",
+  "diskSizeBytes": 1048576,
+  "boot": {
+    "memory": "4G",
+    "cpus": 4,
+  },
+  "state": {
+    "synced": true,
+    "checksums": {
+      "qcow2": "sha256:base",
+      "vhdx": "sha256:vhdx",
+    },
+  },
+}`;
+        const config = parseVmsyncConfig({
+          filePath: CONFIG_PATH,
+          source,
+        },);
+        expect(config.name,).toBe('alpine',);
+        expect(config.boot.cpus,).toBe(4,);
+        expect(config.state.checksums.vhdx,).toBe('sha256:vhdx',);
+      },
+    },),
+
+    it({
+      name: 'preserves comment-like text inside string fields',
+      fn: async () => {
+        const source = configJsonWith({
+          mutate: function commentLikeImportedFrom(config,) {
+            config.importedFrom = 'https://example.test/a//b/*c*/';
+          },
+        },);
+        const config = parseVmsyncConfig({
+          filePath: CONFIG_PATH,
+          source,
+        },);
+        expect(config.importedFrom,).toBe('https://example.test/a//b/*c*/',);
       },
     },),
 

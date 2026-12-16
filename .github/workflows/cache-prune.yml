@@ -50,7 +50,6 @@ jobs:
         // superseded by a newer one as well.
         const FAMILIES = [
           /^(cargo-v2-publish-(?:fs|nws|ml|gpc)-[A-Za-z0-9]+)-/u,
-          /^(cargo-v2-cli-git-release-[A-Za-z0-9]+)-/u,
           // The music player workflows: the key is the family, then the toolchain date, then a hash.
           /^(music-player-desktop-v1-.+?)-nightly-/u,
           /^(music-player-android-native-v1-.+?)-nightly-/u,

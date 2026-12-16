@@ -37,7 +37,6 @@ import {
   SANDBOX_ROOT_TEMPLATE,
   sandboxRootDir,
   sandboxRootPaths,
-  sessionStartHousekeepingHandler,
   sessionStartHousekeepingWriter,
 } from './session-start-housekeeping.ts';
 
@@ -169,34 +168,6 @@ await describe({
         },),
       ],
     },),
-    describe({
-      name: sessionStartHousekeepingHandler.name,
-      children: [
-        it({
-          name: 'runs root sentinel cleanup during session start housekeeping',
-          fn: async () => {
-            await using workspace = await makeWorkspace();
-            const headPath = join(workspace.path, 'HEAD',);
-            await writeFile(headPath, '',);
-
-            const event = {
-              session_id: 'session-start-housekeeping-test',
-              transcript_path: join(workspace.path, 'transcript.jsonl',),
-              cwd: workspace.path,
-              permission_mode: 'default',
-              hook_event_name: 'SessionStart',
-              source: 'startup',
-              model: 'test-model',
-            } satisfies SessionStartInput;
-
-            await sessionStartHousekeepingHandler(event,);
-
-            expect(await pathExists(headPath,),).toBe(false,);
-          },
-        },),
-      ],
-    },),
-
     describe({
       name: sandboxRootDir.name,
       children: [
@@ -430,6 +401,33 @@ await describe({
               .toBe('',);
             expect(sessionStartHousekeepingWriter(output,),)
               .toBe(NO_STDOUT,);
+          },
+        },),
+        it({
+          name: 'runs root sentinel cleanup during session start housekeeping',
+          fn: async () => {
+            await using workspace = await makeWorkspace();
+            const headPath = join(workspace.path, 'HEAD',);
+            await writeFile(headPath, '',);
+
+            await performHousekeeping({
+              event: {
+                session_id: 'session-start-housekeeping-test',
+                transcript_path: join(workspace.path, 'transcript.jsonl',),
+                cwd: workspace.path,
+                permission_mode: 'default',
+                hook_event_name: 'SessionStart',
+                source: 'startup',
+                model: 'test-model',
+              } satisfies SessionStartInput,
+              sandboxParentDirectory: join(workspace.path, 'sandbox-parent-cleanup',),
+              uid: NO_USER_IDENTIFIER,
+              readNotice: async function readNothing() {
+                return '';
+              },
+            },);
+
+            expect(await pathExists(headPath,),).toBe(false,);
           },
         },),
       ],

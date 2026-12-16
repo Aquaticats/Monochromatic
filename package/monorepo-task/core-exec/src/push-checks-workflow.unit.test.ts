@@ -452,8 +452,6 @@ function recordStepsOf({ job, }: { readonly job: WorkflowJob; },): readonly {
   /**
    Every check by the record step it is written by, so a step's name is matched without searching the catalogue.
    */
-  const checkOfName = new Map<string, PushCheck>();
-  for (const check of CHECK_CATALOGUE) checkOfName.set(recordStepNameOf({ check, },), check);
   return stepsOf({ job, },)
     .flatMap(function recordOf(step: WorkflowStep,) {
       /**
@@ -461,14 +459,20 @@ function recordStepsOf({ job, }: { readonly job: WorkflowJob; },): readonly {
        */
       const name = step.fields.get('name',) ?? '';
       /**
-       The check that name records, when it records one.
+       The check that name records, when it records one: a literal record step name, or one that carries a state token
+       after the catalogue's name.
        */
-      const check = checkOfName.get(name,);
-      return check === undefined ? [] : [{
-        name,
-        check,
-        step,
-      },];
+      for (const check of CHECK_CATALOGUE) {
+        const base = recordStepNameOf({ check, },);
+        if ((name === base) || name.startsWith(`${base} `,)) {
+          return [{
+            name,
+            check,
+            step,
+          },];
+        }
+      }
+      return [];
     },);
 }
 
@@ -925,12 +929,21 @@ await describe({
           },
         },),
         it({
-          name: 'runs the Oxlint package check after the step that prepares the pnpm dependencies, with the plan\'s range',
+          name: 'runs the Oxlint package check in its own job, with the plan\'s range and package list, so no other check waits behind it',
           fn: async () => {
             /**
-             The quick job's steps, in the order the runner runs them.
+             The Oxlint job.
              */
-            const steps = stepsOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            const job = jobOf({ id: 'oxlint-packages', },);
+            expect(job.id,).not.toBe(QUICK_JOB,);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job, },),
+              key: 'needs',
+            },),).toContain('quick',);
+            /**
+             The Oxlint job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job, },);
             /**
              Where the dependency preparation runs.
              */
@@ -946,8 +959,21 @@ await describe({
             expect(prepareAt,).toBeGreaterThanOrEqual(0,);
             expect(oxlintAt,).toBeGreaterThan(prepareAt,);
             expect(steps[oxlintAt]?.fields.get('run',),).toContain('ci-push-checks-oxlint-changed.ts',);
-            expect((steps[oxlintAt]?.lines ?? []).join('\n',),)
-              .toContain(`SINCE: \${{ steps.plan.outputs.check-oxlint-packages-since }}`,);
+            /**
+             The lint step's whole text, which holds its environment block.
+             */
+            const lintText = (steps[oxlintAt]?.lines ?? []).join('\n',);
+            expect(lintText,).toContain('SINCE: ${{ needs.quick.outputs.check-oxlint-packages-since }}',);
+            expect(lintText,).toContain('PACKAGES: ${{ needs.quick.outputs.check-oxlint-packages-packages }}',);
+            // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
+            expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
+              .some(function isOxlint(candidate: WorkflowStep,): boolean {
+                return (candidate.fields.get('id',) ?? '') === 'oxlint-packages';
+              },),).toBe(false,);
+            expect(valueOfKey({
+              lines: jobHeaderOf({ job: jobOf({ id: 'heavy-linux', },), },),
+              key: 'needs',
+            },),).not.toContain('oxlint-packages',);
           },
         },),
       ],
@@ -1013,8 +1039,17 @@ await describe({
                  */
                 const guard = record.step.fields.get('if',) ?? '';
                 expect(guard,).toContain(`check-${check.id}-runs == 'true'`,);
-                expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);
-                expect(guard,).toContain(outcomeGuardOf({ check, },),);
+                if (check.id === 'oxlint-packages') {
+                  // The Oxlint record step records the packages that passed even when another package is red, so it runs
+                  // whenever the lint step wrote its state rather than only on a green outcome.
+                  expect(guard,).toContain(`check-${check.id}-record != 'never'`,);
+                  expect(guard,).toContain('steps.oxlint-packages.outputs.record-state != \'\'',);
+                  expect(guard,).not.toContain('steps.oxlint-packages.outcome == \'success\'',);
+                }
+                else {
+                  expect(guard,).toContain(`check-${check.id}-record == 'on-success'`,);
+                  expect(guard,).toContain(outcomeGuardOf({ check, },),);
+                }
               }
             }
           },

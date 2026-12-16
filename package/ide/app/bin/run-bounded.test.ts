@@ -4,6 +4,8 @@
 // Why: the argv used to be copied into every task body, so a missing clippy mount or a limit change had to be found in
 // thirty-six places, and a missed copy showed up only when a task ran.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { boundedArguments, createRunBounded } from './run-bounded.ts';
 import type { ContainerBounds } from './container-bounds.ts';
@@ -66,4 +68,33 @@ test('a cargo run is the bounded podman command with cargo in front', () => {
   assert.deepEqual(calls[0]?.args.slice(-2), ['cargo', 'build']);
   assert.ok(!calls[0]?.args.includes('--network=none'));
   assert.deepEqual(calls[0]?.options, { stdio: 'inherit' });
+});
+
+// The task declarations beside the module and this test, so the hand-written podman limits are caught in both.
+const taskFiles = ['mise.toml', 'task.ts'];
+
+test('no task declaration writes a container bound by hand', () => {
+  for (const file of taskFiles) {
+    const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
+    for (const literal of ['--pids-limit=', '--memory=', '--cpus=', '--ulimit']) {
+      assert.ok(!text.includes(literal), `${file} writes ${literal} by hand; the bound comes from bin/container-bounds.ts`);
+    }
+  }
+});
+
+test('the listview algorithm task runs its controls through the shared bounded runner', () => {
+  for (const file of taskFiles) {
+    const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
+    assert.ok(text.includes("createRunBounded"), `${file} names no shared bounded runner`);
+    assert.ok(!text.includes('--pids-limit=128'), `${file} keeps the hand-written 128 process cap`);
+  }
+});
+
+test('both task declarations get the bounded runner from bin/run-bounded.ts', () => {
+  for (const file of taskFiles) {
+    const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8');
+    assert.ok(text.includes('createRunBounded'), `${file} does not import createRunBounded`);
+    assert.ok(!text.includes('const runBounded ='), `${file} re-declares runBounded`);
+    assert.ok(!text.includes('const runCargo ='), `${file} re-declares runCargo`);
+  }
 });

@@ -5508,6 +5508,11 @@ and every step reads the state a kill at the step before it leaves:
   pool and checkout,
   and it refuses a repository whose Git does not ignore `.claude/cli-git-trash`,
   because the copied Git administration must be left somewhere the disposal can prove.
+  A source with an unfinished merge in its main checkout (`MERGE_HEAD`) declines the same way,
+  with the check `the source has an unfinished merge:`,
+  because the clone would carry the open merge and its unmerged index,
+  and the ladder finishes the add with Git's own checkout and its line naming the operation,
+  so the add goes through and leaves the open merge where it is.
   A source holding a path the fill's own restore would refuse makes the whole route decline,
   so that add takes the ladder,
   and the decline prints one line on standard error before the ladder runs,
@@ -13503,6 +13508,12 @@ so it removes only a mark that still names its own record.
 The mark covers one worktree's install and nothing else:
 a worktree's records live in its own Git directory,
 so a merge in another worktree of the same repository installs beside this one.
+
+While a live install mark stands no merge record is settled:
+the next command beside the installing merge leaves every saved merge to the command after the install ends,
+so the installing merge's own files and index are never read as another merge's partial work
+and no line calls a merge at work interrupted
+(`binary_merge_at_once_endings_tests.rs`).
 
 A merge that finds the mark waits for it,
 bounded by `MERGE_LOCK_CEILING`,
@@ -24316,6 +24327,8 @@ Those blobs go into one pack file and its index in the commit's object directory
 written and renamed into place in this process and deflated on as many threads as the machine reports it can run
 (`commit_objects_pack.rs`),
 so the index names no object Git cannot read before the first Git start of the commit writes one.
+A thread the system refuses leaves that part to the thread that asked,
+so the pack holds the same bytes and a commit at the process limit goes on (issue 6995).
 A path this route does not take is staged by `git add` before the policies run,
 exactly as before:
 a link,
@@ -28347,6 +28360,13 @@ so an untouched conflicted path is not named;
 a resolution written over it is,
 and a resolution staged over it is named as content only the index holds,
 because the worktree still holds the recorded result.
+For a merge,
+a worktree path whose tree `HEAD` and the recorded result agree on is never rewritten by the reset:
+measured with Git 2.56.1,
+an unstaged edit there survives `git merge --abort`,
+so it is not work the abort discards and is not refused,
+while an unstaged edit on a path the merge changed is refused,
+and content the index holds is refused wherever it stands because the reset drops the index.
 Where Git recorded no result (a Git older than the ref,
 or a state none is written for),
 the listings compare each side with the other

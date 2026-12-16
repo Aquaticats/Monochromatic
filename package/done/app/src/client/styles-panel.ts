@@ -146,5 +146,15 @@ export const newTaskPanel: string = [
       },),
     ],
   },),
+  css({
+    at: 'media',
+    params: '(prefers-reduced-motion: reduce)',
+    children: [
+      css({
+        rule: '.new-task-panel[data-animating]',
+        decls: { 'animation-duration': cssS(0,), },
+      },),
+    ],
+  },),
 ]
   .join('',);

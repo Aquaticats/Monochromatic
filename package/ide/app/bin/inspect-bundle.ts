@@ -5,13 +5,13 @@
 // nested compositor, on a one-file project whose language configures no server.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { inflateSync } from 'node:zlib';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { compositor, demandCurrentCompositor, quietReply, silentFor } from './nested-compositor.ts';
+import { compositor, demandCurrentCompositor, quietReply, silentFor, sweepSessionLeftovers } from './nested-compositor.ts';
 import { isGrammarLibraryName } from './grammar-library-name.ts';
 import { isHexadecimalText } from './hexadecimal-text.ts';
 
@@ -178,31 +178,7 @@ const sampledColors = (png: Buffer): number => {
   }
   return colors.size;
 };
-// Stop and remove what a session may leave behind, and return what was found.
-// A compositor that ends by a signal leaves its hosted application, its private bus daemon, and that daemon's
-// directory, which carries the compositor's process id; a compositor that ends on `quit` leaves none of them.
-const sweep = ({ compositorProcess, application }: { compositorProcess: number | undefined; application: string }): string[] => {
-  // The compositor's private bus directory lives in the per-user runtime directory (see private_bus.rs).
-  const runtimeDirectory = process.env.XDG_RUNTIME_DIR;
-  if (runtimeDirectory === undefined || runtimeDirectory === '') throw new Error('XDG_RUNTIME_DIR is not set; the compositor bus directory lives there');
-  const directory = join(runtimeDirectory, 'monochromatic-nested-wayland-session-' + compositorProcess + '-0');
-  const found: string[] = [];
-  for (const entry of readdirSync('/proc')) {
-    if (!/^\d+$/.test(entry)) continue;
-    // A process may end between the listing and these reads; that is not a leftover.
-    let exe: string;
-    let command: string[];
-    try {
-      exe = readlinkSync('/proc/' + entry + '/exe');
-      command = readFileSync('/proc/' + entry + '/cmdline', 'utf8').split('\0');
-    } catch { continue; }
-    if (exe !== application && !command.some(part => part.includes(directory + sep))) continue;
-    found.push(command.filter(Boolean).join(' ').slice(0, 160));
-    try { process.kill(Number(entry), 'SIGKILL'); } catch { continue; }
-  }
-  if (existsSync(directory)) { found.push(directory); rmSync(directory, { recursive: true, force: true }); }
-  return found;
-};
+const sweep = ({ compositorProcess, application, project }: { compositorProcess: number | undefined; application: string; project: string }): string[] => sweepSessionLeftovers({ compositorProcess, application, project });
 const prepared = /source syntax prepared path=\S*fixture\.sql spans=(\d+)/;
 const unavailable = 'highlighting unavailable; retaining readable source';
 const settledOnSyntax = (text: string): boolean => prepared.test(text) || text.includes(unavailable);
@@ -295,7 +271,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
     else if (!output().includes('hosted client exited with code 0')) ending = 'the application did not exit with status 0; see ' + log;
     // The application's process may outlive the compositor's report by a moment; a real leftover outlives this wait.
     await wait(300);
-    const left = sweep({ compositorProcess: child.pid, application });
+    const left = sweep({ compositorProcess: child.pid, application, project });
     if (ending === undefined && left.length > 0) ending = 'the session left behind: ' + left.join('; ') + '; see ' + log;
     return { output: output(), frame, settledAfter, ending };
   } finally {
@@ -308,7 +284,7 @@ const session = async ({ name, application, cache, config, settled = settledOnSy
       clearTimeout(force);
     }
     writeFileSync(log, output());
-    const left = sweep({ compositorProcess: child.pid, application });
+    const left = sweep({ compositorProcess: child.pid, application, project });
     if (left.length > 0) console.error('Removed what the session left behind: ' + left.join('; '));
   }
 };

@@ -86,6 +86,10 @@ which makes and removes `<log>.lock` beside the log,
 the same directory the Claude Code handler's `log-lock.ts` takes.
 So an append of either writer and a trim of either one serialize with each other,
 and an append beside a trim loses nothing.
+The lock directory carries an `owner.json` record naming the process that took
+it, and a lock is taken over only when that process is proven gone, never on
+age; a removal compares the entry's inode and owner record with the one judged
+gone before discarding it, so a live holder's lock is never deleted by a peer.
 Should that lock time out,
 both an append and a trim refuse to run rather than run unlocked,
 so no writer can land between another trim's look at the path and its rename.
