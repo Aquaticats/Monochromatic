@@ -831,7 +831,7 @@ await describe({
             expect(releaseLines.map(function trimmed(line) {
               return line.trim();
             })).toContain(
-              `run: gh workflow run ${defaultWorkflow} --repo "$GITHUB_REPOSITORY" --ref main --raw-field "${releaseWorkflowInputs.crate}=$CRATE" --raw-field ${releaseWorkflowInputs.dryRun}=false --raw-field "${publishReleaseCommitInput}=$RELEASE_COMMIT"`,
+              `run: gh workflow run ${defaultWorkflow} --repo "$GITHUB_REPOSITORY" --ref main --raw-field "${releaseWorkflowInputs.crate}=$CRATE" --raw-field ${releaseWorkflowInputs.dryRun}=false --raw-field "${publishReleaseCommitInput}=\${RELEASE_COMMIT:?the release job named no commit}"`,
             );
           },
         }),
@@ -851,6 +851,11 @@ await describe({
               guardStepAt,
               guardStepAt + 12
             )).toContain(`        RELEASE_COMMIT: \${{ inputs.${publishReleaseCommitInput} }}`);
+            // The comparison asks GitHub through `gh`, which answers nothing in a workflow step without a token.
+            expect(publishLines.slice(
+              guardStepAt,
+              guardStepAt + 12
+            )).toContain(`        GH_TOKEN: \${{ github.token }}`);
             expect(publishLines.slice(
               guardStepAt,
               guardStepAt + 12

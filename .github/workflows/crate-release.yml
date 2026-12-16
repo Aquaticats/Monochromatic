@@ -159,4 +159,4 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         CRATE: ${{ inputs.crate }}
         RELEASE_COMMIT: ${{ needs.release.outputs.release_commit }}
-      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref main --raw-field "crate=$CRATE" --raw-field dry-run=false --raw-field "release-commit=$RELEASE_COMMIT"
+      run: gh workflow run cargo-publish.yml --repo "$GITHUB_REPOSITORY" --ref main --raw-field "crate=$CRATE" --raw-field dry-run=false --raw-field "release-commit=${RELEASE_COMMIT:?the release job named no commit}"

@@ -183,6 +183,8 @@ jobs:
         EVENT_NAME: ${{ github.event_name }}
         INPUT_CRATE: ${{ github.event.inputs.crate }}
         RELEASE_COMMIT: ${{ inputs.release-commit }}
+        # The comparison with the release commit asks GitHub through gh; reading is all this token may do.
+        GH_TOKEN: ${{ github.token }}
       run: node package/crate-release/cli/bin/detect-publish-state.ts
 
   # A crate whose state could not be computed stops that crate's chain and the run, never another crate's chain:
