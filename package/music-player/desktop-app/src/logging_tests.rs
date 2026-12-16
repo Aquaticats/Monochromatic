@@ -24,7 +24,8 @@ use crate::logging::log_capture::{
 /// The records are:
 /// a failure and a fallback warning from the chooser library,
 /// two ICU warnings,
-/// and the player's own records at two levels.
+/// the player's own records at two levels,
+/// and the Ogg demuxer's routine setup records at three levels.
 fn written(rust_log: Option<&str>) -> String {
     return capture_records(rust_log, || {
         tracing::error!(target: "rfd::backend::xdg_desktop_portal", "probe=chooser-error");
@@ -33,6 +34,9 @@ fn written(rust_log: Option<&str>) -> String {
         tracing::warn!(target: "icu_segmenter::complex", "probe=icu-segmentation-warn");
         tracing::info!(target: "music_player::ui_wire", "probe=app-info");
         tracing::debug!(target: "music_player::ui_wire", "probe=app-debug");
+        tracing::info!(target: "symphonia_format_ogg::demuxer", "probe=ogg-info");
+        tracing::warn!(target: "symphonia_format_ogg::demuxer", "probe=ogg-warn");
+        tracing::error!(target: "symphonia_format_ogg::demuxer", "probe=ogg-error");
     });
 }
 
@@ -115,14 +119,91 @@ fn an_invalid_rust_log_falls_back_to_the_default_level() {
 }
 
 #[test]
+fn the_default_filter_filters_routine_ogg_info_and_keeps_warn_and_error() {
+    let records = written(None);
+    assert!(
+        !records.contains("probe=ogg-info"),
+        "routine Ogg demuxer INFO records must stay out of the default log; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=ogg-warn"),
+        "Ogg demuxer warnings must still reach the sink; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=ogg-error"),
+        "Ogg demuxer errors must still reach the sink; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=app-info"),
+        "the player's own INFO records must still reach the sink; got {records:?}",
+    );
+}
+
+#[test]
+fn a_blank_rust_log_uses_the_default_filter() {
+    let records = written(Some("   "));
+    assert!(
+        !records.contains("probe=ogg-info"),
+        "a blank RUST_LOG must use the default filter; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=ogg-warn"),
+        "Ogg demuxer warnings must still reach the sink; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=ogg-error"),
+        "Ogg demuxer errors must still reach the sink; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=app-info"),
+        "the player's own INFO records must still reach the sink; got {records:?}",
+    );
+}
+
+#[test]
+fn an_invalid_rust_log_uses_the_default_filter_for_the_ogg_demuxer() {
+    let records = written(Some("music_player=nonsense"));
+    assert!(
+        !records.contains("probe=ogg-info"),
+        "an invalid RUST_LOG must use the default filter; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=ogg-warn"),
+        "Ogg demuxer warnings must still reach the sink; got {records:?}",
+    );
+    assert!(
+        records.contains("probe=ogg-error"),
+        "Ogg demuxer errors must still reach the sink; got {records:?}",
+    );
+}
+
+#[test]
+fn a_valid_ogg_rust_log_directive_restores_the_info_records() {
+    let records = written(Some("info,symphonia_format_ogg::demuxer=info"));
+    assert!(
+        records.contains("probe=ogg-info"),
+        "an operator who names the Ogg target must hear its INFO records; got {records:?}",
+    );
+}
+
+#[test]
+fn a_valid_rust_log_keeps_the_operator_choice_for_the_ogg_demuxer() {
+    let records = written(Some("info"));
+    assert!(
+        records.contains("probe=ogg-info"),
+        "a valid RUST_LOG keeps the existing filter behavior; got {records:?}",
+    );
+}
+
+#[test]
 fn directives_put_the_operator_last_so_the_override_wins() {
     assert_eq!(
         directives(None),
-        format!("{SILENT_TARGETS},{DEFAULT_LEVEL}")
+        format!("{SILENT_TARGETS},symphonia_format_ogg::demuxer=warn,{DEFAULT_LEVEL}")
     );
     assert_eq!(
         directives(Some("   ")),
-        format!("{SILENT_TARGETS},{DEFAULT_LEVEL}")
+        format!("{SILENT_TARGETS},symphonia_format_ogg::demuxer=warn,{DEFAULT_LEVEL}")
     );
     assert_eq!(
         directives(Some("  rfd=debug  ")),
