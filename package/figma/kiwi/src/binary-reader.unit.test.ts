@@ -35,14 +35,16 @@ const ZIGZAG_POSITIVE_BEYOND_UINT32 = ZIGZAG_BEYOND_UINT32_MAGNITUDE;
  */
 function varUintBytes(value: number,): Uint8Array {
   const bytes: number[] = [];
-  let remaining = value;
-  do {
-    let byte = remaining % 128;
-    remaining = Math.floor(remaining / 128,);
-    if (remaining > 0)
-      byte |= 0x80;
-    bytes.push(byte,);
-  } while (remaining > 0);
+  (function encode(): void {
+    let remaining = value;
+    do {
+      let byte = remaining % 128;
+      remaining = Math.floor(remaining / 128,);
+      if (remaining > 0)
+        byte |= 0x80;
+      bytes.push(byte,);
+    } while (remaining > 0);
+  })();
   return new Uint8Array(bytes,);
 }
 
@@ -54,7 +56,7 @@ function varUintBytes(value: number,): Uint8Array {
  @returns Unsigned zigzag value.
  */
 function zigzagEncode(value: number,): number {
-  return value < 0 ? (((value * -2) - 1)) : (value * 2);
+  return value < 0 ? (((-value) * 2) - 1) : (value * 2);
 }
 
 /**

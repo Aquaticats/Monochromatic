@@ -467,16 +467,15 @@ function utf8(text: string,): Uint8Array {
  @returns Thrown error.
  */
 async function zipRefusal(act: () => Promise<unknown>,): Promise<Error> {
-  let refusal: unknown;
   try {
     await act();
   }
   catch (error) {
-    refusal = error;
+    expect(error,).toBeInstanceOf(Error,);
+    expect(error,).not.toBeInstanceOf(RangeError,);
+    return error as Error;
   }
-  expect(refusal,).toBeInstanceOf(Error,);
-  expect(refusal,).not.toBeInstanceOf(RangeError,);
-  return refusal as Error;
+  throw new Error('Expected the archive to be refused',);
 }
 
 await describe({
@@ -636,7 +635,9 @@ await describe({
               entries: [{ content: utf8('zip64 payload',), name: 'a.txt', zip64: true, },],
             },);
             const entries = await extractZipEntries(archive,);
-            expect(new TextDecoder().decode(entries.get('a.txt',),),).toBe('zip64 payload',);
+            expect(
+              new TextDecoder().decode(entries.get('a.txt',),),
+            ).toBe('zip64 payload',);
           },
         },),
         it({
@@ -650,8 +651,12 @@ await describe({
               zip64: true,
             },);
             const entries = await extractZipEntries(archive,);
-            expect(new TextDecoder().decode(entries.get('a.txt',),),).toBe('first',);
-            expect(new TextDecoder().decode(entries.get('b.txt',),),).toBe('second',);
+            expect(
+              new TextDecoder().decode(entries.get('a.txt',),),
+            ).toBe('first',);
+            expect(
+              new TextDecoder().decode(entries.get('b.txt',),),
+            ).toBe('second',);
           },
         },),
         it({
