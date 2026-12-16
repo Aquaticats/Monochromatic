@@ -150,6 +150,94 @@ export function decimalRunEnd({
   return fractionEnd;
 }
 
+/**
+ Finds where one SVG path number ends: an optional sign, digits with an optional
+ fraction or a leading-point fraction, and an optional exponent.
+ 
+ @param text - text to scan
+ 
+ @param start - index the number begins at, at its sign, first digit, or leading point
+ 
+ @returns index one past the last character of the number, or `start` when no number starts there
+ 
+ @example
+ ```ts
+ svgNumberRunEnd({ text: '.5 1e3', start: 0 }); // 2
+ svgNumberRunEnd({ text: '.5 1e3', start: 3 }); // 6
+ ```
+ */
+export function svgNumberRunEnd({
+  text,
+  start,
+}: {
+  readonly text: string;
+  readonly start: number;
+},): number {
+  /**
+   Index the scan has reached.
+   */
+  let cursor = start;
+  /**
+   Character under examination, read at each step of the grammar.
+   */
+  const sign = text.charAt(cursor,);
+  if ((sign === '+') || (sign === '-'))
+    cursor += 1;
+  /**
+   Integer digits before a fraction point.
+   */
+  let integerDigits = 0;
+  while (isAsciiDigit(text.charAt(cursor,),)) {
+    cursor += 1;
+    integerDigits += 1;
+  }
+  if (text.charAt(cursor,) === '.') {
+    /**
+     Index one past the fraction point.
+     */
+    let fractionCursor = cursor + 1;
+    /**
+     Fraction digits after the point.
+     */
+    let fractionDigits = 0;
+    while (isAsciiDigit(text.charAt(fractionCursor,),)) {
+      fractionCursor += 1;
+      fractionDigits += 1;
+    }
+    if ((integerDigits === 0) && (fractionDigits === 0))
+      return start;
+    cursor = fractionCursor;
+  }
+  else if (integerDigits === 0) {
+    return start;
+  }
+  /**
+   Character that may open an exponent.
+   */
+  const exponentMarker = text.charAt(cursor,);
+  if ((exponentMarker === 'e') || (exponentMarker === 'E')) {
+    /**
+     Index of the exponent's first sign or digit.
+     */
+    let exponentCursor = cursor + 1;
+    /**
+     Optional exponent sign.
+     */
+    const exponentSign = text.charAt(exponentCursor,);
+    if ((exponentSign === '+') || (exponentSign === '-'))
+      exponentCursor += 1;
+    /**
+     Index where the exponent's digits start.
+     */
+    const exponentDigitsStart = exponentCursor;
+    while (isAsciiDigit(text.charAt(exponentCursor,),))
+      exponentCursor += 1;
+    if (exponentCursor > exponentDigitsStart)
+      cursor = exponentCursor;
+  }
+  return cursor;
+}
+
 //endregion Numbers
 
 //region Attributes

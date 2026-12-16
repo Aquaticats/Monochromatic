@@ -479,6 +479,29 @@ await describe({
         },),
 
         it({
+          name: 'tokenizes leading-point, signed, and exponent SVG numbers',
+          fn: async () => {
+            expect(parseSvgPathD('M.5 -.5 L1e3 +2 L1E-1 3',),).toStrictEqual([
+              {
+                type: 'M',
+                x: 0.5,
+                y: -0.5,
+              },
+              {
+                type: 'L',
+                x: 1_000,
+                y: 2,
+              },
+              {
+                type: 'L',
+                x: 0.1,
+                y: 3,
+              },
+            ],);
+          },
+        },),
+
+        it({
           name: 'throws when the path data ends after an X coordinate',
           fn: async () => {
             expect(function callTokenize(): void {
@@ -496,7 +519,7 @@ await describe({
           },
         },),
         it({
-          name: 'reads a second point as no number',
+          name: 'reads a second point as a leading-point decimal',
           fn: async () => {
             expect(parseSvgPathD('M0 0 H1.5.5',),).toStrictEqual([
               {
@@ -510,7 +533,7 @@ await describe({
               },
               {
                 type: 'H',
-                x: 5,
+                x: 0.5,
               },
             ],);
           },

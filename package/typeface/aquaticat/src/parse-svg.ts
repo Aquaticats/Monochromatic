@@ -9,6 +9,7 @@ import {
   decimalRunEnd,
   NOT_FOUND,
   selfClosingElements,
+  svgNumberRunEnd,
 } from './svg-strip-reader.ts';
 
 //region Types: data extracted from the master SVG
@@ -315,9 +316,10 @@ type PathToken =
 /**
  Reads every token of one path `d` attribute, in the order they appear.
  
- A command letter is one character of the five-letter alphabet; a number is a sign that a digit
- follows, then the same decimal run the transform reader uses. Separators and any other character
- are skipped one at a time, which is what makes `M0,0` and `M0 0` tokenize alike.
+ A command letter is one character of the five-letter alphabet; a number follows the SVG number
+ grammar (an optional sign, digits with a fraction or a leading-point fraction, and an optional
+ exponent). Separators and any other character are skipped one at a time, which is what makes
+ `M0,0` and `M0 0` tokenize alike.
  
  @param d - SVG path data string
  
@@ -351,19 +353,13 @@ function pathTokens(d: string,): PathToken[] {
       continue;
     }
     /**
-     Index the number's digits begin at, just past any sign.
+     Index one past the number, or `cursor` when no number starts here.
      */
-    const digitsStart = character === '-'
-      ? cursor + 1
-      : cursor;
-    /**
-     Index one past the number, or `digitsStart` when no digit follows.
-     */
-    const numberEnd = decimalRunEnd({
+    const numberEnd = svgNumberRunEnd({
       text: d,
-      start: digitsStart,
+      start: cursor,
     },);
-    if (numberEnd > digitsStart) {
+    if (numberEnd > cursor) {
       tokens.push({
         kind: 'number',
         text: d.slice(
