@@ -25,7 +25,6 @@ use super::add_proof_retry::{
     read_settle_marker,
     remove_settle_marker,
     settle_marker_tree,
-    write_settle_marker,
 };
 use super::add_proof_kept_clone::{
     a_verified_mounted_clone_is_held,
