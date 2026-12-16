@@ -98,16 +98,15 @@ export function captureSchemaDefaults(schema: Readonly<Record<string, ValueSchem
  the shape used when no schema option is configured,
  since no store shape can violate an absent schema.
  
- @param data - Store object the caller asked to validate.
+ @param _data - Store object the caller asked to validate.
  
  @example
  ```ts
  validateNothing({ theme: 'dark', });
  ```
  */
-function validateNothing(data: unknown,): void {
+function validateNothing(_data: unknown,): void {
   // Intentionally empty: without a schema every store passes.
-  void data;
 }
 
 //endregion Helpers
