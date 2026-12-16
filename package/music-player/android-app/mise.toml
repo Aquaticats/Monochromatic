@@ -254,13 +254,14 @@ run = [
 ]
 
 [tasks.lint]
-description = "Run Android Lint on the debug variant"
+description = "Run Android Lint on the debug variant and enforce KDoc on the Kotlin sources"
 dir = "{{config_root}}"
+depends = ["lint:detekt"]
 run = "./gradlew :app:lintDebug --no-daemon --console=plain"
 
 # Enforce KDoc on this app's Kotlin via the shared kotlin-linter (package/linter/kotlin).
 # Scans only this app's main source root so detekt never walks node_modules/build.
-# Picked up by the root `lint:detekt` fanout.
+# Picked up by this package's `lint` and the root `lint:detekt` fanout.
 [tasks."lint:detekt"]
 description = "Enforce KDoc on this app's Kotlin via the shared kotlin-linter"
 dir = "{{config_root}}"

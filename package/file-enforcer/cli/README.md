@@ -134,6 +134,14 @@ which the server uses.
   the schema default and the `harper-ls.excludePatterns` key are fixed in the rule,
   carried over from the retired TypeScript policy.
 
+## The `publish-exports` kind
+
+`publish-exports` is built into the engine and keeps every published `package/*/*/package.json`'s
+`publishConfig.exports` equal to its `exports` map without the `./ts` and `./ts/*` subpaths,
+which `doc/decision/npm-publishing.md` promises is the publish-time surface.
+A private package and a manifest without a `./ts` export are left untouched,
+and a `publishConfig` that is not an object is a `manifest-shape` finding that changes nothing.
+
 ## The `json-keys` kind
 
 `json-keys` is built into the engine rather than linked from another crate,
@@ -205,6 +213,14 @@ mise run //package/file-enforcer/cli:test
 
 The tests run the built binary in scratch worktrees with their own runtime directories,
 and a guard stops any server a test leaves.
+The watch notification test runs the binary on the private session bus of
+`package/nested-wayland-session/cli`'s notification recorder
+(`mise run //package/nested-wayland-session/cli:build:debug`),
+with a stand-in `notify-send` that records the watcher's arguments and forwards one `dbus-send` `Notify` call,
+and reads the notification back from that recorder's log.
+The stand-in keeps the test off the real desktop because this workstation's AppArmor profile for `/usr/bin/notify-send`
+refuses a bus socket on the private path
+(`doc/troubleshooting/notify-send-apparmor-refuses-a-private-session-bus.md`).
 
 ## Closure lint suppression
 

@@ -36,7 +36,13 @@
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/final/neutral/index.d.mts",
+        "default": "./dist/final/neutral/index.mjs"
+      }
+    }
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/i18n-compose/core"
 }

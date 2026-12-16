@@ -103,3 +103,25 @@ fn an_all_seedless_gate_flags_nothing() {
     assert!(!gate.any_candidate(b"anything at all", &mut |_rule, _pos| return true));
     assert!(!gate.prefilter_present(b"anything at all"));
 }
+
+#[test]
+fn a_gate_without_a_matcher_still_checks_every_seeded_rule() {
+    // A failed Aho-Corasick build leaves the matcher absent while seeded rules remain.
+    // The gate must then offer those rules at every possible start instead of reporting none.
+    let gate = SetGate {
+        prefilter: None,
+        matcher: None,
+        literal_rule: vec![0],
+    };
+    let mut positions = Vec::new();
+    gate.for_each_candidate(b"xxAKIA", &mut |rule, pos| {
+        if rule == 0 {
+            positions.push(pos);
+        }
+    });
+    assert!(
+        positions.contains(&2),
+        "the seeded rule must be offered at its match start; got {positions:?}"
+    );
+    assert!(gate.any_candidate(b"xxAKIA", &mut |rule, pos| return rule == 0 && pos == 2));
+}

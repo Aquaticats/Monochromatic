@@ -63,7 +63,8 @@ export default {
   ],
   },
   "lint": {
-  description: "Run Android Lint on the debug variant",
+  description: "Run Android Lint on the debug variant and enforce KDoc on the Kotlin sources",
+  depends: ["lint:detekt"],
   run: "./gradlew :app:lintDebug --no-daemon --console=plain",
   },
   "lint:detekt": {

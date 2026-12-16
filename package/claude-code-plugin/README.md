@@ -83,6 +83,13 @@ Each plugin's `.claude-plugin/plugin.json` and marketplace entry carry the plugi
 maintained separately from the private workspace `package.json` version,
 which is never published.
 
+## Check on every push
+
+A push that changes the plugin cluster, its source package or the build configuration builds every committed plugin
+bundle in the push-checks quick job and compares it with the tracked copy (`plugin-bundles`;
+`package/monorepo-task/core-exec/README.md`, "The committed plugin bundle check").
+A stale bundle fails with the plugin, the file and `mise run //<package>:build`.
+
 ## How a plugin is structured
 
 The handler logic for each plugin lives in `source/src/handler/{plugin}.ts`,

@@ -17,6 +17,10 @@ import {
 } from '@monochromatic-dev/logger-core/ts';
 import { HOOK_RUN_QUIET_INTERVALS, } from './constants.ts';
 import {
+  NO_HOOK_RUN_CLAIM,
+  type HookRunClaim,
+} from './hook-run-claim.ts';
+import {
   type HookRunMember,
   movedSince,
   stillTheSameProcess,
@@ -165,12 +169,16 @@ export function beginRun({ members }: Readonly<{ members: readonly HookRunMember
  @param procRoot - directory of the proc filesystem
  
  @param l - logger of the watch
+ 
+ @param claim - what the run says of itself as one that decides whether a call may run, or that it says nothing
+ 
+ @param runAgeMs - how long the run's own process has lived, in milliseconds
 
  @returns the run's record for the next pass
 
  @example
  ```ts
- await advanceRun({ previous, members, sessionPid: 4000, ending, procRoot: '/proc', l, },);
+ await advanceRun({ previous, members, sessionPid: 4000, ending, procRoot: '/proc', l, claim: NO_HOOK_RUN_CLAIM, runAgeMs: 6_000, },);
  ```
  */
 export async function advanceRun({
@@ -180,6 +188,8 @@ export async function advanceRun({
   ending,
   procRoot,
   l,
+  claim,
+  runAgeMs,
 }: Readonly<{
   previous: HookRunQuiet;
   members: readonly HookRunMember[];
@@ -187,6 +197,8 @@ export async function advanceRun({
   ending: HookRunEnding;
   procRoot: string;
   l: Logger;
+  claim: HookRunClaim | typeof NO_HOOK_RUN_CLAIM;
+  runAgeMs: number;
 }>,): Promise<HookRunQuiet> {
   /**
    The first member, which names the run in a line; every set holds at least the run's own process.
@@ -218,6 +230,20 @@ export async function advanceRun({
       told: '',
     };
   }
+  // A deciding run is left alone until its own bound is over and one further watcher interval has passed, so a hook that
+  // answers when its bound ends has its refusal written and its process seen gone before the watcher would end it.
+  if ((claim !== NO_HOOK_RUN_CLAIM) && (runAgeMs < (claim.deadlineMs + ending.intervalMs))) {
+    return {
+      phase: 'watching',
+      members,
+      quiet,
+      told: '',
+    };
+  }
+  /**
+   The clause a deciding run that stood past its bound adds to its line, when its claim named one.
+   */
+  const unjudged = claim === NO_HOOK_RUN_CLAIM ? {} : { unjudgedDeadlineMs: claim.deadlineMs, };
   /**
    The members the kernel took the end signal for, or every member of the set in the mode that only reports.
    */
@@ -244,6 +270,7 @@ export async function advanceRun({
     members: signalled.sent,
     signal: 'SIGTERM',
     refused: signalled.refused,
+    ...unjudged,
   },);
   if (ending.mode === 'end') l.warn(line,);
   else l.info(line,);
@@ -256,6 +283,7 @@ export async function advanceRun({
     told: '',
     sessionPid,
     program: run.program,
+    ...unjudged,
   };
 }
 
@@ -349,6 +377,7 @@ export async function escalateStopping({
     members: killed.sent,
     signal: 'SIGKILL',
     refused: killed.refused,
+    ...(record.unjudgedDeadlineMs === undefined ? {} : { unjudgedDeadlineMs: record.unjudgedDeadlineMs, }),
   },);
   if (ending.mode === 'end') l.warn(line,);
   else l.info(line,);

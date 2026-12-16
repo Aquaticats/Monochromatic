@@ -287,6 +287,33 @@
           "properties": {
             "kind": {
               "type": "string",
+              "const": "publish-exports"
+            },
+            "id": {
+              "type": "string",
+              "description": "Unique rule id."
+            },
+            "manifests": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Manifest globs."
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "manifests"
+          ],
+          "description": "Keep each published package's `publishConfig.exports` equal to its `exports` map without the `./ts` source subpaths."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
               "const": "mise-path-list"
             },
             "id": {

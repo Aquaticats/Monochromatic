@@ -93,6 +93,9 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden
 /// The name-description check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
+/// The worktree-place check and the place its settings name.
+use crate::running_every_check_in_order::the_built_in_policies::policy_worktree_place::check_worktree_place;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::WorktreePlaceOptions;
 /// The typed policy identities.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::PolicyId;
 /// The optional root-context check over candidates.
@@ -185,6 +188,8 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     /// The Markdown autofix policy's options,
     ///  linter and exclude patterns.
     pub markdown: MarkdownState,
+    /// The worktree-place policy's options.
+    pub(crate) worktree_place: WorktreePlaceOptions,
     /// Plain notices the checks produced for the person (the place a clean's saved repository went),
     /// shown before Git runs.
     pub notices: Vec<String>,
@@ -251,6 +256,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         scanner: unloaded_scanner(),
         // The linter is linked in, so it needs nothing from the invocation's environment and is ready at once.
         markdown: markdown_state(Box::new(embedded_linter())),
+        worktree_place: crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig::defaults().worktree_place,
         notices: Vec::new(),
         forwarded: None,
         environment: Vec::new(),
@@ -436,6 +442,14 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
             }
             PolicyId::NameDescription => {
                 return check_name_description(self.arguments.as_slice());
+            }
+            PolicyId::WorktreePlace => {
+                return check_worktree_place(
+                    &mut self.facts,
+                    &self.worktree_place,
+                    self.arguments.as_slice(),
+                    self.start_directory.path(),
+                );
             }
             PolicyId::AddExplicit => {
                 return check_add_explicit(

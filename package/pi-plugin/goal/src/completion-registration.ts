@@ -159,11 +159,26 @@ function registerGoalSettlementReview(
   pi.on(
     'agent_settled',
     async function reviewSettledGoal(
-      _event: ForeignBorrowed<AgentSettledEvent>,
+      event: ForeignBorrowed<AgentSettledEvent>,
       context: ForeignBorrowed<ExtensionContext>,
     ) {
-      if (settledRunWasAborted) {
-        settledRunWasAborted = false;
+      /**
+       Whether this settlement followed an explicit user stop, from Pi's final event or the low-level ending.
+       */
+      const settledRunWasAbortedNow = event.aborted || settledRunWasAborted;
+      settledRunWasAborted = false;
+      if (settledRunWasAbortedNow) {
+        /**
+         Names of the background processes still observed live when the goal was stopped.
+         */
+        const liveNames = backgroundProcessMonitor.liveBackgroundProcessNames();
+        if (liveNames.length > 0) {
+          context.ui
+            .notify(
+            `Goal saved; background processes still running: ${liveNames.join(', ')}`,
+            'info',
+            );
+        }
         return;
       }
       if ((!context.isIdle())
@@ -208,6 +223,7 @@ function registerGoalSettlementReview(
           handleReviewerUnavailable: unavailableHandler,
           createId,
           now,
+          ...(context.signal === undefined ? {} : { signal: context.signal, }),
         },);
       }
       catch (error) {

@@ -46,5 +46,10 @@
   },
   "private": false,
   "sideEffects": false,
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/watch-restart/cli"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/watch-restart/cli",
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/final/node/index.mjs"
+    }
+  }
 }

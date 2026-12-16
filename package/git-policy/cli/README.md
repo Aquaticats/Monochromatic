@@ -883,9 +883,28 @@ run the real Git unchanged.
   A kill at any step leaves the claim,
   the slot and the registration,
   and the next add at the slot resumes from the phase the record names.
-  After removal the old folder's identity can still be recorded by root.
-  An add to that vacant name uses ordinary Git if no binding,
-  destruction plan or clone dataset remains.
+  Any unmount the handler serves ends the slot's record after the unmount,
+  whether a removal or the account asked for it,
+  because root cannot tell the two apart;
+  the account gains nothing a fresh name would not give it,
+  since root reaches the folder only through the walk that follows no link and crosses no mount.
+  The end runs after the answer to the request and still under the slot's claim,
+  so a slow drive cannot make the waiting command give up on an unmount that is done,
+  and only once the live slot folder is the one the record names,
+  so a name used, removed and used again is a ZFS clone again.
+  The compare that refuses a folder put in place of the recorded one holds while the record stands,
+  from the first observation that publishes it to the unmount that ends it;
+  after the record has ended,
+  a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
+  A removal killed between the unmount and the end of the record leaves the record standing,
+  and that one name gets an ordinary checkout until a later removal that root serves ends it;
+  a removal run again after such a kill answers from the finished staged unmount and ends no record.
+  A record whose folder is gone without such an unmount,
+  including one an earlier release left,
+  still keeps the slot off the clone route:
+  an add to that vacant name uses ordinary Git if no binding,
+  destruction plan or clone dataset remains,
+  and a folder put in the place of the recorded one is refused.
   This ordinary add keeps Git's own lock and checkout options.
   For a ZFS clone use a fresh folder name such as `topic-2`.
   Use lowercase ASCII letters and digits with hyphens only inside the name.
@@ -2707,6 +2726,16 @@ and the exit status never depends on it.
 A repository that wants the doctor to go on naming a record whose index file is gone sets
 `keepOrphanedOwedIndexRecords: true` (see "Configuration").
 
+The doctor also names registered worktrees outside the repository's worktree place,
+one line each on standard error,
+when the repository lists `worktree-place` and does not set it to `off`
+(see "Policies").
+Each line names the worktree,
+the place,
+and the `git worktree move --` and `git worktree remove --` commands that would move or remove it.
+Nothing is moved and nothing is refused,
+and the exit status never depends on it.
+
 After the filesystem section the doctor prints one line,
 `repository link: <message>`,
 when the file `~/.config/monochromatic-dev/repository-link.json` exists (the move of the repository to the 860 drive recorded it):
@@ -3035,7 +3064,23 @@ Stay out of the worktree until the command finishes,
 including when it resumes a previous attempt.
 If the command is interrupted,
 check `git monochromatic-git-policy-cli doctor` before retrying.
-A completed removal can leave a protected slot record after its worktree folder has gone.
+Any unmount the handler serves ends the slot's record after the unmount,
+whether a removal or the account asked for it,
+because root cannot tell the two apart;
+the account gains nothing a fresh name would not give it,
+since root reaches the folder only through the walk that follows no link and crosses no mount.
+The end runs after the answer to the request and still under the slot's claim,
+and only once the live slot folder is the one the record names.
+The compare that refuses a folder put in place of the recorded one holds while the record stands,
+from the first observation that publishes it to the unmount that ends it;
+after the record has ended,
+a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
+A removal killed between the unmount and the end of the record leaves the record standing,
+and that one name gets an ordinary checkout until a later removal that root serves ends it;
+a removal run again after such a kill answers from the finished staged unmount and ends no record.
+A record whose folder is gone without such an unmount,
+including one an earlier release left,
+can still stand after its worktree folder has gone.
 The doctor lists every missing path.
 The first missing folder with a matching record gets the recovery instructions for that report.
 A missing folder alone cannot confirm a successful removal.
@@ -7472,6 +7517,7 @@ The keys `plugins` and `trust` are refused.
     // A severity with options.
     "markdown/autofix": ["warn", { "rules": ["lfs-image-url"], "exclude": ["package/ssg/"] }],
     "name-description": "error",
+    "worktree-place": ["error", { "place": ".claude/worktrees" }],
     "mono/forbidden-root-context": "error",
     "mono/dependent-version-bump": "error",
     "mono/catalog-specifiers": "error",
@@ -7487,7 +7533,7 @@ a wrong type or an unknown policy id is a configuration failure that exits `2` b
 
 The wrapper ships these policies and no others.
 The first five run at their default severity without being listed.
-The last six run only where the file lists them.
+The remaining policies run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
 and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
 
@@ -7609,6 +7655,27 @@ and a configuration that does not name a policy behaves exactly as it did before
    a wrapper refuses a configuration that names a policy it does not ship,
    so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
    `"name-description": "error"` in the release that ships the policy.
+- `worktree-place`:
+   default `error`,
+   options `place` (a folder relative to the main checkout's top level and inside the repository,
+   default `.claude/worktrees`).
+  Refuses at `pre-forward` a `git worktree add` or `git worktree move` through the wrapper whose destination is outside `place`,
+   whatever the add's form and whether or not `--no-worktree-copy` is given,
+   and refuses a destination the wrapper cannot read with the reason.
+  A repository that does not list the policy refuses nothing.
+  The refusal names the refused destination,
+   the place and its setting,
+   and the command as it would be accepted,
+   and `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
+  It does not reach `/usr/bin/git`,
+   an add behind a `!` alias,
+   an add from a bare repository,
+   or `git worktree repair`.
+  Existing worktrees outside the place are left where they are,
+   and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own without changing its exit status.
+  Issue 6313;
+   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+   "The shape of the worktree rule (issue 6313)".
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over staged Markdown inside the commit,

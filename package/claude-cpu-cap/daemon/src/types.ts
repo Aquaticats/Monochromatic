@@ -1,3 +1,4 @@
+import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import type { HookRunMember, } from './hook-run-counters.ts';
 import type { ProcessEntry, } from './process-table.ts';
 
@@ -48,6 +49,10 @@ export type Paths = Readonly<{
    Directory of the daily sample CSV files.
    */
   sampleDir: string;
+  /**
+   Folder the deciding hook runs write their claims to.
+   */
+  hookClaimsDir: string;
 }>;
 
 /**
@@ -134,6 +139,56 @@ export type PowerSample = Readonly<{
    Average clock over all threads in MHz.
    */
   mhz: number;
+}>;
+
+/**
+ Everything a pass needs that does not change between passes.
+ */
+export type PassInputs = Readonly<{
+  /**
+   Paths the watcher reads and writes.
+   */
+  paths: Paths;
+  /**
+   Discovered sensor locations.
+   */
+  sensors: Sensors;
+  /**
+   Alert limits.
+   */
+  limits: Limits;
+  /**
+   Tctl in degrees Celsius at which the chip regulates clocks.
+   */
+  thermalTargetCelsius: number;
+  /**
+   Clock in MHz with boost off, the reference for the throttle shortfall.
+   */
+  boostOffMhz: number;
+  /**
+   Package watts step between passes that starts burst mode.
+   */
+  burstStepWatts: number;
+  /**
+   Hardware thread count.
+   */
+  totalThreads: number;
+  /**
+   Limits of the session watch and of the host's memory.
+   */
+  sessionLimits: SessionLimits;
+  /**
+   The signal boundary and the mode the hook-run watch runs in, which a test hands a recording one instead of.
+   */
+  ending: HookRunEnding;
+  /**
+   Channel the desktop is told through when a session or the host's memory passes a limit; a pass never waits for it.
+   */
+  notify: NotifyDesktop;
+  /**
+   Parent logger.
+   */
+  l: Logger;
 }>;
 
 /**
@@ -278,6 +333,11 @@ export type HookRunQuiet =
        Program name of the run, kept for the same line.
        */
       program: string;
+      /**
+       The deadline the run stood past before the watcher ended it, when its claim named one. The line then says a call
+       went through unjudged by it.
+       */
+      unjudgedDeadlineMs?: number;
     }>;
 
 /**

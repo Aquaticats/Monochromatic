@@ -3,7 +3,7 @@
 //! this file holds `decode_rule`,
 //! which reads `kind` and `id` and hands the rest of the object to the reader of that kind.
 //!  The readers live beside it:
-//! `config_decode_rules_built_in_kinds` holds the seven kinds this crate implements,
+//! `config_decode_rules_built_in_kinds` holds the eight kinds this crate implements,
 //! `config_decode_rules_kinds_from_other_crates` holds the three kinds another crate supplies a builder for,
 //! `config_decode_rules_key_edits` holds the `edits` array that `toml-keys` and `json-keys` share,
 //! and `config_decode_rules_path_and_mode_readers` holds the repo-relative path and octal mode members that several kinds read.
@@ -24,6 +24,7 @@
 /// `decode_mode_only`,
 /// `decode_mise_path_list`,
 /// `decode_package_licenses`,
+/// `decode_publish_exports`,
 /// `decode_split_lines`,
 /// `decode_toml_keys` from `crate::config_decode_rules_built_in_kinds`.
 use crate::config_decode_rules_built_in_kinds::{
@@ -33,6 +34,7 @@ use crate::config_decode_rules_built_in_kinds::{
     decode_mise_path_list,
     decode_mode_only,
     decode_package_licenses,
+    decode_publish_exports,
     decode_split_lines,
     decode_toml_keys,
 };
@@ -78,6 +80,7 @@ pub fn decode_rule(
         "mirror" => return Some(decode_mirror(reader, object, pointer, id)),
         "toml-keys" => return Some(decode_toml_keys(reader, object, pointer, id)),
         "json-keys" => return Some(decode_json_keys(reader, object, pointer, id)),
+        "publish-exports" => return Some(decode_publish_exports(reader, object, pointer, id)),
         "mise-path-list" => return Some(decode_mise_path_list(reader, object, pointer, id)),
         "split-lines" => return Some(decode_split_lines(reader, object, pointer, id)),
         "rust-catalog" => return Some(decode_rust_catalog(reader, object, pointer, id)),

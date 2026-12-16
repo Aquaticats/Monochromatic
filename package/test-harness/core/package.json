@@ -44,5 +44,14 @@
     "@types/chai-as-promised": "catalog:",
     "@types/sinon-chai": "catalog:",
     "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/final/neutral/index.d.mts",
+        "node": "./dist/final/node/index.mjs",
+        "default": "./dist/final/neutral/index.mjs"
+      }
+    }
   }
 }

@@ -176,7 +176,7 @@ await describe({
          The tasks mise runs before the unit test task.
          */
         const depends = await declaredDependenciesOf(TEST_UNIT_TASK,);
-        // 6 test files import or spawn `dist/final/node`, and only the `build` task writes that folder.
+        // The unit test files import or spawn `dist/final/node`, and only the `build` task writes that folder.
         expect(depends,).toContain(BUILD_TASK,);
       },
     },),

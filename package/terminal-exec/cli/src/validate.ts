@@ -5,6 +5,7 @@
  @module
  */
 
+import { constants, } from 'node:fs';
 import {
   access,
   stat,
@@ -48,6 +49,26 @@ const l = tagged({
 export const NO_TERMINAL: unique symbol = Symbol('terminal-exec/no usable terminal could be resolved',);
 
 /**
+ Confirms one candidate path is a regular file the process may execute.
+
+ @param candidate - Absolute path to check.
+
+ @throws Error when the path cannot be read, is not a regular file, or lacks execute permission.
+ */
+async function assertExecutable(candidate: string,): Promise<void> {
+  /**
+   File status following symbolic links; only a regular file may be executed.
+   */
+  const info = await stat(candidate,);
+  if (!info.isFile())
+    throw new Error(`not a regular file: ${candidate}`,);
+  await access(
+    candidate,
+    constants.X_OK,
+  );
+}
+
+/**
  Checks if an executable exists in `$PATH` using platform-native resolution.
  
  @param name - Executable name or absolute path.
@@ -57,7 +78,7 @@ export const NO_TERMINAL: unique symbol = Symbol('terminal-exec/no usable termin
 async function executableExists({ name, }: { readonly name: string; },): Promise<boolean> {
   if (name.startsWith('/',)) {
     try {
-      await stat(name,);
+      await assertExecutable(name,);
       return true;
     }
     catch (error) {
@@ -70,7 +91,7 @@ async function executableExists({ name, }: { readonly name: string; },): Promise
   }
   return await which({
     name,
-    access,
+    access: assertExecutable,
   },) !== EXECUTABLE_NOT_ON_PATH;
 }
 

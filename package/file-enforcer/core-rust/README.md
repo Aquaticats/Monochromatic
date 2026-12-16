@@ -270,6 +270,14 @@ and the warning says the rule's outputs are neither written nor checked.
   A manifest over 64 KiB is refused by name rather than read:
   the largest of this repository's 245 matched manifests on 2026-11-26 is 4324 bytes,
   and the rule parses a manifest once per edit.
+- `publish-exports`:
+  keeps each published package manifest's `publishConfig.exports` equal to its `exports` map without
+  the `./ts` and `./ts/*` source subpaths,
+  so a published package offers only its built artifact (`doc/decision/npm-publishing.md`).
+  A package whose `private` member is `true`,
+  a manifest without a `./ts` export,
+  and one that already carries the wanted value are left untouched;
+  a `publishConfig` that is not an object is a `manifest-shape` finding.
 - `mise-path-list`:
   a Mise config listing the existing non-empty directories matching the globs.
 - `split-lines`:
@@ -327,6 +335,10 @@ A socket path over 100 bytes fails with `socket-path-too-long`.
   re-checks when something changes,
   warns with `generated-file-edited` when a drifted file was itself among the changed paths,
   and then writes.
+  After it reverts such a hand edit on Linux,
+  one bounded `notify-send --app-name=file-enforcer --urgency=critical "file-enforcer: write protected"`
+  tells the desktop which file was put back;
+  a missing or refusing notification service is ignored and never fails the watch run.
   Access events are ignored,
   because the run reads files.
 

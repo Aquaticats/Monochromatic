@@ -18,6 +18,52 @@ fn environment_change(
         .map(|(_key, value)| return value.map(OsStr::to_os_string));
 }
 
+/// A hosted client a signal killed reports a non-zero shell-convention code.
+#[test]
+fn a_signal_killed_child_reports_a_nonzero_code() {
+    let status = Command::new("sh")
+        .arg("-c")
+        .arg("kill -TERM $$")
+        .status()
+        .expect("waiting on the signal-killed fixture child");
+    let signal = status
+        .signal()
+        .expect("the fixture child was killed by a signal");
+    assert_eq!(
+        reported_exit_code(status),
+        SIGNAL_EXIT_CODE_OFFSET + signal
+    );
+    assert_ne!(reported_exit_code(status), 0);
+}
+
+/// A hosted client that exited normally keeps its own exit code.
+#[test]
+fn a_normal_exit_keeps_the_childs_code() {
+    // What: The two codes an ordinary exit can carry for this check.
+    // Why: 0 stays 0 and a failure code stays itself.
+    for code in [0, 7] {
+        let status = Command::new("sh")
+            .arg("-c")
+            .arg(format!("exit {code}"))
+            .status()
+            .expect("waiting on the normally exiting fixture child");
+        assert_eq!(reported_exit_code(status), code);
+    }
+}
+
+/// Closing the nested window while a hosted app runs asks that app to close instead of leaving the loop at once.
+#[test]
+fn closing_the_window_with_a_running_child_requests_its_shutdown() {
+    assert!(matches!(
+        window_close_action(true),
+        WindowCloseAction::RequestShutdown
+    ));
+    assert!(matches!(
+        window_close_action(false),
+        WindowCloseAction::StopLoop
+    ));
+}
+
 /// Confirms graceful-shutdown deadline distinguishes pending and expired states.
 #[test]
 fn shutdown_deadline_expires_only_at_or_after_deadline() {

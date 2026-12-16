@@ -112,7 +112,9 @@ or the workflow.
       `module`,
       `types`,
       `typings`,
-      or `bin` target fails before upload,
+      or `bin` target,
+      or whose packed manifest still exports the `./ts` source subpaths,
+      fails before upload,
 4.   publishes each tarball with a fresh OIDC workload token,
       moving `latest` only forward (older versions get `backfill`).
 

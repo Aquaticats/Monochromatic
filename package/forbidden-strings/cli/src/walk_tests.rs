@@ -231,7 +231,7 @@ fn list_files_excludes_submodule_gitlink_entries() {
         .files;
     let normalized: Vec<String> = files
         .iter()
-        .map(|p| return p.trim_start_matches("./").to_string())
+        .map(|p| return p.to_string_lossy().trim_start_matches("./").to_string())
         .collect();
     assert!(
         normalized.iter().any(|p| return p.ends_with("real.txt")),
@@ -359,7 +359,7 @@ fn seed_repository(
 // ```ts
 // function listed(root: string): string[] { return listFiles(root); }
 // ```
-fn listed(root: &Path) -> Vec<String> {
+fn listed(root: &Path) -> Vec<PathBuf> {
     return list_files(root.to_str().expect("root utf8"))
         .expect("list_files")
         .files;
@@ -394,9 +394,9 @@ fn relative_listing(root: &Path) -> Vec<String> {
 // ```
 fn relative_to(
     root: &Path,
-    path: &str,
+    path: &Path,
 ) -> String {
-    let entry: &Path = Path::new(path);
+    let entry: &Path = path;
     let relative: &Path = entry.strip_prefix(root).unwrap_or(entry);
     return relative
         .to_str()

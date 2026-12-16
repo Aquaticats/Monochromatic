@@ -30,7 +30,9 @@ export {
   inspectPackedTarball,
   missingEntryTargets,
   PackedTarballEntryError,
+  PackedTarballSourceSubpathError,
   type MissingEntryTarget,
+  typescriptSourceSubpathExports,
 } from './packed-tarball.ts';
 export {
   PackedTarballSmokeError,

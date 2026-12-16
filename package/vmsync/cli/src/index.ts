@@ -28,7 +28,14 @@ export { isVmNameChar, } from './config.ts';
  
  @internal
  */
-export { stripJsoncComments, } from './config.ts';
+export { stripJsoncComments, } from './jsonc-comments.ts';
+
+/**
+ The JSONC parse and field validation `readConfig` runs before returning a config.
+ 
+ @internal
+ */
+export { parseVmsyncConfig, } from './config-validation.ts';
 
 /**
  The VM-name validation `import` and `config` both rely on.
@@ -66,6 +73,20 @@ export { nameFromPath, } from './import.ts';
 export { parseMemoryToBytes, } from './boot.ts';
 
 /**
+ The overlay creator `bootKvm` uses, exposed so its no-overwrite guard is tested.
+ 
+ @internal
+ */
+export { createOverlay, } from './qemu-img.ts';
+
+/**
+ The Hyper-V boot script builder, exposed so its PowerShell quoting is tested.
+ 
+ @internal
+ */
+export { buildHypervBootScript, } from './boot.ts';
+
+/**
  The whitespace scan `qemu-img` runs over a `sha256sum` line.
  
  @internal
@@ -78,3 +99,10 @@ export { firstWhitespaceIndex, } from './qemu-img.ts';
  @internal
  */
 export { ddTransferArgs, } from './nbd.ts';
+
+/**
+ Path of the mvm CLI entry the VM lifecycle suite runs.
+ 
+ @internal
+ */
+export { mvmCliEntryPath, } from './mvm-cli-entry-path.ts';

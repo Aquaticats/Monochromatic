@@ -15,11 +15,11 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import { removePolicyRules, } from '../dist/final/node/tunnel-route.mjs';
 import {
-  removePolicyRules,
   untaggedSuppressionRules,
   untaggedSuppressionWarning,
-} from '../dist/final/node/tunnel-route.mjs';
+} from '../dist/final/node/tunnel-suppression-warning.mjs';
 
 /**
  Protocol tag this program writes on the main-table suppression it installs.
@@ -188,6 +188,41 @@ await describe({
           '-4 rule show',
           '-6 rule show',
         ],);
+      },
+    },),
+    it({
+      name: 'removes nothing at all for a tunnel an earlier build set up when another interface has claimed a table or a preference, because a rule found by shape may belong to that interface',
+      fn: async () => {
+        /**
+         Scratch runtime directory holding the other interface's claim.
+         */
+        const runtime = await mkdtemp(join(scratchRoot(), 'wg-quicker-route-claims-',),);
+        /**
+         What the removal sees.
+         */
+        const previous = { WG_QUICKER_RUNTIME_DIRECTORY: process.env.WG_QUICKER_RUNTIME_DIRECTORY, };
+        process.env.WG_QUICKER_RUNTIME_DIRECTORY = runtime;
+        await writeFile(
+          join(runtime, 'tunnel-claim-of-another.policy.json',),
+          JSON.stringify({
+            version: 1,
+            interfaceName: 'wganother',
+            table: Number(POLICY_TABLE,),
+            suppressionPreference: 32_764,
+            families: ['-4',],
+          },),
+        );
+        await using restoreRuntime = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            if (previous.WG_QUICKER_RUNTIME_DIRECTORY === undefined)
+              delete process.env.WG_QUICKER_RUNTIME_DIRECTORY;
+            else
+              process.env.WG_QUICKER_RUNTIME_DIRECTORY = previous.WG_QUICKER_RUNTIME_DIRECTORY;
+            await rm(runtime, { recursive: true, force: true, },);
+          },
+        };
+        const calls = await callsOf({ fwmark: POLICY_TABLE, },);
+        expect(calls.filter((call,) => call.includes('delete',),),).toEqual([],);
       },
     },),
     it({

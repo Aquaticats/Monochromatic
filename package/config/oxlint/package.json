@@ -48,5 +48,13 @@
     "./ts/*": "./src/*"
   },
   "description": "Shared oxlint configuration for Monochromatic repositories, exported as a typed OxlintConfig object.",
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/oxlint"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/config/oxlint",
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/final/node/index.d.mts",
+        "default": "./dist/final/node/index.mjs"
+      }
+    }
+  }
 }

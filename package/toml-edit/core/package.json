@@ -43,7 +43,14 @@
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/final/neutral/index.d.mts",
+        "node": "./dist/final/node/index.mjs",
+        "default": "./dist/final/neutral/index.mjs"
+      }
+    }
   },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/toml-edit/core"
 }

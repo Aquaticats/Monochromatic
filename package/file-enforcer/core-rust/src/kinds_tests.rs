@@ -841,6 +841,267 @@ fn json_keys_refuses_a_manifest_over_its_size_bound_by_name() {
 }
 
 #[test]
+fn publish_exports_mirrors_exports_without_ts_into_publish_config_and_converges() {
+    let dir = scratch_dir();
+    let manifest = concat!(
+        "{\n",
+        "  \"name\": \"@example/a\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": {\n",
+        "    \".\": {\n",
+        "      \"types\": \"./dist/index.d.mts\",\n",
+        "      \"default\": \"./dist/index.mjs\"\n",
+        "    },\n",
+        "    \"./ts\": \"./src/index.ts\",\n",
+        "    \"./ts/*\": \"./src/*\"\n",
+        "  },\n",
+        "  \"publishConfig\": {\n",
+        "    \"access\": \"public\",\n",
+        "    \"provenance\": true\n",
+        "  }\n",
+        "}\n",
+    );
+    write_files(dir.path(), &[("package/x/a/package.json", manifest)]);
+    let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
+        "manifests": ["package/*/*/package.json"]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, check());
+    assert_eq!(code1, 1, "a manifest worth the override is drift: {events1:?}");
+    let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    let written = read_text(dir.path(), "package/x/a/package.json");
+    let expected = concat!(
+        "{\n",
+        "  \"name\": \"@example/a\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": {\n",
+        "    \".\": {\n",
+        "      \"types\": \"./dist/index.d.mts\",\n",
+        "      \"default\": \"./dist/index.mjs\"\n",
+        "    },\n",
+        "    \"./ts\": \"./src/index.ts\",\n",
+        "    \"./ts/*\": \"./src/*\"\n",
+        "  },\n",
+        "  \"publishConfig\": {\n",
+        "    \"access\": \"public\",\n",
+        "    \"provenance\": true,\n",
+        "    \"exports\": {\n",
+        "      \".\": {\n",
+        "        \"types\": \"./dist/index.d.mts\",\n",
+        "        \"default\": \"./dist/index.mjs\"\n",
+        "      }\n",
+        "    }\n",
+        "  }\n",
+        "}\n",
+    );
+    assert_eq!(written, expected, "only publishConfig.exports is added");
+    let (code3, events3) = run_config(dir.path(), config, check());
+    assert_eq!(code3, 0, "a second check is clean: {events3:?}");
+}
+
+#[test]
+fn publish_exports_adds_publish_config_when_the_manifest_has_none() {
+    let dir = scratch_dir();
+    let manifest = concat!(
+        "{\n",
+        "  \"name\": \"@example/b\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": {\n",
+        "    \".\": \"./dist/index.mjs\",\n",
+        "    \"./ts\": \"./src/index.ts\"\n",
+        "  }\n",
+        "}\n",
+    );
+    write_files(dir.path(), &[("package/x/b/package.json", manifest)]);
+    let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
+        "manifests": ["package/*/*/package.json"]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let written = read_text(dir.path(), "package/x/b/package.json");
+    let expected = concat!(
+        "{\n",
+        "  \"name\": \"@example/b\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": {\n",
+        "    \".\": \"./dist/index.mjs\",\n",
+        "    \"./ts\": \"./src/index.ts\"\n",
+        "  },\n",
+        "  \"publishConfig\": {\n",
+        "    \"exports\": {\n",
+        "      \".\": \"./dist/index.mjs\"\n",
+        "    }\n",
+        "  }\n",
+        "}\n",
+    );
+    assert_eq!(written, expected, "publishConfig is created with the stripped exports");
+    let (code2, events2) = run_config(dir.path(), config, check());
+    assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
+fn publish_exports_skips_private_packages_and_maps_without_omitted_subpaths() {
+    let dir = scratch_dir();
+    let private = concat!(
+        "{\n",
+        "  \"name\": \"@example/private\",\n",
+        "  \"private\": true,\n",
+        "  \"exports\": { \".\": \"./dist/index.mjs\", \"./ts\": \"./src/index.ts\" }\n",
+        "}\n",
+    );
+    let built_only = concat!(
+        "{\n",
+        "  \"name\": \"@example/built\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": { \".\": \"./dist/index.mjs\" }\n",
+        "}\n",
+    );
+    let string_exports = concat!(
+        "{\n",
+        "  \"name\": \"@example/string\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": \"./dist/index.mjs\"\n",
+        "}\n",
+    );
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/private/package.json", private),
+            ("package/x/built/package.json", built_only),
+            ("package/x/string/package.json", string_exports),
+        ],
+    );
+    let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
+        "manifests": ["package/*/*/package.json"]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, check());
+    assert_eq!(code1, 0, "nothing to change: {events1:?}");
+    let (code2, events2) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code2, 0, "{events2:?}");
+    assert_eq!(read_text(dir.path(), "package/x/private/package.json"), private);
+    assert_eq!(read_text(dir.path(), "package/x/built/package.json"), built_only);
+    assert_eq!(read_text(dir.path(), "package/x/string/package.json"), string_exports);
+}
+
+#[test]
+fn publish_exports_rewrites_a_stale_override_without_touching_the_other_members() {
+    let dir = scratch_dir();
+    let stale = concat!(
+        "{\n",
+        "  \"name\": \"@example/stale\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": { \".\": \"./dist/index.mjs\", \"./ts\": \"./src/index.ts\" },\n",
+        "  \"publishConfig\": {\n",
+        "    \"access\": \"public\",\n",
+        "    \"exports\": { \".\": \"./dist/index.mjs\", \"./ts\": \"./src/index.ts\" }\n",
+        "  }\n",
+        "}\n",
+    );
+    write_files(dir.path(), &[("package/x/stale/package.json", stale)]);
+    let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
+        "manifests": ["package/*/*/package.json"]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let written = read_text(dir.path(), "package/x/stale/package.json");
+    let expected = concat!(
+        "{\n",
+        "  \"name\": \"@example/stale\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": { \".\": \"./dist/index.mjs\", \"./ts\": \"./src/index.ts\" },\n",
+        "  \"publishConfig\": {\n",
+        "    \"access\": \"public\",\n",
+        "    \"exports\": {\n",
+        "      \".\": \"./dist/index.mjs\"\n",
+        "    }\n",
+        "  }\n",
+        "}\n",
+    );
+    assert_eq!(written, expected);
+    let (code2, events2) = run_config(dir.path(), config, check());
+    assert_eq!(code2, 0, "{events2:?}");
+}
+
+#[test]
+fn publish_exports_finds_a_publish_config_that_is_not_an_object_and_writes_nothing() {
+    let dir = scratch_dir();
+    let bad_shape = concat!(
+        "{\n",
+        "  \"name\": \"@example/bad\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": { \".\": \"./dist/index.mjs\", \"./ts\": \"./src/index.ts\" },\n",
+        "  \"publishConfig\": \"nonsense\"\n",
+        "}\n",
+    );
+    let good = concat!(
+        "{\n",
+        "  \"name\": \"@example/good\",\n",
+        "  \"private\": false,\n",
+        "  \"exports\": { \".\": \"./dist/index.mjs\", \"./ts\": \"./src/index.ts\" }\n",
+        "}\n",
+    );
+    write_files(
+        dir.path(),
+        &[
+            ("package/x/bad/package.json", bad_shape),
+            ("package/x/good/package.json", good),
+        ],
+    );
+    let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
+        "manifests": ["package/*/*/package.json"]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 1, "{events1:?}");
+    assert_eq!(count_code(&events1, "manifest-shape"), 1, "{events1:?}");
+    let findings: Vec<&str> = events1
+        .iter()
+        .filter(|event| return event.code == "manifest-shape")
+        .map(|event| return event.message.as_str())
+        .collect();
+    assert!(
+        findings[0].contains("package/x/bad/package.json")
+            && findings[0].contains("\"nonsense\""),
+        "{findings:?}"
+    );
+    assert_eq!(read_text(dir.path(), "package/x/bad/package.json"), bad_shape);
+    assert_eq!(
+        read_text(dir.path(), "package/x/good/package.json"),
+        good,
+        "a failing run writes nothing"
+    );
+}
+
+#[test]
+fn publish_exports_manages_a_manifest_that_omits_private() {
+    let dir = scratch_dir();
+    let manifest = concat!(
+        "{\n",
+        "  \"name\": \"@example/c\",\n",
+        "  \"exports\": {\n",
+        "    \".\": \"./dist/index.mjs\",\n",
+        "    \"./ts\": \"./src/index.ts\"\n",
+        "  }\n",
+        "}\n",
+    );
+    write_files(dir.path(), &[("package/x/c/package.json", manifest)]);
+    let config = r#"{"rules": [{"kind": "publish-exports", "id": "publish",
+        "manifests": ["package/*/*/package.json"]}]}"#;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let written = read_text(dir.path(), "package/x/c/package.json");
+    let expected = concat!(
+        "{\n",
+        "  \"name\": \"@example/c\",\n",
+        "  \"exports\": {\n",
+        "    \".\": \"./dist/index.mjs\",\n",
+        "    \"./ts\": \"./src/index.ts\"\n",
+        "  },\n",
+        "  \"publishConfig\": {\n",
+        "    \"exports\": {\n",
+        "      \".\": \"./dist/index.mjs\"\n",
+        "    }\n",
+        "  }\n",
+        "}\n",
+    );
+    assert_eq!(written, expected);
+}
+
+#[test]
 fn mise_path_list_lists_sorted_non_empty_directories_only() {
     let dir = scratch_dir();
     write_files(

@@ -16,10 +16,14 @@ use std::{
     os::unix::{
         fs::{
             DirBuilderExt,
+            FileTypeExt,
             PermissionsExt,
         },
         io::AsRawFd,
-        net::UnixListener,
+        net::{
+            UnixListener,
+            UnixStream,
+        },
     },
     path::{
         Path,
@@ -180,7 +184,9 @@ impl Drop for Staging {
 ///
 /// What:
 ///      `pub fn bind_listener(path: &Path) -> Result<UnixListener>`.
-///  Removes a stale socket file if present,
+///  Refuses a path that holds anything but a socket,
+///  and a socket another session is listening on;
+///  removes a stale socket file (one nobody listens on),
 ///  binds a new socket inside a private 0700 directory beside `path`,
 ///  sets its mode to 0600,
 ///  and renames it to `path`.
@@ -191,9 +197,12 @@ impl Drop for Staging {
 ///  Here the socket is unreachable until its mode is final,
 ///  and the rename is atomic,
 ///  so a client either finds no socket or one only the owner can open.
+///  An existing file of another kind or a live socket is somebody else's data and is never removed.
 ///
 /// Errors:
-///       The staging directory cannot be created next to `path`,
+///       `path` holds a non-socket file,
+///  a session is listening on `path`,
+///  the staging directory cannot be created next to `path`,
 ///  the bind fails,
 ///  or the rename fails.
 ///  Every message names `path`.
@@ -211,15 +220,64 @@ impl Drop for Staging {
 /// }
 /// ```
 pub fn bind_listener(path: &Path) -> Result<UnixListener> {
-    // What:     `if path.exists() { std::fs::remove_file(path).with_context(...)?; }`.
-    //           Remove a pre-existing socket file.
-    // Why:      A leftover socket file from a previous run is replaced by the new one.
-    if path.exists() {
-        let removed = std::fs::remove_file(path);
-        with_message(
-            removed,
-            format_args!("removing stale control socket {}", path.display()),
-        )?;
+    // What:     `match std::fs::symlink_metadata(path) { ... }`. Read what stands at `path`
+    //           without following a symbolic link; `ErrorKind::NotFound` is the ordinary case
+    //           of a path no file exists at yet.
+    // Why:      Only a stale socket may be replaced; an existing file of another kind or a
+    //           socket a live session is listening on belongs to someone else.
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) => {
+            // What:     `let file_type = metadata.file_type();` then `file_type.is_socket()`.
+            //           The Unix file-type test answers whether the path is a socket.
+            // Why:      A regular file, directory, or symbolic link is never a leftover socket.
+            let file_type = metadata.file_type();
+            if !file_type.is_socket() {
+                anyhow::bail!(
+                    "refusing to replace {}: it exists and is not a socket; choose another --socket path or remove that file yourself",
+                    path.display()
+                );
+            }
+            // What:     `UnixStream::connect(path)`. Try to connect to the socket to tell a
+            //           live listener from a stale socket file.
+            // Why:      A socket another session is listening on answers the connection;
+            //           only a socket nobody listens on may be replaced.
+            match UnixStream::connect(path) {
+                Ok(_connection) => {
+                    anyhow::bail!(
+                        "refusing to replace {}: another session is listening on it; choose another --socket path or stop that session",
+                        path.display()
+                    );
+                }
+                Err(error) if error.kind() == ErrorKind::ConnectionRefused => {
+                    // What:     `let removed = std::fs::remove_file(path);`. Remove the stale
+                    //           socket file; the refused connection proves nobody listens on it.
+                    // Why:      A new session can then bind the path.
+                    let removed = std::fs::remove_file(path);
+                    with_message(
+                        removed,
+                        format_args!("removing stale control socket {}", path.display()),
+                    )?;
+                }
+                Err(error) => {
+                    // What:     Build an error that names `path` and the connect failure.
+                    // Why:      When liveness cannot be checked, keeping the existing file is
+                    //           safer than deleting one a session may own.
+                    return Err(anyhow::Error::new(error).context(format!(
+                        "refusing to replace {}: checking whether a session listens there failed; choose another --socket path or remove the socket yourself",
+                        path.display()
+                    )));
+                }
+            }
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => {
+            // What:     Build an error that names `path` and the failed metadata read.
+            // Why:      A path that cannot be inspected is not one to bind over blindly.
+            return Err(anyhow::Error::new(error).context(format!(
+                "inspecting {} before binding the control socket failed",
+                path.display()
+            )));
+        }
     }
 
     // What:     The directory that will hold the socket,

@@ -22,6 +22,8 @@ import {
   inspectPackedTarball,
   missingEntryTargets,
   PackedTarballEntryError,
+  PackedTarballSourceSubpathError,
+  typescriptSourceSubpathExports,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -153,6 +155,27 @@ await describe({
   name: '',
   children: [
     describe({
+      name: typescriptSourceSubpathExports.name,
+      children: [
+        it({
+          name: 'lists the ./ts and ./ts/ subpaths a packed manifest still exports',
+          fn: async () => {
+            expect(typescriptSourceSubpathExports({
+              exports: {
+                '.': './dist/index.mjs',
+                './ts': './src/index.ts',
+                './ts/*': './src/*',
+                './extra': './dist/extra.mjs',
+              },
+            },),).toEqual(['./ts', './ts/*',],);
+            expect(typescriptSourceSubpathExports({ exports: { '.': './dist/index.mjs', }, },),).toEqual([],);
+            expect(typescriptSourceSubpathExports({ exports: './dist/index.mjs', },),).toEqual([],);
+            expect(typescriptSourceSubpathExports({},),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: missingEntryTargets.name,
       children: [
         it({
@@ -273,6 +296,60 @@ await describe({
           },
         },),
         it({
+          name: 'refuses an archive whose packed manifest still exports the ./ts source subpath',
+          fn: async () => {
+            await withArchive({
+              manifest: {
+                name: '@monochromatic-dev/fixture-source',
+                version: '0.0.1',
+                type: 'module',
+                exports: {
+                  '.': './dist/index.mjs',
+                  './ts': './src/index.ts',
+                  './ts/*': './src/*',
+                },
+              },
+              files: {
+                'dist/index.mjs': 'export const value = 1;\n',
+                'src/index.ts': 'export const value = 1;\n',
+              },
+              body: async (tarball,) => {
+                const caught = await caughtBy(async () => {
+                  await inspectPackedTarball({ tarball, },);
+                },);
+                expect(caught,).toBeInstanceOf(PackedTarballSourceSubpathError,);
+                /**
+                 Error narrowed after the instance assertion.
+                 */
+                const error = caught as PackedTarballSourceSubpathError;
+                expect(error.message,).toContain('@monochromatic-dev/fixture-source@0.0.1',);
+                expect(error.message,).toContain('./ts',);
+                expect(error.message,).toContain('./ts/*',);
+                expect(error.message,).toContain('publishConfig.exports',);
+                expect(error.subpaths,).toEqual(['./ts', './ts/*',],);
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'accepts an archive whose packed manifest stripped ./ts through publishConfig.exports',
+          fn: async () => {
+            await withArchive({
+              manifest: {
+                name: '@monochromatic-dev/fixture-published',
+                version: '0.0.1',
+                type: 'module',
+                exports: { '.': './dist/index.mjs', },
+                publishConfig: { exports: { '.': './dist/index.mjs', }, },
+              },
+              files: { 'dist/index.mjs': 'export const value = 1;\n', },
+              body: async (tarball,) => {
+                expect(await inspectPackedTarball({ tarball, },),).toBeUndefined();
+              },
+            },);
+          },
+        },),
+        it({
           name: 'refuses an archive whose packed manifest names an absent entry target',
           fn: async () => {
             await withArchive({
@@ -326,6 +403,30 @@ await describe({
                   env: { NPM_PACK_DIR: dirname(tarball,), },
                 },);
                 expect(result.output,).toContain('checked 1 packed tarball(s)',);
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'fails naming the package and source subpath for a packed manifest that still exports ./ts',
+          fn: async () => {
+            await withArchive({
+              manifest: {
+                name: '@monochromatic-dev/fixture-source',
+                version: '0.0.1',
+                exports: { '.': './dist/index.mjs', './ts': './src/index.ts', },
+              },
+              files: { 'dist/index.mjs': 'export const value = 1;\n', 'src/index.ts': 'export {};\n', },
+              body: async (tarball,) => {
+                const caught = await caughtBy(async () => {
+                  await nanoSpawn(process.execPath, [CHECK_COMMAND,], {
+                    env: { NPM_PACK_DIR: dirname(tarball,), },
+                  },);
+                },);
+                expect(caught,).toBeInstanceOf(Error,);
+                const output = (caught as { readonly output?: string; }).output ?? '';
+                expect(output,).toContain('@monochromatic-dev/fixture-source@0.0.1',);
+                expect(output,).toContain('./ts',);
               },
             },);
           },
