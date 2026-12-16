@@ -157,6 +157,14 @@ pub enum Phase {
     ///   which is the one instant a control of the programs a moved branch's push needs has to stand in
     ///   (`push_record_waiting_for_its_programs.rs`).
     PushRecordWritten,
+    /// The clone-mount handler finished unmounting a clone,
+    /// and has not yet seen whether the slot folder is the one its record names or ended that record;
+    /// repeatable,
+    /// numbered by occurrence.
+    /// Why:
+    ///  A control needs the state between the unmount and the end of the record,
+    ///  where a kill leaves a record the next command settles and a folder replaced by the account must still be refused.
+    ZfsSlotRecordBeforeEnd,
 }
 
 /// Every phase in the order a command reaches them,
@@ -179,6 +187,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::ServicePrepared,
     Phase::ServiceSentBack,
     Phase::KeptReferencesListed,
+    Phase::ZfsSlotRecordBeforeEnd,
 ];
 
 /// Phase names in the order a command reaches them.
@@ -211,6 +220,7 @@ impl Phase {
             Phase::ServiceSentBack => return "service-sent-back",
             Phase::PushRecordWritten => return "push-record-written",
             Phase::KeptReferencesListed => return "kept-references-listed",
+            Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
         }
     }
 }
