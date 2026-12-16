@@ -285,7 +285,7 @@ fn entry_kind_for(
     file_type: std::io::Result<std::fs::FileType>,
 ) -> EntryKind {
     return match file_type {
-        Ok(file_type) => kind_of(path, file_type),
+        Ok(kind) => kind_of(path, kind),
         Err(error) => {
             tracing::warn!(
                 path = %path.display(),
