@@ -76,6 +76,13 @@ export { sanitizeShardTag, } from './host/shard-tag.ts';
  @internal
  */
 export { buildShardArgs, } from './host/podman.ts';
+/**
+ Shard report shape guard, exported so built-artifact tests can check its
+ validation.
+
+ @internal
+ */
+export { isShardReport, } from './host/podman.ts';
 export {
   diskWeightArguments,
   LOWEST_DISK_WEIGHT,
