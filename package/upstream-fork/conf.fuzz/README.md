@@ -86,6 +86,14 @@ so any change that makes a covered function unreachable from the public API fail
 
 ### Differential notes
 
+The fork's documented atomic-write deviation (package/upstream-fork/conf/README.md,
+"Atomic write") omits upstream's fsync pass.
+When Node's permission model is enabled it refuses fsync on every descriptor
+(`ERR_ACCESS_DENIED`, `fsync API is disabled when Permission Model is enabled`),
+so the upstream adapter runs the oracle through upstream's own SNAP direct-write
+branch for that run only;
+every other operation outcome, error, store snapshot, item count and file byte
+is still compared.
 Call shapes are normalized in the adapters:
 the fork's destructured-object members
 (`get({ key, defaultValue })`,

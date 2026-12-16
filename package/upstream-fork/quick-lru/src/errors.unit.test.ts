@@ -34,7 +34,7 @@ await describe({
           name: 'carries upstream quick-lru message text',
           fn: async () => {
             const error = new InvalidMaxSizeError();
-            expect(error.message,).toBe('`maxSize` must be a number greater than 0',);
+            expect(error.message,).toBe('`maxSize` must be a whole number greater than 0 or `Infinity`',);
           },
         },),
 

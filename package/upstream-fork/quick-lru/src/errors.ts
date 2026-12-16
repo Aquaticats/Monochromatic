@@ -10,7 +10,7 @@
 //region Errors
 
 /**
- Thrown when a `maxSize` value is not truthy and greater than `0`.
+ Thrown when a `maxSize` value is not a positive whole number or `Infinity`.
  
  Thrown by `createQuickLru` for the constructor option and by `resize` for
  its new bound, matching upstream `quick-lru`'s single `maxSize` diagnostic.
@@ -33,16 +33,18 @@ export class InvalidMaxSizeError extends TypeError {
    migrating from `quick-lru` see identical diagnostics.
    */
   constructor() {
-    super('`maxSize` must be a number greater than 0',);
+    super('`maxSize` must be a whole number greater than 0 or `Infinity`',);
     this.name = 'InvalidMaxSizeError';
   }
 }
 
 /**
- Thrown when the global `maxAge` option is the number `0`.
+ Thrown when the global `maxAge` option is a number that is not greater
+ than zero.
  
- Upstream `quick-lru` rejects exactly `0` here; every other value reaches
- the cache unchanged, so the fork keeps that acceptance rule and message.
+ Upstream `quick-lru` rejects zero, negative values, and `NaN` here;
+ non-number values resolve to `Infinity`, so the fork keeps that acceptance
+ rule and message.
  
  @example
  ```ts

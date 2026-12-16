@@ -63,14 +63,14 @@ function readSymbolMembers(lru: object,): void {
    */
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `object` widens to `Record<PropertyKey, unknown>` so the symbol-keyed members can be read at all; the type cannot name them because `Symbol.for` keys are not expressible in type literals
   const inspectable = lru as Record<PropertyKey, unknown>;
-  void inspectable[Symbol.toStringTag];
+  void String(inspectable[Symbol.toStringTag],);
   /**
    Node custom inspection output, produced exactly as `node:util`
    inspection produces it.
    */
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the runtime-only inspection member is invoked the same way `node:util` invokes it, and its signature cannot be typed because `Symbol.for` keys are not expressible in type literals
   const inspected = (inspectable[Symbol.for('nodejs.util.inspect.custom',)] as () => string)();
-  void inspected;
+  void inspected.at(0,);
 }
 
 //endregion Fixtures
@@ -179,35 +179,39 @@ function exerciseScenario(options: {
     .peek('f',);
   void options.lru
     .has('f',);
-  void [...options.lru];
-  void [...options.lru
-    .entriesAscending()];
-  void [...options.lru
-    .entriesDescending()];
-  void [...options.lru
-    .entries()];
-  void [...options.lru
-    .keys()];
-  void [...options.lru
-    .values()];
+  void Array.from(options.lru,);
+  void Array.from(options.lru
+    .entriesAscending(),);
+  void Array.from(options.lru
+    .entriesDescending(),);
+  void Array.from(options.lru
+    .entries(),);
+  void Array.from(options.lru
+    .keys(),);
+  void Array.from(options.lru
+    .values(),);
   options.lru
     .forEach({
       callback: function visit(
         value: string,
         key: string,
       ): void {
-        void `${key}=${value}:${String(options.lru
-          .has(key,),)}`;
+        void options.lru
+          .has(key,);
+        void value.codePointAt(0,);
       },
     },);
-  void options.lru
-    .size;
-  void options.lru
-    .maxSize;
-  void options.lru
-    .maxAge;
-  void options.lru
-    .__oldCache;
+  void String([
+    options.lru
+      .size,
+    options.lru
+      .maxSize,
+    options.lru
+      .maxAge,
+    options.lru
+      .__oldCache
+      .size,
+  ],);
   void options.lru
     .toString();
   readSymbolMembers(options.lru,);
@@ -225,6 +229,30 @@ function exerciseScenario(options: {
     .evict(0,);
   options.lru
     .evict(FRACTIONAL_EVICT_COUNT,);
+  options.lru
+    .getOrInsert(
+    'a',
+    'alpha',
+    );
+  options.lru
+    .getOrInsert(
+    'b',
+    'beta-2',
+    );
+  void options.lru
+    .getOrInsertComputed(
+    'c',
+    function compute(key: string,): string {
+      return `${key}-computed`;
+    },
+    );
+  void options.lru
+    .getOrInsertComputed(
+    'a',
+    function computeExisting(key: string,): string {
+      return `${key}-unused`;
+    },
+    );
   options.lru
     .clear();
 }
@@ -260,7 +288,7 @@ exerciseScenario({
 },);
 /**
  Duplicate-key cache exercising the size tally branch and the stale
- duplicate eviction notification.
+ duplicate eviction filter.
  */
 const duplicate = createQuickLru<string, string>({
   maxSize: 3,
@@ -278,21 +306,31 @@ for (const key of [
     value: key,
   },);
 }
-void duplicate.size;
-void duplicate.__oldCache;
+void String([
+  duplicate.size,
+  duplicate.__oldCache
+    .size,
+],);
 /**
- NaN-lifetime cache exercising upstream's falsy-stamp rewrite.
+ Per-item stamp cache exercising the non-expiring NaN stamp and immediate
+ past-expiry stamp branches.
  */
 const nanLifetime = createQuickLru<string, string>({
   maxSize: 2,
-  maxAge: Number.NaN,
+  maxAge: 500,
 },);
 nanLifetime.set({
   key: 'a',
   value: 'alpha',
+  maxAge: Number.NaN,
+},);
+nanLifetime.set({
+  key: 'b',
+  value: 'beta',
   maxAge: -5,
 },);
 void nanLifetime.get('a',);
+void nanLifetime.get('b',);
 nanLifetime.evict(100,);
 swallow(function rejectZeroMaxSize(): void {
   createQuickLru<string, string>({
@@ -305,8 +343,25 @@ swallow(function rejectZeroMaxAge(): void {
     maxAge: 0,
   },);
 },);
+swallow(function rejectFractionalMaxSize(): void {
+  createQuickLru<string, string>({
+    maxSize: 1.5,
+  },);
+},);
+swallow(function rejectNegativeMaxAge(): void {
+  createQuickLru<string, string>({
+    maxSize: 1,
+    maxAge: -5,
+  },);
+},);
+swallow(function rejectNaNAxAge(): void {
+  createQuickLru<string, string>({
+    maxSize: 1,
+    maxAge: Number.NaN,
+  },);
+},);
 swallow(function rejectZeroResize(): void {
   notified.resize(0,);
 },);
 clock.restore();
-void evicted;
+void String(evicted,);

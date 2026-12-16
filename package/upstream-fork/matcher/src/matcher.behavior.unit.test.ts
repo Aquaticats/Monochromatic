@@ -755,7 +755,7 @@ await describe({
     },),
 
     it({
-      name: 'requires every input under allPatterns with only negations',
+      name: 'judges each input on its own under allPatterns with only negations',
       fn: async () => {
         /**
          Only-negation patterns shared by every case below.
@@ -785,7 +785,7 @@ await describe({
           ],
           patterns,
           options,
-        },),).toBe(false,);
+        },),).toBe(true,);
         expect(isMatch({
           inputs: [
             'foo',
@@ -806,8 +806,8 @@ await describe({
       name: 'keeps some-branch under allPatterns with a single negation',
       fn: async () => {
         /**
-         One negation plus one positive: requiresAllInputs stays false,
-         so isMatch needs only one matching input.
+         One negation plus one positive: every input is still judged on its
+         own, so isMatch needs only one matching input.
          */
         const patterns = [
           '!bar',

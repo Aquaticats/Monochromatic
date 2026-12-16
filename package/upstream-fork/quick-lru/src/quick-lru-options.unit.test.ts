@@ -3,7 +3,7 @@
  public `createQuickLru` entry point (the resolver itself is
  package-internal).
  
- Every case here pins upstream `quick-lru` 7.3.0's acceptance rules and
+ Every case here pins upstream `quick-lru` 8.0.0's acceptance rules and
  coercion quirks, so the differential oracle can compare constructor input
  handling directly.
  
@@ -29,6 +29,7 @@ const INVALID_MAX_SIZES: readonly unknown[] = [
   0,
   -1,
   -2.5,
+  1.5,
   Number.NaN,
   Number.NEGATIVE_INFINITY,
   '',
@@ -37,6 +38,8 @@ const INVALID_MAX_SIZES: readonly unknown[] = [
   undefined,
   {},
   [],
+  '3',
+  true,
 ];
 
 /**
@@ -46,17 +49,14 @@ const INVALID_MAX_SIZES: readonly unknown[] = [
 const ACCEPTED_MAX_SIZES: readonly unknown[] = [
   1,
   2,
-  1.5,
   Number.POSITIVE_INFINITY,
-  '3',
-  true,
 ];
 
 /**
  `maxAge` inputs upstream stores unchanged or rewrites, with the stored
  value the cache must report back.
  */
-const RESOLVED_MAX_AGES: readonly (readonly [unknown, number | string])[] = [
+const RESOLVED_MAX_AGES: readonly (readonly [unknown, number])[] = [
   [
     undefined,
     Number.POSITIVE_INFINITY,
@@ -70,17 +70,19 @@ const RESOLVED_MAX_AGES: readonly (readonly [unknown, number | string])[] = [
     500,
   ],
   [
-    -5,
-    -5,
-  ],
-  [
-    Number.NaN,
+    'x',
     Number.POSITIVE_INFINITY,
   ],
-  [
-    'x',
-    'x',
-  ],
+];
+
+/**
+ `maxAge` number inputs upstream rejects as not greater than zero.
+ */
+const INVALID_MAX_AGES: readonly unknown[] = [
+  0,
+  -0,
+  -5,
+  Number.NaN,
 ];
 
 /**
@@ -97,6 +99,8 @@ const RESOLVED_MAX_AGES: readonly (readonly [unknown, number | string])[] = [
  ```
  */
 function caseLabel(value: unknown,): string {
+  if (Object.is(value, -0,))
+    return 'number:-0';
   return `${typeof value}:${String(value,)}`;
 }
 
@@ -194,7 +198,7 @@ await describe({
     //region Global maxAge
 
     ...RESOLVED_MAX_AGES.map(function mapResolvedMaxAge(
-      [maxAge, expected,]: readonly [unknown, number | string],
+      [maxAge, expected,]: readonly [unknown, number],
     ) {
       return it({
         name: `resolves maxAge ${caseLabel(maxAge,)} to ${caseLabel(expected,)}`,
@@ -208,36 +212,22 @@ await describe({
       },);
     },),
 
-    it({
-      name: 'rejects maxAge 0 with InvalidMaxAgeError',
-      fn: async () => {
-        /**
-         Value thrown by the rejected constructor input.
-         */
-        const caught = catchThrown(function construct(): void {
-          createQuickLru<string, string>({
-            maxSize: 1,
-            maxAge: 0,
+    ...INVALID_MAX_AGES.map(function mapInvalidMaxAge(maxAge: unknown,) {
+      return it({
+        name: `rejects maxAge ${caseLabel(maxAge,)} with InvalidMaxAgeError`,
+        fn: async () => {
+          /**
+           Value thrown by the rejected constructor input.
+           */
+          const caught = catchThrown(function construct(): void {
+            createQuickLru<string, string>({
+              maxSize: 1,
+              maxAge: maxAge as number,
+            },);
           },);
-        },);
-        expect(caught,).toBeInstanceOf(InvalidMaxAgeError,);
-      },
-    },),
-
-    it({
-      name: 'rejects maxAge negative zero with InvalidMaxAgeError, matching upstream strict equality',
-      fn: async () => {
-        /**
-         Value thrown by the rejected constructor input.
-         */
-        const caught = catchThrown(function construct(): void {
-          createQuickLru<string, string>({
-            maxSize: 1,
-            maxAge: -0,
-          },);
-        },);
-        expect(caught,).toBeInstanceOf(InvalidMaxAgeError,);
-      },
+          expect(caught,).toBeInstanceOf(InvalidMaxAgeError,);
+        },
+      },);
     },),
 
     it({
@@ -288,17 +278,6 @@ await describe({
           expect(lru.maxSize,).toBe(2,);
         },
       },);
-    },),
-
-    it({
-      name: 'stores a coercion-quirk maxSize from resize unchanged, matching upstream',
-      fn: async () => {
-        const lru = createQuickLru<string, string>({
-          maxSize: 1,
-        },);
-        lru.resize('3' as never,);
-        expect(lru.maxSize,).toBe('3',);
-      },
     },),
 
     //endregion resize validation

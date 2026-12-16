@@ -3,7 +3,7 @@
  Sindre Sorhus (MIT): a dual-cache Least Recently Used map with lazy `maxAge`
  expiry, eviction notifications, `resize`, and `evict`.
  
- Derived from `quick-lru` 7.3.0; see `LICENSES/MIT.txt` and this package's
+ Derived from `quick-lru` 8.0.0; see `LICENSES/MIT.txt` and this package's
  README for the full attribution. Cache semantics match upstream exactly,
  including its dual-cache size variance and coercion quirks. The API-shape
  deviations are: the cache is a factory-built object instead of a `Map`
@@ -44,6 +44,15 @@ import {
   type QuickLruOptions,
   validateMaxSize,
 } from './quick-lru-options.ts';
+import {
+  createUpserters,
+} from './quick-lru-upsert.ts';
+import {
+  computeCacheSize,
+} from './quick-lru-size.ts';
+import {
+  createBounders,
+} from './quick-lru-bounds.ts';
 import type {
   QuickLru,
   QuickLruForEachOptions,
@@ -64,10 +73,11 @@ import type {
  
  @returns Cache object with upstream `quick-lru`'s full member surface.
  
- @throws InvalidMaxSizeError when `maxSize` is not truthy and greater than
- `0`.
+ @throws InvalidMaxSizeError when `maxSize` is not a positive whole number
+ or `Infinity`.
  
- @throws InvalidMaxAgeError when `maxAge` is exactly the number `0`.
+ @throws InvalidMaxAgeError when `maxAge` is a number not greater than
+ zero.
  
  @throws TypeError when `options` is `null`, from the same property read
  upstream performs, matching upstream `quick-lru`.
@@ -92,9 +102,7 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
   const resolved = resolveQuickLruOptions(options,);
   /**
    Mutable cache state, read and written by the closures below. The two
-   maps mirror upstream's `#cache` (recent) and `#oldCache` (older); the
-   counter mirrors upstream's `#size`, which counts inserts into the
-   recent map since the last rollover.
+   maps mirror upstream's `#cache` (recent) and `#oldCache` (older).
    */
   const state = {
     /**
@@ -106,11 +114,6 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
      `#oldCache`.
      */
     oldCache: new Map<Key, QuickLruItem<Value>>(),
-    /**
-     Inserts into `cache` since the last rollover, mirroring upstream
-     `quick-lru`'s `#size`.
-     */
-    cacheSize: 0,
     /**
      Target maximum number of items, replaceable through `resize`.
      */
@@ -138,7 +141,8 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
   /**
    Notifies the eviction callback for each item leaving the cache, exactly
    as upstream `#emitEvictions` does: no notification and no iteration at
-   all when the input carried no callable callback.
+   all when the input carried no callable callback, and stale copies whose
+   keys still sit in either map are filtered out before notifying.
    
    @param items - Leaving items as key and item pairs, map or snapshot.
    */
@@ -154,7 +158,25 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
     if ((typeof notify) !== 'function')
       return;
 
-    for (const [key, item] of items)
+    /**
+     Items that truly left both maps; a stale duplicate whose key survives
+     is not an eviction, and filtering before notifying keeps a callback's
+     reads from changing the set halfway through.
+     */
+    const evictions: (readonly [
+      Key,
+      QuickLruItem<Value>
+    ])[] = [];
+    for (const [key, item] of items) {
+      if ((!state.cache
+        .has(key,)) && (!state.oldCache
+          .has(key,)))
+        evictions.push([
+          key,
+          item,
+        ],);
+    }
+    for (const [key, item] of evictions)
       notify(
         key,
         item.value,
@@ -174,8 +196,6 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
      */
     const deleted = state.cache
       .delete(key,);
-    if (deleted)
-      state.cacheSize -= 1;
 
     return state.oldCache
       .delete(key,)
@@ -196,19 +216,23 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
     key,
     item,
   }: QuickLruItemEntry<Key, Value>,): boolean {
-    if (((typeof item.expiry) === 'number') && (item.expiry <= Date.now())) {
+    if (hasExpiryStamp(item) && (item.expiry <= Date.now())) {
       /**
-       Eviction callback, notified exactly as upstream does before the
-       lazy removal.
+       Whether this removal actually removed a stored item.
+       */
+      const deleted = deleteEntry(key,);
+      /**
+       Eviction callback, notified after removal so a callback that reads
+       the cache does not see the expired item.
        */
       const notify = state.onEviction;
-      if ((typeof notify) === 'function')
+      if (deleted && ((typeof notify) === 'function'))
         notify(
           key,
           item.value,
         );
 
-      return deleteEntry(key,);
+      return deleted;
     }
 
     return false;
@@ -231,14 +255,22 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
       key,
       item,
       );
-    state.cacheSize += 1;
 
-    if (state.cacheSize >= state.maxSize) {
-      state.cacheSize = 0;
-      emitEvictions(state.oldCache,);
-      state.oldCache = state.cache;
-      state.cache = new Map<Key, QuickLruItem<Value>>();
-    }
+    /**
+     Recent map's own size before deciding whether this insert rolls over.
+     */
+    const recentSize = state.cache
+      .size;
+    if (recentSize < state.maxSize)
+      return;
+
+    /**
+     Previous old map, whose items this rollover drops.
+     */
+    const { oldCache, } = state;
+    state.oldCache = state.cache;
+    state.cache = new Map<Key, QuickLruItem<Value>>();
+    emitEvictions(oldCache,);
   }
 
   /**
@@ -344,20 +376,54 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
         expiry,
       };
 
-    if (state.cache
-      .has(key,))
-      state.cache
-        .set(
-        key,
-        item,
-        );
-    else
-      insertRecentItem({
-        key,
-        item,
-      },);
+    insertRecentItem({
+      key,
+      item,
+    },);
 
     return self;
+  }
+
+  /**
+   Reads one key's live item, promoting it from the old map and removing it
+   when expired, mirroring upstream's `#getLiveItem`.
+   
+   @param key - Key to read.
+   
+   @returns Live item, or `undefined` when the key is absent or expired
+   during this read.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's live-item lookup, which answers undefined for a missing or expired key
+  function findLiveItem(key: Key,): QuickLruItem<Value> | undefined {
+    /**
+     Item stored in the recent map, when present.
+     */
+    const recentItem = state.cache
+      .get(key,);
+    if (recentItem === undefined) {
+      /**
+       Item stored in the old map, when present.
+       */
+      const oldItem = state.oldCache
+        .get(key,);
+      if ((oldItem === undefined) || deleteIfExpired({
+        key,
+        item: oldItem,
+      },))
+        return undefined;
+      promoteItem({
+        key,
+        item: oldItem,
+      },);
+      return oldItem;
+    }
+
+    if (deleteIfExpired({
+      key,
+      item: recentItem,
+    },))
+      return undefined;
+    return recentItem;
   }
 
   /**
@@ -369,42 +435,15 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
    @returns Stored value, or `undefined` when the key is absent or expired
    during this read.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 7.3.0's `get(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's `get(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
   function get(key: Key,): Value | undefined {
     /**
-     Item stored in the recent map, when present.
+     Live item for the key, promoted from the old map when it sat there.
      */
-    const recentItem = state.cache
-      .get(key,);
-    if (recentItem !== undefined) {
-      if (!hasExpiryStamp(recentItem))
-        return recentItem.value;
-
-      return deleteIfExpired({
-        key,
-        item: recentItem,
-      },)
-        ? undefined
-        : recentItem.value;
-    }
-
-    /**
-     Item stored in the old map, when present.
-     */
-    const oldItem = state.oldCache
-      .get(key,);
-    if ((oldItem !== undefined) && (!deleteIfExpired({
-      key,
-      item: oldItem,
-    },))) {
-      promoteItem({
-        key,
-        item: oldItem,
-      },);
-      return oldItem.value;
-    }
-
-    return undefined;
+    const item = findLiveItem(key,);
+    return item === undefined
+      ? undefined
+      : item.value;
   }
 
   /**
@@ -416,43 +455,24 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
    @returns Stored value, or `undefined` when the key is absent or expired
    during this read.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 7.3.0's `peek(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's `peek(key): ValueType | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
   function peek(key: Key,): Value | undefined {
     /**
-     Item stored in the recent map, when present.
+     Item stored under the key in either map, recent map taking precedence
+     exactly as upstream reads it.
      */
-    const recentItem = state.cache
-      .get(key,);
-    if (recentItem !== undefined) {
-      if (!hasExpiryStamp(recentItem))
-        return recentItem.value;
-
-      return deleteIfExpired({
-        key,
-        item: recentItem,
-      },)
-        ? undefined
-        : recentItem.value;
-    }
-
-    /**
-     Item stored in the old map, when present.
-     */
-    const oldItem = state.oldCache
-      .get(key,);
-    if (oldItem !== undefined) {
-      if (!hasExpiryStamp(oldItem))
-        return oldItem.value;
-
-      return deleteIfExpired({
-        key,
-        item: oldItem,
-      },)
-        ? undefined
-        : oldItem.value;
-    }
-
-    return undefined;
+    const item = state.cache
+      .get(key,)
+      ?? state.oldCache
+        .get(key,);
+    if (item === undefined)
+      return undefined;
+    return deleteIfExpired({
+      key,
+      item,
+    },)
+      ? undefined
+      : item.value;
   }
 
   /**
@@ -498,7 +518,7 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
    @returns Remaining milliseconds, `Number.POSITIVE_INFINITY` for items
    without expiry, or `undefined` when the key is absent.
    */
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 7.3.0's `expiresIn(key): number | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- mirrors upstream quick-lru 8.0.0's `expiresIn(key): number | undefined` return; absence stays `undefined` so migrating callers and the fuzz differential oracle observe the upstream shape
   function expiresIn(key: Key,): number | undefined {
     /**
      Item stored under the key in either map, recent map taking precedence
@@ -525,98 +545,6 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
       .clear();
     state.oldCache
       .clear();
-    state.cacheSize = 0;
-  }
-
-  /**
-   Updates the target maximum in place, mirroring upstream's `resize`:
-   growing keeps every item, shrinking evicts the oldest ones first with
-   notifications.
-   
-   @param maxSize - New target maximum number of items.
-   
-   @throws InvalidMaxSizeError when the value is not truthy and greater
-   than `0`.
-   */
-  function resize(maxSize: number,): void {
-    /**
-     Validated new bound, stored exactly as upstream stores it.
-     */
-    const validatedMaxSize = validateMaxSize(maxSize,);
-    /**
-     Live items oldest first, collected through the same lazy-expiry walk
-     upstream uses.
-     */
-    const items = [...iteration.iterateItemEntriesAscending()];
-    /**
-     How many oldest items the new bound no longer fits.
-     */
-    const removeCount = items.length - validatedMaxSize;
-
-    if (removeCount < 0) {
-      state.cache = new Map(items,);
-      state.oldCache = new Map<Key, QuickLruItem<Value>>();
-      state.cacheSize = items.length;
-    }
-    else {
-      // mutation-test-disable-next-line conditional, equality -- proven equivalent: in this branch removeCount is already non-negative, so the guard differs only at 0 where `items.slice(0, 0)` is empty and the emit cannot notify anything
-      if (removeCount > 0)
-        emitEvictions(items.slice(
-          0,
-          removeCount,
-        ),);
-
-      state.oldCache = new Map(items.slice(removeCount,),);
-      state.cache = new Map<Key, QuickLruItem<Value>>();
-      state.cacheSize = 0;
-    }
-
-    state.maxSize = validatedMaxSize;
-  }
-
-  /**
-   Evicts the least recently used items with notifications, keeping at
-   least one, mirroring upstream's `evict`.
-   
-   @param count - Number of items to evict; coerced exactly as upstream
-   coerces it, so out-of-type runtime values behave identically.
-   
-   @defaultValue 1
-   */
-  function evict(count: unknown = 1,): void {
-    /**
-     Coerced eviction request, invalid exactly when upstream gives up
-     before touching the cache.
-     */
-    const requested = Number(count,);
-    if ((Number.isNaN(requested,)) || (requested <= 0))
-      return;
-
-    /**
-     Live items oldest first, collected through the same lazy-expiry walk
-     upstream uses.
-     */
-    const items = [...iteration.iterateItemEntriesAscending()];
-    /**
-     How many oldest items leave, never the final item.
-     */
-    const evictCount = Math.trunc(Math.min(
-      requested,
-      Math.max(
-        items.length - 1,
-        0,
-      ),
-    ),);
-    if (evictCount <= 0)
-      return;
-
-    emitEvictions(items.slice(
-      0,
-      evictCount,
-    ),);
-    state.oldCache = new Map(items.slice(evictCount,),);
-    state.cache = new Map<Key, QuickLruItem<Value>>();
-    state.cacheSize = 0;
   }
 
   /**
@@ -648,28 +576,11 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
    @returns Stored item count as upstream reports it.
    */
   function readSize(): number {
-    if (state.cacheSize === 0)
-      return state.oldCache
-        .size;
-
-    /**
-     Old-map keys absent from the recent map, counted in a container
-     because repository lint bans function-root `let` bindings.
-     */
-    const tally = {
-      uniques: 0,
-    };
-    for (const key of state.oldCache
-      .keys()) {
-      if (!state.cache
-        .has(key,))
-        tally.uniques += 1;
-    }
-
-    return Math.min(
-      state.cacheSize + tally.uniques,
-      state.maxSize,
-    );
+    return computeCacheSize({
+      cache: state.cache,
+      oldCache: state.oldCache,
+      maxSize: state.maxSize,
+    },);
   }
 
   /**
@@ -691,6 +602,35 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
     return toString();
   }
 
+  /**
+   Value-or-insert members over this cache's live lookup and store hook.
+   */
+  const upserters = createUpserters({
+    findLiveItem,
+    setItem: function setItem(item: QuickLruSetOptions<Key, Value>,): void {
+      set(item,);
+    },
+  },);
+  /**
+   Bound-change and manual-eviction members over this cache's state.
+   */
+  const bounders = createBounders({
+    readCache,
+    writeCache: function writeCache(cache: Map<Key, QuickLruItem<Value>>,): void {
+      state.cache = cache;
+    },
+    readOldCache,
+    writeOldCache: function writeOldCache(oldCache: Map<Key, QuickLruItem<Value>>,): void {
+      state.oldCache = oldCache;
+    },
+    writeMaxSize: function writeMaxSize(maxSize: number,): void {
+      state.maxSize = maxSize;
+    },
+    iterateItemEntriesAscending: iteration.iterateItemEntriesAscending,
+    emitEvictions,
+    deleteEntry,
+  },);
+
   //endregion Cache members
 
   //region Attachment
@@ -703,13 +643,35 @@ export function createQuickLru<Key, Value>(options: QuickLruOptions<Key, Value>,
   const members = {
     set,
     get,
+    getOrInsert: function getOrInsert(
+      key: Key,
+      value: Value,
+    ): Value {
+      return upserters.getOrInsert({
+        key,
+        value,
+      },);
+    },
+    getOrInsertComputed: function getOrInsertComputed(
+      key: Key,
+      computeValue: (key: Key,) => Value,
+    ): Value {
+      return upserters.getOrInsertComputed({
+        key,
+        computeValue,
+      },);
+    },
     has,
     peek,
     delete: deleteEntry,
     clear,
     expiresIn,
-    resize,
-    evict,
+    resize: function resize(maxSize: number,): void {
+      bounders.resize(maxSize,);
+    },
+    evict: function evict(count?: unknown,): void {
+      bounders.evict(count,);
+    },
     keys: iteration.iterateKeys,
     values: iteration.iterateValues,
     entries: iteration.iterateEntriesAscending,
