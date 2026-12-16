@@ -358,20 +358,24 @@ fn stands_in_the_way(
 /// What:
 ///  Judge the lock files `candidates` of the Git directory `first`,
 ///  remove the ones whose holder is proven gone,
-///  and sweep the one window of records this pass read.
+///  and sweep the one window of records this pass read when `sweep_records` is true.
 /// Why:
-///  A full walk and a pass over one command's own optional index lock share the same proof,
-///  the same standing lines and the same record sweep,
+///  A full walk and a pass over one command's own optional index lock share the same proof
+///  and the same standing lines,
 ///  so both call this one loop and cannot diverge.
+///  Only a full pass knows every standing lock of the Git directories and may sweep the record folder;
+///  a pass that saw one index lock alone must leave every record in place,
+///  because a record naming a dead holder can still be the proof a standing lock of another name needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function clearLocksAgainstRecords(first: string, commonDir: string, candidates: string[]): Outcome;
+/// function clearLocksAgainstRecords(first: string, commonDir: string, candidates: string[], sweepRecords: boolean): Outcome;
 /// ```
 fn clear_locks_against_records(
     first: &Path,
     common_dir: &Path,
     candidates: Vec<PathBuf>,
+    sweep_records: bool,
 ) -> Outcome {
     let mut outcome: Outcome = Outcome::default();
     // One read of the records serves every lock of this pass, so a Git start costs what one window of the folder of
@@ -411,7 +415,10 @@ fn clear_locks_against_records(
     //  walk cannot be explained by a record naming a dead number either, because a Git that takes a lock writes its own
     //  number into the PID file, and a PID file left over from an earlier holder (the one case a record would be read for)
     //  is a lock no pass may remove.
-    records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
+    if sweep_records {
+        // A full pass saw every lock of the Git directories, so only its standing list decides what records stay.
+        records.sweep(standing_lock_pids(outcome.standing.as_slice()).as_slice());
+    }
     // The whole answer of this pass, with every removed lock and every standing line in order.
     return outcome;
 }
@@ -437,8 +444,13 @@ pub fn clear_abandoned_locks(roots: &[PathBuf]) -> Outcome {
     };
     // The common Git directory supplies the records of every worktree of this repository.
     let common_dir: PathBuf = common_directory_of(first.as_path());
-    // The walk's candidates go through the same proof and sweep every full pass uses.
-    return clear_locks_against_records(first.as_path(), common_dir.as_path(), searched.locks);
+    // The walk's candidates go through the same proof and the full pass sweeps records against every standing lock.
+    return clear_locks_against_records(
+        first.as_path(),
+        common_dir.as_path(),
+        searched.locks,
+        true,
+    );
 }
 
 /// What:
@@ -466,8 +478,8 @@ pub(crate) fn clear_abandoned_locks_of_the_optional_index_lock(git_dir: &Path) -
     }
     // Linked worktrees share the common Git directory's records, so the proof reads that folder.
     let common_dir: PathBuf = common_directory_of(git_dir);
-    // The one candidate is judged by the same proof and sweep every full pass uses.
-    return clear_locks_against_records(git_dir, common_dir.as_path(), vec![lock]);
+    // The one candidate is judged by the same proof, and no record is swept because no other standing lock was seen.
+    return clear_locks_against_records(git_dir, common_dir.as_path(), vec![lock], false);
 }
 
 /// What:

@@ -17311,7 +17311,9 @@ A command that takes only Git's optional index lock has its own lighter pass
 `clear_abandoned_locks_of_the_optional_index_lock`):
 it remembers the repository and writes this process's record,
 looks only for its worktree's `index.lock`,
-and judges that one lock through the same proof and record window only when it stands.
+and judges that one lock through the same proof and a bounded record window only when it stands.
+It sweeps no record, because it has not seen every standing lock of the Git directories;
+a record that can explain another standing lock stays until a full pass.
 It walks no reference, linked worktree or other folder of the Git directory,
 so its cost does not grow with what the repository holds.
 The walk reads directory entries by their own file type.
@@ -17391,7 +17393,8 @@ Its start writes its own record,
 so a status killed while holding its optional index lock leaves a lock a later command can prove abandoned,
 and judges only its worktree's `index.lock` when it stands.
 When no index lock stands it reads no record and lists no directory;
-when one stands it reads one bounded record window and sweeps it through the same proof as the full pass.
+when one stands it reads one bounded record window and judges that lock through the same proof as the full pass,
+and sweeps no record because it has not seen every standing lock.
 It never walks references, linked worktrees or the record folder for all of them.
 `Required` keeps the full walk,
 so no spelling of a command that writes or meets a lock is skipped,

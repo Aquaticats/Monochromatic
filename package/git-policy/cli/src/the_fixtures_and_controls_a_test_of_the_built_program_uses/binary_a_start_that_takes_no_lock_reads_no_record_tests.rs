@@ -714,10 +714,6 @@ fn a_start_that_takes_no_lock_reads_no_record_and_lists_no_rerere_entry() {
         "ordinary status must list nothing under the rerere cache"
     );
     assert_eq!(
-        enabled.refs_listings, 0,
-        "ordinary status must list nothing under refs"
-    );
-    assert_eq!(
         enabled.worktrees_listings, 0,
         "ordinary status must list nothing under worktrees"
     );
@@ -903,7 +899,6 @@ fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
         );
         assert_eq!(counts.record_reads, 0, "{name}: no record read");
         assert_eq!(counts.rerere_listings, 0, "{name}: no rerere listing");
-        assert_eq!(counts.refs_listings, 0, "{name}: no refs listing");
         assert_eq!(counts.worktrees_listings, 0, "{name}: no worktrees listing");
         assert_eq!(
             counts.worktrees_opens, 0,
@@ -925,6 +920,14 @@ fn a_status_start_does_not_grow_with_references_worktrees_or_records() {
     assert_eq!(
         large.refs_opens, small.refs_opens,
         "a status start opens the same number of paths under refs at both shapes"
+    );
+    assert_eq!(
+        large.refs_listings, small.refs_listings,
+        "a status start lists refs the same number of times at both shapes"
+    );
+    assert_eq!(
+        large.worktrees_opens, small.worktrees_opens,
+        "a status start opens the same number of worktree registrations at both shapes"
     );
     // Both fixtures go, and their records with them.
     remove_settled(&small_fixture);
