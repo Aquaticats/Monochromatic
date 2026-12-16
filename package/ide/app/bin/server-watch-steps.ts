@@ -1,0 +1,60 @@
+// The labelled plan steps of the server-watch inspection and the events each step returned.
+// What: finds a plan step by its label, returns the event that names the step's position, and reads the `ready`
+//       figure from the step labelled `ready`.
+// Why: every other figure of a server-watch case record is read by its step's label; reading `ready` by position
+//      would mark a server that did start as not ready once a plan gains a step before `ready`.
+// Tested in server-watch-steps.test.ts.
+
+/**
+ One plan step, identified by its label.
+ */
+export interface PlanStep {
+  readonly label: string;
+}
+
+/**
+ One record of the inspection binary's event stream, with the fields read here.
+ */
+export interface ServerEvent {
+  readonly step?: number;
+  readonly ms: number;
+  readonly result?: {
+    readonly ready?: boolean;
+    readonly within?: boolean;
+    readonly folders?: unknown;
+  };
+}
+
+/**
+ The event a labelled plan step recorded.
+ 
+ @param options - the events, the plan steps, and the step's label
+ 
+ @returns the event for the step's position, or undefined when no step has that label or no event names it
+ */
+export function stepEvent({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent | undefined {
+  const position = steps.findIndex(step => step.label === label);
+  return position < 0 ? undefined : events.find(event => event.step === position);
+}
+
+/**
+ What a labelled plan step returned.
+ 
+ @param options - the events, the plan steps, and the step's label
+ 
+ @returns the result of the step's event, or undefined when the step or its event is absent
+ */
+export function stepOutcome({ events, steps, label }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[]; readonly label: string }): ServerEvent['result'] {
+  return stepEvent({ events, steps, label })?.result;
+}
+
+/**
+ Whether the server started, read from the step labelled `ready`.
+ 
+ @param options - the events and the plan steps
+ 
+ @returns true only when the `ready` step's event carries `ready: true`
+ */
+export function readyFromEvents({ events, steps }: { readonly events: readonly ServerEvent[]; readonly steps: readonly PlanStep[] }): boolean {
+  return stepEvent({ events, steps, label: 'ready' })?.result?.ready === true;
+}

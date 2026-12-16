@@ -18,6 +18,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { readyFromEvents, stepEvent, stepOutcome, type PlanStep, type ServerEvent } from './server-watch-steps.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
 const store = resolve('../../../node_modules/.pnpm');
@@ -230,12 +231,11 @@ const summary: { base: string; directories: Record<string, number>; sample_secon
   cases: [],
 };
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface ServerEvent { step?: number; ms: number; result?: { ready?: boolean; within?: boolean; folders?: unknown } }
-interface PlanStep { label: string; do: string; [field: string]: unknown }
+interface PlanStepWithAction extends PlanStep { do: string; [field: string]: unknown }
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) writeFileSync(join(item.project, item.change.file), item.change.original);
-  const steps: PlanStep[] = item.change
+  const steps: PlanStepWithAction[] = item.change
     ? [
       { label: 'open', do: 'open', file: item.file },
       { label: 'ready', do: 'ready', seconds: 120 },
@@ -288,13 +288,12 @@ for (const item of cases) {
   writeFileSync(join(results, item.name + '.events.jsonl'), stdout);
   writeFileSync(join(results, item.name + '.stderr.txt'), stderr);
   const events = stdout.split('\n').filter(Boolean).map((line): ServerEvent => JSON.parse(line));
-  const ready = events.find(event => event.step === 1)?.result?.ready === true;
+  const ready = readyFromEvents({ events, steps });
   // What each labelled step returned: `within` for waits, `folders` for the folder count.
-  const stepEvent = (label: string): ServerEvent | undefined => events.find(event => event.step === steps.findIndex(step => step.label === label));
-  const outcome = (label: string): ServerEvent['result'] => stepEvent(label)?.result;
+  const outcome = (label: string): ServerEvent['result'] => stepOutcome({ events, steps, label });
   // The change step records when the file was written; the updated step records when the wait ended.
-  const updated = stepEvent('updated');
-  const changed = stepEvent('change');
+  const updated = stepEvent({ events, steps, label: 'updated' });
+  const changed = stepEvent({ events, steps, label: 'change' });
   const updatedAfter = updated?.result?.within && changed ? updated.ms - changed.ms : null;
   const processes = [...peaks.values()].sort((left, right) => right.watches - left.watches);
   const totalWatches = processes.reduce((sum, row) => sum + row.watches, 0);
