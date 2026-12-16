@@ -118,6 +118,33 @@ fn processors_extract_native_fences_with_attributes_and_container_prefixes() {
     assert_eq!(mapped.labels[0].span.column, 5);
 }
 
+/// Only exact `rust` and `rs` fence tags,
+///  including comma-separated attributes,
+///  become virtual Rust;
+///  unrelated tags that merely start with those letters stay quoted prose.
+#[test]
+fn processors_select_only_exact_rust_and_rs_fence_languages() {
+    let source: &str = "```rust\nfn plain_rust() {}\n```\n\n```rs\nfn short_rust() {}\n```\n\n```rust,no_run\nfn attributed_rust() {}\n```\n\n```rs,ignore\nfn attributed_short_rust() {}\n```\n\n```rsx\nlet jsx_value = 1;\n```\n\n```rsync\nfn sync_value() {}\n```\n\n```rusty\nfn rusty_value() {}\n```\n";
+    let virtuals: Vec<VirtualSource> = inputs(source, ProcessorLanguage::Markdown);
+    let rust: Vec<&VirtualSource> = virtuals
+        .iter()
+        .filter(|input| return input.language() == ProcessorLanguage::Rust)
+        .collect();
+    assert_eq!(
+        rust.len(),
+        4,
+        "{:?}",
+        rust.iter()
+            .map(|input| return input.filename())
+            .collect::<Vec<&str>>()
+    );
+    for input in rust {
+        assert!(!input.source().contains("jsx_value"), "{}", input.source());
+        assert!(!input.source().contains("sync_value"), "{}", input.source());
+        assert!(!input.source().contains("rusty_value"), "{}", input.source());
+    }
+}
+
 /// Native comment classification excludes doc attributes and lookalikes;
 ///  unlabeled doctests are Rust.
 #[test]
