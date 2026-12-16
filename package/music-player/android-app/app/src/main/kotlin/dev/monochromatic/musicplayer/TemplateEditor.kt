@@ -131,7 +131,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -696,7 +695,7 @@ private fun templateEditorPreviewRowView(
 // ```ts
 // function TemplateField(props: { state: State; actions: Actions }): UIElement;
 // ```
-/** Draws the template field with its monospace text, its focus reporting, and its mistakes or help. */
+/** Draws the template field with its text in the app's normal text font, its focus reporting, and its mistakes or help. */
 @Composable
 private fun templateEditorTemplateField(
     state: TemplateEditorState,
@@ -720,7 +719,7 @@ private fun templateEditorTemplateField(
             // <TextField ref={measure} />
             // ```
             .then(textBounds),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+        textStyle = MaterialTheme.typography.bodyLarge,
         label = { Text(text = "Template") },
         supportingText = templateEditorSupporting(mistakes = mistakes, help = state.help),
         isError = mistakes.isNotEmpty(),
@@ -810,7 +809,6 @@ private fun templateEditorHelpLines(help: TemplateHelp) {
         Text(
             text = signature,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = FontFamily.Monospace,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -869,7 +867,6 @@ private fun templateEditorFieldRow(
             Text(
                 text = entry.insert,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.labelLarge,
             )
         },
