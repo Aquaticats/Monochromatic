@@ -14,7 +14,8 @@
 //! const waited = await waitForTheInstallingMerge(gitDir, stderr);
 //! ```
 
-/// The mark itself, its path and its holder reader.
+/// The mark itself,
+/// its path and its holder reader.
 use super::merge_install_guard::{
     GuardWait,
     install_guard_holder,

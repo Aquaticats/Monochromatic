@@ -318,10 +318,13 @@ pub(crate) fn take_install_guard(
 /// const pid = installGuardHolderPid(gitDir);
 /// ```
 pub(crate) fn install_guard_holder_pid(git_dir: &Path) -> Option<i64> {
-    return install_guard_holder(git_dir)
-        .ok()
-        .flatten()
-        .map(|owner| return owner.owner_pid);
+    return install_guard_holder(git_dir).ok().flatten().map(owner_pid);
+}
+
+/// The process number an owner record names,
+/// for a reader that maps records to the process that holds them.
+fn owner_pid(owner: TransactionOwner) -> i64 {
+    return owner.owner_pid;
 }
 
 /// What:
