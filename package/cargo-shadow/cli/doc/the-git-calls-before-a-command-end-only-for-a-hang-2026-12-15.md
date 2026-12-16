@@ -22,8 +22,7 @@ Two places it named had moved or had already been mended:
   `c32b2b41d7` made the file reader follow `extensions.worktreeConfig` and read the worktree's own `config.worktree`.
   A probe of `resolve_trust_base_with` on this worktree answered
   `TrustBase { spelling: "origin/main", commit: Ok("7887d1cea1ed6f2c0e430b477cf381d211542230"), git_starts: 0 }`,
-  with a warm system-configuration cache,
-  in the run's kept log `probe-base-resolution-on-this-worktree.log`.
+  with a warm system-configuration cache.
 - The lockfile read (`git show <base>:<crate>/Cargo.lock`) is still started on a fresh pass,
   one read per crate root.
   Its timeout answer was mended before this change as the owner decided on 2026-12-11
@@ -92,8 +91,7 @@ with the 2026-11-27 under-load readings beside the numbers.
 
 ## Controls
 
-Three controls failed before the change
-(kept red log `red-three-new-controls-before-the-mend.log`):
+Three controls failed before the change:
 
 - a lockfile `git show` that writes to standard error for three seconds and then answers,
   under a two-second quiet window,
@@ -112,11 +110,9 @@ a working child stops at its one-second ceiling and says it was still working,
 and a `git check-ignore` that keeps working past 300 ms is waited for.
 
 The whole `mise run //package/cargo-shadow/cli:test` ended status 0 and printed:
-`1651 tests run: 1651 passed, 30 skipped`
-(kept log `tests-whole-suite-after-the-mend.log`),
+`1651 tests run: 1651 passed, 30 skipped`,
 and the refactor that moved the two entries beside the watcher passed it again
-with `1651 tests run: 1651 passed, 30 skipped`
-(kept log `tests-whole-suite-after-refactor.log`).
+with `1651 tests run: 1651 passed, 30 skipped`.
 `lint`,
 `lint:clippy` and `format:rust -- --check` passed.
 
