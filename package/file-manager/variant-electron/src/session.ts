@@ -22,11 +22,13 @@ import {
 } from './render-dom.js';
 import { showStatus, } from './shell-dom.js';
 import {
+  canonicalPaneFor,
   closePane,
   columnCount,
   directoryLocation,
   firstPaneInColumn,
   focusPane,
+  NO_CANONICAL_PANE,
   paneById,
   previewLocation,
   spawnChild,
@@ -314,7 +316,7 @@ export function renderAndReport({ session, }: { readonly session: RendererSessio
  await openEntry({ session, paneId, entry, forceDuplicate: false });
  ```
  */
-async function openEntry(
+export async function openEntry(
   {
     entry,
     forceDuplicate,
@@ -334,6 +336,26 @@ async function openEntry(
   const location = (entry.kind === 'directory')
     ? directoryLocation({ path: entry.path, },)
     : previewLocation({ path: entry.path, },);
+
+  /**
+   Canonical pane already showing this location, or the not-registered
+   sentinel; a non-forced revisit focuses it without reading the directory.
+   */
+  const existing = forceDuplicate
+    ? NO_CANONICAL_PANE
+    : canonicalPaneFor({
+      location,
+      strip: session.strip,
+    },);
+
+  if ((typeof existing) !== 'symbol') {
+    session.strip = focusPane({
+      id: existing,
+      strip: session.strip,
+    },);
+    renderAndReport({ session, },);
+    return;
+  }
 
   /**
    Listing fetched before the spawn so a new directory pane renders full;

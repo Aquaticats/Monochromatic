@@ -32,6 +32,7 @@ import {
 import {
   BACKENDS,
   BEAM_RATES_READ_ON,
+  DEFAULT_TTL_SECONDS,
   PULL_CHUNK_BYTES,
   resolveBackendKind,
   selectBackend,
@@ -391,12 +392,22 @@ await describe({
         expect(createCall,).toContain('--memory',);
         expect(createCall?.at(-1),).toBe('mvm-dev-01',);
         /**
+         Where `--idle-action` stands in the create call.
+         */
+        const idleAt = createCall?.indexOf('--idle-action',) ?? (-1);
+        expect(idleAt,).toBeGreaterThanOrEqual(0,);
+        expect(createCall?.[idleAt + 1],).toBe('pause',);
+        expect(createCall,).toContain('--auto-resume',);
+        /**
          World after the create.
          */
         const world = await readBeamWorld({ state, },);
         expect(world.machines['mvm-dev-01']?.spec.cpu_tier,).toBe('spot',);
         expect(world.machines['mvm-dev-01']?.spec.cpu,).toBe(2_000,);
         expect(world.machines['mvm-dev-01']?.spec.memory,).toBe(4_096,);
+        expect(world.machines['mvm-dev-01']?.spec.idle_action,).toBe('pause',);
+        expect(world.machines['mvm-dev-01']?.spec.auto_resume,).toBe(true,);
+        expect(world.machines['mvm-dev-01']?.spec.idle_timeout,).toBe(DEFAULT_TTL_SECONDS,);
       },
     },),
     it({
@@ -1018,6 +1029,226 @@ await describe({
       },
     },),
     it({
+      name: 'wakes a paused machine for mvm exec, so a command works as on a running one',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one paused machine that resumes on access.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              status: 'paused',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          scenario: {
+            execReply: {
+              exit_code: 0,
+              stderr: '',
+              stdout: 'awake\n',
+            },
+          },
+          sandbox,
+        },);
+        /**
+         What this exec printed and its status.
+         */
+        const result = await runBeamCli({
+          args: [
+            'exec',
+            'dev',
+            '--',
+            'echo awake',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('awake',);
+        /**
+         World after the command ran.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev']?.status,).toBe('running',);
+      },
+    },),
+    it({
+      name: 'lets a command wake a machine mvm created after it pauses',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory this case creates its machine in.
+         */
+        const state = await prepareBeamWorld({
+          machines: {},
+          scenario: {
+            execReply: {
+              exit_code: 0,
+              stderr: '',
+              stdout: 'awake-after-create\n',
+            },
+          },
+          sandbox,
+        },);
+        /**
+         What this create printed.
+         */
+        const created = await runBeamCli({
+          args: [
+            'create',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(created.exitCode,).toBe(0,);
+        /**
+         World after the create.
+         */
+        const world = await readBeamWorld({ state, },);
+        /**
+         The machine the create wrote.
+         */
+        const machine = world.machines['mvm-dev'];
+        if (machine === undefined)
+          throw new Error('the create wrote no machine for mvm-dev',);
+        await writeFile(
+          join(
+            state,
+            'world.json',
+          ),
+          JSON.stringify({
+            ...world,
+            machines: {
+              ...world.machines,
+              'mvm-dev': {
+                ...machine,
+                status: 'paused',
+              },
+            },
+          },),
+        );
+        /**
+         What this exec printed and its status.
+         */
+        const result = await runBeamCli({
+          args: [
+            'exec',
+            'dev',
+            '--',
+            'echo awake',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('awake-after-create',);
+        /**
+         World after the command woke the paused machine.
+         */
+        const after = await readBeamWorld({ state, },);
+        expect(after.machines['mvm-dev']?.status,).toBe('running',);
+      },
+    },),
+    it({
+      name: 'wakes a paused machine for mvm push and mvm pull alike',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one paused machine that resumes on access.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              status: 'paused',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         Bytes pushed and expected back.
+         */
+        const payload = Buffer.from('paused-machine-bytes',);
+        /**
+         Host path the bytes are read from.
+         */
+        const hostPath = join(
+          sandbox.home,
+          'paused-in.bin',
+        );
+        /**
+         Host path the bytes are written to.
+         */
+        const outPath = join(
+          sandbox.home,
+          'paused-out.bin',
+        );
+        await writeFile(
+          hostPath,
+          payload,
+        );
+        /**
+         The push's result.
+         */
+        const pushed = await runBeamCli({
+          args: [
+            'push',
+            'dev',
+            hostPath,
+            '/root/paused.bin',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pushed.exitCode,).toBe(0,);
+        /**
+         World after the push woke the machine.
+         */
+        const afterPush = await readBeamWorld({ state, },);
+        expect(afterPush.machines['mvm-dev']?.status,).toBe('running',);
+        await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              status: 'paused',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         The pull's result.
+         */
+        const pulled = await runBeamCli({
+          args: [
+            'pull',
+            'dev',
+            '/root/paused.bin',
+            outPath,
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(pulled.exitCode,).toBe(0,);
+        expect(await readFile(outPath,),).toEqual(payload,);
+        /**
+         World after the pull woke the machine.
+         */
+        const afterPull = await readBeamWorld({ state, },);
+        expect(afterPull.machines['mvm-dev']?.status,).toBe('running',);
+      },
+    },),
+    it({
       name: 'refuses an interactive shell, which would need SSH, before any Beam call',
       fn: async () => {
         await using sandbox = await createSandbox({},);
@@ -1208,13 +1439,20 @@ await describe({
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
-         State directory holding one mvm machine and one foreign machine.
+         State directory holding one mvm machine, one paused mvm machine and one foreign machine.
          */
         const state = await prepareBeamWorld({
           machines: {
             'mvm-dev': standInMachine({
               memoryGiB: 8,
               name: 'mvm-dev',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+            'mvm-idle': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-idle',
+              status: 'paused',
               tier: 'spot',
               vcpus: 4,
             },),
@@ -1239,6 +1477,8 @@ await describe({
         expect(result.stdout,).toContain('dev',);
         expect(result.stdout,).toContain('running',);
         expect(result.stdout,).toContain('4 vCPUs, 8 GiB',);
+        expect(result.stdout,).toContain('idle',);
+        expect(result.stdout,).toContain('paused',);
         expect(result.stdout,).not.toContain('foreign-machine',);
         expect(result.stdout,).not.toContain('vm-standin',);
         expect(result.stdout,).not.toContain('2001:db8',);
@@ -1314,6 +1554,45 @@ await describe({
             return after[1] === 'list';
           },);
         expect(listsAfter.length,).toBeGreaterThanOrEqual(2,);
+      },
+    },),
+    it({
+      name: 'destroys a paused machine whole and confirms it gone',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         State directory holding one paused machine to end.
+         */
+        const state = await prepareBeamWorld({
+          machines: {
+            'mvm-dev': standInMachine({
+              memoryGiB: 8,
+              name: 'mvm-dev',
+              status: 'paused',
+              tier: 'spot',
+              vcpus: 4,
+            },),
+          },
+          sandbox,
+        },);
+        /**
+         What this destroy printed.
+         */
+        const result = await runBeamCli({
+          args: [
+            'destroy',
+            'dev',
+          ],
+          env: beamEnv({ state, }),
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('VM dev destroyed',);
+        /**
+         World after the destroy.
+         */
+        const world = await readBeamWorld({ state, },);
+        expect(world.machines['mvm-dev'],).toBeUndefined();
       },
     },),
     it({

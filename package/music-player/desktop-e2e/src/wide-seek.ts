@@ -17,7 +17,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   chordKeys,
   holdKey,
-  isPaused,
   positionNear,
   releaseKey,
   tapKey,
@@ -30,16 +29,13 @@ import {
 } from './press.ts';
 import type { Session, } from './session.ts';
 import type { UiState, } from './ui-state.ts';
-
-/**
- Position below which a track counts as restarted, in seconds.
- */
-const RESTART_BELOW_S = 1.5;
-
-/**
- Position above which a long seek counts as having moved forward, in seconds.
- */
-const FAR_FORWARD_S = 50;
+import {
+  isAtStart,
+  isFarForward,
+  pauseForSeekChecks,
+  seekBarMovedBack,
+  seekBarMovedForward,
+} from './wide-seek-waits.ts';
 
 /**
  Distance from the expected position that still counts as the seek landing, in seconds.
@@ -102,11 +98,6 @@ const DEFAULT_REPEAT_RATE = 25;
 const DEFAULT_REPEAT_DELAY_MS = 200;
 
 /**
- Smallest step of the seek bar's arrow keys, in seconds.
- */
-const BAR_STEP_S = 1;
-
-/**
  The four seek chords, with the distance each moves, in seconds.
  */
 export const SEEK_STEPS = [
@@ -147,38 +138,6 @@ export const SEEK_STEPS = [
 ] as const;
 
 /**
- Condition: the position is back at the start of the track.
- 
- @param state - a state of the app
- 
- @returns whether the position is below the restart limit
- 
- @example
- ```ts
- isAtStart(state,);
- ```
- */
-function isAtStart(state: UiState,): boolean {
-  return state.position < RESTART_BELOW_S;
-}
-
-/**
- Condition: the position is far into the track.
- 
- @param state - a state of the app
- 
- @returns whether the position is above the far-forward limit
- 
- @example
- ```ts
- isFarForward(state,);
- ```
- */
-function isFarForward(state: UiState,): boolean {
-  return state.position > FAR_FORWARD_S;
-}
-
-/**
  Records the seek checks of the wide session. It pauses first, so the position holds still between key presses.
  
  @param context - the run's context
@@ -203,12 +162,7 @@ export async function checkSeeking(
    The recorder of the run.
    */
   const { recorder, } = context;
-  await press({
-    session,
-    act: tapKey('space',),
-    until: isPaused,
-    what: 'pause for the seek checks',
-  },);
+  await pauseForSeekChecks({ session, },);
   await press({
     session,
     act: chordKeys({
@@ -410,8 +364,10 @@ export async function checkSeeking(
         session,
         act: tapKey('right',),
         until: function movedForward(state: UiState,): boolean {
-          return state.position > (base
-            + BAR_STEP_S);
+          return seekBarMovedForward({
+            from: base,
+            to: state.position,
+          },);
         },
         what: 'a step forward',
       },);
@@ -423,8 +379,10 @@ export async function checkSeeking(
         session,
         act: tapKey('left',),
         until: function movedBack(state: UiState,): boolean {
-          return state.position < (right.position
-            - BAR_STEP_S);
+          return seekBarMovedBack({
+            from: right.position,
+            to: state.position,
+          },);
         },
         what: 'a step back',
       },);

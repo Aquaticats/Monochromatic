@@ -614,44 +614,63 @@ fn a_worktree_scope_configuration_still_refuses_the_add() {
 }
 
 /// What:
-///  A merge left unfinished still fails the add,
-///  because an operation in progress is a state a restore cannot undo,
-///  so it is not dirt.
+///  A merge left unfinished makes the route decline the add to the ladder,
+///  naming the unfinished merge and the route the slot takes instead,
+///  with nothing of the route's own written.
 /// Why:
-///  The code's own line between dirt and every other refusal is `CleanRefusalKind::restorable`,
-///  and this control sits on its refused side:
-///  without it,
-///  a decline for an unfinished merge would leave the person reading
-///  Git's own refusal instead of the route's sentence.
+///  A clone of a checkout with an open merge would carry its `MERGE_HEAD` and unmerged index,
+///  which the fill's restore does not prove;
+///  the ladder settles its own source check and finishes the add with Git's own checkout,
+///  so the add goes through without the clone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(preflight(midMerge).message).toContain('MERGE_HEAD exists in');
+/// const declined = preflight(midMerge);
+/// expect(declined.kind).toBe('declined');
+/// expect(declined.line()).toContain('MERGE_HEAD exists in');
 /// ```
 #[test]
-fn an_unfinished_merge_still_refuses_the_add() {
+fn an_unfinished_merge_declines_the_route_to_the_ladder() {
     let (root, route, plan) = a_checkout_the_route_serves("preflight-mid-merge");
     std::fs::write(
         route.common_dir.join("MERGE_HEAD"),
         b"0000000000000000000000000000000000000000\n",
     )
     .expect("the merge's mark");
-    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
-    {
-        Ok(_) => panic!("an operation in progress is not dirt, so the route refuses the source"),
-        Err(refusal) => refusal,
+    let answered: Answered<Preflight> =
+        match preflight_the_add(&route, &plan, &git_context(), &no_device()) {
+            Ok(answered) => answered,
+            Err(refusal) => panic!(
+                "an unfinished merge must decline to the ladder, not fail the add: {}",
+                refusal.message
+            ),
+        };
+    let decline: Decline = match answered {
+        Answered::Declined(decline) => decline,
+        Answered::Served(_) => panic!(
+            "this fixture has no pool, so a served source would be stopped by the pool's read"
+        ),
     };
+    let line: String = decline.line();
     assert!(
-        refusal
-            .message
-            .contains("the main checkout cannot be the source of a clone"),
-        "the refusal names the source check: {}",
-        refusal.message
+        line.contains("the source has an unfinished merge"),
+        "the line names the check: {line}"
     );
     assert!(
-        refusal.message.contains("MERGE_HEAD exists in"),
-        "the refusal names the unfinished merge: {}",
-        refusal.message
+        line.contains("MERGE_HEAD exists in"),
+        "the line names the unfinished merge: {line}"
+    );
+    assert!(
+        line.ends_with("this slot takes the reflink or ordinary Git route.\n"),
+        "the line names the route the slot takes instead: {line}"
+    );
+    assert!(
+        !home_folder(route.common_dir.as_path()).exists(),
+        "the claim is not taken when the route declines"
+    );
+    assert!(
+        !route.destination.exists(),
+        "the slot stays empty when the route declines"
     );
     remove(root.as_path());
 }

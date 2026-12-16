@@ -77,9 +77,10 @@ fn read_error_surfaces_as_hit_and_nonzero_exit() {
     let _ = fs::set_permissions(&target, fs::Permissions::from_mode(0o644));
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        !output.status.success(),
-        "BUG 4: unreadable file must produce non-zero exit; got success.\n\
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "BUG 4: unreadable file must exit 1 as a finding.\n\
          stdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout),
         stderr,
@@ -162,9 +163,10 @@ fn windows_locked_file_read_error_surfaces_as_hit() {
     drop(lock);
 
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        !output.status.success(),
-        "locked file must produce non-zero exit; got success.\n\
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "locked file must exit 1 as a finding.\n\
          stdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout),
         stderr,

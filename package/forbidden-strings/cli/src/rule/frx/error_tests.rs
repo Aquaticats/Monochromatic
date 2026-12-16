@@ -15,9 +15,10 @@ fn unsupported_flag_names_index_and_flag() {
         flag: 'i',
     }
     .to_string();
-    assert!(rendered.contains("rule 3"), "{rendered}");
-    assert!(rendered.contains('i'), "{rendered}");
-    assert!(rendered.contains("only 'm' and 'x'"), "{rendered}");
+    assert_eq!(
+        rendered,
+        "rule 3: unsupported flag 'i'; only 'm' and 'x' are accepted as no-ops",
+    );
 }
 
 #[test]
@@ -31,9 +32,11 @@ fn compile_renders_index_plus_engine_reason() {
         reason,
     }
     .to_string();
-    assert!(rendered.starts_with("rule 2: "), "{rendered}");
     // The engine's static Display is surfaced verbatim (no pattern text in it).
-    assert!(rendered.contains("'*' is unsupported"), "{rendered}");
+    assert_eq!(
+        rendered,
+        "rule 2: syntax error at byte 7: '*' is unsupported; use {1,m}",
+    );
 }
 
 #[test]
@@ -45,11 +48,10 @@ fn precompiled_renders_engine_reason() {
         reason,
     }
     .to_string();
-    assert!(
-        rendered.contains("precompiled ruleset failed to load"),
-        "{rendered}"
+    assert_eq!(
+        rendered,
+        "precompiled ruleset failed to load: invalid serialized automaton: unexpected end of input",
     );
-    assert!(rendered.contains("unexpected end of input"), "{rendered}");
 }
 
 #[test]
@@ -58,8 +60,10 @@ fn near_header_renders_line_number_only() {
         line: 7,
     }
     .to_string();
-    assert!(rendered.contains("line 7"), "{rendered}");
-    assert!(rendered.contains("section header"), "{rendered}");
+    assert_eq!(
+        rendered,
+        "line 7: line starts with '==>' but is not a strict '==> name <==' section header; reshape genuine content as '[=]=>'",
+    );
 }
 
 #[test]
@@ -68,10 +72,9 @@ fn pre_header_content_renders_line_number() {
         line: 2,
     }
     .to_string();
-    assert!(rendered.contains("line 2"), "{rendered}");
-    assert!(
-        rendered.contains("before the first section header"),
-        "{rendered}"
+    assert_eq!(
+        rendered,
+        "line 2: content before the first section header",
     );
 }
 
@@ -81,8 +84,10 @@ fn empty_section_renders_line_number() {
         line: 4,
     }
     .to_string();
-    assert!(rendered.contains("line 4"), "{rendered}");
-    assert!(rendered.contains("no rule body"), "{rendered}");
+    assert_eq!(
+        rendered,
+        "line 4: section header has no rule body",
+    );
 }
 
 #[test]
@@ -92,9 +97,10 @@ fn duplicate_name_renders_both_line_numbers() {
         line: 9,
     }
     .to_string();
-    assert!(rendered.contains("line 9"), "{rendered}");
-    assert!(rendered.contains("line 1"), "{rendered}");
-    assert!(rendered.contains("duplicate section name"), "{rendered}");
+    assert_eq!(
+        rendered,
+        "line 9: duplicate section name first declared at line 1",
+    );
 }
 
 #[test]
@@ -108,10 +114,7 @@ fn tail_variants_debug_holds_no_free_text_field() {
             line: 8
         }
     );
-    assert!(
-        debugged.contains('3') && debugged.contains('8'),
-        "{debugged}"
-    );
+    assert_eq!(debugged, "DuplicateName { first_line: 3, line: 8 }");
 }
 
 #[test]
@@ -123,5 +126,5 @@ fn debug_is_derived_and_holds_no_free_text_field() {
         reason: CompileError::EmptyMatchable,
     };
     let debugged = format!("{err:?}");
-    assert!(debugged.contains("EmptyMatchable"), "{debugged}");
+    assert_eq!(debugged, "Compile { index: 0, reason: EmptyMatchable }");
 }

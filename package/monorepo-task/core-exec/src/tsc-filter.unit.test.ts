@@ -279,6 +279,15 @@ await describe({
               .toBe(false,);
           },
         },),
+        it({
+          name: 'rejects a project diagnostic whose message mentions node_modules',
+          fn: async () => {
+            expect(isNodeModulesDiagnostic(
+              "src/index.ts(1,1): error TS2307: Cannot find module 'node_modules/foo'.",
+            ),)
+              .toBe(false,);
+          },
+        },),
       ],
     },),
     describe({
@@ -459,6 +468,38 @@ await describe({
 
             expect(result.filtered,).toBe(input,);
             expect(result.hasRemainingErrors,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'keeps project diagnostics whose message names node_modules or i18n',
+          fn: async () => {
+            const input = [
+              "src/app.ts(1,1): error TS2307: Cannot find module 'node_modules/foo'.",
+              "src/app.ts(2,1): error TS2304: Cannot find name '/i18n/missing'.",
+              'Found 2 errors.',
+            ]
+              .join('\n',);
+
+            const result = filterTscOutput(input,);
+
+            expect(result.filtered,).toBe(input,);
+            expect(result.hasRemainingErrors,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'removes generated i18n diagnostics by their file path',
+          fn: async () => {
+            const input = [
+              'src/i18n/i18n-types.ts(4,7): error TS9010: Variable must have an explicit type annotation.',
+              '  The inferred type of this node exceeds the maximum length.',
+              'Found 1 error.',
+            ]
+              .join('\n',);
+
+            const result = filterTscOutput(input,);
+
+            expect(result.filtered,).toBe('Found 1 error.',);
+            expect(result.hasRemainingErrors,).toBe(false,);
           },
         },),
       ],

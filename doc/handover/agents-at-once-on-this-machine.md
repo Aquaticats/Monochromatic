@@ -1777,3 +1777,63 @@ The first four starts after the change began while a merge waited for the lock.
 A run that waits for merges waits only for the branches it needs:
 the test run before a wrapper release follows the four branches that touch the wrapper,
 not all that are ready.
+
+### Places held by agents that stood still (recorded 2026-12-16T16:55:07-05:00)
+
+At 16:51 three of twenty-four agents had written nothing for 333,
+43 and 30 minutes.
+Each stood in a command that does not end:
+
+- `grep -R` over `package`,
+  which went from link to link through the `uses/` folders.
+- `du` over the Cargo folder of the account.
+- A Python script without its interpreter line,
+  so the shell started ImageMagick's `import`,
+  which waits for a click.
+
+Ending those commands set all three agents going again,
+with their work whole.
+
+The first two are faults of search-shadow,
+whose links stand in for `grep` and `du` here (issue 6999).
+The owner,
+the same day:
+"We control search shadow,
+so this is a our problem."
+
+The driver had written `overdue-call.txt` for each of them after six minutes,
+and nobody read it.
+`watch-overdue-pi-runs` reports every long run beside the silent ones,
+so the coordinating session waits on one sign instead:
+a feed that has been silent for twenty minutes.
+
+At the same look the queue held two briefs,
+50 of 61 GiB of memory were in use and ZFS wanted a file cache of 6 to 8 GiB.
+So the level stayed at 24,
+and the queue was filled again.
+
+### What a session that coordinates agents starts first (recorded 2026-12-16T17:26:29-05:00)
+
+The owner,
+on 2026-12-16:
+"How did you not catch stuck agent sooner?
+Why don't you have things set up?"
+
+The driver had named the first of the three at 11:23,
+thirteen minutes after its start,
+in `overdue-call.txt` in the folder of its run.
+The session read that file at 16:51,
+because it waited for agents that end,
+and an agent that stands still does not end.
+
+So a session that coordinates agents,
+also one that starts again after a restart,
+does this before anything else:
+
+1.  Read every `overdue-call.txt` of a run that is going,
+    with `check-in-on-pi-runs`.
+2.  Start `watch-overdue-pi-runs` in the background,
+    and start it again each time it has reported.
+3.  Wait for an agent only with a command that also ends when one has been silent for twenty minutes.
+
+This section goes when the driver ends such a command by itself (issue 7003).

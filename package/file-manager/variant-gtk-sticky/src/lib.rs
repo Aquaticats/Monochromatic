@@ -25,6 +25,22 @@ pub mod band;
 ///  one source of truth for magic values used across the shell modules.
 mod constants;
 /// What:
+///  loading directory pane widget filled when its worker read returns.
+/// Why:
+///  directory reads run off the GTK main thread.
+mod directory_pane;
+/// What:
+///  worker-thread directory reads delivered to the GTK main context.
+/// Why:
+///  pane builds must not block the GTK main thread on a directory read.
+mod directory_read;
+/// What:
+///  finds the focusable widget inside one pane.
+/// Why:
+///  pane containers are not focusable themselves;
+///  Left/Right must land on the listing list or preview body.
+mod focus_target;
+/// What:
 ///  keyboard navigation for the strip.
 /// Why:
 ///  Left/Right column focus and Backspace close,

@@ -552,7 +552,7 @@ class ProductionScreenActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // The sample rows carry no playing flag, so the scenes name the playing track as the host does.
                     CompositionLocalProvider(LocalPlayingIndex provides SAMPLE_CURRENT_INDEX) {
-                        ProductionScreenHost(startWithPicker = startWithPicker, scene = scene)
+                        productionScreenHost(startWithPicker = startWithPicker, scene = scene)
                     }
                 }
             }
@@ -560,17 +560,17 @@ class ProductionScreenActivity : ComponentActivity() {
     }
 }
 
-// What:     `@Composable private fun ProductionScreenHost(startWithPicker: Boolean, scene: String)` draws one scene.
+// What:     `@Composable private fun productionScreenHost(startWithPicker: Boolean, scene: String)` draws one scene.
 // Why:      The host keeps the picker and the selected page as local state for the player, and draws the Search,
 //           Settings, and editor scenes from fixed sample values.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function ProductionScreenHost(props: { startWithPicker: boolean; scene: string }): UIElement { /* ... */ }
+// function productionScreenHost(props: { startWithPicker: boolean; scene: string }): UIElement { /* ... */ }
 // ```
 /** Renders one scene of the production screens over the authored library with fixed playback values. */
 @Composable
-private fun ProductionScreenHost(startWithPicker: Boolean, scene: String) {
+private fun productionScreenHost(startWithPicker: Boolean, scene: String) {
     /** Whether the folder picker is open on the folded cover, starting from the launch extra. */
     var pickerOpen: Boolean by remember { mutableStateOf(startWithPicker) }
     /** Index of the page the host shows, starting on Camellia. */
@@ -805,12 +805,15 @@ private fun sampleTrashRecord(): TrashRecord = TrashRecord(
 /** Display path of the second track in the Camellia page, which the menu scene opens on. */
 private val SAMPLE_CAMELLIA_SECOND_PATH: String = SAMPLE_PAGES[SAMPLE_SELECTED_PAGE].entries[1].name
 
-// What:     `private fun sampleTrackMenuScene(...)` draws the player with the track context menu open on the second row.
+// What:     `private fun sampleTrackMenuScene(...)` draws the player with the track context menu open on the
+//           second row.
 // Why:      The menu capture shows the production popup over the production player, with its actions and heading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function SampleTrackMenuScene(props): UIElement { return <Player><TrackMenu title="..." /></Player>; }
+// function SampleTrackMenuScene(props): UIElement {
+//   return <Player><TrackMenu title="..." /></Player>;
+// }
 // ```
 /** Draws the player over the sample library with the track menu open on the second Camellia row. */
 @Composable

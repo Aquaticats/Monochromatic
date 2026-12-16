@@ -55,6 +55,14 @@ const scratchBase = join(
 );
 
 /**
+ Directory that holds one evidence directory per snapshot.
+ */
+export const evidenceRoot: string = resolve(
+  import.meta.dirname,
+  '../target/verification',
+);
+
+/**
  What a transform receives: the build context and the scanner's directory inside it.
  */
 export type SnapshotContext = {
@@ -127,10 +135,6 @@ export async function snapshot({
     scratchBase,
     'scanner-snapshot-',
   ));
-  /**
-   Directory that holds one evidence directory per snapshot.
-   */
-  const evidenceRoot = resolve('target/verification');
   await mkdir(
     evidenceRoot,
     { recursive: true },

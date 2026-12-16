@@ -645,6 +645,7 @@ await describe({
               'fs-id-macos',
               'fs-id-windows',
               'heavy-linux',
+              'oxlint-packages',
               'semantic-bridge-linux',
               'semantic-bridge-macos',
               'semantic-bridge-windows',

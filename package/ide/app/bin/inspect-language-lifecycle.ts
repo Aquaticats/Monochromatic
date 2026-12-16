@@ -10,16 +10,18 @@
 // Part 2 (abrupt end): SIGKILL of the application process leaves no server and no sandbox process.
 // Servers run with the production launch policy, confined by bubblewrap.
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { typescriptInStore } from './typescript-in-store.ts';
 import { isBareShutdownError, isMootErrorAnswer, isServerStandardErrorEnd, isServerStandardErrorLine, levelOf, withoutColourSequences } from './language-log-records.ts';
 import { isProcessNumberName } from './process-number-name.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
-const store = resolve('../../../node_modules/.pnpm');
+const store = join(execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(), 'links');
+const typescript = typescriptInStore({ store });
 // The private agent scratch root, on the same file system as real projects.
 const privateRoot = join(homedir(), 'temp', 'agent');
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
@@ -46,12 +48,8 @@ write({ root: ts, relative: 'tsconfig.json', text: JSON.stringify({ compilerOpti
 write({ root: ts, relative: 'src/greet.ts', text: ['/** Build a greeting for one name. */', 'export function greet(name: string): string {', '  return `hello ${name}`;', '}', ''].join('\n') });
 const tsMain = ['import { greet } from "./greet";', '', 'const message = greet("world");', 'console.log(message);', ''].join('\n');
 write({ root: ts, relative: 'src/main.ts', text: tsMain });
-cpSync(join(store, 'typescript@7.0.2', 'node_modules', 'typescript'), join(ts, 'node_modules', 'typescript'), { recursive: true });
-cpSync(
-  join(store, '@typescript+typescript-linux-x64@7.0.2', 'node_modules', '@typescript', 'typescript-linux-x64'),
-  join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'),
-  { recursive: true },
-);
+cpSync(typescript.compiler, join(ts, 'node_modules', 'typescript'), { recursive: true });
+cpSync(typescript.platformBinary, join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
 const rust = join(base, 'rust-project');
 write({ root: rust, relative: 'Cargo.toml', text: ['[package]', 'name = "lifecycle-rust"', 'version = "0.1.0"', 'edition = "2024"', '', '[workspace]', ''].join('\n') });
 // A committed lockfile, as real projects have: confined, cargo cannot write one into the read-only project.

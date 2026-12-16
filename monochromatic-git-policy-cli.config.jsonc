@@ -14,6 +14,9 @@
     // word list (issue #574). Tried on 2026-12-15 on every branch name of the two weeks before: none of 1,199 was refused.
     // `--no-enforce-name-description` skips it for one command.
     "name-description": "error",
+    // Every worktree of this repository lives under this folder, relative to the main checkout's top level; an add or
+    // move outside it is refused (issue 6313, rule WTU). `--no-enforce-worktree-place` skips it for one command.
+    "worktree-place": ["error", { "place": ".claude/worktrees" }],
     "mono/dependent-version-bump": "error",
     "mono/forbidden-root-context": "error",
     // Refuses a literal version in any `package.json` dependency section: only `catalog:`, `catalog:<name>` or exactly

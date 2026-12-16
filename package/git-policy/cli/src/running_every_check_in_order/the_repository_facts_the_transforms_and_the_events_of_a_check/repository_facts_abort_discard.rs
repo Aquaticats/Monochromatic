@@ -41,6 +41,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::StateAnswer;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::both_listings;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::listed_paths;
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::merge_changed_paths_query;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::merge_result_queries;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::state_answer;
 use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::repository_facts_abort_discard_query_arguments_and_readings::state_query_arguments;
@@ -227,6 +228,34 @@ pub(crate) fn abort_discard(
     )?;
     let mut worktree_paths: Vec<Vec<u8>> = listed_paths(&first)?;
     let index_paths: Vec<Vec<u8>> = listed_paths(&second)?;
+    // What: for `git merge --abort`, a worktree path is judged only when the merge itself changed the path,
+    //       or when the index holds content for it, which Git's reset discards.
+    // Why:  Git's merge reset writes back only paths whose tree differs between `HEAD` and the merge's recorded result,
+    //       so an unstaged edit on any other path survives the abort and is no work to refuse it for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (aborted === 'merge' && baseline === 'recorded-result') {
+    //   const changed = listedPaths(await facts.query(mergeChangedPathsQuery(prefix), 'the paths the merge changed'));
+    //   worktreePaths = worktreePaths.filter((path) => changed.includes(path) || indexPaths.includes(path));
+    // }
+    // ```
+    if aborted == AbortOperation::Merge && baseline == DiscardBaseline::RecordedResult {
+        let changed_answer: MetadataOutput = facts.query(
+            merge_changed_paths_query(facts.global_prefix.as_slice()),
+            "the paths the merge changed",
+        )?;
+        let changed: Vec<Vec<u8>> = listed_paths(&changed_answer)?;
+        let mut kept: Vec<Vec<u8>> = Vec::<Vec<u8>>::with_capacity(worktree_paths.len());
+        for path in worktree_paths {
+            if changed.iter().any(|one| return one == &path)
+                || index_paths.iter().any(|one| return one == &path)
+            {
+                kept.push(path);
+            }
+        }
+        worktree_paths = kept;
+    }
     // Without a recorded result, a path the operation is still stopped at holds either the conflict text Git wrote
     //  there or a resolution the person wrote over it, and nothing the wrapper can read tells the two apart:
     //  a checked-in strategy's text names its own temporary files (the `resolve` strategy does: measured, its markers

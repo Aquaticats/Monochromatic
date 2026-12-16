@@ -12,15 +12,18 @@
 // "before" (cases rust-before and typescript-before, which only open, wait SERVER_WATCH_BEFORE_SECONDS, and
 // close, since older builds know fewer steps).
 // No server is ever pointed at this repository; it is read only to copy the TypeScript 7 packages.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { readyFromEvents, stepEvent, stepOutcome, type PlanStep, type ServerEvent } from './server-watch-steps.ts';
+import { typescriptInStore } from './typescript-in-store.ts';
 
 const binary = resolve('target/debug/ide-language-inspect');
-const store = resolve('../../../node_modules/.pnpm');
+const store = join(execFileSync('pnpm', ['store', 'path'], { encoding: 'utf8' }).trim(), 'links');
+const typescript = typescriptInStore({ store });
 const privateRoot = join(homedir(), 'temp', 'agent');
 if ((statSync(privateRoot).mode & 0o077) !== 0) throw new Error('Scratch root must exclude group and other permissions: ' + privateRoot);
 const base = realpathSync(mkdtempSync(join(privateRoot, 'ide-server-watches-')));
@@ -96,8 +99,8 @@ for (let group = 0; group < 40; group++) {
 // The displayed file imports from another file; removing the export there makes an error here.
 write({ root: ts, relative: 'src/g00/dep.ts', text: 'export const local: number = 1;\n' });
 write({ root: ts, relative: 'src/g00/f00.ts', text: 'import { value } from "pkg-0000";\nimport { local } from "./dep";\nexport const doubled: number = value * 2 + local;\n' });
-cpSync(join(store, 'typescript@7.0.2', 'node_modules', 'typescript'), join(ts, 'node_modules', 'typescript'), { recursive: true });
-cpSync(join(store, '@typescript+typescript-linux-x64@7.0.2', 'node_modules', '@typescript', 'typescript-linux-x64'), join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
+cpSync(typescript.compiler, join(ts, 'node_modules', 'typescript'), { recursive: true });
+cpSync(typescript.platformBinary, join(ts, 'node_modules', '@typescript', 'typescript-linux-x64'), { recursive: true });
 filler(ts);
 const countDirectories = (root: string): number => {
   let count = 0;
@@ -230,12 +233,11 @@ const summary: { base: string; directories: Record<string, number>; sample_secon
   cases: [],
 };
 // The records of the inspection binary's event stream, one JSON object per line; only the fields read here are named.
-interface ServerEvent { step?: number; ms: number; result?: { ready?: boolean; within?: boolean; folders?: unknown } }
-interface PlanStep { label: string; do: string; [field: string]: unknown }
+interface PlanStepWithAction extends PlanStep { do: string; [field: string]: unknown }
 for (const item of cases) {
   // The changed file starts each case with its original content, outside any watch the case can see.
   if (item.change) writeFileSync(join(item.project, item.change.file), item.change.original);
-  const steps: PlanStep[] = item.change
+  const steps: PlanStepWithAction[] = item.change
     ? [
       { label: 'open', do: 'open', file: item.file },
       { label: 'ready', do: 'ready', seconds: 120 },
@@ -288,13 +290,12 @@ for (const item of cases) {
   writeFileSync(join(results, item.name + '.events.jsonl'), stdout);
   writeFileSync(join(results, item.name + '.stderr.txt'), stderr);
   const events = stdout.split('\n').filter(Boolean).map((line): ServerEvent => JSON.parse(line));
-  const ready = events.find(event => event.step === 1)?.result?.ready === true;
+  const ready = readyFromEvents({ events, steps });
   // What each labelled step returned: `within` for waits, `folders` for the folder count.
-  const stepEvent = (label: string): ServerEvent | undefined => events.find(event => event.step === steps.findIndex(step => step.label === label));
-  const outcome = (label: string): ServerEvent['result'] => stepEvent(label)?.result;
+  const outcome = (label: string): ServerEvent['result'] => stepOutcome({ events, steps, label });
   // The change step records when the file was written; the updated step records when the wait ended.
-  const updated = stepEvent('updated');
-  const changed = stepEvent('change');
+  const updated = stepEvent({ events, steps, label: 'updated' });
+  const changed = stepEvent({ events, steps, label: 'change' });
   const updatedAfter = updated?.result?.within && changed ? updated.ms - changed.ms : null;
   const processes = [...peaks.values()].sort((left, right) => right.watches - left.watches);
   const totalWatches = processes.reduce((sum, row) => sum + row.watches, 0);

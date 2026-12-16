@@ -6,7 +6,7 @@
 // quiet frames before the input counted as stalls) would let a frozen pipeline pass or a smooth one fail.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analyzeCadence, FrameFormatError, formatCadence, frameHash, inputWindow, recordFps } from './cadence.ts';
+import { analyzeCadence, FrameFormatError, formatCadence, formatCadenceReport, frameHash, inputWindow, recordFps } from './cadence.ts';
 
 // A 24 bit BMP of the given pixel bytes: a 14 byte file header whose offset field says where the pixels begin, then
 // a filler of `gap` bytes standing for the information header.
@@ -121,4 +121,30 @@ test('the printed lines carry the totals, the window, the longest run, the runs,
 test('a window of one slot is bracketed on a single frame', () => {
   const lines = formatCadence(analyzeCadence({ hashes: hashesOf('ab'), window: { firstSlot: 1, lastSlot: 1 } }));
   assert.equal(lines[4], 'pattern (X changed, . identical): X[X]');
+});
+
+test('an empty recording fails before any report line or CADENCE record is produced', () => {
+  const cadence = analyzeCadence({ hashes: [], window: { firstSlot: 0, lastSlot: 10 } });
+  assert.throws(
+    () => formatCadenceReport({
+      hashes: [],
+      cadence,
+      run: { scenario: 'scroll', profile: 'debug', size: '1100x660', sourceFile: '/p/main.ts', command: 'scroll 1 2', commandReply: 'ok', inputMs: 10, record: 'ok', recordStop: 'ok', artifact: '/art', failureLog: '/art/run.log' },
+    }),
+    { message: 'The recording holds no frame; read /art/run.log' },
+  );
+});
+
+test('a recording with frames prints the header, the cadence lines, the artifact, and one CADENCE record', () => {
+  const hashes = hashesOf('ab');
+  const cadence = analyzeCadence({ hashes, window: { firstSlot: 0, lastSlot: 1 } });
+  const lines = formatCadenceReport({
+    hashes,
+    cadence,
+    run: { scenario: 'drag', profile: 'release', size: '1100x660', sourceFile: '/p/main.ts', command: 'drag 1 2', commandReply: 'ok', inputMs: 25, record: 'ok', recordStop: 'ok', artifact: '/art', failureLog: '/art/run.log' },
+  });
+  assert.equal(lines[0], 'scenario drag, release build, window 1100x660, file /p/main.ts');
+  assert.ok(lines.some(line => line.startsWith('CADENCE ')));
+  assert.equal(lines.at(-2), 'artifact: /art');
+  assert.equal(lines.at(-1), lines.filter(line => line.startsWith('CADENCE '))[0]);
 });

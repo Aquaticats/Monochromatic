@@ -252,27 +252,45 @@ export function validateBeamName(name: string,): void {
 
 /**
  Environment variable overriding how many idle seconds a Beam machine waits
- before Beam stops it, so a machine whose maker was killed does not stand for
- ever.
+ before Beam pauses it, so a machine whose maker was killed stops billing compute
+ for itself.
  */
 export const TTL_ENV = 'MVM_BEAM_TTL_SECONDS';
 
 /**
- How many idle seconds a Beam machine waits before Beam stops it when the
- environment names none: twelve hours.
+ How many idle seconds a Beam machine waits before Beam pauses it when the
+ environment names none: fifteen minutes.
 
- The brief for issue 6977 requires every machine this backend makes to carry a
- `--ttl` so a machine whose maker is killed stops by itself. The longest step of
- one run measured in issue 6977 on 2026-12-15 is 113.5 s (building the wrapper's
- library tests) and a whole run took about three minutes, so twelve hours is far
- above any active gap a person's work leaves between two commands, while an
- orphan still stops the same day it was made. Beam stops an idle machine and
- keeps its root; `mvm destroy` is what ends its bill.
+ Measured on 2026-12-16 against a 1 vCPU, 1 GiB spot machine with
+ `beam-client` 0.2.245, in
+ `package/mvm/cli/doc/what-a-paused-beam-machine-keeps-and-costs.md`.
+ `beam vm exec --json` holds the client's `keep_alive` activity lease for the
+ whole command and sends a touch every `ttl / 3` seconds with a 3 s timeout
+ (`beta9/abstractions/vm/__init__.py`), so a command that printed nothing for ten
+ minutes through `mvm exec` never paused. `--ttl 2` and `--ttl 3` each paused a
+ machine in the middle of a ninety-second silent command, which then exited 1;
+ `--ttl 4` held a ninety-second command and a ten-minute silent command, which
+ exited 0.
+
+ Four seconds is the shortest limit that held the ten-minute silent command, and
+ it is not the default: a connection that stalls for three seconds would pause the
+ machine under a running command, and a program started in the background of the
+ guest holds no lease at all. The owner decided on 2026-12-16 that a protection
+ prefers to allow when it would keep something useful out. Fifteen minutes lets a
+ touch fail several minutes long and a background job be asked after at leisure,
+ and an idle machine still costs a quarter of an hour at most, where the limit
+ before was twelve hours. An idle machine paused 17.9 s after its last command at
+ `--ttl 10` and 63.6 s after it at `--ttl 60`.
+
+ A paused machine keeps its files, its processes and its build folder, wakes
+ for the next `mvm exec`, `mvm push` and `mvm pull`, and costs no compute on
+ Beam's price page. `MVM_BEAM_TTL_SECONDS` replaces this limit with another
+ positive whole number of seconds; `mvm destroy` removes a paused machine whole.
  */
-export const DEFAULT_TTL_SECONDS = 43_200;
+export const DEFAULT_TTL_SECONDS = 900;
 
 /**
- Reads how many idle seconds a Beam machine may run before Beam stops it.
+ Reads how many idle seconds a Beam machine may run before Beam pauses it.
 
  @returns a positive whole number of seconds
 
@@ -280,7 +298,7 @@ export const DEFAULT_TTL_SECONDS = 43_200;
 
  @example
  ```ts
- beamTtlSeconds(); // 43200 unless MVM_BEAM_TTL_SECONDS says otherwise
+ beamTtlSeconds(); // 900 unless MVM_BEAM_TTL_SECONDS says otherwise
  ```
  */
 export function beamTtlSeconds(): number {
