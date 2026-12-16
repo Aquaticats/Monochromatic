@@ -220,7 +220,10 @@ export async function runRootTestAggregateFixture({
       'unit_test_exempt_packages.json',
     ),
     await readFile(
-      new URL('../../../../unit_test_exempt_packages.json', import.meta.url,),
+      new URL(
+        '../../../../unit_test_exempt_packages.json',
+        import.meta.url,
+      ),
       'utf8',
     ),
   );

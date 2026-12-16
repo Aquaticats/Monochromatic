@@ -50,7 +50,7 @@ await describe({
         expect(taskText,).toContain(EXEMPTION_LIST_NAME,);
         expect(Object.keys(exemptions,).length,).toBeGreaterThan(0,);
         for (const [packagePath, reason,] of Object.entries(exemptions,)) {
-          expect(packagePath,).toMatch(/^package\//,);
+          expect(packagePath.startsWith('package/',),).toBe(true,);
           expect(reason,).not.toBe('',);
           /** The list belongs in the shared file alone, never copied into a template body. */
           expect(miseText,).not.toContain(`'${packagePath}'`,);

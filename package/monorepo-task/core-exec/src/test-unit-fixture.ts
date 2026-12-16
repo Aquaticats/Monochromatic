@@ -30,7 +30,10 @@ const CHILD_TIMEOUT_MS = 20_000;
  The repository's own exemption list, copied into each fixture root so the template reads the real declaration.
  */
 const EXEMPTION_LIST = await readFile(
-  new URL('../../../../unit_test_exempt_packages.json', import.meta.url,),
+  new URL(
+    '../../../../unit_test_exempt_packages.json',
+    import.meta.url,
+  ),
   'utf8',
 );
 
