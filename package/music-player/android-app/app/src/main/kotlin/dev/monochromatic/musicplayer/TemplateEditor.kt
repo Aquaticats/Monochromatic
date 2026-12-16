@@ -695,7 +695,10 @@ private fun templateEditorPreviewRowView(
 // ```ts
 // function TemplateField(props: { state: State; actions: Actions }): UIElement;
 // ```
-/** Draws the template field with its text in the app's normal text font, its focus reporting, and its mistakes or help. */
+/**
+ * Draws the template field with its text in the app's normal text font, its focus reporting, and its mistakes or
+ * help.
+ */
 @Composable
 private fun templateEditorTemplateField(
     state: TemplateEditorState,
