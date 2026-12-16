@@ -1294,7 +1294,9 @@ reading every active package's `mise.toml` and unit test import graph.
 The shared `test:unit` template cannot carry the dependency for every package:
 42 packages have no `build` task, so a template `depends` fails them with `task not found: build`,
 and a package task cannot opt out with `depends = []` because mise still applies the template's;
-5 more packages build an app or fonts whose unit tests read their sources, so they get no build.
+5 more packages build something their unit tests do not read (an app, a font, the lint config or the wrapper), so they get no build.
+The dependency runs on every `test:unit` invocation, because mise's `depends` is not dirty-checked
+(`package/monorepo-task/core-exec/README.md`, "Why task-depends over mise native `depends`").
 
 A package whose `lint:types` reads its own built copy declares the build rather
 than leaving the ordering to the caller:
