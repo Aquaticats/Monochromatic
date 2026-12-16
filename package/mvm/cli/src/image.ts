@@ -4,9 +4,11 @@
  @module
  */
 
+import { randomUUID, } from 'node:crypto';
 import {
   mkdir,
-  unlink,
+  rename,
+  rm,
   writeFile as fsWriteFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -23,6 +25,7 @@ import {
   WINFSP_FILENAME,
 } from './registry.ts';
 import { spawn, } from './spawn.ts';
+import { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -80,10 +83,6 @@ async function downloadIfMissing({
   }
 
   rl.info(`downloading to ${destPath}`,);
-  await mkdir(
-    IMAGES_DIR,
-    { recursive: true, },
-  );
 
   /**
    HTTP response for the source URL; consumed by {@link writeWithProgress} to stream the body to disk.
@@ -95,10 +94,16 @@ async function downloadIfMissing({
     );
   }
 
-  await writeWithProgress({
+  await writeCacheFileIntoPlace({
     destPath,
-    response,
-    rl,
+    write: async function download(temporaryPath,) {
+      await writeWithProgress({
+        destPath: temporaryPath,
+        savedPath: destPath,
+        response,
+        rl,
+      },);
+    },
   },);
   return destPath;
 }
@@ -196,11 +201,6 @@ export async function ensureWinFsp(): Promise<string> {
     return destPath;
   }
 
-  await mkdir(
-    IMAGES_DIR,
-    { recursive: true, },
-  );
-
   rl.info('resolving latest WinFsp release...',);
 
   /**
@@ -271,10 +271,20 @@ export async function ensureWinFsp(): Promise<string> {
     );
   }
 
-  await fsWriteFile(
+  /**
+   Whole MSI held in memory until it is written, so the file published under the
+   cached name is whole or absent.
+   */
+  const msiBytes = new Uint8Array(await msiResponse.arrayBuffer(),);
+  await writeCacheFileIntoPlace({
     destPath,
-    new Uint8Array(await msiResponse.arrayBuffer(),),
-  );
+    write: async function saveInstaller(temporaryPath,) {
+      await fsWriteFile(
+        temporaryPath,
+        msiBytes,
+      );
+    },
+  },);
   rl.info(`WinFsp MSI cached at ${destPath}`,);
   return destPath;
 }
@@ -371,26 +381,77 @@ export async function ensureMiseWindows(): Promise<string> {
     IMAGES_DIR,
     'mise-windows-x64.zip',
   );
+  await mkdir(
+    IMAGES_DIR,
+    { recursive: true, },
+  );
   await fsWriteFile(
     zipPath,
     new Uint8Array(await zipResponse.arrayBuffer(),),
   );
 
-  await spawn({
-    command: 'unzip',
-    args: [
-      '-o',
-      '-j',
-      zipPath,
-      'mise/bin/mise.exe',
-      '-d',
-      IMAGES_DIR,
-    ],
-    notFoundRemedy:
-      'mvm unpacks mise for the Windows template with `unzip`; install the host package that provides it.',
+  /**
+   Removes the downloaded zip whether the unpack succeeded or failed.
+   */
+  await using _zipCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        zipPath,
+        { force: true, },
+      );
+    },
+  };
+  await writeCacheFileIntoPlace({
+    destPath,
+    write: async function unpackExecutable(temporaryPath,) {
+      /**
+       Folder `unzip` extracts into, so the cached name is only written after the
+       extraction succeeded and one rename publishes the executable.
+       */
+      const unpackDir = join(
+        IMAGES_DIR,
+        `.unpacking-${randomUUID()}`,
+      );
+      await mkdir(
+        unpackDir,
+        { recursive: true, },
+      );
+      /**
+       Removes the folder `unzip` extracted into, whether it succeeded or failed.
+       */
+      await using _unpackCleanup = {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await rm(
+            unpackDir,
+            {
+              force: true,
+              recursive: true,
+            },
+          );
+        },
+      };
+      await spawn({
+        command: 'unzip',
+        args: [
+          '-o',
+          '-j',
+          zipPath,
+          'mise/bin/mise.exe',
+          '-d',
+          unpackDir,
+        ],
+        notFoundRemedy:
+          'mvm unpacks mise for the Windows template with `unzip`; install the host package that provides it.',
+      },);
+      await rename(
+        join(
+          unpackDir,
+          MISE_WINDOWS_FILENAME,
+        ),
+        temporaryPath,
+      );
+    },
   },);
-
-  await unlink(zipPath,);
   rl.info(`mise.exe cached at ${destPath}`,);
   return destPath;
 }

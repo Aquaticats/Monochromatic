@@ -104,7 +104,9 @@ async function pollProgress({
  via {@link pollProgress}.
  Uses AbortController to coordinate between the progress poller and the stream pipeline.
  
- @param destPath - Destination file path to write to
+ @param destPath - File path the body is written to, which may be a temporary name
+ 
+ @param savedPath - Path the saved-file line names when it differs from destPath; defaults to destPath
  
  @param response - Fetch response with a body to stream
  
@@ -114,15 +116,17 @@ async function pollProgress({
  
  @example
  ```ts
- await writeWithProgress({ response, destPath: '/tmp/image.img', rl: logger });
+ await writeWithProgress({ response, destPath: temporary, savedPath: final, rl: logger });
  ```
  */
 export async function writeWithProgress({
   destPath,
+  savedPath = destPath,
   response,
   rl,
 }: {
   readonly destPath: string;
+  readonly savedPath?: string;
   readonly response: Response;
   readonly rl: { readonly info: (msg: string,) => void; };
 },): Promise<void> {
@@ -193,5 +197,5 @@ export async function writeWithProgress({
     .write(
     `\r  downloaded: ${formatBytes(size,)} total${' '.repeat(PROGRESS_LINE_PAD,)}\n`,
     );
-  rl.info(`saved to ${destPath}`,);
+  rl.info(`saved to ${savedPath}`,);
 }
