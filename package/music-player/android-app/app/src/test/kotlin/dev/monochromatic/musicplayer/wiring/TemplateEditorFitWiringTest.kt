@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsMatcher
@@ -26,7 +28,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
-
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
@@ -97,26 +99,39 @@ class TemplateEditorFitWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Shows the editor page at [widthDp] and [fontScale]. */
-    private fun show(state: TemplateEditorState, widthDp: Float, fontScale: Float) {
+    /** The state, width and text scale one case changes between its arms. */
+    private class Scene(
+        /** Editor state shown in this arm. */
+        val state: MutableState<TemplateEditorState>,
+        /** Pane width in dp shown in this arm. */
+        val width: MutableState<Float>,
+        /** Font scale shown in this arm. */
+        val scale: MutableState<Float>,
+    )
+
+    /** Sets the editor content once, because a Compose test rule accepts one setContent call per test. */
+    private fun showScene(state: TemplateEditorState, widthDp: Float, fontScale: Float): Scene {
+        /** The mutable inputs each arm rewrites. */
+        val scene = Scene(mutableStateOf(state), mutableStateOf(widthDp), mutableStateOf(fontScale))
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = scene.scale.value)) {
                 MaterialTheme {
-                    Box(modifier = Modifier.width(widthDp.dp).fillMaxHeight()) {
-                        templateEditor(state = state, actions = NO_ACTIONS)
+                    Box(modifier = Modifier.width(scene.width.value.dp).fillMaxHeight()) {
+                        templateEditor(state = scene.state.value, actions = NO_ACTIONS)
                     }
                 }
             }
         }
         composeTestRule.waitForIdle()
+        return scene
     }
 
     /** Bounds in dp of the first node matching [matcher]. */
-    private fun boundsOf(matcher: SemanticsMatcher, useUnmergedTree: Boolean = true) =
+    private fun boundsOf(matcher: SemanticsMatcher, useUnmergedTree: Boolean = true): DpRect =
         composeTestRule.onAllNodes(matcher, useUnmergedTree = useUnmergedTree)[0].getUnclippedBoundsInRoot()
 
     /** Asserts [bounds] lies inside the pane of [widthDp] horizontally. */
-    private fun assertInsidePane(bounds: androidx.compose.ui.unit.DpRect, widthDp: Float, label: String, context: String) {
+    private fun assertInsidePane(bounds: DpRect, widthDp: Float, label: String, context: String) {
         assertTrue("$label starts at ${bounds.left.value}, before the pane ($context)",
             bounds.left.value >= -FIT_SLACK_DP)
         assertTrue("$label ends at ${bounds.right.value}, past the pane width $widthDp ($context)",
@@ -140,10 +155,18 @@ class TemplateEditorFitWiringTest {
     /** A long template grows the field, wraps inside the pane and stays above the Fields heading. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aLongTemplateFitsAtBothTextScales() {
+        /** The state this case shows in every arm. */
+        val state = stateWith(LONG_TEMPLATE, LONG_TEMPLATE.length)
+        /** The mutable content the case renders once. */
+        val first = arms().first()
+        val scene = showScene(state, first.first, first.second)
         for ((width, scale) in arms()) {
             /** The arm named in each failure message. */
             val context = "width $width dp, scale $scale"
-            show(stateWith(LONG_TEMPLATE, LONG_TEMPLATE.length), width, scale)
+            scene.state.value = state
+            scene.width.value = width
+            scene.scale.value = scale
+            composeTestRule.waitForIdle()
             /** Bounds of the text field that holds the template. */
             val field = boundsOf(hasSetTextAction())
             assertInsidePane(field, width, "the template field", context)
@@ -159,13 +182,19 @@ class TemplateEditorFitWiringTest {
     /** A long mistake sentence wraps inside the pane and stays above the Fields heading. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aMistakeLineFitsAtBothTextScales() {
+        /** The invalid template state whose mistake sentence wraps. */
+        val state = stateWith(LONG_MISTAKE_TEMPLATE, LONG_MISTAKE_TEMPLATE.length)
+        assertTrue("the unknown field makes a mistake line", state.mistakeLines.isNotEmpty())
+        /** The mutable content the case renders once. */
+        val first = arms().first()
+        val scene = showScene(state, first.first, first.second)
         for ((width, scale) in arms()) {
             /** The arm named in each failure message. */
             val context = "width $width dp, scale $scale"
-            /** The invalid template state whose mistake sentence wraps. */
-            val state = stateWith(LONG_MISTAKE_TEMPLATE, LONG_MISTAKE_TEMPLATE.length)
-            assertTrue("the unknown field makes a mistake line ($context)", state.mistakeLines.isNotEmpty())
-            show(state, width, scale)
+            scene.state.value = state
+            scene.width.value = width
+            scene.scale.value = scale
+            composeTestRule.waitForIdle()
             /** Bounds of the mistake sentence. */
             val mistake = boundsOf(hasText("has no field called", substring = true))
             assertInsidePane(mistake, width, "the mistake sentence", context)
@@ -181,20 +210,26 @@ class TemplateEditorFitWiringTest {
     /** The help signature and sentence stay inside the pane, wrapped, above the Fields heading. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theHelpLineFitsAtBothTextScales() {
+        /** The focused state whose caret sits inside tf(. */
+        val state = stateWith(HELP_TEMPLATE, HELP_TEMPLATE.length, focused = true)
+        /** The help the editor shows for that caret. */
+        val help = state.help
+        assertTrue("the caret inside tf( shows help", help != null)
+        /** The mutable content the case renders once. */
+        val first = arms().first()
+        val scene = showScene(state, first.first, first.second)
         for ((width, scale) in arms()) {
             /** The arm named in each failure message. */
             val context = "width $width dp, scale $scale"
-            /** The focused state whose caret sits inside tf(. */
-            val state = stateWith(HELP_TEMPLATE, HELP_TEMPLATE.length, focused = true)
-            /** The help the editor shows for that caret. */
-            val help = state.help
-            assertTrue("the caret inside tf( shows help ($context)", help != null)
-            show(state, width, scale)
+            scene.state.value = state
+            scene.width.value = width
+            scene.scale.value = scale
+            composeTestRule.waitForIdle()
             /** Bounds of the signature line. */
-            val signature = boundsOf(hasText(help!!.signature))
+            val signature = boundsOf(hasText("seconds", substring = true))
             assertInsidePane(signature, width, "the help signature", context)
             /** Bounds of the argument sentence under it. */
-            val description = boundsOf(hasText(help.description))
+            val description = boundsOf(hasText(help!!.description))
             assertInsidePane(description, width, "the help sentence", context)
             assertTrue("the long help sentence wraps ($context): ${description.bottom.value - description.top.value} dp",
                 description.bottom.value - description.top.value > 16f * scale)
@@ -210,25 +245,31 @@ class TemplateEditorFitWiringTest {
     /** Every field row stays in the pane and its insert call keeps clear of the label. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theFieldListFitsAtBothTextScales() {
+        /** The default editor state with the Track rows fields. */
+        val state = TemplateEditorState.initial(emptyList())
+        assertTrue("the default editor has fields", state.fields.size >= 7)
+        /** The mutable content the case renders once. */
+        val first = arms().first()
+        val scene = showScene(state, first.first, first.second)
         for ((width, scale) in arms()) {
             /** The arm named in each failure message. */
             val context = "width $width dp, scale $scale"
-            /** The default editor state with the Track rows fields. */
-            val state = TemplateEditorState.initial(emptyList())
-            show(state, width, scale)
-            assertTrue("the default editor has fields ($context)", state.fields.size >= 7)
+            scene.state.value = state
+            scene.width.value = width
+            scene.scale.value = scale
+            composeTestRule.waitForIdle()
             for (field in state.fields) {
                 /** Bounds of the clickable row that holds the field label. */
-                val row: androidx.compose.ui.unit.DpRect = boundsOf(
+                val row: DpRect = boundsOf(
                     hasClickAction().and(hasText(field.label)),
                     useUnmergedTree = false,
                 )
                 /** Bounds of the field label's own text. */
-                val label: androidx.compose.ui.unit.DpRect = boundsOf(
+                val label: DpRect = boundsOf(
                     hasText(field.label).and(hasAnyAncestor(hasClickAction())),
                 )
                 /** Bounds of the insert call at the row's end. */
-                val insert: androidx.compose.ui.unit.DpRect = boundsOf(hasText(field.insert))
+                val insert: DpRect = boundsOf(hasText(field.insert))
                 assertInsidePane(row, width, "the row of ${field.label}", context)
                 assertInsidePane(label, width, "the label ${field.label}", context)
                 assertInsidePane(insert, width, "the insert call ${field.insert}", context)

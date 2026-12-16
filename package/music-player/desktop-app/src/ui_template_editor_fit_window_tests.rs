@@ -29,7 +29,7 @@ use music_player::text_size::{
     TextElement,
     TextSizes,
 };
-use slint::ComponentHandle;
+use slint::Model;
 
 use crate::AppWindow;
 use crate::ui_screen::{
