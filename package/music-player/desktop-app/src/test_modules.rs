@@ -225,3 +225,9 @@ pub(crate) mod test_scratch;
 #[cfg(test)]
 #[path = "task_definition_tests.rs"]
 mod task_definition_tests;
+
+/// Tests of the Slint preview windows' sample rows:
+/// every row fills the fields its exported struct declares.
+#[cfg(test)]
+#[path = "ui_preview_tests.rs"]
+mod ui_preview_tests;
